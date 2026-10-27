@@ -41,8 +41,12 @@ func TestLoad_EnvironmentOverridesFile(t *testing.T) {
 	t.Setenv("DATABASE_URL", "postgres://from-env")
 	t.Setenv("SUPER_ADMIN_EMAIL", "")
 	t.Setenv("SUPER_ADMIN_PASSWORD", "")
-	os.Unsetenv("SUPER_ADMIN_EMAIL")
-	os.Unsetenv("SUPER_ADMIN_PASSWORD")
+	// t.Setenv khôi phục giá trị cũ sau test; Unsetenv để godotenv coi như biến chưa đặt và đọc từ file.
+	for _, k := range []string{"SUPER_ADMIN_EMAIL", "SUPER_ADMIN_PASSWORD"} {
+		if err := os.Unsetenv(k); err != nil {
+			t.Fatal(err)
+		}
+	}
 
 	cfg, err := config.Load(file)
 	if err != nil {
@@ -77,5 +81,77 @@ func TestLoad_SeedDemo(t *testing.T) {
 		if (err != nil) != tc.wantErr || cfg.SeedDemo != tc.want {
 			t.Errorf("SEED_DEMO=%q: SeedDemo = %v, err = %v; muốn %v, lỗi = %v", tc.value, cfg.SeedDemo, err, tc.want, tc.wantErr)
 		}
+	}
+}
+
+func TestLoad_SecretsAndOptionalServices(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://from-env")
+	missing := filepath.Join(t.TempDir(), "missing.env")
+	t.Setenv("REDIS_URL", "redis://redis:6379/0")
+	t.Setenv("DEFAULT_USER_PASSWORD", "Mat-khau-tam-123")
+	t.Setenv("SUPER_ADMIN_EMAIL", "admin@dvc.local")
+	t.Setenv("SUPER_ADMIN_PASSWORD", "Admin-secret-456")
+	cfg, err := config.Load(missing)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.RedisURL != "redis://redis:6379/0" || cfg.DefaultUserPassword != "Mat-khau-tam-123" ||
+		cfg.SuperAdminEmail != "admin@dvc.local" || cfg.SuperAdminPassword != "Admin-secret-456" {
+		t.Errorf("không đọc đúng biến môi trường: redis=%q default=%q admin=%q", cfg.RedisURL, cfg.DefaultUserPassword, cfg.SuperAdminEmail)
+	}
+
+	t.Setenv("REDIS_URL", "")
+	t.Setenv("DEFAULT_USER_PASSWORD", "")
+	if cfg, err = config.Load(missing); err != nil || cfg.RedisURL != "" || cfg.DefaultUserPassword != "" {
+		t.Errorf("biến trống phải cho giá trị rỗng (không có mặc định ngầm): redis=%q default=%q err=%v", cfg.RedisURL, cfg.DefaultUserPassword, err)
+	}
+}
+
+func TestLoad_ServerSettings(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://from-env")
+	missing := filepath.Join(t.TempDir(), "missing.env")
+	for _, k := range []string{"PORT", "SMTP_ADDR", "MAIL_FROM", "STORAGE_DIR", "MAX_UPLOAD_MB", "ADMIN_COOKIE_SECURE", "JWT_SECRET", "SEED_DEMO"} {
+		t.Setenv(k, "")
+	}
+	cfg, err := config.Load(missing)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Port != "8080" || cfg.SMTPAddr != "localhost:1025" || cfg.StorageDir != "./storage" || cfg.MaxUploadMB != 10 ||
+		cfg.JWTSecret != config.DevJWTSecret || cfg.AdminCookieSecure || !strings.Contains(cfg.MailFrom, "no-reply@dvc.local") {
+		t.Errorf("mặc định sai: %+v", cfg)
+	}
+	if cfg.MaxUploadBytes() != 10<<20 {
+		t.Errorf("MaxUploadBytes = %d, muốn 10MB", cfg.MaxUploadBytes())
+	}
+
+	t.Setenv("MAX_UPLOAD_MB", "25")
+	t.Setenv("ADMIN_COOKIE_SECURE", "true")
+	if cfg, err = config.Load(missing); err != nil || cfg.MaxUploadMB != 25 || !cfg.AdminCookieSecure {
+		t.Errorf("MaxUploadMB = %d, AdminCookieSecure = %v, err = %v; muốn 25, true", cfg.MaxUploadMB, cfg.AdminCookieSecure, err)
+	}
+	for _, bad := range []string{"0", "-3", "mười", "101", "99999999999999999999"} {
+		t.Setenv("MAX_UPLOAD_MB", bad)
+		if _, err := config.Load(missing); err == nil || !strings.Contains(err.Error(), "MAX_UPLOAD_MB") {
+			t.Errorf("MAX_UPLOAD_MB=%q: err = %v, muốn lỗi nêu tên biến", bad, err)
+		}
+	}
+	t.Setenv("MAX_UPLOAD_MB", "")
+	t.Setenv("ADMIN_COOKIE_SECURE", "có")
+	if _, err := config.Load(missing); err == nil {
+		t.Error("ADMIN_COOKIE_SECURE không phải bool phải báo lỗi")
+	}
+}
+
+func TestLoad_RejectsShortJWTSecret(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://from-env")
+	missing := filepath.Join(t.TempDir(), "missing.env")
+	t.Setenv("JWT_SECRET", "ngan-qua")
+	if _, err := config.Load(missing); err == nil || !strings.Contains(err.Error(), "JWT_SECRET") {
+		t.Errorf("err = %v, muốn báo JWT_SECRET quá ngắn", err)
+	}
+	t.Setenv("JWT_SECRET", strings.Repeat("k", 32))
+	if cfg, err := config.Load(missing); err != nil || cfg.JWTSecret != strings.Repeat("k", 32) {
+		t.Errorf("khóa đủ 32 ký tự phải được nhận: %v", err)
 	}
 }

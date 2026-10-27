@@ -1,0 +1,88 @@
+package apperr
+
+import (
+	"fmt"
+	"net/http"
+)
+
+// Mã lỗi máy đọc được, trả về trong trường error.code.
+const (
+	CodeBadRequest       = "bad_request"
+	CodeUnauthorized     = "unauthorized"
+	CodeForbidden        = "forbidden"
+	CodeNotFound         = "not_found"
+	CodeConflict         = "conflict"
+	CodeValidation       = "validation_failed"
+	CodeTooLarge         = "payload_too_large"
+	CodeTooManyRequests  = "too_many_requests"
+	CodeMethodNotAllowed = "method_not_allowed"
+	CodeInternal         = "internal_error"
+	CodeUnavailable      = "service_unavailable"
+)
+
+// Error là lỗi nghiệp vụ trả về cho client. Message viết cho người đọc; Fields chỉ dùng cho lỗi validate.
+type Error struct {
+	Status  int
+	Code    string
+	Message string
+	Fields  map[string]string
+}
+
+func New(status int, code, message string) *Error {
+	return &Error{Status: status, Code: code, Message: message}
+}
+
+func (e *Error) Error() string {
+	if len(e.Fields) > 0 {
+		return fmt.Sprintf("%d %s: %s %v", e.Status, e.Code, e.Message, e.Fields)
+	}
+	return fmt.Sprintf("%d %s: %s", e.Status, e.Code, e.Message)
+}
+
+// StatusCode cho Echo biết mã HTTP của lỗi.
+func (e *Error) StatusCode() int {
+	return e.Status
+}
+
+func BadRequest(message string) *Error {
+	return New(http.StatusBadRequest, CodeBadRequest, message)
+}
+
+func Unauthorized(message string) *Error {
+	return New(http.StatusUnauthorized, CodeUnauthorized, message)
+}
+
+func Forbidden(message string) *Error {
+	return New(http.StatusForbidden, CodeForbidden, message)
+}
+
+func NotFound(message string) *Error {
+	return New(http.StatusNotFound, CodeNotFound, message)
+}
+
+func Conflict(message string) *Error {
+	return New(http.StatusConflict, CodeConflict, message)
+}
+
+func TooLarge(message string) *Error {
+	return New(http.StatusRequestEntityTooLarge, CodeTooLarge, message)
+}
+
+func Unavailable(message string) *Error {
+	return New(http.StatusServiceUnavailable, CodeUnavailable, message)
+}
+
+// Validation gom lỗi theo từng trường: fields là tên trường → lý do.
+func Validation(fields map[string]string) *Error {
+	return &Error{
+		Status:  http.StatusUnprocessableEntity,
+		Code:    CodeValidation,
+		Message: "Dữ liệu không hợp lệ",
+		Fields:  fields,
+	}
+}
+
+// Invalid là lối tắt cho lỗi validate của một trường.
+func Invalid(field, reason string) *Error {
+	return Validation(map[string]string{field: reason})
+}
