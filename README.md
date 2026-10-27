@@ -6,7 +6,7 @@ Hệ thống quản lý dịch vụ công (Public Service Management System). Ba
 
 | Thư mục | Nội dung |
 |---|---|
-| `backend/` | API Go (GORM, PostgreSQL): `cmd/api`, `internal/` |
+| `backend/` | API Go (Echo, GORM): `cmd/api`, `internal/`, migration SQL trong `backend/migrations/`, Swagger sinh ra trong `backend/docs/` |
 | `docs/` | Tài liệu thiết kế: ERD |
 | `docker/` | Script khởi tạo cho docker-compose |
 
@@ -17,15 +17,20 @@ Yêu cầu: Go 1.27, Docker. Mọi lệnh `make` chạy từ thư mục gốc re
 ```bash
 cp backend/.env.example backend/.env   # chỉnh SUPER_ADMIN_PASSWORD nếu cần
 make up                # postgres, redis, mailpit (chờ healthy)
-make run               # migrate + seed database (HTTP API thêm ở bước sau)
+make run               # migrate + seed, rồi chạy HTTP API ở cổng PORT (mặc định 8080)
 make test              # go test -race (cần postgres đang chạy)
+make lint              # golangci-lint
+make swag              # sinh lại Swagger từ annotation trên handler
 make migrate-new NAME=add_xxx   # tạo cặp file migration mới trong backend/migrations
+make mock              # mock API (Prism) từ backend/docs/swagger.json ở cổng 4010 (cần Node.js)
 make down              # dừng dịch vụ
 make erd               # sinh lại ảnh ERD từ khối Mermaid (cần Node.js)
 ```
 
-- `DATABASE_URL` bắt buộc (thiếu thì app dừng ngay); giá trị cho máy local có sẵn trong `backend/.env.example`.
+- `DATABASE_URL` bắt buộc (thiếu thì app dừng ngay); các biến khác xem `backend/.env.example`. API đọc `backend/.env` và lưu tệp tải lên ở `backend/storage/`.
 - `make run` chạy các migration SQL trong `backend/migrations` (golang-migrate, ghi version vào bảng `schema_migrations`), seed trạng thái hồ sơ và super admin (`SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD`).
+- Swagger UI: http://localhost:8080/docs · spec: `/docs/swagger.json` · health: `/api/health`.
+- Sau khi sửa annotation phải chạy `make swag` và commit kết quả (`backend/docs/docs.go`, `swagger.json`, `swagger.yaml`), nếu không CI sẽ fail.
 - Dữ liệu demo (cán bộ, công dân, hồ sơ mẫu) chỉ được tạo khi `SEED_DEMO=true`, mật khẩu chung `password123` — chỉ dùng cho dev.
 - Đổi schema: tạo migration mới, không sửa file đã merge. DB local tạo từ bản cũ (AutoMigrate, chưa có `schema_migrations`) thì tạo lại bằng `docker compose down -v && make up`.
 
@@ -44,5 +49,10 @@ Migration lỗi giữa chừng (vd. dữ liệu cũ vi phạm ràng buộc mới
 3. Đánh dấu version cuối chạy thành công: `DATABASE_URL=postgres://... make migrate-force V=<version>` rồi `make run`.
 
 Migration giữ advisory lock theo session: chạy thẳng vào PostgreSQL, không qua PgBouncer ở chế độ transaction.
+
+## Quy ước API
+
+- Lỗi: `{"error":{"code","message","fields"?}}`
+- Danh sách: `{"data":[...],"meta":{"page","size","total"}}`
 
 Thiết kế cơ sở dữ liệu: [docs/database-erd.md](docs/database-erd.md).
