@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/internal/testutil"
+	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
 )
 
 // wantForeignKeys là khóa ngoại theo docs/database-erd.md mục 3: tên ràng buộc → hành vi ON DELETE.

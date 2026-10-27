@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/internal/config"
+	"github.com/awesome-academy/quoi_golang/backend/internal/config"
 )
 
 func TestLoad_DefaultsWhenEnvFileMissing(t *testing.T) {

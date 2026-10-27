@@ -10,7 +10,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	"github.com/awesome-academy/quoi_golang/internal/database"
+	"github.com/awesome-academy/quoi_golang/backend/internal/database"
 )
 
 const (

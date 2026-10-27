@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	m "github.com/awesome-academy/quoi_golang/internal/models"
+	m "github.com/awesome-academy/quoi_golang/backend/internal/models"
 )
 
 // constraint là một ràng buộc thêm sau AutoMigrate. Chỉ được tạo khi chưa tồn tại,

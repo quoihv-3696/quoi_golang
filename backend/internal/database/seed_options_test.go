@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/internal/database"
-	"github.com/awesome-academy/quoi_golang/internal/models"
-	"github.com/awesome-academy/quoi_golang/internal/testutil"
+	"github.com/awesome-academy/quoi_golang/backend/internal/database"
+	"github.com/awesome-academy/quoi_golang/backend/internal/models"
+	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
 )
 
 func hasWarning(warnings []string, fragment string) bool {

@@ -1,3 +1,4 @@
+BACKEND := backend
 GO_PKGS := ./cmd/... ./internal/...
 
 .PHONY: up down run test vet erd
@@ -8,14 +9,15 @@ up:
 down:
 	docker compose down
 
+# Chạy trong backend/ nên .env và thư mục storage nằm ở backend/.
 run:
-	go run ./cmd/api
+	cd $(BACKEND) && go run ./cmd/api
 
 test:
-	go test -race -count=1 $(GO_PKGS)
+	cd $(BACKEND) && go test -race -count=1 $(GO_PKGS)
 
 vet:
-	go vet $(GO_PKGS)
+	cd $(BACKEND) && go vet $(GO_PKGS)
 
 # Sinh lại ảnh ERD từ khối Mermaid trong docs/database-erd.md (cần Node.js).
 erd:

@@ -5,7 +5,7 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/awesome-academy/quoi_golang/internal/models"
+	"github.com/awesome-academy/quoi_golang/backend/internal/models"
 )
 
 // ApplicationCodeSequence cấp số thứ tự cho mã hồ sơ, an toàn khi nhiều người nộp cùng lúc.

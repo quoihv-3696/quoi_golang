@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/internal/database"
-	"github.com/awesome-academy/quoi_golang/internal/testutil"
+	"github.com/awesome-academy/quoi_golang/backend/internal/database"
+	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
 )
 
 // Khi dữ liệu cũ vi phạm một CHECK chưa có, Migrate phải báo lỗi có tên ràng buộc chứ không im lặng bỏ qua.

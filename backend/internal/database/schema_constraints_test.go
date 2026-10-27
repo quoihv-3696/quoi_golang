@@ -7,7 +7,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgconn"
 
-	"github.com/awesome-academy/quoi_golang/internal/testutil"
+	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
 )
 
 // schemaFixture là bộ bản ghi tối thiểu, tạo bằng SQL thô để kiểm ràng buộc ở tầng DB.

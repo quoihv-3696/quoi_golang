@@ -2,12 +2,20 @@
 
 Hệ thống quản lý dịch vụ công (Public Service Management System). Backend Go + PostgreSQL.
 
+## Cấu trúc thư mục
+
+| Thư mục | Nội dung |
+|---|---|
+| `backend/` | API Go (GORM, PostgreSQL): `cmd/api`, `internal/` |
+| `docs/` | Tài liệu thiết kế: ERD |
+| `docker/` | Script khởi tạo cho docker-compose |
+
 ## Chạy local
 
-Yêu cầu: Go 1.27, Docker.
+Yêu cầu: Go 1.27, Docker. Mọi lệnh `make` chạy từ thư mục gốc repo.
 
 ```bash
-cp .env.example .env   # chỉnh SUPER_ADMIN_PASSWORD nếu cần
+cp backend/.env.example backend/.env   # chỉnh SUPER_ADMIN_PASSWORD nếu cần
 make up                # postgres, redis, mailpit (chờ healthy)
 make run               # migrate + seed database (HTTP API thêm ở bước sau)
 make test              # go test -race (cần postgres đang chạy)

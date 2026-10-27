@@ -1,4 +1,4 @@
-module github.com/awesome-academy/quoi_golang
+module github.com/awesome-academy/quoi_golang/backend
 
 go 1.27.1
 

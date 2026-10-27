@@ -5,7 +5,7 @@ import (
 
 	"gorm.io/gorm"
 
-	m "github.com/awesome-academy/quoi_golang/internal/models"
+	m "github.com/awesome-academy/quoi_golang/backend/internal/models"
 )
 
 // demoStep là một thao tác của cán bộ sau khi hồ sơ được nộp.

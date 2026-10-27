@@ -6,8 +6,8 @@ import (
 
 	"gorm.io/gorm/logger"
 
-	"github.com/awesome-academy/quoi_golang/internal/config"
-	"github.com/awesome-academy/quoi_golang/internal/database"
+	"github.com/awesome-academy/quoi_golang/backend/internal/config"
+	"github.com/awesome-academy/quoi_golang/backend/internal/database"
 )
 
 func main() {

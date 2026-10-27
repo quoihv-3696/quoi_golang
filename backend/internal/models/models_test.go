@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/awesome-academy/quoi_golang/internal/models"
+	"github.com/awesome-academy/quoi_golang/backend/internal/models"
 )
 
 func TestFormatApplicationCode(t *testing.T) {

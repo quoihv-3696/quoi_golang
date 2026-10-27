@@ -9,7 +9,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/awesome-academy/quoi_golang/internal/models"
+	"github.com/awesome-academy/quoi_golang/backend/internal/models"
 )
 
 // SeedPassword là mật khẩu của mọi tài khoản demo (không áp dụng cho super admin lấy từ env).
