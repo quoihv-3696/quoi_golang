@@ -1,0 +1,9 @@
+/backend/bin/
+.env
+*.test
+*.out
+coverage.*
+.DS_Store
+/backend/storage/
+node_modules/
+.next/
