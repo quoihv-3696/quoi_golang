@@ -26,10 +26,10 @@ migrate-new:
 	cd $(BACKEND) && $(MIGRATE) create -ext sql -dir migrations -seq $(NAME)
 
 # Gỡ trạng thái dirty sau khi đã xử lý migration lỗi: make migrate-force V=<version cuối chạy thành công>
-# (DATABASE_URL lấy từ môi trường, vd. DATABASE_URL=postgres://... make migrate-force V=2).
+# (DATABASE_URL dạng URL lấy từ biến môi trường, vd. DATABASE_URL=postgres://... make migrate-force V=2).
 migrate-force:
 	@test -n "$(V)" -a -n "$(DATABASE_URL)" || { echo "cần V và DATABASE_URL, vd: DATABASE_URL=postgres://... make migrate-force V=2"; exit 1; }
-	cd $(BACKEND) && $(MIGRATE) -path migrations -database "$$(echo '$(DATABASE_URL)' | sed 's#^postgres\(ql\)\{0,1\}://#pgx5://#')" force $(V)
+	cd $(BACKEND) && $(MIGRATE) -path migrations -database "$$(printf '%s' "$$DATABASE_URL" | sed 's#^postgres\(ql\)\{0,1\}://#pgx5://#')" force $(V)
 
 # Sinh lại ảnh ERD từ khối Mermaid trong docs/database-erd.md (cần Node.js).
 erd:

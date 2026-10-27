@@ -2,6 +2,7 @@ package database_test
 
 import (
 	"io/fs"
+	"os"
 	"regexp"
 	"slices"
 	"strconv"
@@ -93,8 +94,9 @@ func TestMigrate_DownThenUpRestoresSchema(t *testing.T) {
 }
 
 // iofs bỏ qua im lặng file đặt tên sai: mỗi version phải có đủ .up.sql / .down.sql và đánh số liên tục từ 1.
+// Đọc thư mục trên đĩa (không phải FS đã embed) để bắt cả file sai đuôi mà go:embed *.sql không nhúng.
 func TestMigrate_FilesArePairedAndContiguous(t *testing.T) {
-	entries, err := fs.ReadDir(migrations.FS, ".")
+	entries, err := os.ReadDir("../../migrations")
 	if err != nil {
 		t.Fatal(err)
 	}
