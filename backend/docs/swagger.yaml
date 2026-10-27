@@ -1,0 +1,59 @@
+basePath: /api
+definitions:
+  apperr.Body:
+    properties:
+      code:
+        example: not_found
+        type: string
+      fields:
+        additionalProperties:
+          type: string
+        type: object
+      message:
+        example: Không tìm thấy
+        type: string
+    type: object
+  apperr.Response:
+    properties:
+      error:
+        $ref: '#/definitions/apperr.Body'
+    type: object
+  handlers.HealthResponse:
+    properties:
+      database:
+        example: ok
+        type: string
+      status:
+        example: ok
+        type: string
+    type: object
+info:
+  contact: {}
+  description: API cổng dịch vụ công (công dân) và trang quản trị (cán bộ).
+  title: Public Service Management System API
+  version: "1.0"
+paths:
+  /health:
+    get:
+      description: Trả về ok khi API đang chạy và kết nối được PostgreSQL.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handlers.HealthResponse'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      summary: Kiểm tra trạng thái dịch vụ
+      tags:
+      - System
+securityDefinitions:
+  BearerAuth:
+    description: Nhập "Bearer <token>" lấy từ API đăng nhập.
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"

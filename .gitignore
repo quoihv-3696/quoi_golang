@@ -7,3 +7,5 @@ coverage.*
 /backend/storage/
 node_modules/
 .next/
+.claude
+plans
