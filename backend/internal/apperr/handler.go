@@ -51,7 +51,6 @@ func Handler(c *echo.Context, err error) {
 	switch {
 	case known:
 	case status >= http.StatusInternalServerError:
-		c.Logger().Error("lỗi không mong đợi", "error", err)
 		body = Body{Code: CodeInternal, Message: "Lỗi hệ thống, vui lòng thử lại sau"}
 	default:
 		body = Body{Code: CodeBadRequest, Message: http.StatusText(status)}
