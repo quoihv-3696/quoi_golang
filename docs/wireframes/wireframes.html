@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Wireframe low-fi – Dịch vụ công – Quản trị</title>
+<!--
+  Single source for docs/wireframes/*.png. Low-fi on purpose: grayscale, boxy, one neutral accent.
+  Each <section class="screen"> is one fixed-size frame; id "sNN" + data-slug => PNG "NN-slug.png".
+  Dashboard frames (.dash) get sidebar + header injected by the script at the bottom (data-active/user/role/crumb).
+  Single-frame mode: open wireframes.html#s01 → only frame s01, no padding (used by the headless-Chrome
+  capture loop in docs/wireframes.md). Frames are 1280x800, except .tall (1280x1220).
+-->
+<style>
+:root{--acc:#55657a;--bd:#9a9a9a;--soft:#f2f2f2;--txt:#2b2b2b}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#cfcfcf;font:13px/1.45 Arial,"Helvetica Neue",Helvetica,sans-serif;color:var(--txt);padding:24px;display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.cap{font-size:14px;color:#444;margin-top:16px}
+.screen{width:1280px;height:800px;background:#fff;border:1px solid #888;position:relative;overflow:hidden}
+.screen.tall{height:1220px}
+body:has(.screen:target){padding:0;background:#fff}
+body:has(.screen:target) .screen:not(:target),body:has(.screen:target) .cap{display:none}
+/* dashboard shell */
+.dash{display:grid;grid-template-columns:220px 1fr;grid-template-rows:56px 1fr}
+.sb{grid-column:1;grid-row:1/3;background:var(--soft);border-right:1px solid #bbb;padding:14px 12px}
+.sb .app{font-weight:700;border:1px solid var(--bd);background:#fff;padding:10px 8px;margin-bottom:18px;text-align:center}
+.sb .it{border:1px solid #ccc;background:#fff;padding:9px 10px;margin-bottom:6px}
+.sb .it::before{content:"▢  ";color:#999}
+.sb .it.on{background:var(--acc);border-color:var(--acc);color:#fff}.sb .it.on::before{color:#fff}
+.sb .foot{position:absolute;bottom:14px;left:12px;width:196px;font-size:11px;color:#888}
+.hd{grid-column:2;grid-row:1;border-bottom:1px solid #bbb;display:flex;align-items:center;justify-content:space-between;padding:0 20px}
+.crumb{color:#777}.crumb b{color:#222;font-size:16px}
+.who{display:flex;align-items:center;gap:10px}
+.av{width:28px;height:28px;border-radius:50%;background:#ddd;border:1px solid #aaa}
+.main{grid-column:2;grid-row:2;padding:18px 20px;display:flex;flex-direction:column;gap:14px;overflow:hidden}
+/* layout helpers */
+.row{display:flex;gap:10px;align-items:center}.sp{justify-content:space-between}.top{align-items:flex-start}
+.grow{flex:1}.col{display:flex;flex-direction:column;gap:12px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 16px}.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 16px}
+.span2{grid-column:span 2}.span3{grid-column:span 3}.full{grid-column:1/-1}
+.w120{width:120px}.w150{width:150px}.w170{width:170px}.w200{width:200px}.w240{width:240px}
+/* components */
+h1{font-size:20px}h3{font-size:14px}
+.muted{color:#888}.small{font-size:11.5px}.c{text-align:center}
+.box{border:1px solid #bbb;padding:14px;display:flex;flex-direction:column;gap:12px;background:#fff}
+.box>.bh{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #ddd;padding-bottom:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;border:1.5px solid #555;border-radius:3px;padding:6px 14px;background:#fff;white-space:nowrap}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.sm{padding:2px 8px;font-size:12px}.btn.block{display:flex;width:100%;padding:9px}
+.btn.ghost{border-style:dashed;color:#555}
+.link{text-decoration:underline;color:#444}
+.f{display:flex;flex-direction:column;gap:4px}
+.f>label{font-size:12px;color:#555}.f>label i{font-style:normal;color:#000;font-weight:bold}
+.inp{min-height:32px;border:1px solid var(--bd);border-radius:3px;padding:0 10px;display:flex;align-items:center;justify-content:space-between;gap:8px;color:#9a9a9a;background:#fff;white-space:nowrap}
+.inp.v{color:var(--txt)}.inp.ta{min-height:64px;align-items:flex-start;padding-top:7px;white-space:normal;flex-direction:column;justify-content:flex-start;gap:2px}
+.inp.err{border:2px solid #333}
+.g{color:#666}
+.hint{font-size:11.5px;color:#888}.errt{font-size:11.5px;font-weight:bold;color:#222}
+.tbl{width:100%;border-collapse:collapse}
+.tbl th,.tbl td{border:1px solid #c4c4c4;padding:6px 8px;text-align:left;vertical-align:middle}
+.tbl th{background:#ececec;font-weight:bold;font-size:12px}
+.tbl tr.sel td{background:#e6e9ee}
+.badge{display:inline-block;border:1px solid #777;border-radius:10px;padding:0 8px;font-size:11px;white-space:nowrap;background:#fff}
+.badge.fill{background:#555;color:#fff;border-color:#555}.badge.dash{border-style:dashed}
+.tabs{display:flex;border-bottom:1px solid #bbb}
+.tab{padding:7px 16px;border:1px solid transparent;margin-bottom:-1px;color:#666}
+.tab.on{border-color:#bbb #bbb #fff;background:#fff;color:#222;font-weight:bold;border-top:3px solid var(--acc)}
+.pager{display:flex;gap:4px}.pager span{border:1px solid #aaa;min-width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px}
+.pager span.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.ln{display:block;height:8px;background:#ddd;border-radius:2px;margin:3px 0}
+.alert{border:1px solid #555;background:#efefef;padding:8px 10px}
+.anno{border:1px dashed #888;background:#fafafa;color:#555;font-style:italic;font-size:11.5px;padding:6px 8px}
+.mk{display:inline-flex;width:18px;height:18px;border-radius:50%;background:#222;color:#fff;font-size:11px;font-style:normal;font-weight:bold;align-items:center;justify-content:center;flex:none;margin-right:4px}
+.dl{display:grid;grid-template-columns:150px 1fr;gap:8px 12px}.dl>dt{color:#777}
+.drop{border:2px dashed #aaa;padding:16px;text-align:center;color:#777;background:#fafafa}
+.chk::before{content:"☐ "}.chk.on::before{content:"☑ "}
+.rad::before{content:"◯ "}.rad.on::before{content:"◉ "}
+/* auth pages */
+.auth{display:flex;align-items:center;justify-content:center;gap:40px;background:#f3f3f3}
+.card{width:400px;background:#fff;border:1px solid #999;padding:28px;display:flex;flex-direction:column;gap:14px}
+.logo{width:64px;height:64px;border:1px solid #999;background:#e5e5e5;display:flex;align-items:center;justify-content:center;color:#888;font-size:11px;align-self:center}
+.annos{width:270px;display:flex;flex-direction:column;gap:10px}
+/* dialog */
+.ov{position:absolute;inset:0;background:rgba(40,40,40,.35);display:flex;align-items:center;justify-content:center}
+.dlg{width:440px;background:#fff;border:1.5px solid #444;padding:18px;display:flex;flex-direction:column;gap:12px;box-shadow:4px 4px 0 rgba(0,0,0,.2)}
+/* timeline */
+.tl{border-left:2px solid #999;margin-left:6px;padding-left:16px;display:flex;flex-direction:column;gap:12px}
+.tl>div{position:relative}.tl>div::before{content:"";position:absolute;left:-23px;top:3px;width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid #555}
+.tl>div.now::before{background:var(--acc);border-color:var(--acc)}
+.tl .t{font-size:11.5px;color:#888}
+</style>
+</head>
+<body>
+
+<!-- ============ 01 LOGIN ============ -->
+<h2 class="cap">01 · login</h2>
+<section class="screen auth" id="s01" data-slug="login">
+  <div class="card">
+    <div class="logo">[ Logo ]</div>
+    <h1 class="c">Dịch vụ công – Quản trị</h1>
+    <p class="muted c">Đăng nhập dành cho cán bộ</p>
+    <div class="alert"><span class="mk">1</span>Email hoặc mật khẩu không đúng</div>
+    <div class="f"><label>Email <i>*</i></label><div class="inp v">an.nv@dvc.local</div></div>
+    <div class="f"><label>Mật khẩu <i>*</i></label><div class="inp v">••••••••<span class="g small">Hiện</span></div></div>
+    <div class="btn pri block"><span class="mk" style="background:#fff;color:#222">3</span>Đăng nhập</div>
+    <p class="hint c"><span class="mk">4</span>Chưa có tài khoản? Liên hệ quản trị viên để được cấp.</p>
+  </div>
+  <div class="annos">
+    <div class="anno"><span class="mk">1</span>Một thông báo lỗi chung cho mọi trường hợp sai (không tiết lộ email có tồn tại hay không).</div>
+    <div class="anno"><span class="mk">2</span>Sai 5 lần / 15 phút → "Bạn đã thử quá nhiều lần, vui lòng thử lại sau 15 phút" (429). Tài khoản bị khóa cũng không vào được.</div>
+    <div class="anno"><span class="mk">3</span>Thành công: nếu must_change_password → màn 02; ngược lại → trang Hồ sơ (09).</div>
+    <div class="anno"><span class="mk">4</span>Không có đăng ký: tài khoản cán bộ do super admin cấp (màn 04).</div>
+  </div>
+</section>
+
+<!-- ============ 02 CHANGE PASSWORD ============ -->
+<h2 class="cap">02 · change-password</h2>
+<section class="screen auth" id="s02" data-slug="change-password">
+  <div class="card">
+    <h1>Đổi mật khẩu</h1>
+    <div class="alert"><span class="mk">1</span>Bạn đang dùng mật khẩu do quản trị viên cấp. Vui lòng đổi mật khẩu để tiếp tục.</div>
+    <div class="f"><label>Mật khẩu hiện tại <i>*</i></label><div class="inp v">••••••••</div></div>
+    <div class="f"><label>Mật khẩu mới <i>*</i></label><div class="inp v">••••••••••</div><span class="hint">Tối thiểu 8 ký tự, khác mật khẩu hiện tại</span></div>
+    <div class="f"><label>Nhập lại mật khẩu mới <i>*</i></label><div class="inp v err">•••••••••</div><span class="errt">! Mật khẩu nhập lại không khớp</span></div>
+    <div class="btn pri block">Đổi mật khẩu</div>
+    <p class="c"><span class="link">Đăng xuất</span></p>
+  </div>
+  <div class="annos">
+    <div class="anno"><span class="mk">1</span>Bắt buộc khi must_change_password = true: lần đăng nhập đầu, hoặc sau khi super admin cấp lại mật khẩu.</div>
+    <div class="anno"><span class="mk">2</span>Chưa đổi thì mọi trang khác bị chặn (API trả 403 PASSWORD_CHANGE_REQUIRED) → luôn quay về màn này.</div>
+    <div class="anno"><span class="mk">3</span>Đổi thành công → thông báo "Đã đổi mật khẩu" → vào trang Hồ sơ.</div>
+  </div>
+</section>
+
+<!-- ============ 03 USERS LIST ============ -->
+<h2 class="cap">03 · users-list</h2>
+<section class="screen dash" id="s03" data-slug="users-list" data-active="Người dùng" data-user="Đặng Quốc Huy" data-role="super_admin" data-crumb="Người dùng">
+  <div class="main">
+    <div class="row sp"><div class="tabs"><span class="tab">Công dân (1.248)</span><span class="tab on">Cán bộ (57)</span></div><span class="btn pri">+ Thêm mới</span></div>
+    <div class="row">
+      <div class="inp grow">⌕ Tìm theo họ tên, email, SĐT…</div>
+      <div class="inp w150">Trạng thái: Tất cả<span class="g">▾</span></div>
+      <div class="inp w150">Role: Tất cả<span class="g">▾</span></div>
+      <div class="inp w200">Phòng ban: Tất cả<span class="g">▾</span></div>
+      <span class="btn">Lọc</span>
+    </div>
+    <table class="tbl">
+      <tr><th>Họ tên</th><th>Email</th><th>Role</th><th>Phòng ban</th><th>Trạng thái</th><th>Đăng nhập gần nhất</th><th></th></tr>
+      <tr><td>Nguyễn Văn An</td><td>an.nv@dvc.local</td><td>staff</td><td>Phòng Tư pháp</td><td><span class="badge">Hoạt động</span></td><td>27/10/2026 08:12</td><td><span class="link">Xem</span></td></tr>
+      <tr><td>Trần Thị Bình</td><td>binh.tt@dvc.local</td><td>manager</td><td>Phòng Tư pháp</td><td><span class="badge">Hoạt động</span></td><td>27/10/2026 07:55</td><td><span class="link">Xem</span></td></tr>
+      <tr><td>Lê Hoàng Cường</td><td>cuong.lh@dvc.local</td><td>staff</td><td>Phòng Tài nguyên – Môi trường</td><td><span class="badge fill">Đã khóa</span></td><td>20/10/2026 16:40</td><td><span class="link">Xem</span></td></tr>
+      <tr><td>Phạm Thu Dung</td><td>dung.pt@dvc.local</td><td>manager</td><td>Phòng Quản lý đô thị</td><td><span class="badge">Hoạt động</span></td><td>26/10/2026 17:02</td><td><span class="link">Xem</span></td></tr>
+      <tr><td>Hoàng Minh Đức</td><td>duc.hm@dvc.local</td><td>staff</td><td>Phòng Quản lý đô thị</td><td><span class="badge">Hoạt động</span></td><td>26/10/2026 14:21</td><td><span class="link">Xem</span></td></tr>
+      <tr><td>Vũ Ngọc Hà</td><td>ha.vn@dvc.local</td><td>staff</td><td class="muted">— chưa có phòng ban</td><td><span class="badge dash">Chưa đổi mật khẩu</span></td><td class="muted">—</td><td><span class="link">Xem</span></td></tr>
+      <tr><td>Bùi Thị Lan</td><td>lan.bt@dvc.local</td><td>staff</td><td>Phòng Văn hóa – Xã hội</td><td><span class="badge">Hoạt động</span></td><td>25/10/2026 09:30</td><td><span class="link">Xem</span></td></tr>
+      <tr><td>Đặng Quốc Huy</td><td>admin@dvc.local</td><td>super_admin</td><td class="muted">—</td><td><span class="badge">Hoạt động</span></td><td>27/10/2026 08:00</td><td><span class="link">Xem</span></td></tr>
+    </table>
+    <div class="row sp"><span class="muted">Hiển thị 1–8 / 57</span><div class="pager"><span>‹</span><span class="on">1</span><span>2</span><span>3</span><span>…</span><span>8</span><span>›</span></div></div>
+    <div class="anno">Tab Công dân: cột CCCD, Họ tên, Ngày sinh, SĐT, Email, Trạng thái, Số hồ sơ đã nộp; lọc theo trạng thái; tìm theo tên / CCCD / email / SĐT. Bấm "Xem" → màn 05, "+ Thêm mới" → màn 04 (form theo tab đang chọn). Bộ lọc giữ trên URL (?tab=staff&amp;status=…).</div>
+  </div>
+</section>
+
+<!-- ============ 04 USER FORM ============ -->
+<h2 class="cap">04 · user-form</h2>
+<section class="screen dash" id="s04" data-slug="user-form" data-active="Người dùng" data-user="Đặng Quốc Huy" data-role="super_admin" data-crumb="Người dùng / Thêm mới">
+  <div class="main">
+    <div class="anno">Một form cho mỗi loại tài khoản, mở từ tab tương ứng ở màn 03. Sửa: dùng lại form, ẩn ô mật khẩu, CCCD chỉ đọc. Mọi mật khẩu do admin cấp → tài khoản phải đổi ở lần đăng nhập đầu.</div>
+    <div class="row top" style="gap:16px">
+      <div class="box grow">
+        <div class="bh"><h3>Thêm công dân</h3><span class="muted small">/users/citizens/new</span></div>
+        <div class="g2">
+          <div class="f full"><label>Số CCCD <i>*</i></label><div class="inp v">001203004567</div><span class="hint">12 chữ số · là tên đăng nhập · không sửa được sau khi tạo</span></div>
+          <div class="f full"><label>Họ tên <i>*</i></label><div class="inp v">Nguyễn Thị Mai</div></div>
+          <div class="f"><label>Ngày sinh <i>*</i></label><div class="inp v">12/05/1990<span class="g">▦</span></div></div>
+          <div class="f"><label>Giới tính <i>*</i></label><div class="row" style="height:32px"><span class="rad">Nam</span><span class="rad on">Nữ</span><span class="rad">Khác</span></div></div>
+          <div class="f"><label>Email <i>*</i></label><div class="inp v">mai.nt@example.com</div></div>
+          <div class="f"><label>Số điện thoại</label><div class="inp v">0912 345 678</div></div>
+          <div class="f full"><label>Địa chỉ thường trú <i>*</i></label><div class="inp v">12 Nguyễn Trãi, P. Bến Thành, TP. Hồ Chí Minh</div></div>
+          <div class="f full"><label>Địa chỉ liên hệ</label><div class="inp">Để trống nếu trùng địa chỉ thường trú</div></div>
+          <div class="f full"><label>Mật khẩu ban đầu <i>*</i></label><div class="row"><div class="inp v grow">••••••••••</div><span class="btn">Tạo ngẫu nhiên</span></div><span class="hint">Công dân phải đổi ở lần đăng nhập đầu</span></div>
+        </div>
+        <div class="row" style="justify-content:flex-end"><span class="btn">Hủy</span><span class="btn pri">Lưu</span></div>
+      </div>
+      <div class="box grow">
+        <div class="bh"><h3>Thêm cán bộ</h3><span class="muted small">/users/staff/new</span></div>
+        <div class="g2">
+          <div class="f full"><label>Email <i>*</i></label><div class="inp v err">an.nv@dvc.local</div><span class="errt">! Email đã được sử dụng</span></div>
+          <div class="f full"><label>Họ tên <i>*</i></label><div class="inp v">Nguyễn Văn An</div></div>
+          <div class="f"><label>Số điện thoại</label><div class="inp">Nhập SĐT</div></div>
+          <div class="f"><label>Địa chỉ</label><div class="inp">Nhập địa chỉ</div></div>
+          <div class="f"><label>Role <i>*</i></label><div class="row" style="height:32px"><span class="rad on">staff</span><span class="rad">manager</span></div></div>
+          <div class="f"><label>Phòng ban <i>*</i></label><div class="inp v">Phòng Tư pháp<span class="g">▾</span></div><span class="hint">Bắt buộc với staff / manager</span></div>
+          <div class="f full"><label>Mật khẩu ban đầu <i>*</i></label><div class="row"><div class="inp v grow">••••••••••</div><span class="btn">Tạo ngẫu nhiên</span></div><span class="hint">Cán bộ luôn phải đổi ở lần đăng nhập đầu</span></div>
+        </div>
+        <div class="row" style="justify-content:flex-end"><span class="btn">Hủy</span><span class="btn pri">Lưu</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 05 USER DETAIL ============ -->
+<h2 class="cap">05 · user-detail</h2>
+<section class="screen dash" id="s05" data-slug="user-detail" data-active="Người dùng" data-user="Đặng Quốc Huy" data-role="super_admin" data-crumb="Người dùng / Cán bộ / Nguyễn Văn An">
+  <div class="main">
+    <div class="row top" style="gap:16px">
+      <div class="box grow">
+        <div class="bh"><h3>Thông tin tài khoản</h3><span class="badge">Hoạt động</span></div>
+        <dl class="dl">
+          <dt>Họ tên</dt><dd>Nguyễn Văn An</dd>
+          <dt>Email (đăng nhập)</dt><dd>an.nv@dvc.local</dd>
+          <dt>Số điện thoại</dt><dd>0903 111 222</dd>
+          <dt>Địa chỉ</dt><dd><span class="ln" style="width:60%"></span></dd>
+          <dt>Role</dt><dd>staff</dd>
+          <dt>Phòng ban</dt><dd>Phòng Tư pháp</dd>
+          <dt>Bắt đổi mật khẩu</dt><dd>Không</dd>
+          <dt>Hồ sơ đang xử lý</dt><dd>3 <span class="link small">xem danh sách</span></dd>
+          <dt>Đăng nhập gần nhất</dt><dd>27/10/2026 08:12</dd>
+          <dt>Ngày tạo</dt><dd>01/10/2026</dd>
+        </dl>
+      </div>
+      <div class="box w240">
+        <div class="bh"><h3>Thao tác</h3></div>
+        <span class="btn block">Sửa thông tin</span>
+        <span class="btn block">Cấp lại mật khẩu</span>
+        <span class="btn block">Khóa tài khoản</span>
+        <span class="btn block">Xóa tài khoản</span>
+      </div>
+    </div>
+    <div class="anno">Công dân: thêm CCCD, ngày sinh, giới tính, địa chỉ thường trú, số hồ sơ đã nộp. Khóa / Mở khóa và Cấp lại mật khẩu dùng dialog tương tự (cấp lại: nhập mật khẩu mới → bật lại bắt đổi mật khẩu). Không tự khóa / xóa / đổi role chính mình; luôn còn ≥ 1 super admin.</div>
+  </div>
+  <div class="ov">
+    <div class="dlg">
+      <h3>Xóa tài khoản?</h3>
+      <p>Tài khoản <b>an.nv@dvc.local</b> sẽ bị xóa và không đăng nhập được nữa.</p>
+      <div class="alert small">! Cán bộ đang giữ 3 hồ sơ chưa đóng — cần chuyển tiếp hồ sơ trước khi xóa.</div>
+      <div class="row" style="justify-content:flex-end"><span class="btn">Hủy</span><span class="btn pri">Xóa</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 06 DEPARTMENTS ============ -->
+<h2 class="cap">06 · departments</h2>
+<section class="screen dash" id="s06" data-slug="departments" data-active="Phòng ban" data-user="Đặng Quốc Huy" data-role="super_admin" data-crumb="Phòng ban">
+  <div class="main">
+    <div class="row top" style="gap:16px">
+      <div class="col grow">
+        <div class="row"><div class="inp grow">⌕ Tìm theo mã, tên phòng ban…</div><span class="btn pri">+ Thêm phòng ban</span></div>
+        <table class="tbl">
+          <tr><th>Mã</th><th>Tên phòng ban</th><th>Trưởng phòng</th><th>Cán bộ</th></tr>
+          <tr class="sel"><td>TP</td><td><b>Phòng Tư pháp</b></td><td>Trần Thị Bình</td><td>4</td></tr>
+          <tr><td>QLDT</td><td>Phòng Quản lý đô thị</td><td>Phạm Thu Dung</td><td>6</td></tr>
+          <tr><td>TNMT</td><td>Phòng Tài nguyên – Môi trường</td><td class="muted">— trống</td><td>5</td></tr>
+          <tr><td>VHXH</td><td>Phòng Văn hóa – Xã hội</td><td>Lý Thanh Tâm</td><td>3</td></tr>
+          <tr><td>GD</td><td>Phòng Giáo dục</td><td>Hồ Văn Khoa</td><td>4</td></tr>
+          <tr><td>YT</td><td>Phòng Y tế</td><td>Mai Thị Ngọc</td><td>3</td></tr>
+        </table>
+        <div class="row sp"><span class="muted">Hiển thị 1–6 / 6</span><div class="pager"><span>‹</span><span class="on">1</span><span>›</span></div></div>
+        <div class="anno">"+ Thêm phòng ban" / "Sửa" mở dialog: Mã, Tên, Địa chỉ, Trưởng phòng (chọn tài khoản manager đang hoạt động; manager đó tự chuyển vào phòng này). Xóa phòng ban còn cán bộ hoặc dịch vụ → lỗi 409.</div>
+      </div>
+      <div class="box" style="width:430px">
+        <div class="bh"><h3>Phòng Tư pháp</h3><div class="row"><span class="btn sm">Sửa</span><span class="btn sm">Xóa</span></div></div>
+        <dl class="dl" style="grid-template-columns:110px 1fr">
+          <dt>Mã</dt><dd>TP</dd>
+          <dt>Địa chỉ</dt><dd>Tầng 2, Trụ sở UBND</dd>
+          <dt>Trưởng phòng</dt><dd>Trần Thị Bình (manager)</dd>
+        </dl>
+        <h3>Cán bộ trong phòng (4)</h3>
+        <table class="tbl">
+          <tr><th>Họ tên</th><th>Role</th><th></th></tr>
+          <tr><td>Trần Thị Bình <span class="badge">Trưởng phòng</span></td><td>manager</td><td><span class="btn sm">Gỡ</span></td></tr>
+          <tr><td>Nguyễn Văn An</td><td>staff</td><td><span class="btn sm">Gỡ</span></td></tr>
+          <tr><td>Lê Thị Thu</td><td>staff</td><td><span class="btn sm">Gỡ</span></td></tr>
+          <tr><td>Võ Minh Tuấn</td><td>staff</td><td><span class="btn sm">Gỡ</span></td></tr>
+        </table>
+        <div class="row"><div class="inp grow">Chọn cán bộ chưa có phòng ban<span class="g">▾</span></div><span class="btn">Thêm</span></div>
+        <div class="anno">Gỡ cán bộ còn hồ sơ đang mở → 409 (phải chuyển tiếp trước); gỡ xong mất luôn phân công dịch vụ. Manager: chỉ xem phòng ban của mình, ẩn mọi nút sửa.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 07 SERVICE TYPES LIST ============ -->
+<h2 class="cap">07 · service-types-list</h2>
+<section class="screen dash" id="s07" data-slug="service-types-list" data-active="Dịch vụ" data-user="Đặng Quốc Huy" data-role="super_admin" data-crumb="Dịch vụ">
+  <div class="main">
+    <div class="row sp"><h3>Loại dịch vụ công</h3><div class="row"><span class="btn">Quản lý lĩnh vực</span><span class="btn pri">+ Thêm dịch vụ</span></div></div>
+    <div class="row">
+      <div class="inp grow">⌕ Tìm theo mã, tên dịch vụ…</div>
+      <div class="inp w170">Lĩnh vực: Tất cả<span class="g">▾</span></div>
+      <div class="inp w200">Phòng ban: Tất cả<span class="g">▾</span></div>
+      <div class="inp w170">Trạng thái: Đang mở<span class="g">▾</span></div>
+      <span class="btn">Lọc</span>
+    </div>
+    <table class="tbl">
+      <tr><th>Mã</th><th>Tên dịch vụ</th><th>Lĩnh vực</th><th>Phòng ban</th><th>Thời hạn</th><th>Lệ phí</th><th>Trạng thái</th><th></th></tr>
+      <tr><td>DV-KS01</td><td>Đăng ký khai sinh</td><td>Hành chính công</td><td>Phòng Tư pháp</td><td>3 ngày</td><td>Miễn phí</td><td><span class="badge">Đang mở</span></td><td><span class="link">Sửa</span> · <span class="link">Xóa</span></td></tr>
+      <tr><td>DV-KH02</td><td>Đăng ký kết hôn</td><td>Hành chính công</td><td>Phòng Tư pháp</td><td>5 ngày</td><td>Miễn phí</td><td><span class="badge">Đang mở</span></td><td><span class="link">Sửa</span> · <span class="link">Xóa</span></td></tr>
+      <tr><td>DV-HT03</td><td>Cấp bản sao trích lục hộ tịch</td><td>Hành chính công</td><td>Phòng Tư pháp</td><td>1 ngày</td><td>8.000 đ</td><td><span class="badge">Đang mở</span></td><td><span class="link">Sửa</span> · <span class="link">Xóa</span></td></tr>
+      <tr><td>DV-XD01</td><td>Cấp giấy phép xây dựng nhà ở</td><td>Xây dựng</td><td>Phòng Quản lý đô thị</td><td>15 ngày</td><td>75.000 đ</td><td><span class="badge">Đang mở</span></td><td><span class="link">Sửa</span> · <span class="link">Xóa</span></td></tr>
+      <tr><td>DV-TN01</td><td>Đăng ký biến động đất đai</td><td>Tài nguyên</td><td>Phòng Tài nguyên – Môi trường</td><td>10 ngày</td><td>50.000 đ</td><td><span class="badge">Đang mở</span></td><td><span class="link">Sửa</span> · <span class="link">Xóa</span></td></tr>
+      <tr><td>DV-GD01</td><td>Chuyển trường học sinh THCS</td><td>Giáo dục</td><td>Phòng Giáo dục</td><td>3 ngày</td><td>Miễn phí</td><td><span class="badge">Đang mở</span></td><td><span class="link">Sửa</span> · <span class="link">Xóa</span></td></tr>
+      <tr><td>DV-YT01</td><td>Cấp chứng chỉ hành nghề y</td><td>Y tế</td><td>Phòng Y tế</td><td>20 ngày</td><td>140.000 đ</td><td><span class="badge dash">Tạm đóng</span></td><td><span class="link">Sửa</span> · <span class="link">Xóa</span></td></tr>
+    </table>
+    <div class="row sp"><span class="muted">Hiển thị 1–7 / 24</span><div class="pager"><span>‹</span><span class="on">1</span><span>2</span><span>3</span><span>4</span><span>›</span></div></div>
+    <div class="anno">Xóa dịch vụ còn hồ sơ đang mở → 409. "Quản lý lĩnh vực" mở dialog CRUD lĩnh vực (mã, tên). Manager: chỉ thấy dịch vụ phòng ban mình, chỉ chỉnh cán bộ phụ trách (ẩn Thêm / Xóa / Quản lý lĩnh vực).</div>
+  </div>
+</section>
+
+<!-- ============ 08 SERVICE TYPE FORM ============ -->
+<h2 class="cap">08 · service-type-form</h2>
+<section class="screen dash" id="s08" data-slug="service-type-form" data-active="Dịch vụ" data-user="Đặng Quốc Huy" data-role="super_admin" data-crumb="Dịch vụ / Sửa: Đăng ký khai sinh">
+  <div class="main">
+    <div class="box">
+      <div class="bh"><h3>Thông tin chung</h3><span class="chk on">Đang mở nhận hồ sơ</span></div>
+      <div class="g4">
+        <div class="f"><label>Mã dịch vụ <i>*</i></label><div class="inp v">DV-KS01</div></div>
+        <div class="f span3"><label>Tên dịch vụ <i>*</i></label><div class="inp v">Đăng ký khai sinh</div></div>
+        <div class="f"><label>Lĩnh vực <i>*</i></label><div class="inp v">Hành chính công<span class="g">▾</span></div></div>
+        <div class="f"><label>Phòng ban tiếp nhận <i>*</i></label><div class="inp v">Phòng Tư pháp<span class="g">▾</span></div></div>
+        <div class="f"><label>Thời hạn xử lý (ngày) <i>*</i></label><div class="inp v">3</div></div>
+        <div class="f"><label>Lệ phí (VND)</label><div class="inp v">0</div><span class="hint">0 = miễn phí</span></div>
+        <div class="f span2"><label>Mô tả</label><div class="inp ta"><span class="ln" style="width:90%"></span><span class="ln" style="width:70%"></span></div></div>
+        <div class="f span2"><label>Giấy tờ cần nộp</label><div class="inp ta v">- Giấy chứng sinh (bản sao)<br>- CCCD của cha hoặc mẹ</div></div>
+      </div>
+    </div>
+    <div class="row top" style="gap:16px">
+      <div class="box grow">
+        <div class="bh"><h3>Trường biểu mẫu (form_fields)</h3><span class="muted small">4 / 20 trường</span></div>
+        <table class="tbl">
+          <tr><th>Key</th><th>Nhãn</th><th>Kiểu</th><th>Bắt buộc</th><th>Tùy chọn (select)</th><th></th></tr>
+          <tr><td>child_name</td><td>Họ tên trẻ</td><td>text ▾</td><td class="chk on"></td><td class="muted">—</td><td>✕</td></tr>
+          <tr><td>birth_date</td><td>Ngày sinh</td><td>date ▾</td><td class="chk on"></td><td class="muted">—</td><td>✕</td></tr>
+          <tr><td>gender</td><td>Giới tính</td><td>select ▾</td><td class="chk on"></td><td>Nam, Nữ</td><td>✕</td></tr>
+          <tr><td>birth_place</td><td>Nơi sinh</td><td>textarea ▾</td><td class="chk"></td><td class="muted">—</td><td>✕</td></tr>
+        </table>
+        <span class="btn ghost" style="align-self:flex-start">+ Thêm trường</span>
+        <span class="hint">Kiểu: text · textarea · number · date · select. Key dạng snake_case, không trùng; select phải có tùy chọn; tối đa 20 trường. Công dân thấy form này khi nộp hồ sơ.</span>
+      </div>
+      <div class="box" style="width:360px">
+        <div class="bh"><h3>Cán bộ phụ trách</h3></div>
+        <table class="tbl">
+          <tr><td>Nguyễn Văn An <span class="muted small">staff</span></td><td style="width:50px"><span class="btn sm">Gỡ</span></td></tr>
+          <tr><td>Lê Thị Thu <span class="muted small">staff</span></td><td><span class="btn sm">Gỡ</span></td></tr>
+        </table>
+        <div class="row"><div class="inp grow">Chọn cán bộ Phòng Tư pháp<span class="g">▾</span></div><span class="btn">Thêm</span></div>
+        <div class="anno">Chỉ chọn được cán bộ cùng phòng ban với dịch vụ. Hồ sơ mới tự giao cho người phụ trách ít việc nhất; không có ai → trưởng phòng. Manager chỉnh được mục này cho dịch vụ phòng mình.</div>
+      </div>
+    </div>
+    <div class="row" style="justify-content:flex-end"><span class="btn">Hủy</span><span class="btn pri">Lưu dịch vụ</span></div>
+  </div>
+</section>
+
+<!-- ============ 09 APPLICATIONS LIST ============ -->
+<h2 class="cap">09 · applications-list</h2>
+<section class="screen dash" id="s09" data-slug="applications-list" data-active="Hồ sơ" data-user="Trần Thị Bình" data-role="manager" data-crumb="Hồ sơ">
+  <div class="main">
+    <div class="row sp"><div class="tabs"><span class="tab on">Tất cả trong phạm vi</span><span class="tab">Đang xử lý (tôi giữ)</span><span class="tab">Đã xử lý</span></div><span class="btn">↓ Export CSV</span></div>
+    <div class="row">
+      <div class="inp grow">⌕ Mã hồ sơ, tên / CCCD người nộp…</div>
+      <div class="inp w170">Trạng thái: Tất cả<span class="g">▾</span></div>
+      <div class="inp w170">Dịch vụ: Tất cả<span class="g">▾</span></div>
+      <div class="inp w120">Từ ngày<span class="g">▦</span></div>
+      <div class="inp w120">Đến ngày<span class="g">▦</span></div>
+      <span class="btn">Lọc</span>
+    </div>
+    <table class="tbl">
+      <tr><th>Mã hồ sơ</th><th>Dịch vụ</th><th>Người nộp</th><th>Trạng thái</th><th>Người đang giữ</th><th>Ngày nộp</th></tr>
+      <tr><td class="link">HS-20261027-000123</td><td>Đăng ký khai sinh</td><td>Nguyễn Thị Mai</td><td><span class="badge">Đã tiếp nhận</span></td><td>Nguyễn Văn An</td><td>27/10/2026 09:12</td></tr>
+      <tr><td class="link">HS-20261026-000118</td><td>Đăng ký khai sinh</td><td>Lê Văn Phúc</td><td><span class="badge">Đang xử lý</span></td><td>Trần Thị Bình</td><td>26/10/2026 08:05</td></tr>
+      <tr><td class="link">HS-20261026-000115</td><td>Cấp bản sao trích lục hộ tịch</td><td>Phạm Quang Vinh</td><td><span class="badge dash">Yêu cầu bổ sung</span></td><td>Nguyễn Văn An</td><td>26/10/2026 07:40</td></tr>
+      <tr><td class="link">HS-20261025-000109</td><td>Đăng ký kết hôn</td><td>Đỗ Thị Hằng</td><td><span class="badge fill">Đã duyệt</span></td><td>Lê Thị Thu</td><td>25/10/2026 15:22</td></tr>
+      <tr><td class="link">HS-20261024-000102</td><td>Đăng ký kết hôn</td><td>Trịnh Văn Sơn</td><td><span class="badge fill">Bị từ chối</span></td><td>Trần Thị Bình</td><td>24/10/2026 10:03</td></tr>
+      <tr><td class="link">HS-20261023-000097</td><td>Đăng ký khai sinh</td><td>Ngô Thị Yến</td><td><span class="badge fill">Đã duyệt</span> <span class="small muted">· đã trả KQ</span></td><td class="muted">— đã đóng</td><td>23/10/2026 11:47</td></tr>
+      <tr><td class="link">HS-20261022-000090</td><td>Cấp bản sao trích lục hộ tịch</td><td>Đinh Công Lực</td><td><span class="badge">Đang xử lý</span></td><td>Võ Minh Tuấn</td><td>22/10/2026 14:10</td></tr>
+    </table>
+    <div class="row sp"><span class="muted">Hiển thị 1–7 / 86</span><div class="pager"><span>‹</span><span class="on">1</span><span>2</span><span>3</span><span>…</span><span>13</span><span>›</span></div></div>
+    <div class="anno">Phạm vi theo role: staff = hồ sơ đang giữ + đã từng xử lý (2 tab, không có Export); manager = hồ sơ của phòng ban + hồ sơ đang ở cán bộ trong phòng; super_admin = tất cả. Export CSV dùng đúng bộ lọc đang chọn. Bấm mã hồ sơ → màn 10.</div>
+  </div>
+</section>
+
+<!-- ============ 10 APPLICATION DETAIL ============ -->
+<h2 class="cap">10 · application-detail</h2>
+<section class="screen dash tall" id="s10" data-slug="application-detail" data-active="Hồ sơ" data-user="Trần Thị Bình" data-role="manager" data-crumb="Hồ sơ / HS-20261026-000118">
+  <div class="main">
+    <div class="box" style="flex-direction:row;justify-content:space-between;align-items:center">
+      <div><h1>HS-20261026-000118</h1><span class="muted">Đăng ký khai sinh · Phòng Tư pháp</span></div>
+      <div class="row" style="gap:28px"><div><div class="muted small">Trạng thái</div><span class="badge">Đang xử lý</span></div><div><div class="muted small">Người đang giữ</div>Trần Thị Bình</div><div><div class="muted small">Ngày nộp</div>26/10/2026 08:05</div><div><div class="muted small">Hạn xử lý</div>29/10/2026</div></div>
+    </div>
+    <div class="row top" style="gap:16px">
+      <div class="col grow">
+        <div class="box"><div class="bh"><h3>Người nộp</h3></div>
+          <dl class="dl"><dt>Họ tên</dt><dd>Lê Văn Phúc</dd><dt>CCCD</dt><dd>0791••••••45</dd><dt>SĐT / Email</dt><dd>0987 654 321 · phuc.lv@example.com</dd><dt>Địa chỉ</dt><dd><span class="ln" style="width:70%"></span></dd></dl>
+        </div>
+        <div class="box"><div class="bh"><h3>Thông tin theo biểu mẫu dịch vụ</h3></div>
+          <dl class="dl"><dt>Họ tên trẻ</dt><dd>Lê Gia Bảo</dd><dt>Ngày sinh</dt><dd>01/10/2026</dd><dt>Giới tính</dt><dd>Nam</dd><dt>Nơi sinh</dt><dd>Bệnh viện Hùng Vương, TP. Hồ Chí Minh</dd></dl>
+        </div>
+        <div class="box"><div class="bh"><h3>Tệp đính kèm</h3></div>
+          <table class="tbl">
+            <tr><th>Tên tệp</th><th>Loại</th><th>Kích thước</th><th></th></tr>
+            <tr><td>giay-chung-sinh.pdf</td><td>Nộp</td><td>420 KB</td><td><span class="link">Tải xuống</span></td></tr>
+            <tr><td>cccd-cha.jpg</td><td>Nộp</td><td>1,1 MB</td><td><span class="link">Tải xuống</span></td></tr>
+            <tr><td>giay-ket-hon-ban-sao.pdf</td><td>Bổ sung</td><td>380 KB</td><td><span class="link">Tải xuống</span></td></tr>
+          </table>
+        </div>
+        <div class="box"><div class="bh"><h3>Lịch sử xử lý</h3><span class="muted small">tự làm mới 20 giây</span></div>
+          <div class="tl">
+            <div><div class="t">26/10/2026 08:05</div>Công dân <b>Lê Văn Phúc</b> nộp hồ sơ → tự giao cho Nguyễn Văn An · <span class="badge">Đã tiếp nhận</span></div>
+            <div><div class="t">26/10/2026 09:20</div><b>Nguyễn Văn An</b> yêu cầu bổ sung: "Thiếu bản sao giấy chứng nhận kết hôn của cha mẹ" · <span class="badge dash">Yêu cầu bổ sung</span></div>
+            <div><div class="t">26/10/2026 14:02</div>Công dân bổ sung 1 tệp · <span class="badge">Đang xử lý</span></div>
+            <div class="now"><div class="t">26/10/2026 15:30</div><b>Nguyễn Văn An</b> chuyển cho <b>Trần Thị Bình</b>: "Hồ sơ đã đủ, nhờ chị duyệt"</div>
+          </div>
+        </div>
+      </div>
+      <div class="box" style="width:380px">
+        <div class="bh"><h3>Thao tác</h3></div>
+        <div class="anno">Chỉ hiện thao tác có trong allowed_actions do API trả về (theo người đang giữ + role + trạng thái).</div>
+        <h3>Chuyển tiếp</h3>
+        <div class="f"><label>Người nhận <i>*</i></label><div class="inp">Chọn cán bộ (nhóm theo phòng ban)<span class="g">▾</span></div></div>
+        <div class="f"><label>Tin nhắn</label><div class="inp ta">Ghi chú cho người nhận…</div></div>
+        <span class="btn">Chuyển tiếp</span>
+        <hr style="border:0;border-top:1px solid #ddd">
+        <h3>Yêu cầu bổ sung</h3>
+        <div class="f"><label>Nội dung cần bổ sung <i>*</i></label><div class="inp ta">Giấy tờ còn thiếu…</div></div>
+        <span class="btn">Gửi yêu cầu</span>
+        <hr style="border:0;border-top:1px solid #ddd">
+        <h3>Quyết định</h3>
+        <div class="f"><label>Lý do từ chối (bắt buộc khi từ chối)</label><div class="inp ta">Nhập lý do…</div></div>
+        <div class="row"><span class="btn grow">Từ chối</span><span class="btn pri grow">Duyệt</span></div>
+        <span class="hint">Duyệt chỉ manager / super_admin, khi Đang xử lý. Gửi thông báo + email cho công dân ngay.</span>
+        <hr style="border:0;border-top:1px solid #ddd">
+        <h3>Trả kết quả <span class="muted small">(sau Duyệt / Từ chối)</span></h3>
+        <div class="drop">↑ Kéo thả hoặc chọn tệp phản hồi (PDF, JPG, PNG ≤ 10MB)</div>
+        <div class="f"><label>Ghi chú</label><div class="inp">Ghi chú kết quả…</div></div>
+        <span class="btn">Trả kết quả</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 11 ACTIVITY LOGS ============ -->
+<h2 class="cap">11 · activity-logs</h2>
+<section class="screen dash" id="s11" data-slug="activity-logs" data-active="Nhật ký hoạt động" data-user="Đặng Quốc Huy" data-role="super_admin" data-crumb="Nhật ký hoạt động">
+  <div class="main">
+    <div class="row">
+      <div class="inp w200">Loại tài khoản: Tất cả<span class="g">▾</span></div>
+      <div class="inp w240">Hành động: Tất cả<span class="g">▾</span></div>
+      <div class="inp w120">Từ ngày<span class="g">▦</span></div>
+      <div class="inp w120">Đến ngày<span class="g">▦</span></div>
+      <span class="btn">Lọc</span>
+      <span class="grow"></span>
+      <span class="btn">Xóa log cũ…</span>
+    </div>
+    <table class="tbl">
+      <tr><th>Thời gian</th><th>Người thực hiện</th><th>Hành động</th><th>Mô tả</th><th>IP</th></tr>
+      <tr><td>27/10/2026 10:31</td><td>Trần Thị Bình <span class="muted small">(cán bộ)</span></td><td>application.approve</td><td>Duyệt hồ sơ HS-20261026-000118</td><td>10.0.0.12</td></tr>
+      <tr><td>27/10/2026 10:12</td><td>Nguyễn Văn An <span class="muted small">(cán bộ)</span></td><td>application.forward</td><td>Chuyển hồ sơ HS-20261027-000123 cho Lê Thị Thu</td><td>10.0.0.15</td></tr>
+      <tr><td>27/10/2026 09:58</td><td>Phạm Quang Vinh <span class="muted small">(công dân)</span></td><td>application.supplement</td><td>Bổ sung 2 tệp cho hồ sơ HS-20261026-000115</td><td>113.161.4.20</td></tr>
+      <tr><td>27/10/2026 09:40</td><td>Đặng Quốc Huy <span class="muted small">(cán bộ)</span></td><td>staff_account.reset_password</td><td>Cấp lại mật khẩu cho an.nv@dvc.local</td><td>10.0.0.2</td></tr>
+      <tr><td>27/10/2026 09:12</td><td>Nguyễn Thị Mai <span class="muted small">(công dân)</span></td><td>application.submit</td><td>Nộp hồ sơ HS-20261027-000123</td><td>14.232.8.91</td></tr>
+      <tr><td>27/10/2026 08:30</td><td>Đặng Quốc Huy <span class="muted small">(cán bộ)</span></td><td>import.citizens</td><td>Import 120 công dân</td><td>10.0.0.2</td></tr>
+      <tr><td>27/10/2026 08:01</td><td>Nguyễn Thị Mai <span class="muted small">(công dân)</span></td><td>auth.login</td><td>Đăng nhập</td><td>14.232.8.91</td></tr>
+      <tr><td>26/10/2026 17:45</td><td>Đặng Quốc Huy <span class="muted small">(cán bộ)</span></td><td>service_type.update</td><td>Cập nhật dịch vụ DV-KS01</td><td>10.0.0.2</td></tr>
+    </table>
+    <div class="row sp"><span class="muted">Hiển thị 1–8 / 3.412</span><div class="pager"><span>‹</span><span class="on">1</span><span>2</span><span>3</span><span>…</span><span>427</span><span>›</span></div></div>
+  </div>
+  <div class="ov" style="align-items:flex-start;padding-top:170px;justify-content:flex-end;padding-right:60px">
+    <div class="dlg" style="width:400px">
+      <h3>Xóa log cũ</h3>
+      <div class="f"><label>Xóa toàn bộ nhật ký trước ngày <i>*</i></label><div class="inp v">01/07/2026<span class="g">▦</span></div><span class="hint">Không được chọn ngày sau hôm nay</span></div>
+      <div class="alert small">! Thao tác không hoàn tác. Hệ thống ghi lại lần xóa (activity_log.purge) và báo số dòng đã xóa.</div>
+      <div class="row" style="justify-content:flex-end"><span class="btn">Hủy</span><span class="btn pri">Xóa</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 12 IMPORT / EXPORT ============ -->
+<h2 class="cap">12 · import-export</h2>
+<section class="screen dash" id="s12" data-slug="import-export" data-active="Import/Export" data-user="Đặng Quốc Huy" data-role="super_admin" data-crumb="Import/Export">
+  <div class="main">
+    <div class="row top" style="gap:16px">
+      <div class="box grow">
+        <div class="bh"><h3>Import CSV</h3><span class="muted small">chỉ super_admin</span></div>
+        <div class="f"><label><span class="mk">1</span>Loại dữ liệu</label><div class="row" style="gap:18px"><span class="rad on">Công dân</span><span class="rad">Cán bộ</span><span class="rad">Phòng ban</span><span class="rad">Dịch vụ</span><span class="grow"></span><span class="btn sm">↓ Tải file mẫu (.csv)</span></div></div>
+        <div class="f"><label><span class="mk">2</span>Tệp CSV</label><div class="drop">↑ Kéo thả hoặc chọn tệp CSV (UTF-8, ≤ 5MB, ≤ 5000 dòng)</div>
+          <div class="row"><span class="grow">cong-dan-10-2026.csv · 248 KB</span><span class="btn pri">Import</span></div></div>
+        <div class="alert"><b>Import thất bại: 3 lỗi.</b> Không có dòng nào được ghi — sửa file rồi import lại.</div>
+        <table class="tbl">
+          <tr><th style="width:60px">Dòng</th><th style="width:170px">Cột</th><th>Lỗi</th></tr>
+          <tr><td>4</td><td>email</td><td>Email không hợp lệ</td></tr>
+          <tr><td>7</td><td>citizen_id_number</td><td>CCCD đã tồn tại</td></tr>
+          <tr><td>12</td><td>date_of_birth</td><td>Sai định dạng, cần YYYY-MM-DD</td></tr>
+        </table>
+        <div class="anno">Kiểu tất cả hoặc không: có lỗi → không ghi gì. Thành công → thông báo "Đã import 120 dòng". Tài khoản import phải đổi mật khẩu ở lần đăng nhập đầu.</div>
+      </div>
+      <div class="box" style="width:380px">
+        <div class="bh"><h3>Export CSV</h3></div>
+        <div class="box" style="padding:10px;gap:8px">
+          <div class="row sp"><b>Hồ sơ</b><span class="btn pri sm">↓ Tải CSV</span></div>
+          <div class="g2" style="gap:8px"><div class="inp">Trạng thái<span class="g">▾</span></div><div class="inp">Dịch vụ<span class="g">▾</span></div><div class="inp">Từ ngày<span class="g">▦</span></div><div class="inp">Đến ngày<span class="g">▦</span></div></div>
+          <span class="hint">Manager: chỉ mục này, theo phạm vi phòng ban</span>
+        </div>
+        <div class="row sp"><span>Công dân</span><span class="btn sm">↓ Tải CSV</span></div>
+        <div class="row sp"><span>Cán bộ</span><span class="btn sm">↓ Tải CSV</span></div>
+        <div class="row sp"><span>Phòng ban</span><span class="btn sm">↓ Tải CSV</span></div>
+        <div class="row sp"><span>Dịch vụ</span><span class="btn sm">↓ Tải CSV</span></div>
+        <span class="hint">Tệp UTF-8 có BOM (mở đúng tiếng Việt trên Excel), tên dạng &lt;loại&gt;-YYYYMMDD.csv</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+// Inject the shared dashboard shell (sidebar + header) into every .dash frame.
+// Menu visibility per role mirrors the RBAC matrix in phase-05.
+(function () {
+  var MENU = [
+    ["Hồ sơ", ["staff", "manager", "super_admin"]],
+    ["Người dùng", ["super_admin"]],
+    ["Phòng ban", ["manager", "super_admin"]],
+    ["Dịch vụ", ["manager", "super_admin"]],
+    ["Nhật ký hoạt động", ["super_admin"]],
+    ["Import/Export", ["manager", "super_admin"]]
+  ];
+  document.querySelectorAll(".screen.dash").forEach(function (s) {
+    var d = s.dataset, sb = document.createElement("aside"), hd = document.createElement("header");
+    sb.className = "sb";
+    sb.innerHTML = '<div class="app">Dịch vụ công – Quản trị</div>' +
+      MENU.filter(function (m) { return m[1].indexOf(d.role) >= 0; })
+        .map(function (m) { return '<div class="it' + (m[0] === d.active ? " on" : "") + '">' + m[0] + "</div>"; }).join("") +
+      '<div class="foot">Menu hiển thị theo role: ' + d.role + "</div>";
+    var parts = d.crumb.split(" / ");
+    hd.className = "hd";
+    hd.innerHTML = '<div class="crumb">' + parts.slice(0, -1).map(function (p) { return p + " / "; }).join("") + "<b>" + parts[parts.length - 1] + "</b></div>" +
+      '<div class="who"><span class="av"></span><span>' + d.user + '</span><span class="badge">' + d.role + '</span><span class="btn sm">Đăng xuất</span></div>';
+    s.insertBefore(hd, s.firstChild);
+    s.insertBefore(sb, s.firstChild);
+  });
+})();
+</script>
+</body>
+</html>
