@@ -68,6 +68,13 @@ Một người có thể có **cả hai** tài khoản (cán bộ vẫn là côn
 
 ## 2. Sơ đồ quan hệ (ERD)
 
+[![Sơ đồ quan hệ dữ liệu](./images/database-erd.png)](./images/database-erd.png)
+
+Bấm vào ảnh để xem cỡ đầy đủ. Ảnh được sinh từ khối Mermaid bên dưới bằng `make erd`.
+
+<details>
+<summary>Mã nguồn Mermaid (sửa ở đây rồi chạy <code>make erd</code>)</summary>
+
 ```mermaid
 erDiagram
     departments |o--o{ staff_accounts : "has staff"
@@ -232,6 +239,8 @@ erDiagram
         timestamptz created_at
     }
 ```
+
+</details>
 
 ## 3. Từ điển dữ liệu
 

@@ -12,6 +12,7 @@ make up                # postgres, redis, mailpit (chờ healthy)
 make run               # migrate + seed database (HTTP API thêm ở bước sau)
 make test              # go test -race (cần postgres đang chạy)
 make down              # dừng dịch vụ
+make erd               # sinh lại ảnh ERD từ khối Mermaid (cần Node.js)
 ```
 
 - `make run` tự migrate 12 bảng, seed trạng thái hồ sơ và super admin (`SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD`).
