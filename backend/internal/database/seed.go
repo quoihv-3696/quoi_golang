@@ -89,7 +89,8 @@ func ensureSuperAdmin(tx *gorm.DB, admin SuperAdmin) (bool, []string, error) {
 	}
 
 	var existing models.StaffAccount
-	if err := tx.Where("email = ?", email).Limit(1).Find(&existing).Error; err != nil {
+	// So theo lower(email) như unique index: bản ghi cũ lưu khác hoa thường vẫn được nhận ra.
+	if err := tx.Where("lower(email) = ?", email).Limit(1).Find(&existing).Error; err != nil {
 		return false, nil, err
 	}
 	if existing.ID != 0 {

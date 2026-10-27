@@ -50,7 +50,7 @@ Một người có thể có **cả hai** tài khoản (cán bộ vẫn là côn
 | # | Quy tắc | Cách thể hiện trong DB |
 |---|---|---|
 | BR1 | Công dân đăng nhập bằng CCCD 12 số; không sửa CCCD sau khi tạo. Không nhận CMND 9 số (hết hiệu lực từ 01/01/2025 theo Luật Căn cước 2023) | `citizens.citizen_id_number` UNIQUE; API không cập nhật cột này |
-| BR2 | Cán bộ đăng nhập bằng email; chỉ super admin tạo tài khoản cán bộ, cán bộ không tự đăng ký | `staff_accounts.email` UNIQUE; không có API đăng ký cho cán bộ |
+| BR2 | Cán bộ đăng nhập bằng email; chỉ super admin tạo tài khoản cán bộ, cán bộ không tự đăng ký | `staff_accounts.email` UNIQUE không phân biệt hoa thường (`lower(email)`); không có API đăng ký cho cán bộ |
 | BR3 | Mật khẩu do admin cấp phải đổi ở lần đăng nhập đầu | `must_change_password` trên cả 2 bảng tài khoản |
 | BR4 | Nộp hồ sơ → sinh mã tự động, không trùng | `applications.code` UNIQUE, lấy từ sequence `application_code_seq` |
 | BR5 | Mỗi dịch vụ có bộ thông tin riêng | `service_types.form_fields` (định nghĩa) + `applications.form_data` (dữ liệu), kiểu JSONB |
@@ -270,7 +270,7 @@ Quy ước: mọi `id` là `bigint` identity; thời gian dùng `timestamptz`; �
 | Cột | Kiểu | Null | Ràng buộc / mô tả |
 |---|---|---|---|
 | id | bigint | | PK |
-| email | varchar(255) | | UNIQUE trong các bản chưa xóa; tên đăng nhập |
+| email | varchar(255) | | UNIQUE theo `lower(email)` trong các bản chưa xóa; tên đăng nhập; lưu dạng chữ thường, đăng nhập so `lower(email) = lower(?)` |
 | password_hash | varchar(255) | | bcrypt |
 | must_change_password | boolean | | mặc định true; bật lại khi super admin reset |
 | full_name | varchar(255) | | |
@@ -287,7 +287,7 @@ Quy ước: mọi `id` là `bigint` identity; thời gian dùng `timestamptz`; �
 | Cột | Kiểu | Null | Ràng buộc / mô tả |
 |---|---|---|---|
 | id | bigint | | PK |
-| code | varchar(50) | | UNIQUE |
+| code | varchar(50) | | UNIQUE theo `lower(code)` |
 | name | varchar(255) | | |
 | address | varchar(500) | ✓ | |
 | leader_id | bigint | ✓ | FK staff_accounts (SET NULL), UNIQUE; trưởng phòng, phải là manager của phòng ban này |
@@ -297,7 +297,7 @@ Quy ước: mọi `id` là `bigint` identity; thời gian dùng `timestamptz`; �
 | Cột | Kiểu | Null | Ràng buộc / mô tả |
 |---|---|---|---|
 | id | bigint | | PK |
-| code | varchar(50) | | UNIQUE |
+| code | varchar(50) | | UNIQUE theo `lower(code)` |
 | name | varchar(255) | | |
 | created_at, updated_at | timestamptz | | |
 
@@ -305,7 +305,7 @@ Quy ước: mọi `id` là `bigint` identity; thời gian dùng `timestamptz`; �
 | Cột | Kiểu | Null | Ràng buộc / mô tả |
 |---|---|---|---|
 | id | bigint | | PK |
-| code | varchar(50) | | UNIQUE trong các bản chưa xóa |
+| code | varchar(50) | | UNIQUE theo `lower(code)` trong các bản chưa xóa |
 | name | varchar(255) | | |
 | description | text | ✓ | mô tả dịch vụ |
 | requirements | text | ✓ | yêu cầu hồ sơ, biểu mẫu cần nộp |
@@ -484,9 +484,10 @@ Timeline chi tiết hồ sơ (cả công dân lẫn cán bộ) đọc thẳng `a
 | Bảng | Index | Phục vụ |
 |---|---|---|
 | citizens | UNIQUE(citizen_id_number) WHERE deleted_at IS NULL | đăng nhập công dân |
-| staff_accounts | UNIQUE(email) WHERE deleted_at IS NULL; (role); (department_id) | đăng nhập cán bộ, lọc role, cán bộ theo phòng ban |
-| departments | UNIQUE(leader_id) | mỗi manager làm trưởng tối đa 1 phòng |
-| service_types | UNIQUE(code) WHERE deleted_at IS NULL; (category_id); (department_id) | catalog lọc theo lĩnh vực |
+| staff_accounts | UNIQUE(lower(email)) WHERE deleted_at IS NULL; (role); (department_id) | đăng nhập cán bộ, lọc role, cán bộ theo phòng ban |
+| departments | UNIQUE(lower(code)); UNIQUE(leader_id) | mã phòng ban không trùng kể cả khác hoa thường; mỗi manager làm trưởng tối đa 1 phòng |
+| service_categories | UNIQUE(lower(code)) | mã lĩnh vực không trùng kể cả khác hoa thường |
+| service_types | UNIQUE(lower(code)) WHERE deleted_at IS NULL; (category_id); (department_id) | catalog lọc theo lĩnh vực |
 | service_assignments | (service_type_id) | tìm cán bộ phụ trách khi tự giao |
 | applications | (citizen_id, submitted_at DESC); (assignee_id, status); (department_id, status); (service_type_id) | "hồ sơ của tôi", scope Staff/Manager, chặn xóa dịch vụ |
 | application_documents | (application_id) | tài liệu của một hồ sơ |
@@ -516,6 +517,7 @@ Timeline chi tiết hồ sơ (cả công dân lẫn cán bộ) đọc thẳng `a
 | D16 | Thông báo + email kết quả gửi tự động ngay khi duyệt / từ chối | Trạng thái và thông báo luôn khớp; bộ phận cấp dưới chỉ lo hồ sơ giấy | Gửi khi trả kết quả → công dân thấy trạng thái trước khi nhận thông báo |
 | D17 | Trạng thái của từng cán bộ trên hồ sơ (đang giữ / đã chuyển / đã xử lý) suy ra từ `application_histories`, không thêm bảng | Lịch sử đã có đủ người thao tác, người nhận, tin nhắn, thời điểm; ít bảng, ít chỗ phải giữ đồng bộ | Bảng `application_assignments` (1 dòng / lượt giữ hồ sơ, có status, nhận lúc, kết thúc lúc) → truy vấn hộp việc đơn giản hơn nhưng thêm 1 nơi phải cập nhật cùng transaction |
 | D18 | Schema quản lý bằng migration SQL có version (golang-migrate), file `NNNNNN_ten.up.sql` / `.down.sql` nhúng vào binary, chạy khi khởi động | Mỗi thay đổi schema có lịch sử, review được, rollback được; đổi định nghĩa ràng buộc (vd. thêm giá trị enum vào CHECK) bằng migration mới thay vì phụ thuộc tên. Test so giá trị CHECK với hằng enum Go và so cột với struct GORM để không lệch | GORM AutoMigrate + ràng buộc tạo `IF NOT EXISTS` theo tên → đổi định nghĩa không bao giờ được áp dụng, test chỉ so tên nên vẫn xanh (mentor review PR #20); gormigrate → vẫn phải viết SQL cho CHECK / partial index |
+| D19 | Email cán bộ và mã phòng ban / lĩnh vực / dịch vụ unique theo `lower(...)` | `Admin@x.vn` và `admin@x.vn` là một người; mã nhập tay hoặc import CSV dễ lệch hoa thường. DB chặn luôn, không chỉ dựa vào code chuẩn hóa | Chỉ `ToLower` ở tầng ứng dụng → đường ghi nào quên chuẩn hóa là tạo được bản trùng (mentor review PR #20); kiểu `citext` → thêm extension, so sánh ngầm khó thấy khi đọc truy vấn |
 
 **Thay đổi schema:** tạo file mới bằng `make migrate-new NAME=...`, không sửa file đã merge. Thêm giá trị enum (vd. `HistoryAction` mới) phải kèm migration sửa CHECK tương ứng, nếu quên thì `TestSchema_EnumChecksMatchGoConstants` báo đỏ.
 

@@ -89,6 +89,7 @@ func TestSchema_AccountConstraints(t *testing.T) {
 		VALUES ($1, 'x', true, 'S', $2, 'active', $3)`
 	f.wantViolation(t, "chk_staff_accounts_role", staff, "new@test.local", "admin", f.department)
 	f.wantViolation(t, "idx_staff_accounts_email_active", staff, "staff@test.local", "staff", f.department)
+	f.wantViolation(t, "idx_staff_accounts_email_active", staff, "Staff@Test.Local", "staff", f.department)
 	f.wantViolation(t, "fk_staff_accounts_department_id", staff, "x@test.local", "staff", 999999)
 }
 
@@ -153,4 +154,14 @@ func TestSchema_NotificationAndLogConstraints(t *testing.T) {
 	f.wantViolation(t, "chk_activity_logs_actor_type",
 		`INSERT INTO activity_logs (actor_type, actor_id, action, description) VALUES ('robot', 1, 'auth.login', 'x')`)
 	f.exec(t, `INSERT INTO activity_logs (action, description) VALUES ('system.migrate', 'không có người thao tác')`)
+}
+
+// Mã do người nhập tay / import CSV: khác hoa thường vẫn là cùng một mã.
+func TestSchema_CodesUniqueIgnoringCase(t *testing.T) {
+	f := newSchemaFixture(t)
+	f.wantViolation(t, "idx_departments_code", `INSERT INTO departments (code, name) VALUES ('d1', 'Trùng mã')`)
+	f.wantViolation(t, "idx_service_categories_code", `INSERT INTO service_categories (code, name) VALUES ('c1', 'Trùng mã')`)
+	f.wantViolation(t, "idx_service_types_code_active", `INSERT INTO service_types (code, name, category_id, department_id,
+		processing_time_days, fee, is_active) VALUES ('s1', 'Trùng mã', (SELECT id FROM service_categories WHERE code = 'C1'), $1, 3, 0, true)`,
+		f.department)
 }

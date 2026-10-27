@@ -68,6 +68,26 @@ func TestSeed_WarnsWhenSuperAdminEmailBelongsToStaff(t *testing.T) {
 	}
 }
 
+// Email đã lưu khác hoa thường (vd. nhập tay / import) vẫn là cùng tài khoản: seed phải nhận ra để cảnh báo,
+// không được đâm vào unique index lower(email).
+func TestSeed_FindsExistingEmailIgnoringCase(t *testing.T) {
+	db := testutil.DB(t)
+	staff := models.StaffAccount{Email: "Admin@DVC.Local", PasswordHash: "x", FullName: "Cán bộ", Role: models.RoleStaff,
+		Status: models.AccountActive}
+	if err := db.Create(&staff).Error; err != nil {
+		t.Fatal(err)
+	}
+	res, err := database.Seed(context.Background(), db, database.SeedOptions{
+		SuperAdmin: database.SuperAdmin{Email: "admin@dvc.local", Password: "a-strong-secret-123"},
+	})
+	if err != nil {
+		t.Fatalf("Seed lỗi = %v, muốn nhận ra email đã có (khác hoa thường) và chỉ cảnh báo", err)
+	}
+	if res.SuperAdminCreated || !hasWarning(res.Warnings, "đã thuộc tài khoản role staff") {
+		t.Errorf("SuperAdminCreated = %v, Warnings = %v; muốn không tạo và cảnh báo email trùng", res.SuperAdminCreated, res.Warnings)
+	}
+}
+
 func TestSeed_WarnsWhenSuperAdminPasswordIsWeak(t *testing.T) {
 	db := testutil.DB(t)
 	res, err := database.Seed(context.Background(), db, database.SeedOptions{
