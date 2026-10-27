@@ -54,5 +54,6 @@ Migration giữ advisory lock theo session: chạy thẳng vào PostgreSQL, khô
 
 - Lỗi: `{"error":{"code","message","fields"?}}`
 - Danh sách: `{"data":[...],"meta":{"page","size","total"}}`
+- Giới hạn request: API thường nhận body tối đa 1MB và phải gửi xong trong 30s (vượt → 413 / ngắt); route nhận tệp dùng `server.UploadLimits` (5 tệp × `MAX_UPLOAD_MB` + 1MB, tối đa 10 phút).
 
 Thiết kế cơ sở dữ liệu: [docs/database-erd.md](docs/database-erd.md).

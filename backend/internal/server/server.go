@@ -9,32 +9,24 @@ import (
 	"github.com/awesome-academy/quoi_golang/backend/internal/handlers"
 )
 
-const (
-	// MaxFilesPerRequest là số tệp tối đa trong một lần nộp / bổ sung hồ sơ.
-	MaxFilesPerRequest = 5
-	// formOverheadBytes chừa chỗ cho các trường form đi kèm tệp trong cùng request.
-	formOverheadBytes = 1 << 20
-)
-
 type Deps struct {
 	DB *gorm.DB
-	// MaxUploadBytes là giới hạn một tệp; giới hạn cả request suy ra từ đây.
+	// MaxUploadBytes là giới hạn một tệp; route upload dùng UploadLimits(MaxUploadBytes).
 	MaxUploadBytes int64
 }
 
 func New(deps Deps) *echo.Echo {
 	e := echo.New()
 	e.HTTPErrorHandler = apperr.Handler
-	e.Use(
-		middleware.RequestLogger(),
-		middleware.Recover(),
-		middleware.BodyLimit(deps.MaxUploadBytes*MaxFilesPerRequest+formOverheadBytes),
-	)
+	e.Use(requestLogger(), middleware.Recover())
+	// Giới hạn body nhỏ và hạn đọc ngắn gắn theo group, không gắn toàn cục: route upload (group riêng
+	// với UploadLimits) cần giới hạn lớn hơn mà middleware toàn cục bọc ngoài sẽ chặn trước.
+	defaultLimits := RequestLimits(DefaultBodyLimit, DefaultReadTimeout)
 
-	e.GET("/docs", handlers.SwaggerUI)
-	e.GET("/docs/swagger.json", handlers.SwaggerSpec)
+	e.GET("/docs", handlers.SwaggerUI, defaultLimits)
+	e.GET("/docs/swagger.json", handlers.SwaggerSpec, defaultLimits)
 
-	api := e.Group("/api")
+	api := e.Group("/api", defaultLimits)
 	api.GET("/health", handlers.NewHealthHandler(deps.DB).Check)
 
 	return e

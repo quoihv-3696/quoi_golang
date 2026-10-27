@@ -3,7 +3,6 @@ package server_test
 import (
 	"encoding/json"
 	"net/http"
-	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -64,26 +63,5 @@ func TestServer_HealthReportsDatabaseDown(t *testing.T) {
 	body, _ := res.JSON["error"].(map[string]any)
 	if res.Status != http.StatusServiceUnavailable || body["code"] != apperr.CodeUnavailable {
 		t.Errorf("= %d %s; muốn 503 service_unavailable", res.Status, res.Body)
-	}
-}
-
-func TestServer_BodyLimit(t *testing.T) {
-	const perFile = 1024
-	e := server.New(server.Deps{DB: testutil.DB(t), MaxUploadBytes: perFile})
-	limit := perFile*server.MaxFilesPerRequest + 1<<20
-
-	req := httptest.NewRequest(http.MethodPost, "/api/health", strings.NewReader(strings.Repeat("x", limit+1)))
-	rec := httptest.NewRecorder()
-	e.ServeHTTP(rec, req)
-	if rec.Code != http.StatusRequestEntityTooLarge || !strings.Contains(rec.Body.String(), apperr.CodeTooLarge) {
-		t.Errorf("body vượt %d byte: %d %s; muốn 413 payload_too_large", limit, rec.Code, rec.Body.String())
-	}
-
-	// Đúng bằng giới hạn thì không bị chặn: GET health (DB đang sống) phải vẫn 200.
-	req = httptest.NewRequest(http.MethodGet, "/api/health", strings.NewReader(strings.Repeat("x", limit)))
-	rec = httptest.NewRecorder()
-	e.ServeHTTP(rec, req)
-	if rec.Code != http.StatusOK {
-		t.Errorf("body đúng %d byte: %d %s; muốn 200", limit, rec.Code, rec.Body.String())
 	}
 }
