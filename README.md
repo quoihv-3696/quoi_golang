@@ -54,6 +54,6 @@ Migration giữ advisory lock theo session: chạy thẳng vào PostgreSQL, khô
 
 - Lỗi: `{"error":{"code","message","fields"?}}`
 - Danh sách: `{"data":[...],"meta":{"page","size","total"}}`
-- Giới hạn request (áp cho mọi request): body tối đa 1MB và phải gửi xong trong 30s, vượt thì 413 `payload_too_large` / 408 `request_timeout`; route nhận tệp gắn thêm `server.UploadLimits` để nâng lên 5 tệp × `MAX_UPLOAD_MB` + 1MB, tối đa 10 phút.
+- Giới hạn request (áp cho mọi request): body tối đa 1MB và phải gửi xong trong 30s, vượt thì 413 `payload_too_large` / 408 `request_timeout`; route nhận tệp gắn thêm `server.UploadLimits` để nâng lên 5 tệp × `MAX_UPLOAD_MB` + 1MB, tối đa 10 phút. Giới hạn kiểm khi handler đọc body (`Bind`...): route không dùng body thì bỏ qua phần body, không đọc vào bộ nhớ.
 
 Thiết kế cơ sở dữ liệu: [docs/database-erd.md](docs/database-erd.md).
