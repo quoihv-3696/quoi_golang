@@ -244,7 +244,7 @@ erDiagram
 
 ## 3. Từ điển dữ liệu
 
-Quy ước: mọi `id` là `bigint` identity; thời gian dùng `timestamptz`; ✓ ở cột Null = cho phép null.
+Quy ước: mọi `id` là `bigserial` (bigint + sequence); thời gian dùng `timestamptz`; ✓ ở cột Null = cho phép null. `created_at` / `updated_at` do GORM điền khi ghi, DB cho phép null. Cột thật nằm trong `backend/migrations`, test `TestSchema_ModelsMatchTables` giữ struct và bảng khớp nhau.
 
 ### citizens — tài khoản công dân
 | Cột | Kiểu | Null | Ràng buộc / mô tả |
@@ -252,7 +252,7 @@ Quy ước: mọi `id` là `bigint` identity; thời gian dùng `timestamptz`; �
 | id | bigint | | PK |
 | citizen_id_number | varchar(12) | | UNIQUE trong các bản chưa xóa; CHECK khớp `^[0-9]{12}$` (CCCD 12 chữ số); tên đăng nhập; không sửa |
 | password_hash | varchar(255) | | bcrypt |
-| must_change_password | boolean | | mặc định false; true khi admin tạo hộ / import |
+| must_change_password | boolean | | app đặt false khi tự đăng ký; true khi admin tạo hộ / import |
 | full_name | varchar(255) | | |
 | date_of_birth | date | | |
 | gender | varchar(10) | | CHECK in (male, female, other) |
@@ -260,7 +260,7 @@ Quy ước: mọi `id` là `bigint` identity; thời gian dùng `timestamptz`; �
 | address | varchar(500) | ✓ | địa chỉ liên hệ |
 | phone | varchar(20) | ✓ | |
 | email | varchar(255) | | nhận thông báo; không unique (người nhà có thể dùng chung) |
-| email_notifications | boolean | | mặc định true |
+| email_notifications | boolean | | app đặt true khi tạo |
 | status | varchar(20) | | CHECK in (active, locked), mặc định active |
 | last_login_at | timestamptz | ✓ | |
 | created_at, updated_at | timestamptz | | |
@@ -272,7 +272,7 @@ Quy ước: mọi `id` là `bigint` identity; thời gian dùng `timestamptz`; �
 | id | bigint | | PK |
 | email | varchar(255) | | UNIQUE theo `lower(email)` trong các bản chưa xóa; tên đăng nhập; lưu dạng chữ thường, đăng nhập so `lower(email) = lower(?)` |
 | password_hash | varchar(255) | | bcrypt |
-| must_change_password | boolean | | mặc định true; bật lại khi super admin reset |
+| must_change_password | boolean | | app đặt true khi tạo; bật lại khi super admin reset |
 | full_name | varchar(255) | | |
 | phone | varchar(20) | ✓ | |
 | address | varchar(500) | ✓ | |
@@ -311,10 +311,10 @@ Quy ước: mọi `id` là `bigint` identity; thời gian dùng `timestamptz`; �
 | requirements | text | ✓ | yêu cầu hồ sơ, biểu mẫu cần nộp |
 | category_id | bigint | | FK service_categories (RESTRICT) |
 | department_id | bigint | | FK departments (RESTRICT), cơ quan tiếp nhận |
-| processing_time_days | int | | CHECK > 0, thời hạn xử lý (ngày) |
+| processing_time_days | bigint | | CHECK > 0, thời hạn xử lý (ngày) |
 | fee | bigint | | CHECK ≥ 0, lệ phí VND, 0 = miễn phí |
 | form_fields | jsonb | | mặc định `[]`, xem mục 4 |
-| is_active | boolean | | mặc định true |
+| is_active | boolean | | app đặt true khi tạo |
 | created_at, updated_at | timestamptz | | |
 | deleted_at | timestamptz | ✓ | soft delete |
 
@@ -330,7 +330,7 @@ Quy ước: mọi `id` là `bigint` identity; thời gian dùng `timestamptz`; �
 |---|---|---|---|
 | code | varchar(30) | | PK |
 | name | varchar(100) | | nhãn tiếng Việt |
-| sort_order | int | | thứ tự hiển thị |
+| sort_order | bigint | | thứ tự hiển thị |
 | is_final | boolean | | trạng thái kết thúc |
 
 ### applications — hồ sơ dịch vụ
