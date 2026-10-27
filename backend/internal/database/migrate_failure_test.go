@@ -1,38 +1,52 @@
 package database_test
 
 import (
+	"net/url"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	"github.com/awesome-academy/quoi_golang/backend/internal/database"
 	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
 )
 
-// Khi dữ liệu cũ vi phạm một CHECK chưa có, Migrate phải báo lỗi có tên ràng buộc chứ không im lặng bỏ qua.
-func TestMigrate_ReturnsErrorNamingViolatedConstraint(t *testing.T) {
+// Migration mới vi phạm dữ liệu cũ (vd. thêm CHECK) phải dừng với lỗi nêu tên ràng buộc, và các lần chạy sau
+// phải báo dirty thay vì chạy tiếp trên schema dở dang. Chạy trong schema riêng để không làm bẩn DB test chính.
+func TestMigrate_FailedMigrationStopsAndStaysDirty(t *testing.T) {
 	db := testutil.DB(t)
-	execOrFail(t, db, `ALTER TABLE service_types DROP CONSTRAINT chk_service_types_fee`)
-	t.Cleanup(func() {
-		// Xóa dòng vi phạm rồi migrate lại để khôi phục ràng buộc cho các test sau.
-		execOrFail(t, db, `DELETE FROM service_types WHERE code = 'MS'`)
-		if err := database.Migrate(db); err != nil {
-			t.Errorf("khôi phục ràng buộc sau test: %v", err)
-		}
-	})
-	execOrFail(t, db, `INSERT INTO departments (code, name) VALUES ('MD', 'Phòng lỗi')`)
-	execOrFail(t, db, `INSERT INTO service_categories (code, name) VALUES ('MC', 'Lĩnh vực lỗi')`)
-	execOrFail(t, db, `INSERT INTO service_types (code, name, category_id, department_id, processing_time_days, fee, is_active)
-		VALUES ('MS', 'Phí âm', (SELECT id FROM service_categories WHERE code = 'MC'),
-		(SELECT id FROM departments WHERE code = 'MD'), 1, -5, true)`)
+	execOrFail(t, db, `DROP SCHEMA IF EXISTS migrate_failure CASCADE`)
+	execOrFail(t, db, `CREATE SCHEMA migrate_failure`)
+	t.Cleanup(func() { execOrFail(t, db, `DROP SCHEMA IF EXISTS migrate_failure CASCADE`) })
 
-	err := database.Migrate(db)
+	dsn := withSearchPath(t, testutil.DSN(), "migrate_failure")
+	files := fstest.MapFS{
+		"000001_create.up.sql": {Data: []byte(`CREATE TABLE items (qty int NOT NULL); INSERT INTO items VALUES (1);`)},
+		"000002_check.up.sql":  {Data: []byte(`ALTER TABLE items ADD CONSTRAINT chk_items_qty CHECK (qty > 5);`)},
+	}
+
+	err := database.MigrateFS(dsn, files)
 	if err == nil {
-		t.Fatal("Migrate phải lỗi khi có dòng vi phạm CHECK")
+		t.Fatal("Migrate phải lỗi khi dữ liệu cũ vi phạm CHECK mới")
 	}
-	if !strings.HasPrefix(err.Error(), "migrate ") {
-		t.Errorf("lỗi = %v, muốn bọc bằng tiền tố 'migrate '", err)
+	if !strings.HasPrefix(err.Error(), "migrate: ") || !strings.Contains(err.Error(), "chk_items_qty") {
+		t.Errorf("lỗi = %v, muốn tiền tố 'migrate: ' và nêu tên ràng buộc chk_items_qty", err)
 	}
-	if !strings.Contains(err.Error(), "chk_service_types_fee") {
-		t.Errorf("lỗi = %v, muốn nêu đúng tên ràng buộc chk_service_types_fee", err)
+
+	err = database.MigrateFS(dsn, files)
+	if err == nil || !strings.Contains(strings.ToLower(err.Error()), "dirty") {
+		t.Errorf("lần chạy sau lỗi = %v, muốn báo version dirty để sửa tay", err)
 	}
+}
+
+// withSearchPath trỏ kết nối vào một schema khác; golang-migrate tạo schema_migrations theo schema hiện tại.
+func withSearchPath(t *testing.T, dsn, schema string) string {
+	t.Helper()
+	u, err := url.Parse(dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	q := u.Query()
+	q.Set("search_path", schema)
+	u.RawQuery = q.Encode()
+	return u.String()
 }

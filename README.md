@@ -19,12 +19,14 @@ cp backend/.env.example backend/.env   # chỉnh SUPER_ADMIN_PASSWORD nếu cầ
 make up                # postgres, redis, mailpit (chờ healthy)
 make run               # migrate + seed database (HTTP API thêm ở bước sau)
 make test              # go test -race (cần postgres đang chạy)
+make migrate-new NAME=add_xxx   # tạo cặp file migration mới trong backend/migrations
 make down              # dừng dịch vụ
 make erd               # sinh lại ảnh ERD từ khối Mermaid (cần Node.js)
 ```
 
-- `make run` tự migrate 12 bảng, seed trạng thái hồ sơ và super admin (`SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD`).
+- `make run` chạy các migration SQL trong `backend/migrations` (golang-migrate, ghi version vào bảng `schema_migrations`), seed trạng thái hồ sơ và super admin (`SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD`).
 - Dữ liệu demo (cán bộ, công dân, hồ sơ mẫu) chỉ được tạo khi `SEED_DEMO=true`, mật khẩu chung `password123` — chỉ dùng cho dev.
+- Đổi schema: tạo migration mới, không sửa file đã merge. DB local tạo từ bản cũ (AutoMigrate, chưa có `schema_migrations`) thì tạo lại bằng `docker compose down -v && make up`.
 
 | Dịch vụ | Cổng (127.0.0.1) |
 |---|---|

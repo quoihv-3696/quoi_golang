@@ -1,39 +1,91 @@
 package database_test
 
 import (
+	"io/fs"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/awesome-academy/quoi_golang/backend/internal/database"
 	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
+	"github.com/awesome-academy/quoi_golang/backend/migrations"
 )
+
+// dataTableNames là 12 bảng theo docs/database-erd.md (không tính bảng schema_migrations của golang-migrate).
+var dataTableNames = []string{
+	"activity_logs", "application_documents", "application_histories", "application_statuses", "applications",
+	"citizens", "departments", "notifications", "service_assignments", "service_categories", "service_types",
+	"staff_accounts",
+}
 
 func TestMigrate_CreatesAllTables(t *testing.T) {
 	db := testutil.DB(t)
-
 	var got []string
-	err := db.Raw(`SELECT table_name FROM information_schema.tables
-		WHERE table_schema = 'public' AND table_type = 'BASE TABLE' ORDER BY table_name`).Scan(&got).Error
-	if err != nil {
+	if err := db.Raw(`SELECT table_name FROM information_schema.tables
+		WHERE table_schema = 'public' AND table_type = 'BASE TABLE' AND table_name <> 'schema_migrations'
+		ORDER BY table_name`).Scan(&got).Error; err != nil {
 		t.Fatal(err)
 	}
-	want := []string{
-		"activity_logs", "application_documents", "application_histories", "application_statuses", "applications",
-		"citizens", "departments", "notifications", "service_assignments", "service_categories", "service_types",
-		"staff_accounts",
-	}
-	if !slices.Equal(got, want) {
-		t.Errorf("bảng = %v\nmuốn   %v (12 bảng theo docs/database-erd.md)", got, want)
+	if !slices.Equal(got, dataTableNames) {
+		t.Errorf("bảng = %v\nmuốn   %v (12 bảng theo docs/database-erd.md)", got, dataTableNames)
 	}
 }
 
 func TestMigrate_IsIdempotent(t *testing.T) {
-	db := testutil.DB(t)
+	testutil.DB(t)
 	for i := range 2 {
-		if err := database.Migrate(db); err != nil {
+		if err := database.Migrate(testutil.DSN()); err != nil {
 			t.Fatalf("Migrate lần %d: %v", i+2, err)
 		}
+	}
+}
+
+// Version ghi trong schema_migrations phải là file migration mới nhất và không dirty.
+func TestMigrate_RecordsLatestVersion(t *testing.T) {
+	db := testutil.DB(t)
+	var row struct {
+		Version int64
+		Dirty   bool
+	}
+	if err := db.Raw("SELECT version, dirty FROM schema_migrations").Scan(&row).Error; err != nil {
+		t.Fatal(err)
+	}
+	if want := latestMigrationVersion(t); row.Version != want || row.Dirty {
+		t.Errorf("schema_migrations = %+v, muốn version %d, dirty false", row, want)
+	}
+}
+
+func latestMigrationVersion(t *testing.T) int64 {
+	t.Helper()
+	files, err := fs.Glob(migrations.FS, "*.up.sql")
+	if err != nil || len(files) == 0 {
+		t.Fatalf("không đọc được file migration: %v", err)
+	}
+	slices.Sort(files)
+	n, err := strconv.ParseInt(strings.SplitN(files[len(files)-1], "_", 2)[0], 10, 64)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return n
+}
+
+// Gỡ hết bằng các file .down.sql rồi chạy lại phải ra đúng schema cũ: rollback dùng được thật.
+func TestMigrate_DownThenUpRestoresSchema(t *testing.T) {
+	db := testutil.DB(t)
+	before := schemaSnapshot(t, db)
+
+	if err := database.MigrateDownAll(testutil.DSN(), migrations.FS); err != nil {
+		t.Fatalf("migrate down: %v", err)
+	}
+	if left := schemaSnapshot(t, db); len(left) != 0 {
+		t.Fatalf("sau khi down còn %v", left)
+	}
+	if err := database.Migrate(testutil.DSN()); err != nil {
+		t.Fatalf("migrate up lại: %v", err)
+	}
+	if after := schemaSnapshot(t, db); !slices.Equal(before, after) {
+		t.Errorf("schema sau down → up khác ban đầu:\ntrước %v\nsau   %v", before, after)
 	}
 }
 

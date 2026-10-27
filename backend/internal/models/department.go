@@ -4,11 +4,11 @@ import "time"
 
 // Department là cơ quan / phòng ban. LeaderID trỏ tới tài khoản manager làm trưởng phòng.
 type Department struct {
-	ID        uint    `gorm:"primaryKey"`
-	Code      string  `gorm:"size:50;not null;uniqueIndex"`
-	Name      string  `gorm:"size:255;not null"`
-	Address   *string `gorm:"size:500"`
-	LeaderID  *uint   `gorm:"uniqueIndex"`
+	ID        uint `gorm:"primaryKey"`
+	Code      string
+	Name      string
+	Address   *string
+	LeaderID  *uint
 	CreatedAt time.Time
 	UpdatedAt time.Time
 }

@@ -28,10 +28,7 @@ const dataTables = "citizens, staff_accounts, departments, service_categories, s
 // mà lần đầu đang giữ nên test bị treo.
 func DB(t *testing.T) *gorm.DB {
 	t.Helper()
-	dsn := os.Getenv("TEST_DATABASE_URL")
-	if dsn == "" {
-		dsn = defaultTestDSN
-	}
+	dsn := DSN()
 
 	db, err := database.Open(dsn, logger.Silent)
 	if err != nil {
@@ -64,7 +61,7 @@ func DB(t *testing.T) *gorm.DB {
 		t.Fatalf("DB %q không có đuôi _test: test sẽ xóa sạch dữ liệu nên từ chối chạy. Kiểm tra TEST_DATABASE_URL.", name)
 	}
 
-	if err := database.Migrate(db); err != nil {
+	if err := database.Migrate(dsn); err != nil {
 		t.Fatalf("migrate DB test: %v", err)
 	}
 	if err := db.Exec("TRUNCATE " + dataTables + " RESTART IDENTITY CASCADE").Error; err != nil {
@@ -77,6 +74,14 @@ func DB(t *testing.T) *gorm.DB {
 		t.Fatal(err)
 	}
 	return db
+}
+
+// DSN là chuỗi kết nối DB test: TEST_DATABASE_URL, mặc định DB _test của docker-compose.
+func DSN() string {
+	if dsn := os.Getenv("TEST_DATABASE_URL"); dsn != "" {
+		return dsn
+	}
+	return defaultTestDSN
 }
 
 // redactDSN che mật khẩu trong DSN trước khi in ra log test.

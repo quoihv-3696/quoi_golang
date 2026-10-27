@@ -20,7 +20,7 @@ func main() {
 	if err != nil {
 		log.Fatalf("kết nối PostgreSQL: %v (đã chạy `make up` chưa?)", err)
 	}
-	if err := database.Migrate(db); err != nil {
+	if err := database.Migrate(cfg.DatabaseURL); err != nil {
 		log.Fatalf("migrate: %v", err)
 	}
 

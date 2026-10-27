@@ -1,6 +1,6 @@
 # Thiết kế cơ sở dữ liệu — Public Service Management System
 
-> v3 · 2026-10-26 · PostgreSQL 17 · GORM AutoMigrate · 12 bảng
+> v3 · 2026-10-27 · PostgreSQL 17 · migration SQL có version (golang-migrate, `backend/migrations`) · 12 bảng
 > v2: tách tài khoản công dân (`citizens`, đăng nhập bằng CCCD) và tài khoản cán bộ (`staff_accounts`, đăng nhập bằng email, do super admin cấp).
 > v3: chốt với mentor — trưởng phòng là tài khoản manager (`departments.leader_id`); luồng xử lý theo chuyển tiếp (forward) + bước trả kết quả.
 
@@ -510,11 +510,14 @@ Timeline chi tiết hồ sơ (cả công dân lẫn cán bộ) đọc thẳng `a
 | D10 | Trạng thái là bảng tra cứu, luật chuyển trạng thái nằm trong code | Có nhãn tiếng Việt + FK đảm bảo giá trị hợp lệ; luật theo role dễ test | Bảng transitions trong DB → thừa cho 5 trạng thái |
 | D11 | Mã hồ sơ lấy từ sequence | Không trùng khi nhiều người nộp cùng lúc | `MAX(id)+1` → dễ trùng khi đồng thời |
 | D12 | Soft delete cho citizens, staff_accounts, service_types, applications; unique chỉ tính bản chưa xóa | Giữ toàn vẹn hồ sơ, lịch sử, log | Xóa cứng → mất dữ liệu tham chiếu |
-| D13 | `departments.leader_id` FK tới tài khoản manager | Trưởng phòng là cán bộ có tài khoản (mentor xác nhận); dùng làm người nhận dự phòng khi tự giao hồ sơ. FK vòng departments ↔ staff_accounts nên ràng buộc này thêm bằng SQL sau AutoMigrate | Lưu tên dạng text → không liên kết được với tài khoản |
+| D13 | `departments.leader_id` FK tới tài khoản manager | Trưởng phòng là cán bộ có tài khoản (mentor xác nhận); dùng làm người nhận dự phòng khi tự giao hồ sơ. FK vòng departments ↔ staff_accounts nên khóa ngoại này thêm bằng `ALTER TABLE` sau khi tạo bảng cán bộ (migration 000001) | Lưu tên dạng text → không liên kết được với tài khoản |
 | D14 | Một thao tác forward duy nhất để chuyển hồ sơ (thay cho reassign) | Quy trình thực tế là chuyền tay: staff → phòng ban liên quan → manager → bộ phận trả kết quả; chỉ cần người nhận + tin nhắn | Nhiều API riêng cho từng kiểu chuyển (lên cấp trên, sang phòng ban khác, giao lại) |
 | D15 | Trả kết quả là cột `returned_at`, không thêm trạng thái | Công dân vẫn thấy đúng trạng thái requirement (đã duyệt / bị từ chối); đóng hồ sơ là thông tin nội bộ | Thêm trạng thái "completed" → che mất kết quả duyệt / từ chối |
 | D16 | Thông báo + email kết quả gửi tự động ngay khi duyệt / từ chối | Trạng thái và thông báo luôn khớp; bộ phận cấp dưới chỉ lo hồ sơ giấy | Gửi khi trả kết quả → công dân thấy trạng thái trước khi nhận thông báo |
 | D17 | Trạng thái của từng cán bộ trên hồ sơ (đang giữ / đã chuyển / đã xử lý) suy ra từ `application_histories`, không thêm bảng | Lịch sử đã có đủ người thao tác, người nhận, tin nhắn, thời điểm; ít bảng, ít chỗ phải giữ đồng bộ | Bảng `application_assignments` (1 dòng / lượt giữ hồ sơ, có status, nhận lúc, kết thúc lúc) → truy vấn hộp việc đơn giản hơn nhưng thêm 1 nơi phải cập nhật cùng transaction |
+| D18 | Schema quản lý bằng migration SQL có version (golang-migrate), file `NNNNNN_ten.up.sql` / `.down.sql` nhúng vào binary, chạy khi khởi động | Mỗi thay đổi schema có lịch sử, review được, rollback được; đổi định nghĩa ràng buộc (vd. thêm giá trị enum vào CHECK) bằng migration mới thay vì phụ thuộc tên. Test so giá trị CHECK với hằng enum Go và so cột với struct GORM để không lệch | GORM AutoMigrate + ràng buộc tạo `IF NOT EXISTS` theo tên → đổi định nghĩa không bao giờ được áp dụng, test chỉ so tên nên vẫn xanh (mentor review PR #20); gormigrate → vẫn phải viết SQL cho CHECK / partial index |
+
+**Thay đổi schema:** tạo file mới bằng `make migrate-new NAME=...`, không sửa file đã merge. Thêm giá trị enum (vd. `HistoryAction` mới) phải kèm migration sửa CHECK tương ứng, nếu quên thì `TestSchema_EnumChecksMatchGoConstants` báo đỏ.
 
 **Ngoài DB:** token đăng xuất và đếm số lần đăng nhập sai (khóa tạm 15 phút sau 5 lần sai theo tên đăng nhập + IP) lưu Redis; file lưu ổ đĩa (`STORAGE_DIR`), DB chỉ giữ metadata; đăng nhập eID ngoài phạm vi.
 
