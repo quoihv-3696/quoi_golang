@@ -70,6 +70,40 @@ func TestSMTPMailer_SilentServerHitsDeadline(t *testing.T) {
 	}
 }
 
+// Job nền gọi Send với context.Background() (không deadline): server treo thì Send vẫn phải dừng theo timeout mặc định.
+func TestSMTPMailer_ContextWithoutDeadlineUsesDefaultTimeout(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan struct{})
+	t.Cleanup(func() { close(done); _ = ln.Close() })
+	go func() {
+		conn, err := ln.Accept()
+		if err != nil {
+			return
+		}
+		defer func() { _ = conn.Close() }()
+		<-done
+	}()
+
+	m, err := NewSMTP(ln.Addr().String(), "no-reply@dvc.local")
+	if err != nil {
+		t.Fatal(err)
+	}
+	m.timeout = 300 * time.Millisecond
+	result := make(chan error, 1)
+	go func() { result <- m.Send(context.Background(), Message{To: []string{"an@example.com"}, Subject: "x"}) }()
+	select {
+	case err := <-result:
+		if err == nil {
+			t.Fatal("server im lặng phải báo lỗi khi hết timeout mặc định")
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("Send với context không deadline treo quá 5s, muốn dừng theo timeout mặc định")
+	}
+}
+
 func TestFakeMailer_ConcurrentSendAndRead(t *testing.T) {
 	f := &FakeMailer{}
 	const senders = 50

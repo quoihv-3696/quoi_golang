@@ -14,11 +14,15 @@ import (
 	"time"
 )
 
+// defaultSendTimeout giới hạn một lần gửi khi ctx không có deadline (vd. job nền dùng context.Background()).
+const defaultSendTimeout = 30 * time.Second
+
 // SMTPMailer gửi email qua một SMTP server không xác thực (Mailpit khi dev).
 type SMTPMailer struct {
-	addr string
-	from *mail.Address
-	now  func() time.Time
+	addr    string
+	from    *mail.Address
+	now     func() time.Time
+	timeout time.Duration
 }
 
 // NewSMTP nhận địa chỉ gửi dạng "Tên hiển thị <email>" hoặc chỉ email.
@@ -27,7 +31,7 @@ func NewSMTP(addr, from string) (*SMTPMailer, error) {
 	if err != nil {
 		return nil, fmt.Errorf("MAIL_FROM=%q không hợp lệ: %w", from, err)
 	}
-	return &SMTPMailer{addr: addr, from: sender, now: time.Now}, nil
+	return &SMTPMailer{addr: addr, from: sender, now: time.Now, timeout: defaultSendTimeout}, nil
 }
 
 func (s *SMTPMailer) Send(ctx context.Context, m Message) error {
@@ -37,6 +41,12 @@ func (s *SMTPMailer) Send(ctx context.Context, m Message) error {
 	data, err := s.build(m)
 	if err != nil {
 		return err
+	}
+	// Không có deadline thì SMTP server treo (lúc dial hoặc giữa hội thoại) sẽ giữ Send mãi: đặt hạn mặc định.
+	if _, ok := ctx.Deadline(); !ok {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, s.timeout)
+		defer cancel()
 	}
 
 	conn, err := (&net.Dialer{}).DialContext(ctx, "tcp", s.addr)
