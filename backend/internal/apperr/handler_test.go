@@ -149,7 +149,8 @@ func containsAny(s string, subs ...string) bool {
 	return false
 }
 
-// Bind của Echo bọc lỗi đọc body thành 400; lỗi gốc (body quá lớn, client gửi quá hạn) phải giữ đúng mã.
+// Bind của Echo bọc lỗi đọc body thành 400; lỗi gốc (body quá lớn, client gửi quá hạn) phải giữ đúng mã,
+// còn timeout phía server vẫn là 500.
 func TestHandler_BodyReadErrorsKeepTheirStatus(t *testing.T) {
 	cases := []struct {
 		err    error
@@ -157,7 +158,9 @@ func TestHandler_BodyReadErrorsKeepTheirStatus(t *testing.T) {
 		code   string
 	}{
 		{echo.ErrBadRequest.Wrap(echo.ErrStatusRequestEntityTooLarge), http.StatusRequestEntityTooLarge, apperr.CodeTooLarge},
-		{echo.ErrBadRequest.Wrap(fmt.Errorf("read tcp: %w", os.ErrDeadlineExceeded)), http.StatusRequestTimeout, apperr.CodeRequestTimeout},
+		{echo.ErrBadRequest.Wrap(fmt.Errorf("%w: read tcp: %w", apperr.ErrBodyReadTimeout, os.ErrDeadlineExceeded)), http.StatusRequestTimeout, apperr.CodeRequestTimeout},
+		// Timeout của DB / dịch vụ ngoài là sự cố phía server: không được đổ cho client là 408.
+		{fmt.Errorf("query: %w", os.ErrDeadlineExceeded), http.StatusInternalServerError, apperr.CodeInternal},
 	}
 	for _, tc := range cases {
 		e := newEcho(func(*echo.Context) error { return tc.err })

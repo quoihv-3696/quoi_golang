@@ -3,7 +3,6 @@ package apperr
 import (
 	"errors"
 	"net/http"
-	"os"
 
 	"github.com/labstack/echo/v5"
 )
@@ -61,12 +60,13 @@ func Handler(c *echo.Context, err error) {
 }
 
 // statusOf lấy mã HTTP của lỗi. Lỗi khi đọc body nhận ra theo lỗi gốc vì Bind của Echo bọc mọi lỗi đọc thành 400:
-// body vượt giới hạn là 413, client gửi body quá hạn đọc là 408 (lỗi phía client, không phải 500).
+// body vượt giới hạn là 413, client gửi body quá hạn đọc là 408 (server.RequestLimits gắn ErrBodyReadTimeout).
+// Timeout khác (DB, dịch vụ ngoài) không được gắn như vậy nên vẫn là 500.
 func statusOf(err error) int {
 	switch {
 	case errors.Is(err, echo.ErrStatusRequestEntityTooLarge):
 		return http.StatusRequestEntityTooLarge
-	case errors.Is(err, os.ErrDeadlineExceeded):
+	case errors.Is(err, ErrBodyReadTimeout):
 		return http.StatusRequestTimeout
 	}
 	return echo.StatusCode(err)

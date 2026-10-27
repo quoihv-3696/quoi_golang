@@ -2,11 +2,15 @@ package server
 
 import (
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"time"
 
 	"github.com/labstack/echo/v5"
+
+	"github.com/awesome-academy/quoi_golang/backend/internal/apperr"
 )
 
 const (
@@ -95,6 +99,11 @@ func (b *limitedBody) Read(p []byte) (int, error) {
 		return 0, echo.ErrStatusRequestEntityTooLarge
 	}
 	n, err := b.body.Read(p)
+	if errors.Is(err, os.ErrDeadlineExceeded) {
+		// Client gửi body quá hạn đọc: đánh dấu là lỗi phía client (408). Timeout của DB / dịch vụ ngoài
+		// không đi qua đây nên vẫn là 5xx.
+		return n, fmt.Errorf("%w: %w", apperr.ErrBodyReadTimeout, err)
+	}
 	b.read += int64(n)
 	if b.read > b.limit {
 		return n, echo.ErrStatusRequestEntityTooLarge

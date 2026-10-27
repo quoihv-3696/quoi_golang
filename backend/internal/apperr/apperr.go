@@ -1,6 +1,7 @@
 package apperr
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 )
@@ -20,6 +21,10 @@ const (
 	CodeInternal         = "internal_error"
 	CodeUnavailable      = "service_unavailable"
 )
+
+// ErrBodyReadTimeout đánh dấu lỗi client gửi body quá hạn đọc (server.RequestLimits gắn vào), trả 408.
+// Chỉ lỗi mang dấu này mới là 408; timeout khác (DB, dịch vụ ngoài) là sự cố phía server.
+var ErrBodyReadTimeout = errors.New("client gửi body quá hạn đọc")
 
 // Error là lỗi nghiệp vụ trả về cho client. Message viết cho người đọc; Fields chỉ dùng cho lỗi validate.
 type Error struct {
