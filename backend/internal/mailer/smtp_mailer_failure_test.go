@@ -91,6 +91,9 @@ func TestSMTPMailer_ContextWithoutDeadlineUsesDefaultTimeout(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if m.timeout != defaultSendTimeout || defaultSendTimeout != 30*time.Second {
+		t.Fatalf("timeout mặc định = %v, muốn 30s", m.timeout)
+	}
 	m.timeout = 300 * time.Millisecond
 	result := make(chan error, 1)
 	go func() { result <- m.Send(context.Background(), Message{To: []string{"an@example.com"}, Subject: "x"}) }()
