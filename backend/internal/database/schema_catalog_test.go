@@ -10,27 +10,28 @@ import (
 )
 
 // wantForeignKeys là khóa ngoại theo docs/database-erd.md mục 3: tên ràng buộc → hành vi ON DELETE.
+// Toàn bộ là RESTRICT: bảng cha hoặc chỉ bị xóa mềm, hoặc chỉ được xóa khi không còn tham chiếu (trả 409).
 var wantForeignKeys = map[string]string{
 	"fk_staff_accounts_department_id":           "RESTRICT",
-	"fk_departments_leader_id":                  "SET NULL",
+	"fk_departments_leader_id":                  "RESTRICT",
 	"fk_service_types_category_id":              "RESTRICT",
 	"fk_service_types_department_id":            "RESTRICT",
-	"fk_service_assignments_staff_account_id":   "CASCADE",
-	"fk_service_assignments_service_type_id":    "CASCADE",
+	"fk_service_assignments_staff_account_id":   "RESTRICT",
+	"fk_service_assignments_service_type_id":    "RESTRICT",
 	"fk_applications_citizen_id":                "RESTRICT",
 	"fk_applications_service_type_id":           "RESTRICT",
 	"fk_applications_department_id":             "RESTRICT",
-	"fk_applications_assignee_id":               "SET NULL",
+	"fk_applications_assignee_id":               "RESTRICT",
 	"fk_applications_status":                    "RESTRICT",
-	"fk_application_documents_application_id":   "CASCADE",
+	"fk_application_documents_application_id":   "RESTRICT",
 	"fk_application_documents_staff_account_id": "RESTRICT",
-	"fk_application_histories_application_id":   "CASCADE",
+	"fk_application_histories_application_id":   "RESTRICT",
 	"fk_application_histories_staff_account_id": "RESTRICT",
 	"fk_application_histories_recipient_id":     "RESTRICT",
 	"fk_application_histories_from_status":      "RESTRICT",
 	"fk_application_histories_to_status":        "RESTRICT",
-	"fk_notifications_citizen_id":               "CASCADE",
-	"fk_notifications_application_id":           "CASCADE",
+	"fk_notifications_citizen_id":               "RESTRICT",
+	"fk_notifications_application_id":           "RESTRICT",
 }
 
 // wantChecks là CHECK constraint theo docs/database-erd.md mục 1.3 (BR) và mục 3.

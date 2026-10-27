@@ -2,9 +2,11 @@ package database_test
 
 import (
 	"testing"
+
+	"github.com/awesome-academy/quoi_golang/backend/internal/models"
 )
 
-// count đếm dòng theo điều kiện, dùng để chứng minh CASCADE / SET NULL / RESTRICT đã diễn ra đúng.
+// count đếm dòng theo điều kiện, dùng để chứng minh tham chiếu còn / mất sau một thao tác.
 func (f schemaFixture) count(t *testing.T, table, where string, args ...any) int64 {
 	t.Helper()
 	var n int64
@@ -37,52 +39,98 @@ func TestSchema_ServiceTypeCodeUniqueOnlyAmongActiveRows(t *testing.T) {
 	f.exec(t, insert, f.department) // mã của bản đã xóa mềm được dùng lại
 }
 
-func TestSchema_DeleteApplicationCascadesToChildRows(t *testing.T) {
+// Ứng dụng xóa bằng GORM: chỉ set deleted_at, không có câu DELETE nên ON DELETE của khóa ngoại không bao giờ chạy.
+// Test này khóa lại hành vi đó để không ai dựa vào DB dọn tham chiếu: service của từng chức năng xóa phải tự dọn
+// theo docs/database-erd.md, mục "Xóa mềm và tham chiếu".
+func TestSchema_SoftDeleteLeavesReferencesForServiceToClean(t *testing.T) {
 	f := newSchemaFixture(t)
-	f.exec(t, `INSERT INTO application_documents (application_id, staff_account_id, kind, file_name, storage_path, mime_type, size_bytes)
-		VALUES ($1, NULL, 'submission', 'a.pdf', 'uuid/a.pdf', 'application/pdf', 10)`, f.app)
+	f.exec(t, `UPDATE departments SET leader_id = $1 WHERE id = $2`, f.staff, f.department)
+	f.exec(t, `UPDATE applications SET assignee_id = $1 WHERE id = $2`, f.staff, f.app)
+	f.exec(t, `INSERT INTO service_assignments (staff_account_id, service_type_id) VALUES ($1, $2)`, f.staff, f.service)
 	f.exec(t, `INSERT INTO application_histories (application_id, staff_account_id, recipient_id, action, created_at)
 		VALUES ($1, NULL, NULL, 'submit', now())`, f.app)
 	f.exec(t, `INSERT INTO notifications (citizen_id, application_id, type, title, body) VALUES ($1, $2, 'received', 't', 'b')`, f.citizen, f.app)
 
-	f.exec(t, `DELETE FROM applications WHERE id = $1`, f.app)
-
-	for _, table := range []string{"application_documents", "application_histories", "notifications"} {
-		if n := f.count(t, table, "application_id = $1", f.app); n != 0 {
-			t.Errorf("sau khi xóa hồ sơ, %s còn %d dòng, muốn 0 (ON DELETE CASCADE)", table, n)
+	for _, row := range []any{
+		&models.StaffAccount{ID: uint(f.staff)}, &models.ServiceType{ID: uint(f.service)},
+		&models.Citizen{ID: uint(f.citizen)}, &models.Application{ID: uint(f.app)},
+	} {
+		if err := f.gdb.Delete(row).Error; err != nil {
+			t.Fatalf("xóa %T: %v", row, err)
 		}
 	}
-	if n := f.count(t, "citizens", "id = $1", f.citizen); n != 1 {
-		t.Errorf("công dân số dòng = %d sau khi xóa hồ sơ, muốn giữ nguyên", n)
+
+	checks := []struct{ what, table, where string }{
+		{"cán bộ vẫn còn, chỉ có deleted_at", "staff_accounts", "id = $1 AND deleted_at IS NOT NULL"},
+		{"phòng ban vẫn nhận cán bộ đã xóa làm trưởng phòng", "departments", "leader_id = $1"},
+		{"hồ sơ vẫn do cán bộ đã xóa giữ", "applications", "assignee_id = $1"},
+		{"cán bộ đã xóa vẫn còn phân công", "service_assignments", "staff_account_id = $1"},
+	}
+	for _, c := range checks {
+		if n := f.count(t, c.table, c.where, f.staff); n != 1 {
+			t.Errorf("%s: %s có %d dòng, muốn 1", c.what, c.table, n)
+		}
+	}
+	if n := f.count(t, "service_assignments", "service_type_id = $1", f.service); n != 1 {
+		t.Errorf("dịch vụ đã xóa vẫn còn phân công: %d dòng, muốn 1", n)
+	}
+	if n := f.count(t, "application_histories", "application_id = $1", f.app); n != 1 {
+		t.Errorf("hồ sơ đã xóa vẫn giữ lịch sử: %d dòng, muốn 1", n)
+	}
+	if n := f.count(t, "notifications", "citizen_id = $1 AND application_id = $2", f.citizen, f.app); n != 1 {
+		t.Errorf("công dân / hồ sơ đã xóa vẫn giữ thông báo: %d dòng, muốn 1", n)
 	}
 }
 
-func TestSchema_DeleteServiceTypeCascadesAssignments(t *testing.T) {
-	f := newSchemaFixture(t)
-	f.exec(t, `INSERT INTO service_assignments (staff_account_id, service_type_id) VALUES ($1, $2)`, f.staff, f.service)
+// DELETE thô (nhầm, hoặc script dọn dữ liệu) vào dòng còn được tham chiếu phải bị chặn, không âm thầm xóa / gỡ dữ liệu.
+func TestSchema_HardDeleteOfReferencedRowIsRestricted(t *testing.T) {
+	cases := []struct {
+		name, constraint, setup, target string
+		// setupArgs / targetArg chọn id trong fixture.
+		setupArgs func(f schemaFixture) []any
+		targetArg func(f schemaFixture) any
+	}{
+		{"cán bộ làm trưởng phòng", "fk_departments_leader_id",
+			`UPDATE departments SET leader_id = $1 WHERE id = $2`, `DELETE FROM staff_accounts WHERE id = $1`,
+			func(f schemaFixture) []any { return []any{f.staff, f.department} }, func(f schemaFixture) any { return f.staff }},
+		{"cán bộ đang giữ hồ sơ", "fk_applications_assignee_id",
+			`UPDATE applications SET assignee_id = $1 WHERE id = $2`, `DELETE FROM staff_accounts WHERE id = $1`,
+			func(f schemaFixture) []any { return []any{f.staff, f.app} }, func(f schemaFixture) any { return f.staff }},
+		{"cán bộ còn phân công", "fk_service_assignments_staff_account_id",
+			`INSERT INTO service_assignments (staff_account_id, service_type_id) VALUES ($1, $2)`, `DELETE FROM staff_accounts WHERE id = $1`,
+			func(f schemaFixture) []any { return []any{f.staff, f.service} }, func(f schemaFixture) any { return f.staff }},
+		{"hồ sơ có tài liệu", "fk_application_documents_application_id",
+			`INSERT INTO application_documents (application_id, kind, file_name, storage_path, mime_type, size_bytes)
+				VALUES ($1, 'submission', 'a.pdf', 'x/a.pdf', 'application/pdf', 10)`, `DELETE FROM applications WHERE id = $1`,
+			func(f schemaFixture) []any { return []any{f.app} }, func(f schemaFixture) any { return f.app }},
+		{"hồ sơ có lịch sử", "fk_application_histories_application_id",
+			`INSERT INTO application_histories (application_id, action, created_at) VALUES ($1, 'submit', now())`,
+			`DELETE FROM applications WHERE id = $1`,
+			func(f schemaFixture) []any { return []any{f.app} }, func(f schemaFixture) any { return f.app }},
+		{"hồ sơ có thông báo", "fk_notifications_application_id",
+			`INSERT INTO notifications (citizen_id, application_id, type, title, body) VALUES ($1, $2, 'received', 't', 'b')`,
+			`DELETE FROM applications WHERE id = $1`,
+			func(f schemaFixture) []any { return []any{f.citizen, f.app} }, func(f schemaFixture) any { return f.app }},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newSchemaFixture(t)
+			f.exec(t, tc.setup, tc.setupArgs(f)...)
+			f.wantViolation(t, tc.constraint, tc.target, tc.targetArg(f))
+		})
+	}
+}
 
-	f.wantViolation(t, "fk_applications_service_type_id", `DELETE FROM service_types WHERE id = $1`, f.service)
+// Dịch vụ / công dân chỉ còn một tham chiếu (bỏ hồ sơ mẫu của fixture) để chắc đúng khóa ngoại nào chặn.
+func TestSchema_HardDeleteServiceOrCitizenIsRestricted(t *testing.T) {
+	f := newSchemaFixture(t)
 	f.exec(t, `DELETE FROM applications WHERE id = $1`, f.app)
-	f.exec(t, `DELETE FROM service_types WHERE id = $1`, f.service)
 
-	if n := f.count(t, "service_assignments", "service_type_id = $1", f.service); n != 0 {
-		t.Errorf("còn %d phân công sau khi xóa dịch vụ, muốn 0 (ON DELETE CASCADE)", n)
-	}
-	if n := f.count(t, "staff_accounts", "id = $1", f.staff); n != 1 {
-		t.Errorf("cán bộ bị xóa theo dịch vụ, muốn giữ nguyên")
-	}
-}
+	f.exec(t, `INSERT INTO service_assignments (staff_account_id, service_type_id) VALUES ($1, $2)`, f.staff, f.service)
+	f.wantViolation(t, "fk_service_assignments_service_type_id", `DELETE FROM service_types WHERE id = $1`, f.service)
 
-func TestSchema_DeleteCitizenRules(t *testing.T) {
-	f := newSchemaFixture(t)
-	f.wantViolation(t, "fk_applications_citizen_id", `DELETE FROM citizens WHERE id = $1`, f.citizen)
-
-	other := f.insertCitizen(t, "001090000002")
-	f.exec(t, `INSERT INTO notifications (citizen_id, type, title, body) VALUES ($1, 'received', 't', 'b')`, other)
-	f.exec(t, `DELETE FROM citizens WHERE id = $1`, other)
-	if n := f.count(t, "notifications", "citizen_id = $1", other); n != 0 {
-		t.Errorf("còn %d thông báo của công dân đã xóa, muốn 0 (ON DELETE CASCADE)", n)
-	}
+	f.exec(t, `INSERT INTO notifications (citizen_id, type, title, body) VALUES ($1, 'received', 't', 'b')`, f.citizen)
+	f.wantViolation(t, "fk_notifications_citizen_id", `DELETE FROM citizens WHERE id = $1`, f.citizen)
 }
 
 func TestSchema_DeleteStaffWithHistoryIsBlocked(t *testing.T) {
@@ -90,19 +138,4 @@ func TestSchema_DeleteStaffWithHistoryIsBlocked(t *testing.T) {
 	f.exec(t, `INSERT INTO application_histories (application_id, staff_account_id, recipient_id, action, created_at)
 		VALUES ($1, $2, NULL, 'approve', now())`, f.app, f.staff)
 	f.wantViolation(t, "fk_application_histories_staff_account_id", `DELETE FROM staff_accounts WHERE id = $1`, f.staff)
-}
-
-func TestSchema_DeleteStaffReleasesAssigneeAndAssignments(t *testing.T) {
-	f := newSchemaFixture(t)
-	f.exec(t, `UPDATE applications SET assignee_id = $1 WHERE id = $2`, f.staff, f.app)
-	f.exec(t, `INSERT INTO service_assignments (staff_account_id, service_type_id) VALUES ($1, $2)`, f.staff, f.service)
-
-	f.exec(t, `DELETE FROM staff_accounts WHERE id = $1`, f.staff)
-
-	if n := f.count(t, "applications", "id = $1 AND assignee_id IS NULL", f.app); n != 1 {
-		t.Errorf("assignee_id chưa về NULL sau khi xóa cán bộ (ON DELETE SET NULL)")
-	}
-	if n := f.count(t, "service_assignments", "staff_account_id = $1", f.staff); n != 0 {
-		t.Errorf("còn %d phân công của cán bộ đã xóa, muốn 0 (ON DELETE CASCADE)", n)
-	}
 }

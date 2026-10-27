@@ -6,14 +6,17 @@ import (
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgconn"
+	"gorm.io/gorm"
 
 	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
 )
 
 // schemaFixture là bộ bản ghi tối thiểu, tạo bằng SQL thô để kiểm ràng buộc ở tầng DB.
-// Dùng database/sql thay vì GORM vì GORM (TranslateError) đổi lỗi Postgres và làm mất tên ràng buộc.
+// Dùng database/sql thay vì GORM vì GORM (TranslateError) đổi lỗi Postgres và làm mất tên ràng buộc;
+// gdb chỉ dùng khi cần thao tác đúng như ứng dụng (vd. xóa mềm).
 type schemaFixture struct {
 	db                                       *sql.DB
+	gdb                                      *gorm.DB
 	department, staff, service, citizen, app int64
 }
 
@@ -24,7 +27,7 @@ func newSchemaFixture(t *testing.T) schemaFixture {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f := schemaFixture{db: sqlDB}
+	f := schemaFixture{db: sqlDB, gdb: gdb}
 	f.department = f.insert(t, `INSERT INTO departments (code, name) VALUES ('D1', 'Phòng 1') RETURNING id`)
 	f.staff = f.insert(t, `INSERT INTO staff_accounts (email, password_hash, must_change_password, full_name, role, status, department_id)
 		VALUES ('staff@test.local', 'x', false, 'Cán bộ', 'staff', 'active', $1) RETURNING id`, f.department)
@@ -101,17 +104,6 @@ func TestSchema_DepartmentLeader(t *testing.T) {
 	f.wantViolation(t, "idx_departments_leader_id", `UPDATE departments SET leader_id = $1 WHERE id = $2`, f.staff, other)
 	f.wantViolation(t, "fk_departments_leader_id", `UPDATE departments SET leader_id = 999999 WHERE id = $1`, other)
 	f.wantViolation(t, "fk_staff_accounts_department_id", `DELETE FROM departments WHERE id = $1`, f.department)
-
-	// Xóa cứng trưởng phòng thì phòng ban chỉ mất trưởng phòng (SET NULL), không bị chặn.
-	f.exec(t, `UPDATE applications SET assignee_id = NULL`)
-	f.exec(t, `DELETE FROM staff_accounts WHERE id = $1`, f.staff)
-	var leader sql.NullInt64
-	if err := f.db.QueryRow(`SELECT leader_id FROM departments WHERE id = $1`, f.department).Scan(&leader); err != nil {
-		t.Fatal(err)
-	}
-	if leader.Valid {
-		t.Errorf("leader_id = %d sau khi xóa trưởng phòng, muốn NULL", leader.Int64)
-	}
 }
 
 func TestSchema_ServiceAndApplicationConstraints(t *testing.T) {

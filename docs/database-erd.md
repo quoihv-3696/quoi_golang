@@ -290,7 +290,7 @@ Quy ước: mọi `id` là `bigint` identity; thời gian dùng `timestamptz`; �
 | code | varchar(50) | | UNIQUE theo `lower(code)` |
 | name | varchar(255) | | |
 | address | varchar(500) | ✓ | |
-| leader_id | bigint | ✓ | FK staff_accounts (SET NULL), UNIQUE; trưởng phòng, phải là manager của phòng ban này |
+| leader_id | bigint | ✓ | FK staff_accounts (RESTRICT), UNIQUE; trưởng phòng, phải là manager của phòng ban này |
 | created_at, updated_at | timestamptz | | |
 
 ### service_categories — lĩnh vực
@@ -321,8 +321,8 @@ Quy ước: mọi `id` là `bigint` identity; thời gian dùng `timestamptz`; �
 ### service_assignments — cán bộ phụ trách dịch vụ (N-N)
 | Cột | Kiểu | Null | Ràng buộc / mô tả |
 |---|---|---|---|
-| staff_account_id | bigint | | PK, FK staff_accounts (CASCADE) |
-| service_type_id | bigint | | PK, FK service_types (CASCADE) |
+| staff_account_id | bigint | | PK, FK staff_accounts (RESTRICT) |
+| service_type_id | bigint | | PK, FK service_types (RESTRICT) |
 | created_at | timestamptz | | |
 
 ### application_statuses — trạng thái xử lý (bảng tra cứu)
@@ -341,7 +341,7 @@ Quy ước: mọi `id` là `bigint` identity; thời gian dùng `timestamptz`; �
 | citizen_id | bigint | | FK citizens (RESTRICT), người nộp |
 | service_type_id | bigint | | FK service_types (RESTRICT) |
 | department_id | bigint | | FK departments (RESTRICT), chốt lúc nộp |
-| assignee_id | bigint | ✓ | FK staff_accounts (SET NULL), người đang giữ hồ sơ |
+| assignee_id | bigint | ✓ | FK staff_accounts (RESTRICT), người đang giữ hồ sơ |
 | status | varchar(30) | | FK application_statuses, mặc định received |
 | form_data | jsonb | | dữ liệu theo form_fields của dịch vụ |
 | result_note | text | ✓ | ghi chú kết quả |
@@ -356,7 +356,7 @@ Quy ước: mọi `id` là `bigint` identity; thời gian dùng `timestamptz`; �
 | Cột | Kiểu | Null | Ràng buộc / mô tả |
 |---|---|---|---|
 | id | bigint | | PK |
-| application_id | bigint | | FK applications (CASCADE) |
+| application_id | bigint | | FK applications (RESTRICT) |
 | staff_account_id | bigint | ✓ | FK staff_accounts (RESTRICT). Null = công dân chủ hồ sơ tải lên. CHECK: `(kind = 'response') = (staff_account_id IS NOT NULL)` |
 | kind | varchar(20) | | CHECK in (submission, supplement, response) |
 | file_name | varchar(255) | | tên gốc, chỉ để hiển thị |
@@ -369,7 +369,7 @@ Quy ước: mọi `id` là `bigint` identity; thời gian dùng `timestamptz`; �
 | Cột | Kiểu | Null | Ràng buộc / mô tả |
 |---|---|---|---|
 | id | bigint | | PK |
-| application_id | bigint | | FK applications (CASCADE) |
+| application_id | bigint | | FK applications (RESTRICT) |
 | staff_account_id | bigint | ✓ | FK staff_accounts (RESTRICT), người thao tác. Null = công dân thao tác. CHECK: `(action IN ('submit','supplement')) = (staff_account_id IS NULL)` |
 | recipient_id | bigint | ✓ | FK staff_accounts (RESTRICT), người nhận hồ sơ: người được forward, hoặc cán bộ được hệ thống tự giao lúc nộp. CHECK: forward → bắt buộc; submit → tùy chọn (null nếu chưa giao được ai); thao tác khác → null |
 | action | varchar(30) | | CHECK in (submit, forward, request_supplement, supplement, approve, reject, return_result, upload_response) |
@@ -382,8 +382,8 @@ Quy ước: mọi `id` là `bigint` identity; thời gian dùng `timestamptz`; �
 | Cột | Kiểu | Null | Ràng buộc / mô tả |
 |---|---|---|---|
 | id | bigint | | PK |
-| citizen_id | bigint | | FK citizens (CASCADE) |
-| application_id | bigint | ✓ | FK applications (CASCADE) |
+| citizen_id | bigint | | FK citizens (RESTRICT) |
+| application_id | bigint | ✓ | FK applications (RESTRICT) |
 | type | varchar(30) | | CHECK in (received, supplement_required, approved, rejected) |
 | title | varchar(255) | | |
 | body | text | | |
@@ -404,6 +404,19 @@ Quy ước: mọi `id` là `bigint` identity; thời gian dùng `timestamptz`; �
 | description | text | | mô tả dễ đọc; không chứa mật khẩu, số CCCD đầy đủ |
 | ip_address | varchar(45) | ✓ | IPv4 / IPv6 |
 | created_at | timestamptz | | |
+
+### Xóa mềm và tham chiếu
+
+`staff_accounts`, `citizens`, `service_types`, `applications` chỉ bị xóa mềm (GORM `Delete` = `UPDATE ... SET deleted_at`), nên DB không chạy `ON DELETE` nào. Mọi khóa ngoại trỏ tới 4 bảng này là `RESTRICT` (migration 000003): `DELETE` thô nhầm bị chặn thay vì âm thầm xóa / gỡ dữ liệu. Việc dọn tham chiếu là trách nhiệm của service, làm trong cùng transaction với thao tác xóa:
+
+| Xóa mềm | Service phải làm | Phase |
+|---|---|---|
+| Cán bộ (`staff_accounts`) | Chặn 409 nếu còn giữ hồ sơ chưa đóng (`assignee_id`, `returned_at IS NULL`); bỏ trống `departments.leader_id`; xóa `service_assignments` của cán bộ; giữ `application_histories` / `application_documents` (kiểm toán); luôn còn ≥ 1 super admin active | 10 |
+| Công dân (`citizens`) | Chặn 409 nếu còn hồ sơ chưa đóng; giữ hồ sơ đã đóng và thông báo (ẩn theo tài khoản) | 10 |
+| Dịch vụ (`service_types`) | Chặn 409 nếu còn hồ sơ `received` / `processing` / `supplement_required`; xóa `service_assignments` của dịch vụ | 08 |
+| Hồ sơ (`applications`) | Chỉ xóa hồ sơ đã trả kết quả; giữ tài liệu, lịch sử, thông báo (ẩn theo hồ sơ) và tệp trên ổ đĩa | 15 |
+
+Truy vấn qua GORM tự loại bản đã xóa; truy vấn SQL viết tay phải thêm `deleted_at IS NULL`. Test `TestSchema_SoftDeleteLeavesReferencesForServiceToClean` khóa lại việc DB không tự dọn, mỗi phase xóa phải có test cho phần dọn của mình.
 
 ## 4. Dữ liệu cấu hình
 
@@ -510,7 +523,7 @@ Timeline chi tiết hồ sơ (cả công dân lẫn cán bộ) đọc thẳng `a
 | D9 | Thông tin theo dịch vụ lưu JSONB | Mỗi dịch vụ một bộ field, không phải tạo bảng theo dịch vụ | Mô hình EAV (bảng field + bảng value) → truy vấn và validate phức tạp |
 | D10 | Trạng thái là bảng tra cứu, luật chuyển trạng thái nằm trong code | Có nhãn tiếng Việt + FK đảm bảo giá trị hợp lệ; luật theo role dễ test | Bảng transitions trong DB → thừa cho 5 trạng thái |
 | D11 | Mã hồ sơ lấy từ sequence | Không trùng khi nhiều người nộp cùng lúc | `MAX(id)+1` → dễ trùng khi đồng thời |
-| D12 | Soft delete cho citizens, staff_accounts, service_types, applications; unique chỉ tính bản chưa xóa | Giữ toàn vẹn hồ sơ, lịch sử, log | Xóa cứng → mất dữ liệu tham chiếu |
+| D12 | Soft delete cho citizens, staff_accounts, service_types, applications; unique chỉ tính bản chưa xóa; tham chiếu do service dọn (mục "Xóa mềm và tham chiếu") | Giữ toàn vẹn hồ sơ, lịch sử, log | Xóa cứng → mất dữ liệu tham chiếu |
 | D13 | `departments.leader_id` FK tới tài khoản manager | Trưởng phòng là cán bộ có tài khoản (mentor xác nhận); dùng làm người nhận dự phòng khi tự giao hồ sơ. FK vòng departments ↔ staff_accounts nên khóa ngoại này thêm bằng `ALTER TABLE` sau khi tạo bảng cán bộ (migration 000001) | Lưu tên dạng text → không liên kết được với tài khoản |
 | D14 | Một thao tác forward duy nhất để chuyển hồ sơ (thay cho reassign) | Quy trình thực tế là chuyền tay: staff → phòng ban liên quan → manager → bộ phận trả kết quả; chỉ cần người nhận + tin nhắn | Nhiều API riêng cho từng kiểu chuyển (lên cấp trên, sang phòng ban khác, giao lại) |
 | D15 | Trả kết quả là cột `returned_at`, không thêm trạng thái | Công dân vẫn thấy đúng trạng thái requirement (đã duyệt / bị từ chối); đóng hồ sơ là thông tin nội bộ | Thêm trạng thái "completed" → che mất kết quả duyệt / từ chối |
@@ -518,6 +531,7 @@ Timeline chi tiết hồ sơ (cả công dân lẫn cán bộ) đọc thẳng `a
 | D17 | Trạng thái của từng cán bộ trên hồ sơ (đang giữ / đã chuyển / đã xử lý) suy ra từ `application_histories`, không thêm bảng | Lịch sử đã có đủ người thao tác, người nhận, tin nhắn, thời điểm; ít bảng, ít chỗ phải giữ đồng bộ | Bảng `application_assignments` (1 dòng / lượt giữ hồ sơ, có status, nhận lúc, kết thúc lúc) → truy vấn hộp việc đơn giản hơn nhưng thêm 1 nơi phải cập nhật cùng transaction |
 | D18 | Schema quản lý bằng migration SQL có version (golang-migrate), file `NNNNNN_ten.up.sql` / `.down.sql` nhúng vào binary, chạy khi khởi động | Mỗi thay đổi schema có lịch sử, review được, rollback được; đổi định nghĩa ràng buộc (vd. thêm giá trị enum vào CHECK) bằng migration mới thay vì phụ thuộc tên. Test so giá trị CHECK với hằng enum Go và so cột với struct GORM để không lệch | GORM AutoMigrate + ràng buộc tạo `IF NOT EXISTS` theo tên → đổi định nghĩa không bao giờ được áp dụng, test chỉ so tên nên vẫn xanh (mentor review PR #20); gormigrate → vẫn phải viết SQL cho CHECK / partial index |
 | D19 | Email cán bộ và mã phòng ban / lĩnh vực / dịch vụ unique theo `lower(...)` | `Admin@x.vn` và `admin@x.vn` là một người; mã nhập tay hoặc import CSV dễ lệch hoa thường. DB chặn luôn, không chỉ dựa vào code chuẩn hóa | Chỉ `ToLower` ở tầng ứng dụng → đường ghi nào quên chuẩn hóa là tạo được bản trùng (mentor review PR #20); kiểu `citext` → thêm extension, so sánh ngầm khó thấy khi đọc truy vấn |
+| D20 | Khóa ngoại trỏ tới bảng xóa mềm là `RESTRICT`; service dọn tham chiếu trong transaction khi xóa | Xóa mềm không kích hoạt `ON DELETE`, nên `CASCADE` / `SET NULL` chỉ tạo cảm giác an toàn giả; dọn ở service thì trả được 409 rõ ràng và test được theo từng chức năng | `CASCADE` / `SET NULL` (bản đầu, mentor review PR #20: cán bộ đã xóa vẫn là người giữ hồ sơ, trưởng phòng, còn phân công); trigger khi `deleted_at` đổi → logic ẩn trong DB, khó trả lỗi nghiệp vụ |
 
 **Thay đổi schema:** tạo file mới bằng `make migrate-new NAME=...`, không sửa file đã merge. Thêm giá trị enum (vd. `HistoryAction` mới) phải kèm migration sửa CHECK tương ứng, nếu quên thì `TestSchema_EnumChecksMatchGoConstants` báo đỏ.
 
