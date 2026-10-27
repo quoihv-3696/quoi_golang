@@ -1,13 +1,14 @@
 # quoi_golang
 
-Hệ thống quản lý dịch vụ công (Public Service Management System). Backend Go + PostgreSQL.
+Hệ thống quản lý dịch vụ công (Public Service Management System). Backend Go + PostgreSQL, giao diện quản trị Next.js.
 
 ## Cấu trúc thư mục
 
 | Thư mục | Nội dung |
 |---|---|
 | `backend/` | API Go (Echo, GORM): `cmd/api`, `internal/`, migration SQL trong `backend/migrations/`, Swagger sinh ra trong `backend/docs/` |
-| `docs/` | Tài liệu thiết kế: ERD |
+| `frontend/` | Giao diện quản trị Next.js (shadcn/ui), gọi API qua `/api` của chính Next |
+| `docs/` | Tài liệu thiết kế: ERD, wireframe |
 | `docker/` | Script khởi tạo cho docker-compose |
 
 ## Chạy local
@@ -49,6 +50,24 @@ Migration lỗi giữa chừng (vd. dữ liệu cũ vi phạm ràng buộc mới
 3. Đánh dấu version cuối chạy thành công: `DATABASE_URL=postgres://... make migrate-force V=<version>` rồi `make run`.
 
 Migration giữ advisory lock theo session: chạy thẳng vào PostgreSQL, không qua PgBouncer ở chế độ transaction.
+
+## Giao diện quản trị (frontend/)
+
+Yêu cầu: Node.js 22, pnpm.
+
+```bash
+cd frontend
+cp .env.example .env.local   # API_ORIGIN mặc định http://localhost:8080
+pnpm install
+pnpm dev                     # http://localhost:3000, /api/* được chuyển tới API Go
+pnpm lint && pnpm typecheck && API_ORIGIN=http://localhost:8080 pnpm build
+```
+
+- `API_ORIGIN` bắt buộc khi `pnpm build` (địa chỉ được ghi vào bản build, `pnpm start` dùng lại; đổi thì build lại); thiếu thì build dừng. Chỉ `pnpm dev` mới mặc định `http://localhost:8080`.
+- Next chuyển tiếp `/api/*` sang API (`API_ORIGIN`) nên trình duyệt chỉ thấy một origin: cookie đăng nhập httpOnly dùng được, không cần CORS. Dùng mock Prism: `make mock` rồi đặt `API_ORIGIN=http://localhost:4010`.
+- Sửa API xong: `make swag` rồi `make gen-api` để sinh lại `frontend/src/lib/api-types.ts`; CI fail nếu file này lệch với Swagger.
+- Chưa có API đăng nhập: đặt `NEXT_PUBLIC_DEV_ROLE=staff|manager|super_admin` trong `.env.local` để xem layout và menu theo từng role (chỉ có tác dụng với `pnpm dev`).
+- Wireframe các màn quản trị: [docs/wireframes.md](docs/wireframes.md).
 
 ## Quy ước API
 

@@ -43,3 +43,30 @@ jobs:
       - name: Test
         working-directory: backend
         run: go test -race -count=1 -cover ./cmd/... ./internal/...
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: API types match backend Swagger
+        run: |
+          pnpm gen:api
+          # Bắt cả trường hợp file sinh ra mà chưa commit, không chỉ file đã track bị sửa
+          test -z "$(git status --porcelain -- src/lib/api-types.ts)" || { git diff -- src/lib/api-types.ts; exit 1; }
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm build
+        env:
+          API_ORIGIN: http://localhost:8080
