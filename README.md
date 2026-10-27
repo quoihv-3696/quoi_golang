@@ -24,6 +24,7 @@ make down              # dừng dịch vụ
 make erd               # sinh lại ảnh ERD từ khối Mermaid (cần Node.js)
 ```
 
+- `DATABASE_URL` bắt buộc (thiếu thì app dừng ngay); giá trị cho máy local có sẵn trong `backend/.env.example`.
 - `make run` chạy các migration SQL trong `backend/migrations` (golang-migrate, ghi version vào bảng `schema_migrations`), seed trạng thái hồ sơ và super admin (`SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD`).
 - Dữ liệu demo (cán bộ, công dân, hồ sơ mẫu) chỉ được tạo khi `SEED_DEMO=true`, mật khẩu chung `password123` — chỉ dùng cho dev.
 - Đổi schema: tạo migration mới, không sửa file đã merge. DB local tạo từ bản cũ (AutoMigrate, chưa có `schema_migrations`) thì tạo lại bằng `docker compose down -v && make up`.

@@ -10,8 +10,6 @@ import (
 	"github.com/joho/godotenv"
 )
 
-const defaultDatabaseURL = "postgres://public_service:public_service@localhost:5434/public_service?sslmode=disable"
-
 type Config struct {
 	DatabaseURL        string
 	SuperAdminEmail    string
@@ -21,27 +19,25 @@ type Config struct {
 }
 
 // Load đọc biến môi trường, ưu tiên giá trị đã có sẵn trong môi trường hơn file envFile.
+// DATABASE_URL bắt buộc: thiếu thì trả lỗi để app dừng ngay, không lặng lẽ kết nối DB mặc định.
 func Load(envFile string) (Config, error) {
 	if err := godotenv.Load(envFile); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return Config{}, fmt.Errorf("đọc %s: %w", envFile, err)
+	}
+	databaseURL := os.Getenv("DATABASE_URL")
+	if databaseURL == "" {
+		return Config{}, errors.New("thiếu DATABASE_URL: đặt trong biến môi trường hoặc file .env (giá trị cho máy local xem .env.example)")
 	}
 	seedDemo, err := getbool("SEED_DEMO")
 	if err != nil {
 		return Config{}, err
 	}
 	return Config{
-		DatabaseURL:        getenv("DATABASE_URL", defaultDatabaseURL),
+		DatabaseURL:        databaseURL,
 		SuperAdminEmail:    os.Getenv("SUPER_ADMIN_EMAIL"),
 		SuperAdminPassword: os.Getenv("SUPER_ADMIN_PASSWORD"),
 		SeedDemo:           seedDemo,
 	}, nil
-}
-
-func getenv(key, fallback string) string {
-	if v := os.Getenv(key); v != "" {
-		return v
-	}
-	return fallback
 }
 
 func getbool(key string) (bool, error) {

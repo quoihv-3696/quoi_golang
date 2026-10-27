@@ -9,15 +9,24 @@ import (
 	"github.com/awesome-academy/quoi_golang/backend/internal/config"
 )
 
-func TestLoad_DefaultsWhenEnvFileMissing(t *testing.T) {
+// Quên đặt DATABASE_URL khi deploy phải dừng ngay, không được tự kết nối tới DB localhost mặc định.
+func TestLoad_RequiresDatabaseURL(t *testing.T) {
 	t.Setenv("DATABASE_URL", "")
+	_, err := config.Load(filepath.Join(t.TempDir(), "missing.env"))
+	if err == nil || !strings.Contains(err.Error(), "DATABASE_URL") {
+		t.Fatalf("err = %v, muốn lỗi nêu thiếu DATABASE_URL", err)
+	}
+}
+
+func TestLoad_MissingEnvFileIsNotAnError(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://from-env")
 	t.Setenv("SUPER_ADMIN_EMAIL", "")
 	cfg, err := config.Load(filepath.Join(t.TempDir(), "missing.env"))
 	if err != nil {
-		t.Fatalf("thiếu file .env không phải lỗi: %v", err)
+		t.Fatalf("thiếu file .env không phải lỗi khi biến đã có trong môi trường: %v", err)
 	}
-	if cfg.DatabaseURL == "" || cfg.SuperAdminEmail != "" {
-		t.Errorf("cfg = %+v, muốn DATABASE_URL mặc định và super admin trống", cfg)
+	if cfg.DatabaseURL != "postgres://from-env" || cfg.SuperAdminEmail != "" {
+		t.Errorf("cfg = %+v, muốn DATABASE_URL từ môi trường và super admin trống", cfg)
 	}
 }
 
@@ -54,6 +63,7 @@ func TestLoad_ReturnsErrorWhenEnvPathIsUnreadable(t *testing.T) {
 }
 
 func TestLoad_SeedDemo(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://from-env")
 	missing := filepath.Join(t.TempDir(), "missing.env")
 	for _, tc := range []struct {
 		value   string
