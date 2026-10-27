@@ -21,9 +21,6 @@ const (
 	minJWTSecretLen    = 32
 )
 
-// DevJWTSecret là khóa mặc định khi JWT_SECRET trống, chỉ dùng trên máy dev; main.go cảnh báo khi còn dùng nó.
-const DevJWTSecret = "dev-only-secret-change-me-32-bytes-min"
-
 type Config struct {
 	Port               string
 	DatabaseURL        string
@@ -44,7 +41,7 @@ type Config struct {
 }
 
 // Load đọc biến môi trường, ưu tiên giá trị đã có sẵn trong môi trường hơn file envFile.
-// DATABASE_URL bắt buộc: thiếu thì trả lỗi để app dừng ngay, không lặng lẽ kết nối DB mặc định.
+// DATABASE_URL và JWT_SECRET bắt buộc: thiếu thì trả lỗi để app dừng ngay, không lặng lẽ chạy với giá trị mặc định.
 func Load(envFile string) (Config, error) {
 	if err := godotenv.Load(envFile); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return Config{}, fmt.Errorf("đọc %s: %w", envFile, err)
@@ -65,14 +62,16 @@ func Load(envFile string) (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
-	if v := os.Getenv("JWT_SECRET"); v != "" && len(v) < minJWTSecretLen {
-		return Config{}, fmt.Errorf("JWT_SECRET quá ngắn: cần ít nhất %d ký tự", minJWTSecretLen)
+	// Không có khóa mặc định: quên đặt khi deploy mà dùng khóa công khai thì ai cũng giả được token.
+	jwtSecret := strings.TrimSpace(os.Getenv("JWT_SECRET"))
+	if len(jwtSecret) < minJWTSecretLen {
+		return Config{}, fmt.Errorf("JWT_SECRET thiếu hoặc quá ngắn: cần ít nhất %d ký tự (giá trị cho máy local xem .env.example)", minJWTSecretLen)
 	}
 	return Config{
 		Port:                getenv("PORT", defaultPort),
 		DatabaseURL:         databaseURL,
 		RedisURL:            os.Getenv("REDIS_URL"),
-		JWTSecret:           getenv("JWT_SECRET", DevJWTSecret),
+		JWTSecret:           jwtSecret,
 		SMTPAddr:            getenv("SMTP_ADDR", defaultSMTPAddr),
 		MailFrom:            getenv("MAIL_FROM", defaultMailFrom),
 		StorageDir:          getenv("STORAGE_DIR", defaultStorageDir),

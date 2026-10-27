@@ -40,9 +40,6 @@ func main() {
 		log.Fatal(err) // lỗi đã có tiền tố "migrate: "
 	}
 	seed(cfg, db)
-	if cfg.JWTSecret == config.DevJWTSecret {
-		log.Printf("CẢNH BÁO: JWT_SECRET chưa đặt, đang dùng khóa dev công khai; ai cũng giả được token. Chỉ dùng trên máy dev")
-	}
 
 	e := server.New(server.Deps{DB: db, MaxUploadBytes: cfg.MaxUploadBytes()})
 

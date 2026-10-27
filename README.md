@@ -27,7 +27,7 @@ make down              # dừng dịch vụ
 make erd               # sinh lại ảnh ERD từ khối Mermaid (cần Node.js)
 ```
 
-- `DATABASE_URL` bắt buộc (thiếu thì app dừng ngay); các biến khác xem `backend/.env.example`. API đọc `backend/.env` và lưu tệp tải lên ở `backend/storage/`.
+- `DATABASE_URL` và `JWT_SECRET` (≥ 32 ký tự) bắt buộc, thiếu thì app dừng ngay; các biến khác xem `backend/.env.example`. API đọc `backend/.env` và lưu tệp tải lên ở `backend/storage/`.
 - `make run` chạy các migration SQL trong `backend/migrations` (golang-migrate, ghi version vào bảng `schema_migrations`), seed trạng thái hồ sơ và super admin (`SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD`).
 - Swagger UI: http://localhost:8080/docs · spec: `/docs/swagger.json` · health: `/api/health`.
 - Sau khi sửa annotation phải chạy `make swag` và commit kết quả (`backend/docs/docs.go`, `swagger.json`, `swagger.yaml`), nếu không CI sẽ fail.

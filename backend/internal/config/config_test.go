@@ -9,6 +9,15 @@ import (
 	"github.com/awesome-academy/quoi_golang/backend/internal/config"
 )
 
+// setRequiredEnv đặt các biến bắt buộc để test tập trung vào phần cấu hình đang kiểm.
+func setRequiredEnv(t *testing.T) {
+	t.Helper()
+	t.Setenv("DATABASE_URL", "postgres://from-env")
+	t.Setenv("JWT_SECRET", testJWTSecret)
+}
+
+const testJWTSecret = "test-secret-at-least-32-characters-long"
+
 // Quên đặt DATABASE_URL khi deploy phải dừng ngay, không được tự kết nối tới DB localhost mặc định.
 func TestLoad_RequiresDatabaseURL(t *testing.T) {
 	for _, blank := range []string{"", "   "} {
@@ -21,7 +30,7 @@ func TestLoad_RequiresDatabaseURL(t *testing.T) {
 }
 
 func TestLoad_MissingEnvFileIsNotAnError(t *testing.T) {
-	t.Setenv("DATABASE_URL", "postgres://from-env")
+	setRequiredEnv(t)
 	t.Setenv("SUPER_ADMIN_EMAIL", "")
 	cfg, err := config.Load(filepath.Join(t.TempDir(), "missing.env"))
 	if err != nil {
@@ -38,7 +47,7 @@ func TestLoad_EnvironmentOverridesFile(t *testing.T) {
 	if err := os.WriteFile(file, []byte(content), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("DATABASE_URL", "postgres://from-env")
+	setRequiredEnv(t)
 	t.Setenv("SUPER_ADMIN_EMAIL", "")
 	t.Setenv("SUPER_ADMIN_PASSWORD", "")
 	// t.Setenv khôi phục giá trị cũ sau test; Unsetenv để godotenv coi như biến chưa đặt và đọc từ file.
@@ -69,7 +78,7 @@ func TestLoad_ReturnsErrorWhenEnvPathIsUnreadable(t *testing.T) {
 }
 
 func TestLoad_SeedDemo(t *testing.T) {
-	t.Setenv("DATABASE_URL", "postgres://from-env")
+	setRequiredEnv(t)
 	missing := filepath.Join(t.TempDir(), "missing.env")
 	for _, tc := range []struct {
 		value   string
@@ -85,7 +94,7 @@ func TestLoad_SeedDemo(t *testing.T) {
 }
 
 func TestLoad_SecretsAndOptionalServices(t *testing.T) {
-	t.Setenv("DATABASE_URL", "postgres://from-env")
+	setRequiredEnv(t)
 	missing := filepath.Join(t.TempDir(), "missing.env")
 	t.Setenv("REDIS_URL", "redis://redis:6379/0")
 	t.Setenv("DEFAULT_USER_PASSWORD", "Mat-khau-tam-123")
@@ -108,9 +117,9 @@ func TestLoad_SecretsAndOptionalServices(t *testing.T) {
 }
 
 func TestLoad_ServerSettings(t *testing.T) {
-	t.Setenv("DATABASE_URL", "postgres://from-env")
+	setRequiredEnv(t)
 	missing := filepath.Join(t.TempDir(), "missing.env")
-	for _, k := range []string{"PORT", "SMTP_ADDR", "MAIL_FROM", "STORAGE_DIR", "MAX_UPLOAD_MB", "ADMIN_COOKIE_SECURE", "JWT_SECRET", "SEED_DEMO"} {
+	for _, k := range []string{"PORT", "SMTP_ADDR", "MAIL_FROM", "STORAGE_DIR", "MAX_UPLOAD_MB", "ADMIN_COOKIE_SECURE", "SEED_DEMO"} {
 		t.Setenv(k, "")
 	}
 	cfg, err := config.Load(missing)
@@ -118,7 +127,7 @@ func TestLoad_ServerSettings(t *testing.T) {
 		t.Fatal(err)
 	}
 	if cfg.Port != "8080" || cfg.SMTPAddr != "localhost:1025" || cfg.StorageDir != "./storage" || cfg.MaxUploadMB != 10 ||
-		cfg.JWTSecret != config.DevJWTSecret || cfg.AdminCookieSecure || !strings.Contains(cfg.MailFrom, "no-reply@dvc.local") {
+		cfg.JWTSecret != testJWTSecret || cfg.AdminCookieSecure || !strings.Contains(cfg.MailFrom, "no-reply@dvc.local") {
 		t.Errorf("mặc định sai: %+v", cfg)
 	}
 	if cfg.MaxUploadBytes() != 10<<20 {
@@ -143,12 +152,15 @@ func TestLoad_ServerSettings(t *testing.T) {
 	}
 }
 
-func TestLoad_RejectsShortJWTSecret(t *testing.T) {
-	t.Setenv("DATABASE_URL", "postgres://from-env")
+// Không có khóa JWT mặc định: thiếu hoặc quá ngắn thì app dừng, không chạy bằng khóa ai cũng biết.
+func TestLoad_RequiresLongJWTSecret(t *testing.T) {
+	setRequiredEnv(t)
 	missing := filepath.Join(t.TempDir(), "missing.env")
-	t.Setenv("JWT_SECRET", "ngan-qua")
-	if _, err := config.Load(missing); err == nil || !strings.Contains(err.Error(), "JWT_SECRET") {
-		t.Errorf("err = %v, muốn báo JWT_SECRET quá ngắn", err)
+	for _, bad := range []string{"", "ngan-qua", strings.Repeat("k", 31), strings.Repeat(" ", 40)} {
+		t.Setenv("JWT_SECRET", bad)
+		if _, err := config.Load(missing); err == nil || !strings.Contains(err.Error(), "JWT_SECRET") {
+			t.Errorf("JWT_SECRET=%q: err = %v, muốn lỗi nêu JWT_SECRET", bad, err)
+		}
 	}
 	t.Setenv("JWT_SECRET", strings.Repeat("k", 32))
 	if cfg, err := config.Load(missing); err != nil || cfg.JWTSecret != strings.Repeat("k", 32) {
