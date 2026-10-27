@@ -60,9 +60,10 @@ cd frontend
 cp .env.example .env.local   # API_ORIGIN mặc định http://localhost:8080
 pnpm install
 pnpm dev                     # http://localhost:3000, /api/* được chuyển tới API Go
-pnpm lint && pnpm typecheck && pnpm build
+pnpm lint && pnpm typecheck && API_ORIGIN=http://localhost:8080 pnpm build
 ```
 
+- `API_ORIGIN` bắt buộc khi `pnpm build` (địa chỉ được ghi vào bản build, `pnpm start` dùng lại; đổi thì build lại); thiếu thì build dừng. Chỉ `pnpm dev` mới mặc định `http://localhost:8080`.
 - Next chuyển tiếp `/api/*` sang API (`API_ORIGIN`) nên trình duyệt chỉ thấy một origin: cookie đăng nhập httpOnly dùng được, không cần CORS. Dùng mock Prism: `make mock` rồi đặt `API_ORIGIN=http://localhost:4010`.
 - Sửa API xong: `make swag` rồi `make gen-api` để sinh lại `frontend/src/lib/api-types.ts`; CI fail nếu file này lệch với Swagger.
 - Chưa có API đăng nhập: đặt `NEXT_PUBLIC_DEV_ROLE=staff|manager|super_admin` trong `.env.local` để xem layout và menu theo từng role (chỉ có tác dụng với `pnpm dev`).
