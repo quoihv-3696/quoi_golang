@@ -1,8 +1,8 @@
 BACKEND := backend
 GO_PKGS := ./cmd/... ./internal/...
-MIGRATE := go run github.com/golang-migrate/migrate/v4/cmd/migrate@v4.20.1
+MIGRATE := go run -tags pgx5 github.com/golang-migrate/migrate/v4/cmd/migrate@v4.20.1
 
-.PHONY: up down run test vet migrate-new erd
+.PHONY: up down run test vet migrate-new migrate-force erd
 
 up:
 	docker compose up -d --wait
@@ -24,6 +24,12 @@ vet:
 migrate-new:
 	@test -n "$(NAME)" || { echo "cần NAME, vd: make migrate-new NAME=add_citizen_avatar"; exit 1; }
 	cd $(BACKEND) && $(MIGRATE) create -ext sql -dir migrations -seq $(NAME)
+
+# Gỡ trạng thái dirty sau khi đã xử lý migration lỗi: make migrate-force V=<version cuối chạy thành công>
+# (DATABASE_URL lấy từ môi trường, vd. DATABASE_URL=postgres://... make migrate-force V=2).
+migrate-force:
+	@test -n "$(V)" -a -n "$(DATABASE_URL)" || { echo "cần V và DATABASE_URL, vd: DATABASE_URL=postgres://... make migrate-force V=2"; exit 1; }
+	cd $(BACKEND) && $(MIGRATE) -path migrations -database "$$(echo '$(DATABASE_URL)' | sed 's#^postgres\(ql\)\{0,1\}://#pgx5://#')" force $(V)
 
 # Sinh lại ảnh ERD từ khối Mermaid trong docs/database-erd.md (cần Node.js).
 erd:

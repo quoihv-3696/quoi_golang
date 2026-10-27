@@ -412,6 +412,7 @@ Quy ước: mọi `id` là `bigint` identity; thời gian dùng `timestamptz`; �
 | Xóa mềm | Service phải làm | Phase |
 |---|---|---|
 | Cán bộ (`staff_accounts`) | Chặn 409 nếu còn giữ hồ sơ chưa đóng (`assignee_id`, `returned_at IS NULL`); bỏ trống `departments.leader_id`; xóa `service_assignments` của cán bộ; giữ `application_histories` / `application_documents` (kiểm toán); luôn còn ≥ 1 super admin active | 10 |
+| Gỡ cán bộ khỏi phòng ban (không xóa tài khoản) | Chặn 409 nếu còn giữ hồ sơ chưa đóng; xóa `service_assignments` của cán bộ; nếu là trưởng phòng thì set `departments.leader_id = NULL` | 07 |
 | Công dân (`citizens`) | Chặn 409 nếu còn hồ sơ chưa đóng; giữ hồ sơ đã đóng và thông báo (ẩn theo tài khoản) | 10 |
 | Dịch vụ (`service_types`) | Chặn 409 nếu còn hồ sơ `received` / `processing` / `supplement_required`; xóa `service_assignments` của dịch vụ | 08 |
 | Hồ sơ (`applications`) | Chỉ xóa hồ sơ đã trả kết quả; giữ tài liệu, lịch sử, thông báo (ẩn theo hồ sơ) và tệp trên ổ đĩa | 15 |

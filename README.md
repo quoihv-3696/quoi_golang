@@ -35,4 +35,14 @@ make erd               # sinh lại ảnh ERD từ khối Mermaid (cần Node.js
 | Redis | 6381 |
 | Mailpit SMTP / giao diện web | 1025 / 8025 |
 
+### Khi migration bị dirty
+
+Migration lỗi giữa chừng (vd. dữ liệu cũ vi phạm ràng buộc mới) thì `schema_migrations.dirty = true` và app không khởi động cho tới khi xử lý:
+
+1. Đọc lỗi trong log (có tên ràng buộc / index), sửa dữ liệu hoặc sửa file migration chưa merge.
+2. Nếu migration đã chạy dở một phần thì tự hoàn tác phần đó (mỗi file chạy trong 1 transaction nên thường không có).
+3. Đánh dấu version cuối chạy thành công: `DATABASE_URL=postgres://... make migrate-force V=<version>` rồi `make run`.
+
+Migration giữ advisory lock theo session: chạy thẳng vào PostgreSQL, không qua PgBouncer ở chế độ transaction.
+
 Thiết kế cơ sở dữ liệu: [docs/database-erd.md](docs/database-erd.md).
