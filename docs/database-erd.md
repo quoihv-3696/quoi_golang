@@ -1,0 +1,519 @@
+# Thiết kế cơ sở dữ liệu — Public Service Management System
+
+> v3 · 2026-10-26 · PostgreSQL 17 · GORM AutoMigrate · 12 bảng
+> v2: tách tài khoản công dân (`citizens`, đăng nhập bằng CCCD) và tài khoản cán bộ (`staff_accounts`, đăng nhập bằng email, do super admin cấp).
+> v3: chốt với mentor — trưởng phòng là tài khoản manager (`departments.leader_id`); luồng xử lý theo chuyển tiếp (forward) + bước trả kết quả.
+
+**Sơ đồ quan hệ:** [Xem trên mermaid.live](https://mermaid.live/view#pako:eNrNWU-L3DYU_ypiTgnMbjbpLdBTllIIKYHQQMuC0FiyrawtOZK86WR3T6GE0tPSUw-lbEMpSQlJ_5xmKD3Mst_D36RPlr22x7J3NiSkc1hsS-_p6b3f7-k97eEkkJRNbqMJU7ucRIqkewLBj7KMKJMyYTQ6kltb8hBpQ8IQkyCQuf16G-1NYqLd572JE1ubU0oedZRZsYQRqmuRzkpHbiWmDnjAsJlnzEkoFjB-wMaESJYlPCCGS-FkMiUDpnUjVKuFSSySirORBSMl80wPbasrRbTmkWi2xwUKYqIihmS4vrZb4RIFMRE0YRTN5rV4wA1_ysTwZnU-S7nRY3HwSHGN3NrsUlt7suUHMDKUqhZszcFggcn1iHyQKwU7Rm7iuIqe-Tjm2rgQWl2hkim6gYz0qPFZgKkM8sbfxBgSxGxz763J51kiAdFIMZ3BgmxTK7qbMIoE-1ewoStNAvPOsjW7bCyfEEWHUCek4WEniOu87O5YDkiRmcyNFVlb5tC929-MRxzAwSm6f7f5ekCUZVYtgTnFIk9nTKEv74LeO3fu7KKbt5AulidTZFavBDo7OXsmIiTiYvE6m6L9ePU3vMKE16S2ua04Azo8kYpiyGxxyxopIWcJlObaYJgoIobrqWXkcgaqOSI0BfKbYnEqb_A0k8r4FgnzJMGCpKwZopCSyj9YhnjGlYn7YhETFHa6N0lJwtARCln1IE3MlHc3TKVEAEwxoRTAqUH47KRYfk8gQRXL75CJz98Wy5_AI0atFj4VA4IJt86Fx-fedWMpWP8z2MsT0FQGA9zkYjFbncq2ktrX5WzcBc_ehLKQ5IlB1uW-pV3OcHwAYIJ3EhnsM9qea3jKYF6amacoIRDRRALYMDH-KYFiEBg6OJ5ndHScsoS5cZunZWiqL7VJx17SbswF59US_33EfwCM6xxgVSE9KBa_ZjcAIGxToF8CkQpu_QEFxln3WSdBUAHWJAIzjpw5uDTnXfFQ-bepKSCvoM-sQwVsAH0KmD9_SwCvebH8MQDTV39a3BLx_wdVu07aPLtCSQiA6g_4Q9mLWaXdVnkQmtqXRtlc8zN4rnLgtSqI14fceFUfHQ-Wee9n67ZyPXspYnRQLP8IPpDVruh637Ey7BuLEB0ontlUujai2OOcK-ZwAvVnsfwB6fPTKSxeLJ_lKC0Wv-eW7b8JJIAEmYc-lbvnLuCbsCs4P0WPc0g5hheLfzOXsjqksoJVGc9FhK0bMSXzPtZCZqPz8IvdKdoBwqZg9rfCAu11W90jLcXMFjkpDjlL6MWxBjEVUXz2kpSDSNnTLfIdSlxjl0g-7lHh6Rv6iOkcKLjEz9QXmTbyfNPGNng8UrUfDqD1_t2mcKTTVnynaHt725fEK_KJePWiAgukj4cQ4-dmHS0aai4MJxYURL7ghVyQZMj0q9MOjPr8wdZX8Lt3b3d3a2dn5-atT3zcuKhXNwnAhuwBlp5All0tgkFO1s1dc6BFZcHHoUqAAx5F4MM3qKb7yPnZNqnFIkAzsUWZ1ZLYeORwSjLZplgnTbpco6GAs4Ud6408YkGJIUCZ7iSpFgRdpzvOooDTkXHFTK5ETTOjisULtA-gMpCN4HkKzln9Bd7x-eUjsN3fd14K1RoCLekB-K3niU7pU9bodPVL2da84IC3V95Ca58LWt9DAOqkcLVZlpSnCrysN8edQpEnbKBQtH0qKUtRX0-U2hPB8qa_KyAcns0N0--cyZom-SM4OyYSOtjTwMNqyJ084506taZ11Vpdqxp5eycCtQrwHLQ1meK6t9MrqXdxlWQbzErJUVkfgOdwJ6CdF9i5kmV97VhcPliaYcd3eHe3JHgUB0qm2JNy6nEjfaNl8rD5xLIZuhLrhDcC9p6s_kFUbkrfCgHdjnPTyI9n-B4uqpiTWeL1g0V065DsOBtXxRptvE4v3N5tbC7UcZOsJ9uZpPOh9EiGc1bZbY7ktCFa2aKJm7ntiq5wzIKYVLjyRuVi64z2lXPbzeV0bvNQddEDsZgMqa2qirJpLrnh5VyPHge0Hc5txxafBMTK7tibnaoxTjcp0WuFPMO9XmvU95MpmqT2DohTe8Vfuh02HAOO9ia3m9sUa305meRGPpiLAAZtvw9flMyjGF5Dkmj77s606l8FzbSMiK-lrD8c_wd__1dL) · [Mở bản chỉnh sửa](https://mermaid.live/edit#pako:eNrNWU-L3DYU_ypiTgnMbjbpLdBTllIIKYHQQMuC0FiyrawtOZK86WR3T6GE0tPSUw-lbEMpSQlJ_5xmKD3Mst_D36RPlr22x7J3NiSkc1hsS-_p6b3f7-k97eEkkJRNbqMJU7ucRIqkewLBj7KMKJMyYTQ6kltb8hBpQ8IQkyCQuf16G-1NYqLd572JE1ubU0oedZRZsYQRqmuRzkpHbiWmDnjAsJlnzEkoFjB-wMaESJYlPCCGS-FkMiUDpnUjVKuFSSySirORBSMl80wPbasrRbTmkWi2xwUKYqIihmS4vrZb4RIFMRE0YRTN5rV4wA1_ysTwZnU-S7nRY3HwSHGN3NrsUlt7suUHMDKUqhZszcFggcn1iHyQKwU7Rm7iuIqe-Tjm2rgQWl2hkim6gYz0qPFZgKkM8sbfxBgSxGxz763J51kiAdFIMZ3BgmxTK7qbMIoE-1ewoStNAvPOsjW7bCyfEEWHUCek4WEniOu87O5YDkiRmcyNFVlb5tC929-MRxzAwSm6f7f5ekCUZVYtgTnFIk9nTKEv74LeO3fu7KKbt5AulidTZFavBDo7OXsmIiTiYvE6m6L9ePU3vMKE16S2ua04Azo8kYpiyGxxyxopIWcJlObaYJgoIobrqWXkcgaqOSI0BfKbYnEqb_A0k8r4FgnzJMGCpKwZopCSyj9YhnjGlYn7YhETFHa6N0lJwtARCln1IE3MlHc3TKVEAEwxoRTAqUH47KRYfk8gQRXL75CJz98Wy5_AI0atFj4VA4IJt86Fx-fedWMpWP8z2MsT0FQGA9zkYjFbncq2ktrX5WzcBc_ehLKQ5IlB1uW-pV3OcHwAYIJ3EhnsM9qea3jKYF6amacoIRDRRALYMDH-KYFiEBg6OJ5ndHScsoS5cZunZWiqL7VJx17SbswF59US_33EfwCM6xxgVSE9KBa_ZjcAIGxToF8CkQpu_QEFxln3WSdBUAHWJAIzjpw5uDTnXfFQ-bepKSCvoM-sQwVsAH0KmD9_SwCvebH8MQDTV39a3BLx_wdVu07aPLtCSQiA6g_4Q9mLWaXdVnkQmtqXRtlc8zN4rnLgtSqI14fceFUfHQ-Wee9n67ZyPXspYnRQLP8IPpDVruh637Ey7BuLEB0ontlUujai2OOcK-ZwAvVnsfwB6fPTKSxeLJ_lKC0Wv-eW7b8JJIAEmYc-lbvnLuCbsCs4P0WPc0g5hheLfzOXsjqksoJVGc9FhK0bMSXzPtZCZqPz8IvdKdoBwqZg9rfCAu11W90jLcXMFjkpDjlL6MWxBjEVUXz2kpSDSNnTLfIdSlxjl0g-7lHh6Rv6iOkcKLjEz9QXmTbyfNPGNng8UrUfDqD1_t2mcKTTVnynaHt725fEK_KJePWiAgukj4cQ4-dmHS0aai4MJxYURL7ghVyQZMj0q9MOjPr8wdZX8Lt3b3d3a2dn5-atT3zcuKhXNwnAhuwBlp5All0tgkFO1s1dc6BFZcHHoUqAAx5F4MM3qKb7yPnZNqnFIkAzsUWZ1ZLYeORwSjLZplgnTbpco6GAs4Ud6408YkGJIUCZ7iSpFgRdpzvOooDTkXHFTK5ETTOjisULtA-gMpCN4HkKzln9Bd7x-eUjsN3fd14K1RoCLekB-K3niU7pU9bodPVL2da84IC3V95Ca58LWt9DAOqkcLVZlpSnCrysN8edQpEnbKBQtH0qKUtRX0-U2hPB8qa_KyAcns0N0--cyZom-SM4OyYSOtjTwMNqyJ084506taZ11Vpdqxp5eycCtQrwHLQ1meK6t9MrqXdxlWQbzErJUVkfgOdwJ6CdF9i5kmV97VhcPliaYcd3eHe3JHgUB0qm2JNy6nEjfaNl8rD5xLIZuhLrhDcC9p6s_kFUbkrfCgHdjnPTyI9n-B4uqpiTWeL1g0V065DsOBtXxRptvE4v3N5tbC7UcZOsJ9uZpPOh9EiGc1bZbY7ktCFa2aKJm7ntiq5wzIKYVLjyRuVi64z2lXPbzeV0bvNQddEDsZgMqa2qirJpLrnh5VyPHge0Hc5txxafBMTK7tibnaoxTjcp0WuFPMO9XmvU95MpmqT2DohTe8Vfuh02HAOO9ia3m9sUa305meRGPpiLAAZtvw9flMyjGF5Dkmj77s606l8FzbSMiK-lrD8c_wd__1dL) · [Ảnh PNG](./images/database-erd.png)
+
+## 1. Phân tích yêu cầu
+
+### 1.1 Tác nhân và tài khoản
+
+| Tác nhân | Việc chính | Tài khoản |
+|---|---|---|
+| Công dân | Đăng ký, cập nhật hồ sơ cá nhân, nộp hồ sơ, tra cứu tiến trình, nhận thông báo | `citizens` |
+| Staff | Kiểm tra hồ sơ được giao; yêu cầu bổ sung; từ chối khi tài liệu lỗi; chuyển tiếp; trả kết quả | `staff_accounts` (role=staff) |
+| Manager | Duyệt / từ chối hồ sơ được chuyển tới; điều phối hồ sơ trong phòng ban; trưởng phòng là một manager | `staff_accounts` (role=manager) |
+| Super Admin | Cấp tài khoản cán bộ, quản lý công dân, danh mục dịch vụ, phòng ban, log, import/export | `staff_accounts` (role=super_admin) |
+
+| | Tài khoản công dân | Tài khoản cán bộ (tài khoản công việc) |
+|---|---|---|
+| Bảng | `citizens` | `staff_accounts` |
+| Tên đăng nhập | Số CCCD (12 chữ số) | Email |
+| Tạo bởi | Tự đăng ký; super admin tạo hộ; import CSV | Chỉ super admin (hoặc import CSV) |
+| Mật khẩu ban đầu | Tự đặt khi đăng ký; do admin cấp khi tạo hộ / import | Super admin cấp |
+| Bắt đổi mật khẩu lần đầu | Khi admin tạo hộ / import | Luôn luôn (cả khi super admin reset) |
+| API | `/api/...` (token `typ=citizen`) | `/api/admin/...` (token `typ=staff`) |
+
+Một người có thể có **cả hai** tài khoản (cán bộ vẫn là công dân); hai tài khoản độc lập, không liên kết.
+
+### 1.2 Thực thể rút ra từ requirement
+
+| Requirement | Bảng |
+|---|---|
+| Công dân (họ tên, ngày sinh, giới tính, CCCD, địa chỉ thường trú, SĐT, email) | `citizens` |
+| Cán bộ xử lý / quản trị | `staff_accounts` |
+| Cơ quan / phòng ban (name, code, address, leader) | `departments` (leader = tài khoản manager) |
+| Lĩnh vực (hành chính công, giáo dục, y tế, xây dựng, tài nguyên…) | `service_categories` |
+| Loại dịch vụ (name, code, description, processing_time, fee, responsible_department) | `service_types` |
+| Gán dịch vụ cho cán bộ phụ trách | `service_assignments` |
+| Hồ sơ dịch vụ (mã tự sinh, thông tin theo từng dịch vụ) | `applications` |
+| Tài liệu nộp, tài liệu bổ sung, tài liệu phản hồi | `application_documents` |
+| Trạng thái xử lý | `application_statuses` |
+| Lịch sử cập nhật / tiến trình xử lý | `application_histories` |
+| Thông báo (tiếp nhận, yêu cầu bổ sung, kết quả) | `notifications` |
+| Activity log | `activity_logs` |
+
+### 1.3 Quy tắc nghiệp vụ tác động tới dữ liệu
+
+| # | Quy tắc | Cách thể hiện trong DB |
+|---|---|---|
+| BR1 | Công dân đăng nhập bằng CCCD 12 số; không sửa CCCD sau khi tạo. Không nhận CMND 9 số (hết hiệu lực từ 01/01/2025 theo Luật Căn cước 2023) | `citizens.citizen_id_number` UNIQUE; API không cập nhật cột này |
+| BR2 | Cán bộ đăng nhập bằng email; chỉ super admin tạo tài khoản cán bộ, cán bộ không tự đăng ký | `staff_accounts.email` UNIQUE; không có API đăng ký cho cán bộ |
+| BR3 | Mật khẩu do admin cấp phải đổi ở lần đăng nhập đầu | `must_change_password` trên cả 2 bảng tài khoản |
+| BR4 | Nộp hồ sơ → sinh mã tự động, không trùng | `applications.code` UNIQUE, lấy từ sequence `application_code_seq` |
+| BR5 | Mỗi dịch vụ có bộ thông tin riêng | `service_types.form_fields` (định nghĩa) + `applications.form_data` (dữ liệu), kiểu JSONB |
+| BR6 | Luồng: received → processing → (supplement_required ⇄ processing) → approved / rejected → trả kết quả (xem mục 4) | `applications.status` FK `application_statuses`; `applications.returned_at`; mỗi thao tác ghi 1 dòng `application_histories` |
+| BR7 | Staff thao tác trên hồ sơ đang giữ, xem lại hồ sơ đã từng xử lý; Manager thấy hồ sơ của phòng ban hoặc đang nằm ở cán bộ trong phòng ban; Super Admin thấy tất cả | `applications.assignee_id`, `applications.department_id`, `staff_accounts.department_id`, `application_histories.staff_account_id` |
+| BR8 | Không xóa dịch vụ khi còn hồ sơ đang xử lý; không xóa phòng ban khi còn cán bộ/dịch vụ | FK `RESTRICT` + kiểm tra ở service |
+| BR9 | Từ chối phải có lý do | CHECK `status <> 'rejected' OR rejection_reason IS NOT NULL` |
+| BR10 | Công dân bật/tắt email thông báo | `citizens.email_notifications` |
+| BR11 | Ghi lại mọi thao tác quan trọng của cả công dân và cán bộ; cho phép xóa log cũ | `activity_logs` (độc lập, xóa theo `created_at`) |
+| BR12 | Khóa tài khoản | `status = 'locked'` trên cả 2 bảng tài khoản |
+| BR13 | Hồ sơ chuyển giữa cán bộ bằng thao tác chuyển tiếp: chọn người nhận + tin nhắn | `applications.assignee_id` = người đang giữ; `application_histories` (action forward, `recipient_id`, `note`) |
+| BR14 | Trưởng phòng là một tài khoản manager; mỗi manager làm trưởng tối đa 1 phòng | `departments.leader_id` UNIQUE, FK staff_accounts |
+| BR15 | Hồ sơ mới tự giao cho staff phụ trách dịch vụ có ít hồ sơ đang mở nhất; không có → trưởng phòng | `service_assignments`, `departments.leader_id` |
+| BR16 | Sau khi duyệt / từ chối, người đang giữ trả kết quả (hồ sơ giấy) → hồ sơ đóng | `applications.returned_at` |
+
+## 2. Sơ đồ quan hệ (ERD)
+
+```mermaid
+erDiagram
+    departments |o--o{ staff_accounts : "has staff"
+    staff_accounts |o--o| departments : "leads"
+    departments ||--o{ service_types : "receives"
+    departments ||--o{ applications : "processes"
+    service_categories ||--o{ service_types : "groups"
+    staff_accounts ||--o{ service_assignments : "in charge of"
+    service_types ||--o{ service_assignments : "handled by"
+    citizens ||--o{ applications : "submits"
+    staff_accounts |o--o{ applications : "is assignee of"
+    service_types ||--o{ applications : "applied for"
+    application_statuses ||--o{ applications : "current status"
+    application_statuses |o--o{ application_histories : "from / to"
+    applications ||--o{ application_documents : "attaches"
+    staff_accounts |o--o{ application_documents : "uploads response"
+    applications ||--o{ application_histories : "tracks"
+    staff_accounts |o--o{ application_histories : "acts"
+    staff_accounts |o--o{ application_histories : "receives forward"
+    citizens ||--o{ notifications : "receives"
+    applications |o--o{ notifications : "about"
+
+    citizens {
+        bigint id PK
+        varchar citizen_id_number UK "CCCD 12 số, tên đăng nhập, không sửa"
+        varchar password_hash
+        boolean must_change_password "true khi admin tạo/import"
+        varchar full_name
+        date date_of_birth
+        varchar gender "male | female | other"
+        varchar permanent_address "địa chỉ thường trú"
+        varchar address "địa chỉ liên hệ"
+        varchar phone
+        varchar email "nhận thông báo"
+        boolean email_notifications "default true"
+        varchar status "active | locked"
+        timestamptz last_login_at
+        timestamptz created_at
+        timestamptz updated_at
+        timestamptz deleted_at "soft delete"
+    }
+    staff_accounts {
+        bigint id PK
+        varchar email UK "tên đăng nhập"
+        varchar password_hash
+        boolean must_change_password "true khi super admin cấp/reset"
+        varchar full_name
+        varchar phone
+        varchar address
+        varchar role "staff | manager | super_admin"
+        varchar status "active | locked"
+        bigint department_id FK "null = chưa thuộc phòng ban"
+        timestamptz last_login_at
+        timestamptz created_at
+        timestamptz updated_at
+        timestamptz deleted_at "soft delete"
+    }
+    departments {
+        bigint id PK
+        varchar code UK
+        varchar name
+        varchar address
+        bigint leader_id FK "trưởng phòng (manager)"
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    service_categories {
+        bigint id PK
+        varchar code UK
+        varchar name "lĩnh vực"
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    service_types {
+        bigint id PK
+        varchar code UK
+        varchar name
+        text description
+        text requirements "hồ sơ, biểu mẫu cần nộp"
+        bigint category_id FK
+        bigint department_id FK "cơ quan tiếp nhận"
+        int processing_time_days
+        bigint fee "VND, 0 = miễn phí"
+        jsonb form_fields "định nghĩa form riêng"
+        boolean is_active
+        timestamptz created_at
+        timestamptz updated_at
+        timestamptz deleted_at "soft delete"
+    }
+    service_assignments {
+        bigint staff_account_id PK, FK
+        bigint service_type_id PK, FK
+        timestamptz created_at
+    }
+    application_statuses {
+        varchar code PK "received, processing, ..."
+        varchar name "nhãn tiếng Việt"
+        int sort_order
+        boolean is_final
+    }
+    applications {
+        bigint id PK
+        varchar code UK "HS-YYYYMMDD-000123"
+        bigint citizen_id FK
+        bigint service_type_id FK
+        bigint department_id FK "chốt lúc nộp"
+        bigint assignee_id FK "người đang giữ hồ sơ"
+        varchar status FK
+        jsonb form_data "dữ liệu theo form_fields"
+        text result_note
+        text rejection_reason
+        timestamptz submitted_at
+        timestamptz decided_at
+        timestamptz returned_at "trả kết quả, đóng hồ sơ"
+        timestamptz created_at
+        timestamptz updated_at
+        timestamptz deleted_at "soft delete"
+    }
+    application_documents {
+        bigint id PK
+        bigint application_id FK
+        bigint staff_account_id FK "null = công dân tải lên"
+        varchar kind "submission | supplement | response"
+        varchar file_name
+        varchar storage_path
+        varchar mime_type
+        bigint size_bytes
+        timestamptz created_at
+    }
+    application_histories {
+        bigint id PK
+        bigint application_id FK
+        bigint staff_account_id FK "null = công dân thao tác"
+        bigint recipient_id FK "người nhận (forward / tự giao lúc nộp)"
+        varchar action "submit | forward | request_supplement | supplement | approve | reject | return_result | upload_response"
+        varchar from_status FK
+        varchar to_status FK
+        text note "tin nhắn / lý do"
+        timestamptz created_at
+    }
+    notifications {
+        bigint id PK
+        bigint citizen_id FK
+        bigint application_id FK "nullable"
+        varchar type "received | supplement_required | approved | rejected"
+        varchar title
+        text body
+        timestamptz read_at
+        timestamptz emailed_at
+        timestamptz created_at
+    }
+    activity_logs {
+        bigint id PK
+        varchar actor_type "citizen | staff"
+        bigint actor_id "không FK"
+        varchar actor_name "tên lúc thao tác"
+        varchar action "vd application.submit"
+        varchar entity_type
+        bigint entity_id
+        text description
+        varchar ip_address
+        timestamptz created_at
+    }
+```
+
+## 3. Từ điển dữ liệu
+
+Quy ước: mọi `id` là `bigint` identity; thời gian dùng `timestamptz`; ✓ ở cột Null = cho phép null.
+
+### citizens — tài khoản công dân
+| Cột | Kiểu | Null | Ràng buộc / mô tả |
+|---|---|---|---|
+| id | bigint | | PK |
+| citizen_id_number | varchar(12) | | UNIQUE trong các bản chưa xóa; CHECK khớp `^[0-9]{12}$` (CCCD 12 chữ số); tên đăng nhập; không sửa |
+| password_hash | varchar(255) | | bcrypt |
+| must_change_password | boolean | | mặc định false; true khi admin tạo hộ / import |
+| full_name | varchar(255) | | |
+| date_of_birth | date | | |
+| gender | varchar(10) | | CHECK in (male, female, other) |
+| permanent_address | varchar(500) | | địa chỉ thường trú |
+| address | varchar(500) | ✓ | địa chỉ liên hệ |
+| phone | varchar(20) | ✓ | |
+| email | varchar(255) | | nhận thông báo; không unique (người nhà có thể dùng chung) |
+| email_notifications | boolean | | mặc định true |
+| status | varchar(20) | | CHECK in (active, locked), mặc định active |
+| last_login_at | timestamptz | ✓ | |
+| created_at, updated_at | timestamptz | | |
+| deleted_at | timestamptz | ✓ | soft delete |
+
+### staff_accounts — tài khoản cán bộ (tài khoản công việc)
+| Cột | Kiểu | Null | Ràng buộc / mô tả |
+|---|---|---|---|
+| id | bigint | | PK |
+| email | varchar(255) | | UNIQUE trong các bản chưa xóa; tên đăng nhập |
+| password_hash | varchar(255) | | bcrypt |
+| must_change_password | boolean | | mặc định true; bật lại khi super admin reset |
+| full_name | varchar(255) | | |
+| phone | varchar(20) | ✓ | |
+| address | varchar(500) | ✓ | |
+| role | varchar(20) | | CHECK in (staff, manager, super_admin) |
+| status | varchar(20) | | CHECK in (active, locked), mặc định active |
+| department_id | bigint | ✓ | FK departments (RESTRICT); null = chưa thuộc phòng ban (super_admin, hoặc cán bộ đã bị gỡ khỏi phòng ban). Bắt buộc chọn khi tạo staff/manager; cán bộ chưa có phòng ban không được giao dịch vụ / hồ sơ |
+| last_login_at | timestamptz | ✓ | |
+| created_at, updated_at | timestamptz | | |
+| deleted_at | timestamptz | ✓ | soft delete |
+
+### departments — cơ quan / phòng ban
+| Cột | Kiểu | Null | Ràng buộc / mô tả |
+|---|---|---|---|
+| id | bigint | | PK |
+| code | varchar(50) | | UNIQUE |
+| name | varchar(255) | | |
+| address | varchar(500) | ✓ | |
+| leader_id | bigint | ✓ | FK staff_accounts (SET NULL), UNIQUE; trưởng phòng, phải là manager của phòng ban này |
+| created_at, updated_at | timestamptz | | |
+
+### service_categories — lĩnh vực
+| Cột | Kiểu | Null | Ràng buộc / mô tả |
+|---|---|---|---|
+| id | bigint | | PK |
+| code | varchar(50) | | UNIQUE |
+| name | varchar(255) | | |
+| created_at, updated_at | timestamptz | | |
+
+### service_types — loại dịch vụ công
+| Cột | Kiểu | Null | Ràng buộc / mô tả |
+|---|---|---|---|
+| id | bigint | | PK |
+| code | varchar(50) | | UNIQUE trong các bản chưa xóa |
+| name | varchar(255) | | |
+| description | text | ✓ | mô tả dịch vụ |
+| requirements | text | ✓ | yêu cầu hồ sơ, biểu mẫu cần nộp |
+| category_id | bigint | | FK service_categories (RESTRICT) |
+| department_id | bigint | | FK departments (RESTRICT), cơ quan tiếp nhận |
+| processing_time_days | int | | CHECK > 0, thời hạn xử lý (ngày) |
+| fee | bigint | | CHECK ≥ 0, lệ phí VND, 0 = miễn phí |
+| form_fields | jsonb | | mặc định `[]`, xem mục 4 |
+| is_active | boolean | | mặc định true |
+| created_at, updated_at | timestamptz | | |
+| deleted_at | timestamptz | ✓ | soft delete |
+
+### service_assignments — cán bộ phụ trách dịch vụ (N-N)
+| Cột | Kiểu | Null | Ràng buộc / mô tả |
+|---|---|---|---|
+| staff_account_id | bigint | | PK, FK staff_accounts (CASCADE) |
+| service_type_id | bigint | | PK, FK service_types (CASCADE) |
+| created_at | timestamptz | | |
+
+### application_statuses — trạng thái xử lý (bảng tra cứu)
+| Cột | Kiểu | Null | Ràng buộc / mô tả |
+|---|---|---|---|
+| code | varchar(30) | | PK |
+| name | varchar(100) | | nhãn tiếng Việt |
+| sort_order | int | | thứ tự hiển thị |
+| is_final | boolean | | trạng thái kết thúc |
+
+### applications — hồ sơ dịch vụ
+| Cột | Kiểu | Null | Ràng buộc / mô tả |
+|---|---|---|---|
+| id | bigint | | PK |
+| code | varchar(30) | | UNIQUE, `HS-YYYYMMDD-000123` |
+| citizen_id | bigint | | FK citizens (RESTRICT), người nộp |
+| service_type_id | bigint | | FK service_types (RESTRICT) |
+| department_id | bigint | | FK departments (RESTRICT), chốt lúc nộp |
+| assignee_id | bigint | ✓ | FK staff_accounts (SET NULL), người đang giữ hồ sơ |
+| status | varchar(30) | | FK application_statuses, mặc định received |
+| form_data | jsonb | | dữ liệu theo form_fields của dịch vụ |
+| result_note | text | ✓ | ghi chú kết quả |
+| rejection_reason | text | ✓ | bắt buộc khi rejected (CHECK) |
+| submitted_at | timestamptz | | |
+| decided_at | timestamptz | ✓ | lúc approved / rejected |
+| returned_at | timestamptz | ✓ | lúc trả kết quả; có giá trị = hồ sơ đã đóng |
+| created_at, updated_at | timestamptz | | |
+| deleted_at | timestamptz | ✓ | soft delete |
+
+### application_documents — tài liệu đính kèm
+| Cột | Kiểu | Null | Ràng buộc / mô tả |
+|---|---|---|---|
+| id | bigint | | PK |
+| application_id | bigint | | FK applications (CASCADE) |
+| staff_account_id | bigint | ✓ | FK staff_accounts (RESTRICT). Null = công dân chủ hồ sơ tải lên. CHECK: `(kind = 'response') = (staff_account_id IS NOT NULL)` |
+| kind | varchar(20) | | CHECK in (submission, supplement, response) |
+| file_name | varchar(255) | | tên gốc, chỉ để hiển thị |
+| storage_path | varchar(500) | | đường dẫn lưu (tên UUID) |
+| mime_type | varchar(100) | | pdf / jpeg / png — kiểm ở tầng ứng dụng (sniff nội dung file), không CHECK ở DB |
+| size_bytes | bigint | | giới hạn kiểm ở tầng ứng dụng theo `MAX_UPLOAD_MB` (mặc định 10MB), không CHECK ở DB để đổi cấu hình không phải migrate |
+| created_at | timestamptz | | |
+
+### application_histories — lịch sử cập nhật hồ sơ
+| Cột | Kiểu | Null | Ràng buộc / mô tả |
+|---|---|---|---|
+| id | bigint | | PK |
+| application_id | bigint | | FK applications (CASCADE) |
+| staff_account_id | bigint | ✓ | FK staff_accounts (RESTRICT), người thao tác. Null = công dân thao tác. CHECK: `(action IN ('submit','supplement')) = (staff_account_id IS NULL)` |
+| recipient_id | bigint | ✓ | FK staff_accounts (RESTRICT), người nhận hồ sơ: người được forward, hoặc cán bộ được hệ thống tự giao lúc nộp. CHECK: forward → bắt buộc; submit → tùy chọn (null nếu chưa giao được ai); thao tác khác → null |
+| action | varchar(30) | | CHECK in (submit, forward, request_supplement, supplement, approve, reject, return_result, upload_response) |
+| from_status | varchar(30) | ✓ | FK application_statuses |
+| to_status | varchar(30) | ✓ | FK application_statuses |
+| note | text | ✓ | tin nhắn chuyển tiếp / nội dung cần bổ sung / lý do / ghi chú |
+| created_at | timestamptz | | |
+
+### notifications — thông báo cho công dân
+| Cột | Kiểu | Null | Ràng buộc / mô tả |
+|---|---|---|---|
+| id | bigint | | PK |
+| citizen_id | bigint | | FK citizens (CASCADE) |
+| application_id | bigint | ✓ | FK applications (CASCADE) |
+| type | varchar(30) | | CHECK in (received, supplement_required, approved, rejected) |
+| title | varchar(255) | | |
+| body | text | | |
+| read_at | timestamptz | ✓ | null = chưa đọc |
+| emailed_at | timestamptz | ✓ | null = chưa / không gửi email |
+| created_at | timestamptz | | |
+
+### activity_logs — nhật ký hoạt động
+| Cột | Kiểu | Null | Ràng buộc / mô tả |
+|---|---|---|---|
+| id | bigint | | PK |
+| actor_type | varchar(20) | ✓ | CHECK in (citizen, staff); null = hệ thống |
+| actor_id | bigint | ✓ | id trong `citizens` hoặc `staff_accounts` theo `actor_type`; không FK |
+| actor_name | varchar(255) | ✓ | tên tại thời điểm thao tác |
+| action | varchar(50) | | vd `auth.login`, `application.status_change` |
+| entity_type | varchar(50) | ✓ | vd `application`, `staff_account` |
+| entity_id | bigint | ✓ | |
+| description | text | | mô tả dễ đọc; không chứa mật khẩu, số CCCD đầy đủ |
+| ip_address | varchar(45) | ✓ | IPv4 / IPv6 |
+| created_at | timestamptz | | |
+
+## 4. Dữ liệu cấu hình
+
+**Seed `application_statuses`:**
+
+| code | name | sort_order | is_final |
+|---|---|---|---|
+| received | Đã tiếp nhận (công dân thấy "Đang chờ") | 1 | false |
+| processing | Đang xử lý | 2 | false |
+| supplement_required | Yêu cầu bổ sung | 3 | false |
+| approved | Đã duyệt | 4 | true |
+| rejected | Bị từ chối | 5 | true |
+
+**Super admin đầu tiên:** seed từ biến môi trường `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_PASSWORD`. Hệ thống luôn phải còn ít nhất 1 super admin đang hoạt động; super admin không tự khóa / tự xóa.
+
+**Luồng xử lý hồ sơ** (quy tắc kiểm ở tầng service, không lưu DB):
+
+```text
+Công dân nộp → [received] tự giao cho staff phụ trách (ít việc nhất; không có → trưởng phòng)
+  Staff kiểm tra:
+    ├─ tài liệu lỗi   → reject (bắt buộc lý do) → [rejected]
+    ├─ thiếu giấy tờ  → yêu cầu bổ sung → [supplement_required] → công dân bổ sung → [processing]
+    └─ hợp lệ         → forward → [processing] → phòng ban liên quan → forward → manager
+  Manager đang giữ:  approve → [approved] | reject → [rejected]   (tự gửi thông báo + email)
+                     → forward cho bộ phận cấp dưới → trả kết quả (returned_at, đóng hồ sơ)
+```
+
+| Thao tác | Ai được làm | Trạng thái hợp lệ | Kết quả |
+|---|---|---|---|
+| forward (người nhận + tin nhắn) | Người đang giữ; manager của phòng ban; super admin | mọi trạng thái, hồ sơ chưa đóng | đổi `assignee_id`; received → processing |
+| request_supplement (bắt buộc nội dung) | Người đang giữ | received, processing | supplement_required; thông báo công dân |
+| supplement | Công dân chủ hồ sơ | supplement_required | processing; người giữ không đổi |
+| reject (bắt buộc lý do) | Người đang giữ (staff khi tài liệu lỗi, hoặc manager); super admin | received, processing | rejected; thông báo + email |
+| approve | Manager đang giữ; super admin | processing | approved; thông báo + email |
+| return_result | Người đang giữ | approved, rejected | ghi `returned_at`, đóng hồ sơ |
+| upload_response | Người đang giữ | hồ sơ chưa đóng | thêm tài liệu kind response |
+
+Người nhận forward: tài khoản staff / manager đang hoạt động, đã thuộc một phòng ban (bất kỳ), khác người gửi.
+
+**Hộp việc cán bộ và lịch sử chuyển** — không có bảng riêng, suy ra từ `application_histories` (D17):
+
+| Tab | Điều kiện | Hiển thị thêm |
+|---|---|---|
+| Đang xử lý | `applications.assignee_id = tôi` | Nhận lúc = dòng history gần nhất có `recipient_id = tôi` |
+| Đã xử lý (chỉ xem) | Tôi có ít nhất 1 dòng history là người thao tác, và tôi không còn giữ hồ sơ | Thao tác cuối của tôi (vd "Đã chuyển cho B lúc 10:30", "Đã trả kết quả") + người đang giữ hiện tại |
+
+```sql
+-- Tab "Đã xử lý" của cán bộ :me — mỗi hồ sơ kèm thao tác cuối của tôi
+SELECT a.*, last.action, last.recipient_id, last.note, last.created_at AS my_last_action_at
+FROM applications a
+JOIN LATERAL (
+  SELECT h.action, h.recipient_id, h.note, h.created_at
+  FROM application_histories h
+  WHERE h.application_id = a.id AND h.staff_account_id = :me
+  ORDER BY h.created_at DESC
+  LIMIT 1
+) last ON true
+WHERE a.assignee_id IS DISTINCT FROM :me
+ORDER BY my_last_action_at DESC;
+```
+
+Timeline chi tiết hồ sơ (cả công dân lẫn cán bộ) đọc thẳng `application_histories` theo `created_at`: nộp → tự giao cho A → A chuyển B (tin nhắn) → B chuyển C → C duyệt → C chuyển D → D trả kết quả.
+
+**Ví dụ `service_types.form_fields` và `applications.form_data`:**
+```json
+[
+  {"key": "child_name", "label": "Họ tên trẻ", "type": "text", "required": true},
+  {"key": "birth_date", "label": "Ngày sinh", "type": "date", "required": true},
+  {"key": "gender", "label": "Giới tính", "type": "select", "required": true, "options": ["Nam", "Nữ"]}
+]
+```
+```json
+{"child_name": "Nguyễn Văn An", "birth_date": "2026-10-01", "gender": "Nam"}
+```
+
+## 5. Index
+
+| Bảng | Index | Phục vụ |
+|---|---|---|
+| citizens | UNIQUE(citizen_id_number) WHERE deleted_at IS NULL | đăng nhập công dân |
+| staff_accounts | UNIQUE(email) WHERE deleted_at IS NULL; (role); (department_id) | đăng nhập cán bộ, lọc role, cán bộ theo phòng ban |
+| departments | UNIQUE(leader_id) | mỗi manager làm trưởng tối đa 1 phòng |
+| service_types | UNIQUE(code) WHERE deleted_at IS NULL; (category_id); (department_id) | catalog lọc theo lĩnh vực |
+| service_assignments | (service_type_id) | tìm cán bộ phụ trách khi tự giao |
+| applications | (citizen_id, submitted_at DESC); (assignee_id, status); (department_id, status); (service_type_id) | "hồ sơ của tôi", scope Staff/Manager, chặn xóa dịch vụ |
+| application_documents | (application_id) | tài liệu của một hồ sơ |
+| application_histories | (application_id, created_at); (staff_account_id); (recipient_id) | timeline chi tiết; tab "Đã xử lý"; mốc "nhận lúc" |
+| notifications | (citizen_id, created_at DESC); (citizen_id) WHERE read_at IS NULL | danh sách + đếm chưa đọc |
+| activity_logs | (created_at); (action); (actor_type, actor_id) | lọc log, xóa log cũ |
+
+## 6. Quyết định thiết kế
+
+| # | Quyết định | Lý do | Phương án đã cân nhắc |
+|---|---|---|---|
+| D1 | Tách 2 bảng tài khoản: `citizens` và `staff_accounts` | Tài khoản cán bộ là tài khoản công việc do cơ quan cấp/thu hồi; một người có thể vừa là công dân vừa là cán bộ mà không đụng nhau; đăng nhập và vòng đời khác nhau | Một bảng `users` + `role` → người vừa là cán bộ vừa là công dân phải có 2 dòng trong cùng bảng, khóa tài khoản công việc dễ ảnh hưởng tài khoản cá nhân |
+| D2 | Thông tin cá nhân công dân nằm luôn trong `citizens` | Bảng đã chỉ dành cho công dân, không cần tách 1-1 | Bảng `citizen_profiles` riêng → thêm join không cần thiết |
+| D3 | Token mang loại tài khoản (`typ=citizen` / `typ=staff`) | Hai bảng đánh id riêng nên công dân #5 và cán bộ #5 cùng tồn tại; middleware từng nhóm API chỉ nhận đúng `typ` | Chỉ dựa vào id → công dân có thể thao tác dưới danh nghĩa cán bộ cùng id |
+| D4 | Người thao tác trên tài liệu / lịch sử: một cột `staff_account_id` cho phép null (null = công dân chủ hồ sơ) + CHECK theo `kind` / `action` | Công dân thao tác luôn là chủ hồ sơ (`applications.citizen_id`), không cần lưu lại | 2 cột FK `citizen_id` + `staff_account_id` → thừa và phải CHECK "đúng 1 cột có giá trị" |
+| D5 | `activity_logs` lưu `actor_type` + `actor_id` + `actor_name`, không FK | Log là dữ liệu kiểm toán: ghi cho cả 2 loại tài khoản, vẫn đọc được khi tài khoản bị xóa | FK tới từng bảng → chặn xóa tài khoản, phải tách 2 cột |
+| D6 | Bắt đổi mật khẩu lần đầu khi mật khẩu do admin cấp | Nếu super admin biết mật khẩu, log "cán bộ A duyệt hồ sơ" không chứng minh được A làm | Chỉ super admin cấp và reset |
+| D7 | Cán bộ thuộc 1 phòng ban: `staff_accounts.department_id` | Đủ cho "thêm/xóa cán bộ khỏi phòng ban"; scope Manager chỉ so sánh 1 cột | Bảng N-N → phức tạp hơn mà requirement không cần |
+| D8 | `applications.department_id` chốt lúc nộp | Dịch vụ đổi phòng ban sau này không làm lệch hồ sơ cũ; lọc theo Manager không cần join | Join qua `service_types` mỗi lần truy vấn |
+| D9 | Thông tin theo dịch vụ lưu JSONB | Mỗi dịch vụ một bộ field, không phải tạo bảng theo dịch vụ | Mô hình EAV (bảng field + bảng value) → truy vấn và validate phức tạp |
+| D10 | Trạng thái là bảng tra cứu, luật chuyển trạng thái nằm trong code | Có nhãn tiếng Việt + FK đảm bảo giá trị hợp lệ; luật theo role dễ test | Bảng transitions trong DB → thừa cho 5 trạng thái |
+| D11 | Mã hồ sơ lấy từ sequence | Không trùng khi nhiều người nộp cùng lúc | `MAX(id)+1` → dễ trùng khi đồng thời |
+| D12 | Soft delete cho citizens, staff_accounts, service_types, applications; unique chỉ tính bản chưa xóa | Giữ toàn vẹn hồ sơ, lịch sử, log | Xóa cứng → mất dữ liệu tham chiếu |
+| D13 | `departments.leader_id` FK tới tài khoản manager | Trưởng phòng là cán bộ có tài khoản (mentor xác nhận); dùng làm người nhận dự phòng khi tự giao hồ sơ. FK vòng departments ↔ staff_accounts nên ràng buộc này thêm bằng SQL sau AutoMigrate | Lưu tên dạng text → không liên kết được với tài khoản |
+| D14 | Một thao tác forward duy nhất để chuyển hồ sơ (thay cho reassign) | Quy trình thực tế là chuyền tay: staff → phòng ban liên quan → manager → bộ phận trả kết quả; chỉ cần người nhận + tin nhắn | Nhiều API riêng cho từng kiểu chuyển (lên cấp trên, sang phòng ban khác, giao lại) |
+| D15 | Trả kết quả là cột `returned_at`, không thêm trạng thái | Công dân vẫn thấy đúng trạng thái requirement (đã duyệt / bị từ chối); đóng hồ sơ là thông tin nội bộ | Thêm trạng thái "completed" → che mất kết quả duyệt / từ chối |
+| D16 | Thông báo + email kết quả gửi tự động ngay khi duyệt / từ chối | Trạng thái và thông báo luôn khớp; bộ phận cấp dưới chỉ lo hồ sơ giấy | Gửi khi trả kết quả → công dân thấy trạng thái trước khi nhận thông báo |
+| D17 | Trạng thái của từng cán bộ trên hồ sơ (đang giữ / đã chuyển / đã xử lý) suy ra từ `application_histories`, không thêm bảng | Lịch sử đã có đủ người thao tác, người nhận, tin nhắn, thời điểm; ít bảng, ít chỗ phải giữ đồng bộ | Bảng `application_assignments` (1 dòng / lượt giữ hồ sơ, có status, nhận lúc, kết thúc lúc) → truy vấn hộp việc đơn giản hơn nhưng thêm 1 nơi phải cập nhật cùng transaction |
+
+**Ngoài DB:** token đăng xuất và đếm số lần đăng nhập sai (khóa tạm 15 phút sau 5 lần sai theo tên đăng nhập + IP) lưu Redis; file lưu ổ đĩa (`STORAGE_DIR`), DB chỉ giữ metadata; đăng nhập eID ngoài phạm vi.
+
+## 7. Đã xác nhận với mentor (2026-10-26)
+
+| Câu hỏi | Kết luận |
+|---|---|
+| Mỗi cán bộ chỉ thuộc một phòng ban? | Đúng, không kiêm nhiệm |
+| Trưởng phòng lưu tên hay là tài khoản? | Là tài khoản cán bộ role manager → `departments.leader_id` |
+| "Biểu mẫu cần nộp" là text hay file mẫu? | Text (`service_types.requirements`) |
+| Staff có được Approve / Reject? | Không được Approve; được Reject khi tài liệu lỗi (kèm lý do). Manager duyệt / từ chối. Luồng chi tiết: mục 4 |
