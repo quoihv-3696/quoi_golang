@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: public_service
+          POSTGRES_PASSWORD: public_service
+          POSTGRES_DB: public_service_test
+        ports:
+          - 5434:5432
+        options: >-
+          --health-cmd "pg_isready -U public_service -d public_service_test"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgres://public_service:public_service@localhost:5434/public_service_test?sslmode=disable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - name: Lint (gofmt, vet, staticcheck, errcheck...)
+        run: make lint
+      - name: Swagger is up to date
+        run: |
+          make swag
+          # Bắt cả file sinh ra mà chưa commit, không chỉ file đã track bị sửa
+          test -z "$(git status --porcelain -- backend/docs/)" || { git status --porcelain -- backend/docs/; exit 1; }
+      - name: Test
+        working-directory: backend
+        run: go test -race -count=1 -cover ./cmd/... ./internal/...

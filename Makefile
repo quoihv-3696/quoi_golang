@@ -1,8 +1,10 @@
 BACKEND := backend
 GO_PKGS := ./cmd/... ./internal/...
+SWAG := go run github.com/swaggo/swag/cmd/swag@v1.16.6
+GOLANGCI_LINT := go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
 MIGRATE := go run -tags pgx5 github.com/golang-migrate/migrate/v4/cmd/migrate@v4.20.1
 
-.PHONY: up down run test vet migrate-new migrate-force erd
+.PHONY: up down run test vet lint swag migrate-new migrate-force mock erd
 
 up:
 	docker compose up -d --wait
@@ -20,6 +22,14 @@ test:
 vet:
 	cd $(BACKEND) && go vet $(GO_PKGS)
 
+# gofmt + go vet + staticcheck... theo cấu hình backend/.golangci.yml
+lint:
+	cd $(BACKEND) && $(GOLANGCI_LINT) run $(GO_PKGS)
+
+# Sinh lại Swagger (backend/docs/docs.go, swagger.json, swagger.yaml) từ annotation trên handler.
+swag:
+	cd $(BACKEND) && $(SWAG) init --dir ./ --generalInfo cmd/api/main.go --output docs --outputTypes go,json,yaml --quiet
+
 # Tạo cặp file migration mới (up/down) trong backend/migrations: make migrate-new NAME=add_xxx
 migrate-new:
 	@test -n "$(NAME)" || { echo "cần NAME, vd: make migrate-new NAME=add_citizen_avatar"; exit 1; }
@@ -30,6 +40,10 @@ migrate-new:
 migrate-force:
 	@test -n "$(V)" -a -n "$(DATABASE_URL)" || { echo "cần V và DATABASE_URL, vd: DATABASE_URL=postgres://... make migrate-force V=2"; exit 1; }
 	cd $(BACKEND) && $(MIGRATE) -path migrations -database "$$(printf '%s' "$$DATABASE_URL" | sed 's#^postgres\(ql\)\{0,1\}://#pgx5://#')" force $(V)
+
+# Mock API từ Swagger để dựng UI khi backend chưa xong (cần Node.js), chạy ở cổng 4010.
+mock:
+	npx -y @stoplight/prism-cli@5 mock $(BACKEND)/docs/swagger.json -p 4010
 
 # Sinh lại ảnh ERD từ khối Mermaid trong docs/database-erd.md (cần Node.js).
 erd:
