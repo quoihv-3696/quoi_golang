@@ -18,15 +18,19 @@ type Deps struct {
 func New(deps Deps) *echo.Echo {
 	e := echo.New()
 	e.HTTPErrorHandler = apperr.Handler
-	e.Use(requestLogger(), middleware.Recover())
-	// Giới hạn body nhỏ và hạn đọc ngắn gắn theo group, không gắn toàn cục: route upload (group riêng
-	// với UploadLimits) cần giới hạn lớn hơn mà middleware toàn cục bọc ngoài sẽ chặn trước.
-	defaultLimits := RequestLimits(DefaultBodyLimit, DefaultReadTimeout)
+	e.Use(
+		middleware.RequestID(),
+		requestLogger(),
+		// Panic chỉ ghi stack của goroutine đang lỗi, gọn trong một dòng log.
+		middleware.RecoverWithConfig(middleware.RecoverConfig{DisableStackAll: true}),
+		// Áp cho mọi request, kể cả route không tồn tại; route upload nâng giới hạn bằng UploadLimits.
+		RequestLimits(DefaultBodyLimit, DefaultReadTimeout),
+	)
 
-	e.GET("/docs", handlers.SwaggerUI, defaultLimits)
-	e.GET("/docs/swagger.json", handlers.SwaggerSpec, defaultLimits)
+	e.GET("/docs", handlers.SwaggerUI)
+	e.GET("/docs/swagger.json", handlers.SwaggerSpec)
 
-	api := e.Group("/api", defaultLimits)
+	api := e.Group("/api")
 	api.GET("/health", handlers.NewHealthHandler(deps.DB).Check)
 
 	return e

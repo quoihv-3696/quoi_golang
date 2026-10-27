@@ -65,4 +65,15 @@ func TestServer_LogsEachRequestOnceWithLevelByStatus(t *testing.T) {
 	if !strings.Contains(buf.String(), "db exploded") {
 		t.Errorf("log lỗi 500 phải có lỗi gốc để điều tra: %s", buf.String())
 	}
+
+	// Handler đã trả 200 rồi mới báo lỗi: status vẫn 200 nhưng lỗi không được mất khỏi log.
+	e.GET("/late", func(c *echo.Context) error {
+		_ = c.String(http.StatusOK, "ok")
+		return errors.New("ghi audit thất bại")
+	})
+	buf.Reset()
+	testutil.Do(t, e, http.MethodGet, "/late")
+	if !strings.Contains(buf.String(), "ghi audit thất bại") {
+		t.Errorf("lỗi sau khi đã trả response phải có trong log: %s", buf.String())
+	}
 }

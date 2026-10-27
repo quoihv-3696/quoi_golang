@@ -3,6 +3,7 @@ package apperr
 import (
 	"errors"
 	"net/http"
+	"os"
 
 	"github.com/labstack/echo/v5"
 )
@@ -25,6 +26,7 @@ var codeByStatus = map[int]Body{
 	http.StatusForbidden:             {Code: CodeForbidden, Message: "Không có quyền"},
 	http.StatusNotFound:              {Code: CodeNotFound, Message: "Không tìm thấy"},
 	http.StatusMethodNotAllowed:      {Code: CodeMethodNotAllowed, Message: "Phương thức không được hỗ trợ"},
+	http.StatusRequestTimeout:        {Code: CodeRequestTimeout, Message: "Gửi dữ liệu quá lâu, vui lòng thử lại"},
 	http.StatusRequestEntityTooLarge: {Code: CodeTooLarge, Message: "Dữ liệu gửi lên quá lớn"},
 	http.StatusTooManyRequests:       {Code: CodeTooManyRequests, Message: "Quá nhiều yêu cầu, thử lại sau"},
 	http.StatusServiceUnavailable:    {Code: CodeUnavailable, Message: "Dịch vụ tạm thời không sẵn sàng"},
@@ -43,7 +45,7 @@ func Handler(c *echo.Context, err error) {
 		return
 	}
 
-	status := echo.StatusCode(err)
+	status := statusOf(err)
 	if status == 0 {
 		status = http.StatusInternalServerError
 	}
@@ -56,4 +58,16 @@ func Handler(c *echo.Context, err error) {
 		body = Body{Code: CodeBadRequest, Message: http.StatusText(status)}
 	}
 	_ = c.JSON(status, Response{Error: body})
+}
+
+// statusOf lấy mã HTTP của lỗi. Lỗi khi đọc body nhận ra theo lỗi gốc vì Bind của Echo bọc mọi lỗi đọc thành 400:
+// body vượt giới hạn là 413, client gửi body quá hạn đọc là 408 (lỗi phía client, không phải 500).
+func statusOf(err error) int {
+	switch {
+	case errors.Is(err, echo.ErrStatusRequestEntityTooLarge):
+		return http.StatusRequestEntityTooLarge
+	case errors.Is(err, os.ErrDeadlineExceeded):
+		return http.StatusRequestTimeout
+	}
+	return echo.StatusCode(err)
 }

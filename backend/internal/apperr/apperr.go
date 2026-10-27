@@ -14,6 +14,7 @@ const (
 	CodeConflict         = "conflict"
 	CodeValidation       = "validation_failed"
 	CodeTooLarge         = "payload_too_large"
+	CodeRequestTimeout   = "request_timeout"
 	CodeTooManyRequests  = "too_many_requests"
 	CodeMethodNotAllowed = "method_not_allowed"
 	CodeInternal         = "internal_error"

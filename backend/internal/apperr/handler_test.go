@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"os"
 	"strings"
 	"testing"
 
@@ -146,4 +147,23 @@ func containsAny(s string, subs ...string) bool {
 		}
 	}
 	return false
+}
+
+// Bind của Echo bọc lỗi đọc body thành 400; lỗi gốc (body quá lớn, client gửi quá hạn) phải giữ đúng mã.
+func TestHandler_BodyReadErrorsKeepTheirStatus(t *testing.T) {
+	cases := []struct {
+		err    error
+		status int
+		code   string
+	}{
+		{echo.ErrBadRequest.Wrap(echo.ErrStatusRequestEntityTooLarge), http.StatusRequestEntityTooLarge, apperr.CodeTooLarge},
+		{echo.ErrBadRequest.Wrap(fmt.Errorf("read tcp: %w", os.ErrDeadlineExceeded)), http.StatusRequestTimeout, apperr.CodeRequestTimeout},
+	}
+	for _, tc := range cases {
+		e := newEcho(func(*echo.Context) error { return tc.err })
+		res := testutil.Do(t, e, http.MethodGet, "/x")
+		if res.Status != tc.status || errorBody(t, res)["code"] != tc.code {
+			t.Errorf("%v: %d %s; muốn %d %s", tc.err, res.Status, res.Body, tc.status, tc.code)
+		}
+	}
 }

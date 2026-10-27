@@ -2,17 +2,17 @@ package server
 
 import (
 	"errors"
+	"io"
 	"net/http"
 	"time"
 
 	"github.com/labstack/echo/v5"
-	"github.com/labstack/echo/v5/middleware"
 )
 
 const (
 	// DefaultBodyLimit là body tối đa của API thường (JSON): đủ cho mọi form, chặn request khổng lồ đọc tốn bộ nhớ.
 	DefaultBodyLimit = 1 << 20
-	// DefaultReadTimeout là thời gian tối đa để đọc xong body của API thường.
+	// DefaultReadTimeout là thời gian tối đa để client gửi xong body của API thường.
 	DefaultReadTimeout = 30 * time.Second
 	// UploadReadTimeout cho route nhận tệp: 5 tệp × 10MB ≈ 51MB qua đường truyền ~1 Mbps mất khoảng 7 phút.
 	UploadReadTimeout = 10 * time.Minute
@@ -23,26 +23,91 @@ const (
 	formOverheadBytes = 1 << 20
 )
 
-// RequestLimits giới hạn kích thước body và thời gian đọc body cho các route gắn middleware này.
-// http.Server không đặt ReadTimeout chung (route upload cần lâu), nên mỗi nhóm route tự đặt hạn đọc của mình.
+// RequestLimits là middleware toàn cục: body của mọi request (kể cả route không tồn tại) bị giới hạn kích thước
+// và phải gửi xong trong readTimeout. http.Server không đặt ReadTimeout chung vì route upload cần lâu hơn;
+// route upload nâng giới hạn bằng UploadLimits.
+//
+// Hạn đọc chỉ áp lúc client đang gửi body: request không có body thì không đặt, đọc hết body thì gỡ, để
+// net/http không hủy context của handler đang chạy lâu (truy vấn DB, gửi email) khi hết hạn đọc.
 func RequestLimits(maxBodyBytes int64, readTimeout time.Duration) echo.MiddlewareFunc {
-	bodyLimit := middleware.BodyLimit(maxBodyBytes)
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
-		limited := bodyLimit(next)
 		return func(c *echo.Context) error {
-			rc := http.NewResponseController(c.Response())
-			// ResponseWriter của test (httptest.ResponseRecorder) không hỗ trợ deadline: bỏ qua, server thật thì có.
-			if err := rc.SetReadDeadline(time.Now().Add(readTimeout)); err != nil && !errors.Is(err, http.ErrNotSupported) {
+			req := c.Request()
+			if req.Body == nil || req.Body == http.NoBody {
+				return next(c)
+			}
+			body := &limitedBody{
+				body:          req.Body,
+				rc:            http.NewResponseController(c.Response()),
+				contentLength: req.ContentLength,
+			}
+			if err := body.apply(maxBodyBytes, readTimeout); err != nil {
 				return err
 			}
-			return limited(c)
+			req.Body = body
+			return next(c)
 		}
 	}
 }
 
-// UploadLimits dành cho route nhận tệp (nộp / bổ sung hồ sơ, tải kết quả): tối đa MaxFilesPerRequest tệp,
-// mỗi tệp maxUploadBytes (MAX_UPLOAD_MB), cộng phần form; đọc tối đa UploadReadTimeout.
-// Đăng ký route upload trong group riêng dùng middleware này, không đặt dưới group API thường (giới hạn 1MB).
+// UploadLimits dành cho route nhận tệp (nộp / bổ sung hồ sơ, tải kết quả): nâng giới hạn của RequestLimits lên
+// MaxFilesPerRequest tệp × maxUploadBytes (MAX_UPLOAD_MB) cộng phần form, hạn đọc UploadReadTimeout.
+// Gắn ở route hoặc group nào cũng được (kể cả dưới /api) vì nó sửa giới hạn đã có chứ không bọc thêm lớp mới.
 func UploadLimits(maxUploadBytes int64) echo.MiddlewareFunc {
-	return RequestLimits(maxUploadBytes*MaxFilesPerRequest+formOverheadBytes, UploadReadTimeout)
+	limit := maxUploadBytes*MaxFilesPerRequest + formOverheadBytes
+	return func(next echo.HandlerFunc) echo.HandlerFunc {
+		return func(c *echo.Context) error {
+			if body, ok := c.Request().Body.(*limitedBody); ok {
+				if err := body.apply(limit, UploadReadTimeout); err != nil {
+					return err
+				}
+			}
+			return next(c)
+		}
+	}
+}
+
+// limitedBody đếm số byte đã đọc và quản lý hạn đọc của kết nối cho một request.
+type limitedBody struct {
+	body          io.ReadCloser
+	rc            *http.ResponseController
+	contentLength int64
+	limit, read   int64
+}
+
+func (b *limitedBody) apply(limit int64, readTimeout time.Duration) error {
+	b.limit = limit
+	return b.setReadDeadline(time.Now().Add(readTimeout))
+}
+
+// setReadDeadline bỏ qua ResponseWriter không hỗ trợ deadline (httptest.ResponseRecorder trong test).
+func (b *limitedBody) setReadDeadline(t time.Time) error {
+	if err := b.rc.SetReadDeadline(t); err != nil && !errors.Is(err, http.ErrNotSupported) {
+		return err
+	}
+	return nil
+}
+
+// Read trả echo.ErrStatusRequestEntityTooLarge khi vượt giới hạn (Content-Length khai báo quá lớn thì báo ngay,
+// không đọc dữ liệu). Lỗi bị Bind bọc lại vẫn nhận ra được bằng errors.Is ở apperr.Handler.
+func (b *limitedBody) Read(p []byte) (int, error) {
+	if b.contentLength > b.limit {
+		return 0, echo.ErrStatusRequestEntityTooLarge
+	}
+	n, err := b.body.Read(p)
+	b.read += int64(n)
+	if b.read > b.limit {
+		return n, echo.ErrStatusRequestEntityTooLarge
+	}
+	if errors.Is(err, io.EOF) {
+		// Body đã nhận đủ: gỡ hạn đọc trước khi net/http bắt đầu đọc nền để phát hiện client ngắt kết nối.
+		if dErr := b.setReadDeadline(time.Time{}); dErr != nil {
+			return n, dErr
+		}
+	}
+	return n, err
+}
+
+func (b *limitedBody) Close() error {
+	return b.body.Close()
 }

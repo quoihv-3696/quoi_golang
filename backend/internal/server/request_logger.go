@@ -10,8 +10,8 @@ import (
 )
 
 // requestLogger ghi đúng một dòng log cho mỗi request, là nơi duy nhất log lỗi (apperr.Handler không log nữa).
-// Mức log theo status: 5xx là ERROR kèm lỗi gốc để điều tra; 4xx là WARN (lỗi phía client, không phải sự cố);
-// còn lại INFO.
+// Mức log theo status: 5xx là ERROR; 4xx là WARN (lỗi phía client, không phải sự cố); còn lại INFO.
+// Có lỗi thì luôn kèm lỗi gốc để điều tra, kể cả khi handler đã trả response rồi mới báo lỗi.
 func requestLogger() echo.MiddlewareFunc {
 	return middleware.RequestLoggerWithConfig(middleware.RequestLoggerConfig{
 		LogLatency:   true,
@@ -31,13 +31,13 @@ func requestLogger() echo.MiddlewareFunc {
 				slog.String("remote_ip", v.RemoteIP),
 				slog.String("request_id", v.RequestID),
 			}
+			if v.Error != nil {
+				attrs = append(attrs, slog.String("error", v.Error.Error()))
+			}
 			level := slog.LevelInfo
 			switch {
 			case v.Status >= http.StatusInternalServerError:
 				level = slog.LevelError
-				if v.Error != nil {
-					attrs = append(attrs, slog.String("error", v.Error.Error()))
-				}
 			case v.Status >= http.StatusBadRequest:
 				level = slog.LevelWarn
 			}

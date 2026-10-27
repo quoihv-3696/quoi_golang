@@ -51,12 +51,7 @@ func main() {
 		Address:         ":" + cfg.Port,
 		GracefulTimeout: 10 * time.Second,
 		BeforeServeFunc: func(s *http.Server) error {
-			// Echo mặc định ReadTimeout 30s cho cả request, đủ để cắt ngang upload lớn trên mạng chậm.
-			// Bỏ hạn chung; hạn đọc body đặt theo từng route (server.RequestLimits / UploadLimits).
-			s.ReadTimeout = 0
-			// Vẫn chặn client gửi header nhỏ giọt để giữ kết nối (slowloris).
-			s.ReadHeaderTimeout = 10 * time.Second
-			s.IdleTimeout = 2 * time.Minute
+			server.ConfigureHTTP(s)
 			return nil
 		},
 	}
