@@ -1,10 +1,11 @@
 BACKEND := backend
+FRONTEND := frontend
 GO_PKGS := ./cmd/... ./internal/...
 SWAG := go run github.com/swaggo/swag/cmd/swag@v1.16.6
 GOLANGCI_LINT := go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
 MIGRATE := go run -tags pgx5 github.com/golang-migrate/migrate/v4/cmd/migrate@v4.20.1
 
-.PHONY: up down run test vet lint swag migrate-new migrate-force mock erd
+.PHONY: up down run test vet lint swag gen-api migrate-new migrate-force mock erd
 
 up:
 	docker compose up -d --wait
@@ -29,6 +30,10 @@ lint:
 # Sinh lại Swagger (backend/docs/docs.go, swagger.json, swagger.yaml) từ annotation trên handler.
 swag:
 	cd $(BACKEND) && $(SWAG) init --dir ./ --generalInfo cmd/api/main.go --output docs --outputTypes go,json,yaml --quiet
+
+# Sinh lại type TypeScript cho frontend từ Swagger (chạy sau make swag). CI báo lỗi nếu quên.
+gen-api:
+	cd $(FRONTEND) && pnpm gen:api
 
 # Tạo cặp file migration mới (up/down) trong backend/migrations: make migrate-new NAME=add_xxx
 migrate-new:
