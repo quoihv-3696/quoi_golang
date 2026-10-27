@@ -21,7 +21,7 @@ func main() {
 		log.Fatalf("kết nối PostgreSQL: %v (đã chạy `make up` chưa?)", err)
 	}
 	if err := database.Migrate(cfg.DatabaseURL); err != nil {
-		log.Fatalf("migrate: %v", err)
+		log.Fatal(err) // lỗi đã có tiền tố "migrate: "
 	}
 
 	res, err := database.Seed(context.Background(), db, database.SeedOptions{

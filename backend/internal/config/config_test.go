@@ -11,10 +11,12 @@ import (
 
 // Quên đặt DATABASE_URL khi deploy phải dừng ngay, không được tự kết nối tới DB localhost mặc định.
 func TestLoad_RequiresDatabaseURL(t *testing.T) {
-	t.Setenv("DATABASE_URL", "")
-	_, err := config.Load(filepath.Join(t.TempDir(), "missing.env"))
-	if err == nil || !strings.Contains(err.Error(), "DATABASE_URL") {
-		t.Fatalf("err = %v, muốn lỗi nêu thiếu DATABASE_URL", err)
+	for _, blank := range []string{"", "   "} {
+		t.Setenv("DATABASE_URL", blank)
+		_, err := config.Load(filepath.Join(t.TempDir(), "missing.env"))
+		if err == nil || !strings.Contains(err.Error(), "DATABASE_URL") {
+			t.Fatalf("DATABASE_URL=%q: err = %v, muốn lỗi nêu thiếu DATABASE_URL", blank, err)
+		}
 	}
 }
 

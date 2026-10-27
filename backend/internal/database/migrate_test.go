@@ -2,6 +2,7 @@ package database_test
 
 import (
 	"io/fs"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -74,6 +75,8 @@ func latestMigrationVersion(t *testing.T) int64 {
 func TestMigrate_DownThenUpRestoresSchema(t *testing.T) {
 	db := testutil.DB(t)
 	before := schemaSnapshot(t, db)
+	// Dừng giữa chừng thì cố đưa DB test về version mới nhất để các test / package sau vẫn chạy được.
+	t.Cleanup(func() { _ = database.Migrate(testutil.DSN()) })
 
 	if err := database.MigrateDownAll(testutil.DSN(), migrations.FS); err != nil {
 		t.Fatalf("migrate down: %v", err)
@@ -86,6 +89,36 @@ func TestMigrate_DownThenUpRestoresSchema(t *testing.T) {
 	}
 	if after := schemaSnapshot(t, db); !slices.Equal(before, after) {
 		t.Errorf("schema sau down → up khác ban đầu:\ntrước %v\nsau   %v", before, after)
+	}
+}
+
+// iofs bỏ qua im lặng file đặt tên sai: mỗi version phải có đủ .up.sql / .down.sql và đánh số liên tục từ 1.
+func TestMigrate_FilesArePairedAndContiguous(t *testing.T) {
+	entries, err := fs.ReadDir(migrations.FS, ".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	name := regexp.MustCompile(`^(\d{6})_[a-z0-9_]+\.(up|down)\.sql$`)
+	versions := map[int]map[string]bool{}
+	for _, e := range entries {
+		if e.Name() == "migrations.go" {
+			continue
+		}
+		m := name.FindStringSubmatch(e.Name())
+		if m == nil {
+			t.Errorf("file %s không đúng dạng NNNNNN_ten.up.sql / .down.sql", e.Name())
+			continue
+		}
+		v, _ := strconv.Atoi(m[1])
+		if versions[v] == nil {
+			versions[v] = map[string]bool{}
+		}
+		versions[v][m[2]] = true
+	}
+	for v := 1; v <= len(versions); v++ {
+		if !versions[v]["up"] || !versions[v]["down"] {
+			t.Errorf("version %06d thiếu file up hoặc down (hoặc số version không liên tục)", v)
+		}
 	}
 }
 

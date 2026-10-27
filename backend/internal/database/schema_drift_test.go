@@ -69,7 +69,7 @@ func TestSchema_EnumChecksMatchGoConstants(t *testing.T) {
 			if err := db.Raw("SELECT code FROM application_statuses").Scan(&codes).Error; err != nil {
 				t.Fatal(err)
 			}
-			assertSameSet(t, "application_statuses (SeedStatuses)", codes, values)
+			assertSameSet(t, "application_statuses (SeedStatuses)", codes, values, "cập nhật SeedStatuses theo hằng StatusCode")
 			continue
 		}
 		checks, ok := enumChecks[typ]
@@ -86,18 +86,18 @@ func TestSchema_EnumChecksMatchGoConstants(t *testing.T) {
 			for _, m := range quotedValue.FindAllStringSubmatch(def, -1) {
 				inDB = append(inDB, m[1])
 			}
-			assertSameSet(t, name, inDB, values)
+			assertSameSet(t, name, inDB, values, "viết migration mới cập nhật ràng buộc theo hằng Go")
 		}
 	}
 }
 
-func assertSameSet(t *testing.T, where string, got, want []string) {
+func assertSameSet(t *testing.T, where string, got, want []string, fix string) {
 	t.Helper()
 	got, want = slices.Clone(got), slices.Clone(want)
 	slices.Sort(got)
 	slices.Sort(want)
 	if !slices.Equal(slices.Compact(got), slices.Compact(want)) {
-		t.Errorf("%s có giá trị %v, hằng Go là %v: viết migration mới cập nhật ràng buộc", where, got, want)
+		t.Errorf("%s có %v, muốn %v: %s", where, got, want, fix)
 	}
 }
 
@@ -114,7 +114,8 @@ func TestSchema_ModelsMatchTables(t *testing.T) {
 			WHERE table_schema = 'public' AND table_name = ?`, stmt.Schema.Table).Scan(&columns).Error; err != nil {
 			t.Fatal(err)
 		}
-		assertSameSet(t, "bảng "+stmt.Schema.Table+" (cột DB so với field "+stmt.Schema.Name+")", columns, stmt.Schema.DBNames)
+		assertSameSet(t, "bảng "+stmt.Schema.Table, columns, stmt.Schema.DBNames,
+			"viết migration thêm / bỏ cột cho khớp field của "+stmt.Schema.Name)
 	}
 }
 

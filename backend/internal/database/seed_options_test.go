@@ -3,6 +3,7 @@ package database_test
 import (
 	"context"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/awesome-academy/quoi_golang/backend/internal/database"
@@ -85,6 +86,35 @@ func TestSeed_FindsExistingEmailIgnoringCase(t *testing.T) {
 	}
 	if res.SuperAdminCreated || !hasWarning(res.Warnings, "đã thuộc tài khoản role staff") {
 		t.Errorf("SuperAdminCreated = %v, Warnings = %v; muốn không tạo và cảnh báo email trùng", res.SuperAdminCreated, res.Warnings)
+	}
+}
+
+// Nhiều instance khởi động cùng lúc đều seed super admin: chỉ một bản ghi được tạo, không instance nào lỗi.
+func TestSeed_ConcurrentStartupsCreateOneSuperAdmin(t *testing.T) {
+	db := testutil.DB(t)
+	opts := database.SeedOptions{SuperAdmin: database.SuperAdmin{Email: "admin@dvc.local", Password: "a-strong-secret-123"}}
+	const instances = 6
+	errs := make(chan error, instances)
+	var wg sync.WaitGroup
+	for range instances {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			_, err := database.Seed(context.Background(), db, opts)
+			errs <- err
+		}()
+	}
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		if err != nil {
+			t.Errorf("Seed đồng thời lỗi: %v", err)
+		}
+	}
+	var n int64
+	db.Model(&models.StaffAccount{}).Where("role = ?", models.RoleSuperAdmin).Count(&n)
+	if n != 1 {
+		t.Errorf("có %d super admin, muốn đúng 1", n)
 	}
 }
 

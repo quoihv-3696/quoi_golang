@@ -37,11 +37,18 @@ type SeedResult struct {
 
 const minSuperAdminPasswordLen = 12
 
+// seedLockKey là khóa advisory giữ trong transaction seed: nhiều instance khởi động cùng lúc seed lần lượt,
+// không cùng thấy "chưa có super admin" rồi cùng tạo.
+const seedLockKey = 20261028
+
 // Seed luôn cập nhật bảng trạng thái, tạo super admin nếu chưa có, và chỉ thêm dữ liệu demo khi được bật
 // và DB còn trống. Chạy lại nhiều lần không sinh dữ liệu trùng.
 func Seed(ctx context.Context, db *gorm.DB, opts SeedOptions) (SeedResult, error) {
 	var res SeedResult
 	err := db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Exec("SELECT pg_advisory_xact_lock(?)", seedLockKey).Error; err != nil {
+			return fmt.Errorf("khóa seed: %w", err)
+		}
 		if err := SeedStatuses(tx); err != nil {
 			return err
 		}
