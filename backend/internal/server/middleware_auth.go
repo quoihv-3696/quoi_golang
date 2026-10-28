@@ -33,7 +33,7 @@ func tokenSession(jwt *auth.JWT, blacklist auth.TokenBlacklist, typ auth.TokenTy
 			}
 			revoked, err := blacklist.IsRevoked(c.Request().Context(), claims.ID)
 			if err != nil {
-				return fmt.Errorf("%w: %v", apperr.Unavailable("Không kiểm tra được phiên đăng nhập, vui lòng thử lại"), err)
+				return fmt.Errorf("%w: %w", apperr.Unavailable("Không kiểm tra được phiên đăng nhập, vui lòng thử lại"), err)
 			}
 			if revoked {
 				return apperr.Unauthorized(msgInvalidSession)

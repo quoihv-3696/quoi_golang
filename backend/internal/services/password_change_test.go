@@ -80,6 +80,24 @@ func TestChangePassword_InvalidNewPasswordDoesNotCount(t *testing.T) {
 	}
 }
 
+// Mật khẩu mới trùng mật khẩu hiện tại là lỗi nhập của chính chủ, không phải lần thử mật khẩu: gửi nhiều lần không được
+// thành 429 "nhập sai mật khẩu hiện tại" khi chưa sai lần nào.
+func TestChangePassword_NewSameAsCurrentDoesNotCount(t *testing.T) {
+	f := newStaffFixture(t)
+	s := createStaffAccount(t, f.db, "can.bo@dvc.local", nil)
+	ctx := context.Background()
+	same := dto.ChangePasswordRequest{CurrentPassword: "mat-khau-manh", NewPassword: "mat-khau-manh"}
+	for i := 1; i <= auth.LoginMaxFailures+2; i++ {
+		_, err := f.staffSvc.ChangePassword(ctx, s, same)
+		if appErr := wantAppErr(t, err, 422); appErr.Fields["new_password"] == "" {
+			t.Fatalf("lần %d: fields = %v, muốn lỗi ở new_password", i, appErr.Fields)
+		}
+	}
+	if _, err := f.staffSvc.ChangePassword(ctx, s, dto.ChangePasswordRequest{CurrentPassword: "mat-khau-manh", NewPassword: "mat-khau-moi-manh"}); err != nil {
+		t.Errorf("sau nhiều lần nhập mật khẩu mới trùng mật khẩu cũ vẫn phải đổi được: %v", err)
+	}
+}
+
 // Người cầm token bị lộ không dò được mật khẩu hiện tại: sai 5 lần thì lần 6 bị 429 kể cả nhập đúng.
 func TestChangePassword_ThrottlesWrongCurrentPassword(t *testing.T) {
 	f := newStaffFixture(t)

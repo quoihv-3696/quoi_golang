@@ -15,9 +15,10 @@ import (
 
 // Các bước đăng nhập / đăng xuất / đổi mật khẩu dùng chung cho công dân và cán bộ.
 
-// unavailable bọc lỗi Redis / kho đếm thành 503: client chỉ thấy message, lỗi gốc vẫn nằm trong log request.
+// unavailable bọc lỗi Redis / kho đếm thành 503: client chỉ thấy message, lỗi gốc vẫn nằm trong log request và vẫn
+// errors.Is được (vd. context.Canceled khi client ngắt kết nối).
 func unavailable(message string, err error) error {
-	return fmt.Errorf("%w: %v", apperr.Unavailable(message), err)
+	return fmt.Errorf("%w: %w", apperr.Unavailable(message), err)
 }
 
 // maxLoginLength là độ dài tối đa của tên đăng nhập (email theo RFC 5321; CCCD ngắn hơn nhiều): chặn chuỗi rất dài
@@ -82,18 +83,17 @@ func changePassword(ctx context.Context, jwt *auth.JWT, throttle auth.LoginThrot
 	if reason := auth.ValidatePassword(req.NewPassword); reason != "" {
 		return nil, apperr.Invalid("new_password", reason)
 	}
+	// Trùng mật khẩu đang nhập cũng là lỗi nhập, so chuỗi trước khi tính lần thử: gửi lại nhiều lần không thành 429 "sai
+	// mật khẩu hiện tại", và bớt một lần bcrypt. Mật khẩu hiện tại đúng thì chính là mật khẩu đã lưu, nên so chuỗi là đủ.
+	if req.NewPassword == req.CurrentPassword {
+		return nil, apperr.Invalid("new_password", "Mật khẩu mới phải khác mật khẩu hiện tại")
+	}
 	key := auth.PasswordChangeThrottleKey(typ, id)
 	if err := registerAttempt(ctx, throttle, key, msgTooManyPasswordChecks); err != nil {
 		return nil, err
 	}
-	fields := map[string]string{}
 	if !auth.CheckPassword(currentHash, req.CurrentPassword) {
-		fields["current_password"] = "Mật khẩu hiện tại không đúng"
-	} else if auth.CheckPassword(currentHash, req.NewPassword) {
-		fields["new_password"] = "Mật khẩu mới phải khác mật khẩu hiện tại"
-	}
-	if len(fields) > 0 {
-		return nil, apperr.Validation(fields)
+		return nil, apperr.Invalid("current_password", "Mật khẩu hiện tại không đúng")
 	}
 
 	hash, err := auth.HashPassword(req.NewPassword)

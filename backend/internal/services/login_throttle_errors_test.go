@@ -3,7 +3,6 @@ package services_test
 import (
 	"context"
 	"errors"
-	"strings"
 	"testing"
 	"time"
 
@@ -50,8 +49,9 @@ func TestLogin_ThrottleStoreErrorsReturn503(t *testing.T) {
 			t.Errorf("%s: không được cấp token", tc.name)
 		}
 		wantAppErr(t, err, 503)
-		if !strings.Contains(err.Error(), errStoreDown.Error()) {
-			t.Errorf("%s: lỗi phải giữ nguyên nhân gốc để ghi log, được %v", tc.name, err)
+		// Giữ nguyên chuỗi lỗi (%w), không chỉ chép chữ: tầng trên còn errors.Is được (vd. context.Canceled khi client ngắt).
+		if !errors.Is(err, errStoreDown) {
+			t.Errorf("%s: lỗi phải bọc nguyên nhân gốc (errors.Is), được %v", tc.name, err)
 		}
 	}
 }
