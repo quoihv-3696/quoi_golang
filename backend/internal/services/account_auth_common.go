@@ -10,6 +10,7 @@ import (
 	"github.com/awesome-academy/quoi_golang/backend/internal/apperr"
 	"github.com/awesome-academy/quoi_golang/backend/internal/auth"
 	"github.com/awesome-academy/quoi_golang/backend/internal/dto"
+	"github.com/awesome-academy/quoi_golang/backend/internal/models"
 	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
 )
 
@@ -30,6 +31,34 @@ const (
 	msgTooManyLogins         = "Đăng nhập sai quá %d lần, vui lòng thử lại sau %d phút"
 	msgTooManyPasswordChecks = "Nhập sai mật khẩu hiện tại quá %d lần, vui lòng thử lại sau %d phút"
 )
+
+// Lý do đăng nhập sai ghi vào activity log. Không ghi chuỗi tên đăng nhập người dùng gõ: hay bị gõ nhầm mật khẩu vào
+// ô email / CCCD, và CCCD không được ghi đầy đủ.
+const (
+	loginFailedUnknownAccount = "Đăng nhập thất bại: tài khoản không tồn tại"
+	loginFailedWrongPassword  = "Đăng nhập thất bại: sai mật khẩu"
+	loginFailedLocked         = "Đăng nhập thất bại: tài khoản đã bị khóa"
+)
+
+// loginFailedEntry là dòng auth.login_failed: không có người thực hiện (chưa xác thực), đối tượng là tài khoản bị
+// đăng nhập (id = 0 khi không tồn tại).
+func loginFailedEntry(entityType string, accountID uint, reason string) ActivityEntry {
+	return ActivityEntry{Action: models.ActionAuthLoginFailed, EntityType: entityType, EntityID: accountID, Description: reason}
+}
+
+// accountEntry là dòng log mà người thực hiện chính là tài khoản bị tác động (đăng nhập, đăng xuất).
+func accountEntry(action string, actorType models.ActorType, entityType string, id uint, name, description string) ActivityEntry {
+	return ActivityEntry{Action: action, EntityType: entityType, EntityID: id, Description: description,
+		Actor: &ActivityActor{Type: actorType, ID: id, Name: name}}
+}
+
+// passwordChangeDescription phân biệt lần đổi bắt buộc (tài khoản tạo hộ / cấp mới / vừa reset) với lần tự đổi.
+func passwordChangeDescription(forced bool) string {
+	if forced {
+		return "Đổi mật khẩu bắt buộc (tài khoản mới cấp hoặc vừa đặt lại mật khẩu)"
+	}
+	return "Tự đổi mật khẩu"
+}
 
 // registerAttempt ghi một lần thử TRƯỚC khi kiểm mật khẩu: vượt giới hạn thì 429 (kèm Retry-After), kho đếm lỗi thì
 // 503. Ghi trước nên request song song cũng không được kiểm mật khẩu quá auth.LoginMaxFailures lần.

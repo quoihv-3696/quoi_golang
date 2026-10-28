@@ -25,12 +25,13 @@ type CitizenAuthService struct {
 	jwt       *auth.JWT
 	blacklist auth.TokenBlacklist
 	throttle  auth.LoginThrottle
+	activity  ActivityRecorder
 	now       func() time.Time
 }
 
 func NewCitizenAuthService(citizens *repository.CitizenRepository, jwt *auth.JWT, blacklist auth.TokenBlacklist,
-	throttle auth.LoginThrottle) *CitizenAuthService {
-	return &CitizenAuthService{citizens: citizens, jwt: jwt, blacklist: blacklist, throttle: throttle, now: time.Now}
+	throttle auth.LoginThrottle, activity ActivityRecorder) *CitizenAuthService {
+	return &CitizenAuthService{citizens: citizens, jwt: jwt, blacklist: blacklist, throttle: throttle, activity: activity, now: time.Now}
 }
 
 // Register tạo tài khoản công dân tự đăng ký (không bắt đổi mật khẩu, nhận email thông báo).
@@ -119,16 +120,19 @@ func (s *CitizenAuthService) Login(ctx context.Context, req dto.LoginCitizenRequ
 	citizen, err := s.citizens.FindByCitizenIDNumber(ctx, number)
 	if errors.Is(err, repository.ErrNotFound) {
 		auth.SpendPasswordCheck(req.Password)
+		s.activity.Log(ctx, loginFailedEntry(models.EntityCitizen, 0, loginFailedUnknownAccount))
 		return nil, apperr.Unauthorized(msgBadCredentials)
 	}
 	if err != nil {
 		return nil, err
 	}
 	if !auth.CheckPassword(citizen.PasswordHash, req.Password) {
+		s.activity.Log(ctx, loginFailedEntry(models.EntityCitizen, citizen.ID, loginFailedWrongPassword))
 		return nil, apperr.Unauthorized(msgBadCredentials)
 	}
 	// Chỉ báo bị khóa khi đã đúng mật khẩu, để không lộ trạng thái tài khoản cho người không biết mật khẩu.
 	if citizen.Status == models.AccountLocked {
+		s.activity.Log(ctx, loginFailedEntry(models.EntityCitizen, citizen.ID, loginFailedLocked))
 		return nil, apperr.Forbidden("Tài khoản đã bị khóa")
 	}
 	if err := resetAttempts(ctx, s.throttle, key); err != nil {
@@ -143,15 +147,31 @@ func (s *CitizenAuthService) Login(ctx context.Context, req dto.LoginCitizenRequ
 		return nil, err
 	}
 	citizen.LastLoginAt = &now
+	s.activity.Log(ctx, accountEntry(models.ActionAuthLogin, models.ActorCitizen, models.EntityCitizen, citizen.ID,
+		citizen.FullName, "Công dân đăng nhập"))
 	return &LoginResult{Token: token, Claims: claims, Citizen: citizen}, nil
 }
 
-// Logout chặn token hiện tại tới khi nó hết hạn.
+// Logout chặn token hiện tại tới khi nó hết hạn rồi ghi log; tên lấy cả khi tài khoản đã bị xóa (vẫn được đăng xuất).
 func (s *CitizenAuthService) Logout(ctx context.Context, claims *auth.Claims) error {
-	return revokeToken(ctx, s.blacklist, claims)
+	if err := revokeToken(ctx, s.blacklist, claims); err != nil {
+		return err
+	}
+	id, _ := claims.AccountID() // tokenSession đã kiểm sub hợp lệ
+	// Không đọc được tên thì vẫn ghi log với actor_type + actor_id, đăng xuất đã xong nên không báo lỗi.
+	name, _ := s.citizens.NameByID(ctx, id)
+	s.activity.Log(ctx, accountEntry(models.ActionAuthLogout, models.ActorCitizen, models.EntityCitizen, id, name,
+		"Công dân đăng xuất"))
+	return nil
 }
 
 // ChangePassword đổi mật khẩu của công dân đang đăng nhập và cấp token mới; mọi token cũ bị thu hồi.
 func (s *CitizenAuthService) ChangePassword(ctx context.Context, citizen *models.Citizen, req dto.ChangePasswordRequest) (*TokenResult, error) {
-	return changePassword(ctx, s.jwt, s.throttle, s.now, auth.TokenCitizen, citizen.ID, citizen.PasswordHash, req, s.citizens.UpdatePassword)
+	res, err := changePassword(ctx, s.jwt, s.throttle, s.now, auth.TokenCitizen, citizen.ID, citizen.PasswordHash, req, s.citizens.UpdatePassword)
+	if err != nil {
+		return nil, err
+	}
+	s.activity.Log(ctx, ActivityEntry{Action: models.ActionAuthPasswordChange, EntityType: models.EntityCitizen,
+		EntityID: citizen.ID, Description: passwordChangeDescription(citizen.MustChangePassword)})
+	return res, nil
 }

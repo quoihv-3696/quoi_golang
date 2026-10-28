@@ -9,9 +9,10 @@ import (
 )
 
 // registerClientRoutes đăng ký API cho công dân: /api/auth/* (đăng ký, đăng nhập, đăng xuất) và /api/me/*.
-func registerClientRoutes(api *echo.Group, deps Deps) {
+func registerClientRoutes(api *echo.Group, deps Deps, activity *services.ActivityLogService) {
 	citizens := repository.NewCitizenRepository(deps.DB)
-	h := handlers.NewCitizenAuthHandler(services.NewCitizenAuthService(citizens, deps.JWT, deps.Blacklist, deps.LoginThrottle))
+	h := handlers.NewCitizenAuthHandler(
+		services.NewCitizenAuthService(citizens, deps.JWT, deps.Blacklist, deps.LoginThrottle, activity))
 	citizen := requireCitizen(deps.JWT, deps.Blacklist, citizens)
 	session := citizenSession(deps.JWT, deps.Blacklist)
 

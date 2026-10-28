@@ -29,6 +29,11 @@ func (r *StaffAccountRepository) FindByID(ctx context.Context, id uint) (*models
 	return r.first(ctx, "staff_accounts.id = ?", id)
 }
 
+// NameByID đọc họ tên kể cả tài khoản đã xóa mềm (xem nameByID).
+func (r *StaffAccountRepository) NameByID(ctx context.Context, id uint) (string, error) {
+	return nameByID(r.db.WithContext(ctx).Model(&models.StaffAccount{}), id)
+}
+
 func (r *StaffAccountRepository) UpdateLastLogin(ctx context.Context, id uint, at time.Time) error {
 	return r.db.WithContext(ctx).Model(&models.StaffAccount{}).Where("id = ?", id).Update("last_login_at", at).Error
 }

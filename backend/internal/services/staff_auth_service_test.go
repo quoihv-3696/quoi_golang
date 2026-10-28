@@ -28,7 +28,7 @@ type staffFixture struct {
 func newStaffFixture(t *testing.T) staffFixture {
 	t.Helper()
 	f := newFixture(t)
-	svc := services.NewStaffAuthService(repository.NewStaffAccountRepository(f.db), f.jwt, f.bl, f.throttle)
+	svc := services.NewStaffAuthService(repository.NewStaffAccountRepository(f.db), f.jwt, f.bl, f.throttle, f.activity)
 	return staffFixture{fixture: f, staffSvc: svc}
 }
 
@@ -129,7 +129,7 @@ func TestStaffLogin_ThrottleStoreDownReturns503(t *testing.T) {
 	createStaffAccount(t, f.db, "can.bo@dvc.local", nil)
 	down := redis.NewClient(&redis.Options{Addr: "127.0.0.1:1", DialTimeout: 200 * time.Millisecond, MaxRetries: -1})
 	t.Cleanup(func() { _ = down.Close() })
-	svc := services.NewStaffAuthService(repository.NewStaffAccountRepository(f.db), f.jwt, f.bl, auth.NewRedisLoginThrottle(down))
+	svc := services.NewStaffAuthService(repository.NewStaffAccountRepository(f.db), f.jwt, f.bl, auth.NewRedisLoginThrottle(down), f.activity)
 
 	_, err := svc.Login(context.Background(), dto.LoginStaffRequest{Email: "can.bo@dvc.local", Password: "mat-khau-manh"}, testIP)
 	wantAppErr(t, err, 503)

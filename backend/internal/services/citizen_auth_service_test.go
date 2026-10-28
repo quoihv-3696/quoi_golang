@@ -24,6 +24,7 @@ type fixture struct {
 	svc      *services.CitizenAuthService
 	bl       auth.TokenBlacklist
 	throttle auth.LoginThrottle
+	activity *services.ActivityLogService
 }
 
 // testIP là IP kết nối giả của các lần đăng nhập trong test service.
@@ -38,8 +39,9 @@ func newFixture(t *testing.T) fixture {
 	}
 	rdb := testutil.Redis(t)
 	bl, throttle := auth.NewRedisBlacklist(rdb), testutil.LoginThrottle(t, rdb)
-	svc := services.NewCitizenAuthService(repository.NewCitizenRepository(db), jwt, bl, throttle)
-	return fixture{db: db, jwt: jwt, svc: svc, bl: bl, throttle: throttle}
+	activity := services.NewActivityLogService(repository.NewActivityLogRepository(db))
+	svc := services.NewCitizenAuthService(repository.NewCitizenRepository(db), jwt, bl, throttle, activity)
+	return fixture{db: db, jwt: jwt, svc: svc, bl: bl, throttle: throttle, activity: activity}
 }
 
 func validRegister() dto.RegisterCitizenRequest {
@@ -246,10 +248,16 @@ func TestLogout_BlacklistDownReturns503(t *testing.T) {
 	}
 	down := redis.NewClient(&redis.Options{Addr: "127.0.0.1:1", DialTimeout: 200 * time.Millisecond, MaxRetries: -1})
 	t.Cleanup(func() { _ = down.Close() })
-	svc := services.NewCitizenAuthService(repository.NewCitizenRepository(f.db), f.jwt, auth.NewRedisBlacklist(down), f.throttle)
+	svc := services.NewCitizenAuthService(repository.NewCitizenRepository(f.db), f.jwt, auth.NewRedisBlacklist(down), f.throttle, f.activity)
 
 	wantAppErr(t, svc.Logout(ctx, res.Claims), 503)
 	if revoked, err := f.bl.IsRevoked(ctx, res.Claims.ID); err != nil || revoked {
 		t.Errorf("Redis lỗi thì token chưa bị thu hồi: revoked = %v, err = %v", revoked, err)
+	}
+	// Chưa đăng xuất được thì không ghi auth.logout.
+	var logouts int64
+	f.db.Model(&models.ActivityLog{}).Where("action = ?", models.ActionAuthLogout).Count(&logouts)
+	if logouts != 0 {
+		t.Errorf("đăng xuất lỗi 503 vẫn ghi %d dòng auth.logout", logouts)
 	}
 }

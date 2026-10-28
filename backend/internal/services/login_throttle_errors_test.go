@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/awesome-academy/quoi_golang/backend/internal/dto"
+	"github.com/awesome-academy/quoi_golang/backend/internal/models"
 	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
 	"github.com/awesome-academy/quoi_golang/backend/internal/services"
 )
@@ -43,7 +44,7 @@ func TestLogin_ThrottleStoreErrorsReturn503(t *testing.T) {
 		{"xóa bộ đếm sau khi đúng lỗi", "reset", "mat-khau-manh"},
 	}
 	for _, tc := range cases {
-		svc := services.NewStaffAuthService(repository.NewStaffAccountRepository(f.db), f.jwt, f.bl, failingThrottle{failOn: tc.failOn})
+		svc := services.NewStaffAuthService(repository.NewStaffAccountRepository(f.db), f.jwt, f.bl, failingThrottle{failOn: tc.failOn}, f.activity)
 		res, err := svc.Login(context.Background(), dto.LoginStaffRequest{Email: "can.bo@dvc.local", Password: tc.password}, testIP)
 		if res != nil {
 			t.Errorf("%s: không được cấp token", tc.name)
@@ -53,5 +54,11 @@ func TestLogin_ThrottleStoreErrorsReturn503(t *testing.T) {
 		if !errors.Is(err, errStoreDown) {
 			t.Errorf("%s: lỗi phải bọc nguyên nhân gốc (errors.Is), được %v", tc.name, err)
 		}
+	}
+	// Không kiểm được giới hạn thì chưa kiểm mật khẩu (attempt) hoặc chưa đăng nhập xong (reset): không ghi log nào.
+	var n int64
+	f.db.Model(&models.ActivityLog{}).Where("action IN ?", []string{models.ActionAuthLogin, models.ActionAuthLoginFailed}).Count(&n)
+	if n != 0 {
+		t.Errorf("đăng nhập lỗi 503 vẫn ghi %d dòng log", n)
 	}
 }

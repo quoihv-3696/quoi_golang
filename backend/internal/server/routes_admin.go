@@ -13,10 +13,10 @@ import (
 
 // registerAdminRoutes đăng ký API cho cán bộ dưới /api/admin. Ma trận quyền theo module nằm ở đây (phase 05);
 // quyền chi tiết từng thao tác và giới hạn dữ liệu theo phòng ban làm trong từng chức năng.
-func registerAdminRoutes(api *echo.Group, deps Deps) {
+func registerAdminRoutes(api *echo.Group, deps Deps, activity *services.ActivityLogService) {
 	staffAccounts := repository.NewStaffAccountRepository(deps.DB)
 	h := handlers.NewStaffAuthHandler(
-		services.NewStaffAuthService(staffAccounts, deps.JWT, deps.Blacklist, deps.LoginThrottle), deps.AdminCookieSecure)
+		services.NewStaffAuthService(staffAccounts, deps.JWT, deps.Blacklist, deps.LoginThrottle, activity), deps.AdminCookieSecure)
 	staff := requireStaff(deps.JWT, deps.Blacklist, staffAccounts)
 
 	admin := api.Group("/admin")
@@ -33,8 +33,13 @@ func registerAdminRoutes(api *echo.Group, deps Deps) {
 	protected := admin.Group("", staff, requirePasswordChanged)
 	notImplemented(protected.Group("", requireRoles(m.RoleStaff, m.RoleManager, m.RoleSuperAdmin)), "/applications")
 	notImplemented(protected.Group("", requireRoles(m.RoleManager, m.RoleSuperAdmin)), "/departments", "/service-types", "/export")
-	notImplemented(protected.Group("", requireRoles(m.RoleSuperAdmin)),
-		"/service-categories", "/citizens", "/staff-accounts", "/activity-logs", "/import")
+	superAdmin := protected.Group("", requireRoles(m.RoleSuperAdmin))
+	notImplemented(superAdmin, "/service-categories", "/citizens", "/staff-accounts", "/import")
+
+	logs := handlers.NewAdminActivityLogHandler(activity)
+	superAdmin.GET("/activity-logs", logs.List)
+	superAdmin.GET("/activity-logs/actions", logs.Actions)
+	superAdmin.DELETE("/activity-logs", logs.Purge)
 }
 
 // notImplemented giữ chỗ cho module chưa làm: mọi method, cả đường dẫn gốc lẫn đường dẫn con, trả 501.
