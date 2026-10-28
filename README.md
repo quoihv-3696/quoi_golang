@@ -69,13 +69,14 @@ pnpm lint && pnpm typecheck && API_ORIGIN=http://localhost:8080 pnpm build
 - `API_ORIGIN` bắt buộc khi `pnpm build` (địa chỉ được ghi vào bản build, `pnpm start` dùng lại; đổi thì build lại); thiếu thì build dừng. Chỉ `pnpm dev` mới mặc định `http://localhost:8080`.
 - Next chuyển tiếp `/api/*` sang API (`API_ORIGIN`) nên trình duyệt chỉ thấy một origin: cookie đăng nhập httpOnly dùng được, không cần CORS. Dùng mock Prism: `make mock` rồi đặt `API_ORIGIN=http://localhost:4010`.
 - Sửa API xong: `make swag` rồi `make gen-api` để sinh lại `frontend/src/lib/api-types.ts`; CI fail nếu file này lệch với Swagger.
-- Chưa có API đăng nhập: đặt `NEXT_PUBLIC_DEV_ROLE=staff|manager|super_admin` trong `.env.local` để xem layout và menu theo từng role (chỉ có tác dụng với `pnpm dev`).
+- Đăng nhập admin bằng tài khoản cán bộ: super admin seed từ `SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD`, tài khoản demo (`SEED_DEMO=true`) mật khẩu `password123`. Tài khoản bị bắt đổi mật khẩu được đưa tới `/change-password` trước khi dùng chức năng khác.
 - Wireframe các màn quản trị: [docs/wireframes.md](docs/wireframes.md).
 
 ## Quy ước API
 
 - Lỗi: `{"error":{"code","message","fields"?}}`
 - Danh sách: `{"data":[...],"meta":{"page","size","total"}}`
+- Xác thực: token qua header `Authorization: Bearer` (công dân, Swagger) hoặc cookie `admin_token` (HttpOnly, SameSite=Strict, đặt khi `POST /api/admin/auth/login`; bật `ADMIN_COOKIE_SECURE=true` khi chạy sau HTTPS). Tài khoản phải đổi mật khẩu thì mọi route khác trả 403 `password_change_required`; đăng nhập / đổi mật khẩu sai quá 5 lần trong 15 phút trả 429 `too_many_requests` kèm header `Retry-After` (giây). Đổi mật khẩu thu hồi các token cũ.
 - Giới hạn request (áp cho mọi request): body tối đa 1MB và phải gửi xong trong 30s, vượt thì 413 `payload_too_large` / 408 `request_timeout`; route nhận tệp gắn thêm `server.UploadLimits` để nâng lên 5 tệp × `MAX_UPLOAD_MB` + 1MB, tối đa 10 phút. Giới hạn kiểm khi handler đọc body (`Bind`...): route không dùng body thì bỏ qua phần body, không đọc vào bộ nhớ.
 
 Thiết kế cơ sở dữ liệu: [docs/database-erd.md](docs/database-erd.md).

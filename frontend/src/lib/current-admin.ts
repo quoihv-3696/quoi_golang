@@ -1,7 +1,8 @@
-import { STAFF_ROLE_LABELS, type StaffRole } from "@/lib/admin-roles";
-import { devRole } from "@/lib/dev-session";
+import { api, apiErrorMessage } from "@/lib/api-client";
+import { isStaffRole, type StaffRole } from "@/lib/admin-roles";
+import type { components } from "@/lib/api-types";
 
-// Dữ liệu GET /api/admin/me theo contract phase 05.
+// Dữ liệu GET /api/admin/me (dto.StaffResponse).
 export type CurrentAdmin = {
   id: number;
   full_name: string;
@@ -17,30 +18,31 @@ export class UnauthenticatedError extends Error {
   }
 }
 
-// Lấy tài khoản đang đăng nhập. Chỉ 401 mới là hết phiên (đưa về /login); lỗi khác để người dùng thử lại.
-// Phase 05 thay bằng api.GET("/admin/me") khi endpoint có trong Swagger.
-export async function fetchCurrentAdmin(): Promise<CurrentAdmin> {
-  const role = devRole();
-  if (role) return devAdmin(role);
+// Swagger không đánh dấu trường bắt buộc nên kiểu sinh ra đều optional: kiểm lại ở đây một lần.
+export function toCurrentAdmin(staff: components["schemas"]["dto.StaffResponse"] | undefined): CurrentAdmin {
+  if (!staff?.id || !staff.email || !isStaffRole(staff.role)) {
+    throw new Error("Dữ liệu tài khoản không hợp lệ.");
+  }
+  return {
+    id: staff.id,
+    full_name: staff.full_name ?? "",
+    email: staff.email,
+    role: staff.role,
+    department: staff.department?.id ? { id: staff.department.id, name: staff.department.name ?? "" } : null,
+    must_change_password: staff.must_change_password ?? false,
+  };
+}
 
-  let res: Response;
+// Lấy tài khoản đang đăng nhập. Chỉ 401 mới là hết phiên (đưa về /login); lỗi khác (khóa, 5xx, mạng) để người dùng thử lại.
+export async function fetchCurrentAdmin(): Promise<CurrentAdmin> {
+  let result;
   try {
-    res = await fetch("/api/admin/me", { credentials: "include" });
+    result = await api.GET("/admin/me");
   } catch {
     throw new Error("Không kết nối được máy chủ. Vui lòng thử lại.");
   }
-  if (res.status === 401) throw new UnauthenticatedError();
-  if (!res.ok) throw new Error(`Không tải được thông tin tài khoản (HTTP ${res.status}).`);
-  return (await res.json()) as CurrentAdmin;
-}
-
-function devAdmin(role: StaffRole): CurrentAdmin {
-  return {
-    id: 0,
-    full_name: `Dev ${STAFF_ROLE_LABELS[role]}`,
-    email: `${role}@dev.local`,
-    role,
-    department: role === "super_admin" ? null : { id: 0, name: "Phòng ban dev" },
-    must_change_password: false,
-  };
+  const { data, error, response } = result;
+  if (response.status === 401) throw new UnauthenticatedError();
+  if (!data) throw new Error(apiErrorMessage(error, `Không tải được thông tin tài khoản (HTTP ${response.status}).`));
+  return toCurrentAdmin(data);
 }

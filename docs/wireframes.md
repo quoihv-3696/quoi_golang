@@ -39,7 +39,7 @@ Menu ẩn theo role (lấy role từ `GET /api/admin/me`; quyền thật vẫn k
 ![02 – Đổi mật khẩu](wireframes/02-change-password.png)
 
 - Bắt buộc khi mật khẩu do admin cấp (tạo mới, import, cấp lại): mật khẩu hiện tại, mật khẩu mới, nhập lại.
-- Chưa đổi thì mọi API khác trả 403 `PASSWORD_CHANGE_REQUIRED` → luôn quay về màn này.
+- Chưa đổi thì mọi API khác trả 403 `password_change_required` → luôn quay về màn này.
 - Mọi role (staff / manager / super_admin) đều có thể gặp màn này.
 
 ## 03. Danh sách người dùng
