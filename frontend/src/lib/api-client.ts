@@ -21,4 +21,3 @@ export function apiErrorMessage(error: unknown, fallback: string): string {
 export function apiErrorFields(error: unknown): Record<string, string> {
   return (error as ApiErrorBody | undefined)?.error?.fields ?? {};
 }
-

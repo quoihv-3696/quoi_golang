@@ -75,6 +75,7 @@ jobs:
           pnpm gen:api
           # Bắt cả trường hợp file sinh ra mà chưa commit, không chỉ file đã track bị sửa
           test -z "$(git status --porcelain -- src/lib/api-types.ts)" || { git diff -- src/lib/api-types.ts; exit 1; }
+      - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm build

@@ -30,7 +30,12 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { title: "Dịch vụ", href: `${ADMIN_HOME}/service-types`, icon: Wrench, roles: ["manager", "super_admin"] },
   { title: "Nhật ký hoạt động", href: `${ADMIN_HOME}/activity-logs`, icon: History, roles: ["super_admin"] },
   // Manager chỉ export hồ sơ trong phạm vi của mình; import chỉ super admin.
-  { title: "Import/Export", href: `${ADMIN_HOME}/import-export`, icon: ArrowLeftRight, roles: ["manager", "super_admin"] },
+  {
+    title: "Import/Export",
+    href: `${ADMIN_HOME}/import-export`,
+    icon: ArrowLeftRight,
+    roles: ["manager", "super_admin"],
+  },
 ];
 
 export function navigationFor(role: StaffRole): NavItem[] {

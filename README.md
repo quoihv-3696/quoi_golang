@@ -63,11 +63,13 @@ cd frontend
 cp .env.example .env.local   # API_ORIGIN mặc định http://localhost:8080
 pnpm install
 pnpm dev                     # http://localhost:3000/admin, /api/* được chuyển tới API Go
-pnpm lint && pnpm typecheck && API_ORIGIN=http://localhost:8080 pnpm build
+pnpm format                  # Prettier (CI chạy pnpm format:check)
+pnpm format:check && pnpm lint && pnpm typecheck && API_ORIGIN=http://localhost:8080 pnpm build
 ```
 
 - `API_ORIGIN` bắt buộc khi `pnpm build` (địa chỉ được ghi vào bản build, `pnpm start` dùng lại; đổi thì build lại); thiếu thì build dừng. Chỉ `pnpm dev` mới mặc định `http://localhost:8080`.
 - Next chuyển tiếp `/api/*` sang API (`API_ORIGIN`) nên trình duyệt chỉ thấy một origin: cookie đăng nhập httpOnly dùng được, không cần CORS. Dùng mock Prism: `make mock` rồi đặt `API_ORIGIN=http://localhost:4010`.
+- Format bằng Prettier (`.prettierrc.json`, rộng 120 cột); bỏ qua code sinh tự động (`api-types.ts`) và component chép từ shadcn CLI (`src/components/ui/`, xem `.prettierignore`) để cập nhật bằng CLI không ra diff thừa.
 - Sửa API xong: `make swag` rồi `make gen-api` để sinh lại `frontend/src/lib/api-types.ts`; CI fail nếu file này lệch với Swagger.
 - Đăng nhập admin bằng tài khoản cán bộ: super admin seed từ `SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD`, tài khoản demo (`SEED_DEMO=true`) mật khẩu `password123`. Tài khoản bị bắt đổi mật khẩu được đưa tới `/admin/change-password` trước khi dùng chức năng khác.
 - Trang quản trị nằm dưới `/admin` (đăng nhập `/admin/login`; đường dẫn gom ở `src/lib/admin-paths.ts`). `/` để dành cho trang công dân, chưa có thì tạm chuyển sang `/admin` (307, `next.config.ts`).

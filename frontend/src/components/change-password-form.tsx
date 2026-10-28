@@ -57,7 +57,13 @@ export function ChangePasswordForm({ onSubmit }: ChangePasswordFormProps) {
           type="password"
           autoComplete="current-password"
         />
-        <FormInputField control={form.control} name="new_password" label="Mật khẩu mới" type="password" autoComplete="new-password" />
+        <FormInputField
+          control={form.control}
+          name="new_password"
+          label="Mật khẩu mới"
+          type="password"
+          autoComplete="new-password"
+        />
         <FormInputField
           control={form.control}
           name="confirm_password"

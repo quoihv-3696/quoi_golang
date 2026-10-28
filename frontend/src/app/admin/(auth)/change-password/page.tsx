@@ -39,7 +39,8 @@ export default function ChangePasswordPage() {
     }
     if (!data) {
       const fields = apiErrorFields(error);
-      if (Object.keys(fields).length === 0) toast.error(apiErrorMessage(error, "Chưa đổi được mật khẩu, vui lòng thử lại."));
+      if (Object.keys(fields).length === 0)
+        toast.error(apiErrorMessage(error, "Chưa đổi được mật khẩu, vui lòng thử lại."));
       return fields;
     }
     // API đã thay cookie bằng token mới; mọi phiên khác (máy khác) bị đăng xuất.
