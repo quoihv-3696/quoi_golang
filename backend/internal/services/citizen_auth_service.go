@@ -134,7 +134,7 @@ func (s *CitizenAuthService) Login(ctx context.Context, req dto.LoginCitizenRequ
 	if err := resetAttempts(ctx, s.throttle, key); err != nil {
 		return nil, err
 	}
-	token, claims, err := s.jwt.Sign(citizen.ID, auth.TokenCitizen)
+	token, claims, err := s.jwt.Sign(citizen.ID, auth.TokenCitizen, citizen.PasswordChangedAt)
 	if err != nil {
 		return nil, fmt.Errorf("ký token: %w", err)
 	}

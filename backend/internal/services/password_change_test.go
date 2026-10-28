@@ -49,8 +49,8 @@ func TestChangePassword_SavesAndIssuesNewToken(t *testing.T) {
 	if got.MustChangePassword || got.PasswordChangedAt == nil || !auth.CheckPassword(got.PasswordHash, "mat-khau-moi-manh") {
 		t.Errorf("sau khi đổi: must_change = %v, password_changed_at = %v", got.MustChangePassword, got.PasswordChangedAt)
 	}
-	if res.Claims.IssuedBefore(got.PasswordChangedAt) {
-		t.Error("token mới cấp sau khi đổi phải còn dùng được")
+	if res.Claims.RevokedByPasswordChange(got.PasswordChangedAt) {
+		t.Errorf("token mới phải mang đúng mốc vừa lưu: pwv = %d, password_changed_at = %v", res.Claims.PasswordVersion, got.PasswordChangedAt)
 	}
 
 	c, err := f.svc.Register(ctx, validRegister())
@@ -92,4 +92,24 @@ func TestChangePassword_ThrottlesWrongCurrentPassword(t *testing.T) {
 	}
 	_, err := f.staffSvc.ChangePassword(ctx, s, dto.ChangePasswordRequest{CurrentPassword: "mat-khau-manh", NewPassword: "mat-khau-moi-manh"})
 	wantAppErr(t, err, 429)
+}
+
+// Hai request đổi mật khẩu song song cùng đọc hash cũ (middleware đọc tài khoản trước): request ghi sau phải bị từ chối
+// (401) thay vì ghi đè mật khẩu request kia vừa đặt mà cả hai đều báo thành công.
+func TestChangePassword_ConcurrentChangeLosesInsteadOfOverwriting(t *testing.T) {
+	f := newStaffFixture(t)
+	stale := createStaffAccount(t, f.db, "can.bo@dvc.local", nil) // cả hai request đều cầm bản đọc lúc này
+	ctx := context.Background()
+	if _, err := f.staffSvc.ChangePassword(ctx, stale, dto.ChangePasswordRequest{CurrentPassword: "mat-khau-manh", NewPassword: "mat-khau-moi-a"}); err != nil {
+		t.Fatal(err)
+	}
+	_, err := f.staffSvc.ChangePassword(ctx, stale, dto.ChangePasswordRequest{CurrentPassword: "mat-khau-manh", NewPassword: "mat-khau-moi-b"})
+	wantAppErr(t, err, 401)
+	var got models.StaffAccount
+	if err := f.db.First(&got, stale.ID).Error; err != nil {
+		t.Fatal(err)
+	}
+	if !auth.CheckPassword(got.PasswordHash, "mat-khau-moi-a") {
+		t.Error("mật khẩu của request thắng bị ghi đè")
+	}
 }

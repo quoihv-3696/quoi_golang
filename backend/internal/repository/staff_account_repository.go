@@ -33,11 +33,10 @@ func (r *StaffAccountRepository) UpdateLastLogin(ctx context.Context, id uint, a
 	return r.db.WithContext(ctx).Model(&models.StaffAccount{}).Where("id = ?", id).Update("last_login_at", at).Error
 }
 
-// UpdatePassword lưu mật khẩu mới, bỏ cờ bắt đổi mật khẩu và ghi lúc đổi để thu hồi token cũ.
-func (r *StaffAccountRepository) UpdatePassword(ctx context.Context, id uint, hash string, changedAt time.Time) error {
-	return r.db.WithContext(ctx).Model(&models.StaffAccount{}).Where("id = ?", id).Updates(map[string]any{
-		"password_hash": hash, "must_change_password": false, "password_changed_at": changedAt,
-	}).Error
+// UpdatePassword lưu mật khẩu mới, bỏ cờ bắt đổi mật khẩu và ghi lúc đổi để thu hồi token cũ. Chỉ ghi khi hash hiện
+// tại vẫn là oldHash (vừa kiểm mật khẩu hiện tại); không thì ErrNotFound.
+func (r *StaffAccountRepository) UpdatePassword(ctx context.Context, id uint, oldHash, newHash string, changedAt time.Time) error {
+	return updatePassword(r.db.WithContext(ctx).Model(&models.StaffAccount{}), id, oldHash, newHash, changedAt)
 }
 
 // first nạp kèm phòng ban trong cùng một query (LEFT JOIN) để trả tên phòng ban mà không query thêm.

@@ -32,10 +32,12 @@ const (
 // ErrInvalidToken gom mọi lý do token không dùng được (sai chữ ký, hết hạn, thiếu trường...): client chỉ cần biết 401.
 var ErrInvalidToken = errors.New("token không hợp lệ")
 
-// Claims là nội dung token: sub (id tài khoản), typ (loại tài khoản), jti (id token để đăng xuất), iat, exp.
+// Claims là nội dung token: sub (id tài khoản), typ (loại tài khoản), jti (id token để đăng xuất), iat, exp và pwv.
 type Claims struct {
 	jwt.RegisteredClaims
 	Type TokenType `json:"typ"`
+	// PasswordVersion (pwv) là mốc đổi mật khẩu của tài khoản lúc ký token (micro giây Unix, 0 = chưa đổi lần nào).
+	PasswordVersion int64 `json:"pwv,omitempty"`
 }
 
 // AccountID là id tài khoản trong sub.
@@ -47,16 +49,20 @@ func (c *Claims) AccountID() (uint, error) {
 	return uint(id), nil
 }
 
-func init() {
-	// iat / exp ghi tới mili giây (mặc định của thư viện là giây): token cấp trước lần đổi mật khẩu dù chỉ vài trăm ms,
-	// cùng một giây, vẫn bị thu hồi. Token cũ có iat số nguyên giây vẫn đọc được.
-	jwt.TimePrecision = time.Millisecond
+// RevokedByPasswordChange cho biết token đã bị thu hồi vì mật khẩu đổi sau lúc ký: pwv khác mốc đổi mật khẩu hiện tại
+// changedAt (nil = chưa đổi). So bằng nhau chứ không so iat: đăng nhập đọc hash cũ rồi bcrypt ~50ms mới ký, lần đổi
+// mật khẩu xen vào giữa thì token ký sau lần đổi vẫn mang mốc cũ nên vẫn bị thu hồi.
+func (c *Claims) RevokedByPasswordChange(changedAt *time.Time) bool {
+	return c.PasswordVersion != passwordVersion(changedAt)
 }
 
-// IssuedBefore cho biết token được cấp trước lần đổi mật khẩu changedAt (nil = chưa đổi): token đó đã bị thu hồi.
-// So tới mili giây như iat; token cấp ngay sau khi đổi (API đổi mật khẩu trả về) vẫn dùng được.
-func (c *Claims) IssuedBefore(changedAt *time.Time) bool {
-	return changedAt != nil && c.IssuedAt != nil && c.IssuedAt.Before(changedAt.Truncate(time.Millisecond))
+// passwordVersion là mốc đổi mật khẩu ghi vào token. Nơi lưu mốc phải cắt về micro giây (độ chính xác của timestamptz)
+// để giá trị đọc lại từ DB khớp đúng giá trị đã ký.
+func passwordVersion(changedAt *time.Time) int64 {
+	if changedAt == nil {
+		return 0
+	}
+	return changedAt.UnixMicro()
 }
 
 type JWT struct {
@@ -71,8 +77,9 @@ func NewJWT(secret string, ttl time.Duration) (*JWT, error) {
 	return &JWT{secret: []byte(secret), ttl: ttl}, nil
 }
 
-// Sign tạo token HS256 cho tài khoản, mỗi token một jti ngẫu nhiên.
-func (j *JWT) Sign(accountID uint, typ TokenType) (string, *Claims, error) {
+// Sign tạo token HS256 cho tài khoản, mỗi token một jti ngẫu nhiên. passwordChangedAt là mốc đổi mật khẩu đọc cùng
+// lúc với hash vừa kiểm (nil = chưa đổi): đổi mật khẩu sau đó thì token bị thu hồi (RevokedByPasswordChange).
+func (j *JWT) Sign(accountID uint, typ TokenType, passwordChangedAt *time.Time) (string, *Claims, error) {
 	jti, err := randomID()
 	if err != nil {
 		return "", nil, err
@@ -85,7 +92,8 @@ func (j *JWT) Sign(accountID uint, typ TokenType) (string, *Claims, error) {
 			IssuedAt:  jwt.NewNumericDate(now),
 			ExpiresAt: jwt.NewNumericDate(now.Add(j.ttl)),
 		},
-		Type: typ,
+		Type:            typ,
+		PasswordVersion: passwordVersion(passwordChangedAt),
 	}
 	token, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(j.secret)
 	if err != nil {

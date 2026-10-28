@@ -61,6 +61,7 @@ func main() {
 		Blacklist:         auth.NewRedisBlacklist(rdb),
 		LoginThrottle:     auth.NewRedisLoginThrottle(rdb),
 		AdminCookieSecure: cfg.AdminCookieSecure,
+		TrustedProxies:    cfg.TrustedProxies,
 	})
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

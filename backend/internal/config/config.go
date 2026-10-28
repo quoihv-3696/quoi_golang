@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"net"
 	"os"
 	"strconv"
 	"strings"
@@ -34,8 +35,11 @@ type Config struct {
 	SuperAdminPassword string
 	// DefaultUserPassword là mật khẩu gán cho tài khoản tạo bằng import CSV (bắt đổi ở lần đăng nhập đầu).
 	DefaultUserPassword string
-	// AdminCookieSecure bật cờ Secure cho cookie đăng nhập admin; bật khi chạy sau HTTPS.
+	// AdminCookieSecure bật cờ Secure cho cookie đăng nhập admin. Không đặt thì bật: quên cấu hình khi deploy không được
+	// làm lộ cookie qua HTTP; chạy local bằng http thì đặt false.
 	AdminCookieSecure bool
+	// TrustedProxies là dải IP proxy được tin header X-Forwarded-For (vd. server Next). Rỗng = dùng IP kết nối trực tiếp.
+	TrustedProxies []*net.IPNet
 	// SeedDemo bật dữ liệu demo (tài khoản dùng chung mật khẩu mẫu). Mặc định tắt, chỉ bật ở dev / demo.
 	SeedDemo bool
 }
@@ -59,7 +63,11 @@ func Load(envFile string) (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
-	cookieSecure, err := getbool("ADMIN_COOKIE_SECURE")
+	cookieSecure, err := getboolDefault("ADMIN_COOKIE_SECURE", true)
+	if err != nil {
+		return Config{}, err
+	}
+	trustedProxies, err := getIPNets("TRUSTED_PROXIES")
 	if err != nil {
 		return Config{}, err
 	}
@@ -85,6 +93,7 @@ func Load(envFile string) (Config, error) {
 		SuperAdminPassword:  os.Getenv("SUPER_ADMIN_PASSWORD"),
 		DefaultUserPassword: os.Getenv("DEFAULT_USER_PASSWORD"),
 		AdminCookieSecure:   cookieSecure,
+		TrustedProxies:      trustedProxies,
 		SeedDemo:            seedDemo,
 	}, nil
 }
@@ -102,15 +111,44 @@ func getenv(key, fallback string) string {
 }
 
 func getbool(key string) (bool, error) {
+	return getboolDefault(key, false)
+}
+
+func getboolDefault(key string, fallback bool) (bool, error) {
 	v := os.Getenv(key)
 	if v == "" {
-		return false, nil
+		return fallback, nil
 	}
 	b, err := strconv.ParseBool(v)
 	if err != nil {
 		return false, fmt.Errorf("%s=%q: cần true hoặc false", key, v)
 	}
 	return b, nil
+}
+
+// getIPNets đọc danh sách CIDR cách nhau bởi dấu phẩy ("10.0.0.0/8, 172.18.0.5"); IP đơn lẻ được hiểu là /32 (/128).
+func getIPNets(key string) ([]*net.IPNet, error) {
+	var nets []*net.IPNet
+	for _, part := range strings.Split(os.Getenv(key), ",") {
+		part = strings.TrimSpace(part)
+		if part == "" {
+			continue
+		}
+		if ip := net.ParseIP(part); ip != nil {
+			bits := 8 * net.IPv6len
+			if ip4 := ip.To4(); ip4 != nil {
+				ip, bits = ip4, 8*net.IPv4len
+			}
+			nets = append(nets, &net.IPNet{IP: ip, Mask: net.CIDRMask(bits, bits)})
+			continue
+		}
+		_, ipNet, err := net.ParseCIDR(part)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %q không phải IP hoặc CIDR", key, part)
+		}
+		nets = append(nets, ipNet)
+	}
+	return nets, nil
 }
 
 func getIntInRange(key string, fallback, minValue, maxValue int) (int, error) {

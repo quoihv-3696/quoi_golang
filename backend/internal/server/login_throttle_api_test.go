@@ -3,6 +3,7 @@ package server_test
 import (
 	"bytes"
 	"log/slog"
+	"net"
 	"net/http"
 	"strconv"
 	"strings"
@@ -47,6 +48,36 @@ func TestLoginThrottleAPI_BlocksSixthAttemptIgnoringForwardedFor(t *testing.T) {
 		if res := testutil.Do(t, s.e, http.MethodPost, l.path, testutil.WithJSON(l.right), other); res.Status != http.StatusOK {
 			t.Errorf("%s từ IP khác: %d %s; muốn 200", l.name, res.Status, res.Body)
 		}
+	}
+}
+
+// Sau Next mọi request có cùng IP kết nối, nên không cấu hình proxy tin cậy thì thực chất đếm theo email: kẻ gian sai
+// 5 lần là khóa được tài khoản người khác. TrustedProxies = IP của Next thì đếm theo IP thật mà proxy ngoài cùng ghi ở
+// cuối X-Forwarded-For; IP client tự thêm ở đầu header không có tác dụng, và peer không tin cậy thì bỏ qua header.
+func TestLoginThrottleAPI_TrustedProxyCountsRealClientIP(t *testing.T) {
+	_, nextServer, _ := net.ParseCIDR("127.0.0.1/32")
+	s := newAuthServer(t, nil, func(d *server.Deps) { d.TrustedProxies = []*net.IPNet{nextServer} })
+	createStaff(t, s.db, "can.bo@dvc.local", models.RoleStaff, nil)
+	const path = "/api/admin/auth/login"
+	wrong := testutil.WithJSON(`{"email":"can.bo@dvc.local","password":"sai"}`)
+	right := testutil.WithJSON(`{"email":"can.bo@dvc.local","password":"mat-khau-manh"}`)
+	viaNext := testutil.WithRemoteAddr("127.0.0.1:50123")
+	xff := func(v string) testutil.Option { return testutil.WithHeader("X-Forwarded-For", v) }
+
+	for i := 1; i <= auth.LoginMaxFailures; i++ { // kẻ gian 203.0.113.66, mỗi lần giả một IP khác ở đầu header
+		if res := testutil.Do(t, s.e, http.MethodPost, path, wrong, viaNext, xff("198.51.100."+strconv.Itoa(i)+", 203.0.113.66")); res.Status != http.StatusUnauthorized {
+			t.Fatalf("lần sai %d: %d %s; muốn 401", i, res.Status, res.Body)
+		}
+	}
+	if res := testutil.Do(t, s.e, http.MethodPost, path, right, viaNext, xff("198.51.100.99, 203.0.113.66")); res.Status != http.StatusTooManyRequests {
+		t.Errorf("kẻ gian đổi IP giả ở đầu header: %d; muốn 429", res.Status)
+	}
+	if res := testutil.Do(t, s.e, http.MethodPost, path, right, viaNext, xff("203.0.113.7")); res.Status != http.StatusOK {
+		t.Errorf("chủ tài khoản ở IP khác cũng qua Next: %d %s; muốn 200 (không bị kẻ gian khóa)", res.Status, res.Body)
+	}
+	direct := testutil.WithRemoteAddr("203.0.113.66:4321") // không qua proxy tin cậy: header bị bỏ qua
+	if res := testutil.Do(t, s.e, http.MethodPost, path, right, direct, xff("203.0.113.200")); res.Status != http.StatusTooManyRequests {
+		t.Errorf("kết nối thẳng từ IP đang bị chặn kèm X-Forwarded-For giả: %d; muốn 429", res.Status)
 	}
 }
 

@@ -244,7 +244,7 @@ export interface paths {
                         "application/json": components["schemas"]["dto.TokenResponse"];
                     };
                 };
-                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                /** @description Chưa đăng nhập, token không còn hiệu lực, hoặc mật khẩu vừa được đổi ở phiên khác */
                 401: {
                     headers: {
                         [name: string]: unknown;
@@ -264,6 +264,24 @@ export interface paths {
                 };
                 /** @description Mật khẩu hiện tại sai, mật khẩu mới không hợp lệ hoặc trùng mật khẩu cũ */
                 422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Sai mật khẩu hiện tại quá 5 lần trong 15 phút (theo tài khoản); header Retry-After là số giây phải chờ */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không kiểm tra được giới hạn thử mật khẩu (Redis) */
+                503: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -636,7 +654,7 @@ export interface paths {
                         "application/json": components["schemas"]["dto.TokenResponse"];
                     };
                 };
-                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                /** @description Chưa đăng nhập, token không còn hiệu lực, hoặc mật khẩu vừa được đổi ở phiên khác */
                 401: {
                     headers: {
                         [name: string]: unknown;
@@ -656,6 +674,24 @@ export interface paths {
                 };
                 /** @description Mật khẩu hiện tại sai, mật khẩu mới không hợp lệ hoặc trùng mật khẩu cũ */
                 422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Sai mật khẩu hiện tại quá 5 lần trong 15 phút (theo tài khoản); header Retry-After là số giây phải chờ */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không kiểm tra được giới hạn thử mật khẩu (Redis) */
+                503: {
                     headers: {
                         [name: string]: unknown;
                     };

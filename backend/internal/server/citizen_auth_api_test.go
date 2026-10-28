@@ -133,7 +133,7 @@ func TestCitizenAuthAPI_RegisterAndLoginErrors(t *testing.T) {
 func TestCitizenAuthAPI_MeRejectsInvalidSessions(t *testing.T) {
 	s := newAuthServer(t, nil)
 	token, id := s.registerAndLogin(t)
-	staffToken, _, err := s.jwt.Sign(id, auth.TokenStaff) // cùng id nhưng là token cán bộ
+	staffToken, _, err := s.jwt.Sign(id, auth.TokenStaff, nil) // cùng id nhưng là token cán bộ
 	if err != nil {
 		t.Fatal(err)
 	}

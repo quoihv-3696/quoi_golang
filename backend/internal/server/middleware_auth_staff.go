@@ -38,7 +38,7 @@ func requireStaff(jwt *auth.JWT, blacklist auth.TokenBlacklist, staffAccounts *r
 			claims, _ := auth.ClaimsFrom(c)
 			id, _ := claims.AccountID() // Parse đã kiểm sub hợp lệ
 			staff, err := staffAccounts.FindByID(c.Request().Context(), id)
-			if errors.Is(err, repository.ErrNotFound) || (err == nil && claims.IssuedBefore(staff.PasswordChangedAt)) {
+			if errors.Is(err, repository.ErrNotFound) || (err == nil && claims.RevokedByPasswordChange(staff.PasswordChangedAt)) {
 				return apperr.Unauthorized(msgInvalidSession)
 			}
 			if err != nil {

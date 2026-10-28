@@ -65,9 +65,14 @@ func TestStaffAccountRepository_UpdatePasswordAndLastLogin(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	at := time.Date(2026, 10, 28, 9, 0, 0, 0, time.UTC)
-	if err := repo.UpdatePassword(ctx, s.ID, "hash-moi", at); err != nil {
+	// Có phần micro giây: token ghi mốc này (pwv), đọc lại từ DB phải khớp đúng tới µs.
+	at := time.Date(2026, 10, 28, 9, 0, 0, 123_456_000, time.UTC)
+	if err := repo.UpdatePassword(ctx, s.ID, "x", "hash-moi", at); err != nil {
 		t.Fatal(err)
+	}
+	// Hash cũ không còn đúng (request khác đã đổi trước): không ghi đè.
+	if err := repo.UpdatePassword(ctx, s.ID, "x", "hash-khac", at.Add(time.Second)); !errors.Is(err, repository.ErrNotFound) {
+		t.Errorf("đổi bằng hash cũ đã hết hiệu lực: err = %v, muốn ErrNotFound", err)
 	}
 	if err := repo.UpdateLastLogin(ctx, s.ID, at.Add(time.Minute)); err != nil {
 		t.Fatal(err)
@@ -93,9 +98,12 @@ func TestCitizenRepository_UpdatePassword(t *testing.T) {
 	if err := repo.Create(ctx, c); err != nil {
 		t.Fatal(err)
 	}
-	at := time.Date(2026, 10, 28, 9, 0, 0, 0, time.UTC)
-	if err := repo.UpdatePassword(ctx, c.ID, "hash-moi", at); err != nil {
+	at := time.Date(2026, 10, 28, 9, 0, 0, 123_456_000, time.UTC)
+	if err := repo.UpdatePassword(ctx, c.ID, "x", "hash-moi", at); err != nil {
 		t.Fatal(err)
+	}
+	if err := repo.UpdatePassword(ctx, c.ID, "x", "hash-khac", at.Add(time.Second)); !errors.Is(err, repository.ErrNotFound) {
+		t.Errorf("đổi bằng hash cũ đã hết hiệu lực: err = %v, muốn ErrNotFound", err)
 	}
 	got, err := repo.FindByID(ctx, c.ID)
 	if err != nil || got.PasswordHash != "hash-moi" || got.MustChangePassword || got.PasswordChangedAt == nil || !got.PasswordChangedAt.Equal(at) {

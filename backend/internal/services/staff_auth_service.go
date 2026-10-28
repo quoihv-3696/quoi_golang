@@ -69,7 +69,7 @@ func (s *StaffAuthService) Login(ctx context.Context, req dto.LoginStaffRequest,
 	if err := resetAttempts(ctx, s.throttle, key); err != nil {
 		return nil, err
 	}
-	token, claims, err := s.jwt.Sign(staff.ID, auth.TokenStaff)
+	token, claims, err := s.jwt.Sign(staff.ID, auth.TokenStaff, staff.PasswordChangedAt)
 	if err != nil {
 		return nil, fmt.Errorf("ký token: %w", err)
 	}

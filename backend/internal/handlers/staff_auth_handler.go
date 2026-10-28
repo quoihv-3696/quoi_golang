@@ -107,9 +107,11 @@ func (h *StaffAuthHandler) Me(c *echo.Context) error {
 //	@Security		BearerAuth
 //	@Param			body	body		dto.ChangePasswordRequest	true	"Mật khẩu hiện tại và mật khẩu mới"
 //	@Success		200		{object}	dto.TokenResponse
-//	@Failure		401		{object}	apperr.Response	"Chưa đăng nhập hoặc token không còn hiệu lực"
+//	@Failure		401		{object}	apperr.Response	"Chưa đăng nhập, token không còn hiệu lực, hoặc mật khẩu vừa được đổi ở phiên khác"
 //	@Failure		403		{object}	apperr.Response	"Tài khoản đã bị khóa"
 //	@Failure		422		{object}	apperr.Response	"Mật khẩu hiện tại sai, mật khẩu mới không hợp lệ hoặc trùng mật khẩu cũ"
+//	@Failure		429		{object}	apperr.Response	"Sai mật khẩu hiện tại quá 5 lần trong 15 phút (theo tài khoản); header Retry-After là số giây phải chờ"
+//	@Failure		503		{object}	apperr.Response	"Không kiểm tra được giới hạn thử mật khẩu (Redis)"
 //	@Router			/admin/me/password [put]
 func (h *StaffAuthHandler) ChangePassword(c *echo.Context) error {
 	staff, ok := auth.StaffFrom(c)

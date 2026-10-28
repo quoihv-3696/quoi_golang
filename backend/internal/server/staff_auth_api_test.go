@@ -65,7 +65,7 @@ func TestStaffAuthAPI_RejectsInvalidSessions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	expired, _, err := expiredJWT.Sign(citizenID, auth.TokenStaff) // đúng chữ ký, đúng loại, chỉ hết hạn
+	expired, _, err := expiredJWT.Sign(citizenID, auth.TokenStaff, nil) // đúng chữ ký, đúng loại, chỉ hết hạn
 	if err != nil {
 		t.Fatal(err)
 	}

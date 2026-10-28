@@ -130,15 +130,17 @@ func TestLoad_RequiresRedisURL(t *testing.T) {
 func TestLoad_ServerSettings(t *testing.T) {
 	setRequiredEnv(t)
 	missing := filepath.Join(t.TempDir(), "missing.env")
-	for _, k := range []string{"PORT", "SMTP_ADDR", "MAIL_FROM", "STORAGE_DIR", "MAX_UPLOAD_MB", "ADMIN_COOKIE_SECURE", "SEED_DEMO"} {
+	for _, k := range []string{"PORT", "SMTP_ADDR", "MAIL_FROM", "STORAGE_DIR", "MAX_UPLOAD_MB", "ADMIN_COOKIE_SECURE", "SEED_DEMO", "TRUSTED_PROXIES"} {
 		t.Setenv(k, "")
 	}
 	cfg, err := config.Load(missing)
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Quên đặt ADMIN_COOKIE_SECURE khi deploy thì cookie vẫn chỉ gửi qua HTTPS; không đặt proxy tin cậy thì dùng IP kết nối.
 	if cfg.Port != "8080" || cfg.SMTPAddr != "localhost:1025" || cfg.StorageDir != "./storage" || cfg.MaxUploadMB != 10 ||
-		cfg.JWTSecret != testJWTSecret || cfg.AdminCookieSecure || !strings.Contains(cfg.MailFrom, "no-reply@dvc.local") {
+		cfg.JWTSecret != testJWTSecret || !cfg.AdminCookieSecure || len(cfg.TrustedProxies) != 0 ||
+		!strings.Contains(cfg.MailFrom, "no-reply@dvc.local") {
 		t.Errorf("mặc định sai: %+v", cfg)
 	}
 	if cfg.MaxUploadBytes() != 10<<20 {
@@ -146,9 +148,9 @@ func TestLoad_ServerSettings(t *testing.T) {
 	}
 
 	t.Setenv("MAX_UPLOAD_MB", "25")
-	t.Setenv("ADMIN_COOKIE_SECURE", "true")
-	if cfg, err = config.Load(missing); err != nil || cfg.MaxUploadMB != 25 || !cfg.AdminCookieSecure {
-		t.Errorf("MaxUploadMB = %d, AdminCookieSecure = %v, err = %v; muốn 25, true", cfg.MaxUploadMB, cfg.AdminCookieSecure, err)
+	t.Setenv("ADMIN_COOKIE_SECURE", "false") // chạy local bằng http
+	if cfg, err = config.Load(missing); err != nil || cfg.MaxUploadMB != 25 || cfg.AdminCookieSecure {
+		t.Errorf("MaxUploadMB = %d, AdminCookieSecure = %v, err = %v; muốn 25, false", cfg.MaxUploadMB, cfg.AdminCookieSecure, err)
 	}
 	for _, bad := range []string{"0", "-3", "mười", "101", "99999999999999999999"} {
 		t.Setenv("MAX_UPLOAD_MB", bad)
@@ -160,6 +162,32 @@ func TestLoad_ServerSettings(t *testing.T) {
 	t.Setenv("ADMIN_COOKIE_SECURE", "có")
 	if _, err := config.Load(missing); err == nil {
 		t.Error("ADMIN_COOKIE_SECURE không phải bool phải báo lỗi")
+	}
+}
+
+// TRUSTED_PROXIES nhận CIDR hoặc IP đơn lẻ (hiểu là một địa chỉ); giá trị sai thì app dừng, không âm thầm bỏ qua.
+func TestLoad_TrustedProxies(t *testing.T) {
+	setRequiredEnv(t)
+	missing := filepath.Join(t.TempDir(), "missing.env")
+	t.Setenv("TRUSTED_PROXIES", " 10.0.0.0/8, 172.18.0.5 ,, 2001:db8::1 ")
+	cfg, err := config.Load(missing)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"10.0.0.0/8", "172.18.0.5/32", "2001:db8::1/128"}
+	if len(cfg.TrustedProxies) != len(want) {
+		t.Fatalf("TrustedProxies = %v, muốn %v", cfg.TrustedProxies, want)
+	}
+	for i, ipNet := range cfg.TrustedProxies {
+		if ipNet.String() != want[i] {
+			t.Errorf("TrustedProxies[%d] = %s, muốn %s", i, ipNet, want[i])
+		}
+	}
+	for _, bad := range []string{"10.0.0.0/33", "next-server", "10.0.0.1/8x"} {
+		t.Setenv("TRUSTED_PROXIES", bad)
+		if _, err := config.Load(missing); err == nil || !strings.Contains(err.Error(), "TRUSTED_PROXIES") {
+			t.Errorf("TRUSTED_PROXIES=%q: err = %v, muốn lỗi nêu tên biến", bad, err)
+		}
 	}
 }
 

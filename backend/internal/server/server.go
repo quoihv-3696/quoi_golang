@@ -1,6 +1,8 @@
 package server
 
 import (
+	"net"
+
 	"github.com/labstack/echo/v5"
 	"github.com/labstack/echo/v5/middleware"
 	"gorm.io/gorm"
@@ -21,14 +23,19 @@ type Deps struct {
 	LoginThrottle auth.LoginThrottle
 	// AdminCookieSecure bật cờ Secure cho cookie admin_token (chạy sau HTTPS).
 	AdminCookieSecure bool
+	// TrustedProxies là dải IP proxy được tin X-Forwarded-For; rỗng = IP kết nối trực tiếp (xem clientIPExtractor).
+	TrustedProxies []*net.IPNet
 }
 
 func New(deps Deps) *echo.Echo {
-	e := echo.New()
-	e.HTTPErrorHandler = apperr.Handler
-	// IP client = IP kết nối trực tiếp (mặc định của Echo v5, đặt rõ để không đổi theo phiên bản). Không tin
-	// X-Forwarded-For / X-Real-IP: client tự gửi được, Next rewrites chuyển nguyên, nên giả được để né giới hạn đăng nhập sai.
-	e.IPExtractor = echo.ExtractIPDirect()
+	e := echo.NewWithConfig(echo.Config{
+		HTTPErrorHandler: apperr.Handler,
+		IPExtractor:      clientIPExtractor(deps.TrustedProxies),
+		// Mặc định mỗi Group có middleware tự đăng ký route 404 "/*" và group đăng ký sau ghi đè group trước: nhiều group
+		// cùng tiền tố "/api/admin" (mỗi mức quyền một group) thì đường dẫn không tồn tại chạy middleware quyền của group
+		// cuối và trả 403 thay vì 404. Tắt đi: route không tồn tại luôn 404, route thật vẫn qua đủ middleware của group.
+		NoGroupAutoRegister404Routes: true,
+	})
 	e.Use(
 		middleware.RequestID(),
 		requestLogger(),
@@ -47,4 +54,20 @@ func New(deps Deps) *echo.Echo {
 	registerAdminRoutes(api, deps)
 
 	return e
+}
+
+// clientIPExtractor chọn IP client cho giới hạn đăng nhập sai. Không cấu hình proxy tin cậy thì dùng IP kết nối trực
+// tiếp: X-Forwarded-For do client tự gửi được, và Next rewrites chuyển nguyên header này, nên tin nó là bị né giới hạn.
+// Có cấu hình thì chỉ đọc X-Forwarded-For khi kết nối đến từ đúng các dải đó, lấy IP gần nhất không thuộc dải tin cậy.
+// Chỉ đúng khi proxy ngoài cùng (nginx / LB trước Next) tự ghi IP thật vào X-Forwarded-For. Mặc định của Echo tin cả
+// loopback / mạng nội bộ nên tắt hết, chỉ tin dải được khai báo.
+func clientIPExtractor(trusted []*net.IPNet) echo.IPExtractor {
+	if len(trusted) == 0 {
+		return echo.ExtractIPDirect()
+	}
+	opts := []echo.TrustOption{echo.TrustLoopback(false), echo.TrustLinkLocal(false), echo.TrustPrivateNet(false)}
+	for _, ipNet := range trusted {
+		opts = append(opts, echo.TrustIPRange(ipNet))
+	}
+	return echo.ExtractIPFromXFFHeader(opts...)
 }

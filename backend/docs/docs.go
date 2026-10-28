@@ -190,7 +190,7 @@ const docTemplate = `{
                         }
                     },
                     "401": {
-                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "description": "Chưa đăng nhập, token không còn hiệu lực, hoặc mật khẩu vừa được đổi ở phiên khác",
                         "schema": {
                             "$ref": "#/definitions/apperr.Response"
                         }
@@ -203,6 +203,18 @@ const docTemplate = `{
                     },
                     "422": {
                         "description": "Mật khẩu hiện tại sai, mật khẩu mới không hợp lệ hoặc trùng mật khẩu cũ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "429": {
+                        "description": "Sai mật khẩu hiện tại quá 5 lần trong 15 phút (theo tài khoản); header Retry-After là số giây phải chờ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "503": {
+                        "description": "Không kiểm tra được giới hạn thử mật khẩu (Redis)",
                         "schema": {
                             "$ref": "#/definitions/apperr.Response"
                         }
@@ -462,7 +474,7 @@ const docTemplate = `{
                         }
                     },
                     "401": {
-                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "description": "Chưa đăng nhập, token không còn hiệu lực, hoặc mật khẩu vừa được đổi ở phiên khác",
                         "schema": {
                             "$ref": "#/definitions/apperr.Response"
                         }
@@ -475,6 +487,18 @@ const docTemplate = `{
                     },
                     "422": {
                         "description": "Mật khẩu hiện tại sai, mật khẩu mới không hợp lệ hoặc trùng mật khẩu cũ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "429": {
+                        "description": "Sai mật khẩu hiện tại quá 5 lần trong 15 phút (theo tài khoản); header Retry-After là số giây phải chờ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "503": {
+                        "description": "Không kiểm tra được giới hạn thử mật khẩu (Redis)",
                         "schema": {
                             "$ref": "#/definitions/apperr.Response"
                         }

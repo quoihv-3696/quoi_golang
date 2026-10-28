@@ -43,3 +43,30 @@ func TestAdminRBAC_RouteMatrix(t *testing.T) {
 		t.Errorf("chưa đăng nhập: %d; muốn 401", res.Status)
 	}
 }
+
+// Đường dẫn không tồn tại là 404 với mọi người. Trước đây group quyền đăng ký sau cùng (chỉ super admin) giữ route 404
+// "/*" của cả /api/admin nên cán bộ gõ sai đường dẫn nhận 403 "không có quyền", người chưa đăng nhập nhận 401.
+func TestAdminRoutes_UnknownPathIsNotFoundForEveryone(t *testing.T) {
+	s := newAuthServer(t, nil)
+	createStaff(t, s.db, "can.bo@dvc.local", models.RoleStaff, nil)
+	staff := testutil.WithBearer(s.staffToken(t, "can.bo@dvc.local"))
+	citizenToken, _ := s.registerAndLogin(t)
+	cases := []struct {
+		name, path string
+		opts       []testutil.Option
+	}{
+		{"cán bộ, sai tên module", "/api/admin/khong-ton-tai", []testutil.Option{staff}},
+		{"cán bộ, /api/admin", "/api/admin", []testutil.Option{staff}},
+		{"chưa đăng nhập", "/api/admin/khong-ton-tai", nil},
+		{"công dân, sai đường dẫn /api/me", "/api/me/khong-ton-tai", []testutil.Option{testutil.WithBearer(citizenToken)}},
+	}
+	for _, tc := range cases {
+		if res := testutil.Do(t, s.e, http.MethodGet, tc.path, tc.opts...); res.Status != http.StatusNotFound {
+			t.Errorf("%s: GET %s = %d %s; muốn 404", tc.name, tc.path, res.Status, res.Body)
+		}
+	}
+	// Đường dẫn con của module đã khai báo vẫn qua đủ middleware quyền.
+	if res := testutil.Do(t, s.e, http.MethodGet, "/api/admin/citizens/5/applications", staff); res.Status != http.StatusForbidden {
+		t.Errorf("cán bộ gọi đường dẫn con của module chỉ super admin: %d; muốn 403", res.Status)
+	}
+}

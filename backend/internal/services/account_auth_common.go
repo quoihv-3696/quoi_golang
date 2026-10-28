@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math"
 	"time"
@@ -9,6 +10,7 @@ import (
 	"github.com/awesome-academy/quoi_golang/backend/internal/apperr"
 	"github.com/awesome-academy/quoi_golang/backend/internal/auth"
 	"github.com/awesome-academy/quoi_golang/backend/internal/dto"
+	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
 )
 
 // Các bước đăng nhập / đăng xuất / đổi mật khẩu dùng chung cho công dân và cán bộ.
@@ -63,8 +65,12 @@ type TokenResult struct {
 	Claims *auth.Claims
 }
 
-// savePassword lưu hash mới, bỏ cờ bắt đổi mật khẩu và ghi thời điểm đổi (token cấp trước đó bị thu hồi).
-type savePassword func(ctx context.Context, id uint, hash string, changedAt time.Time) error
+// savePassword lưu hash mới nếu hash hiện tại vẫn là oldHash, bỏ cờ bắt đổi mật khẩu và ghi thời điểm đổi (token ký
+// trước đó bị thu hồi). Hash đã bị đổi ở request khác thì trả repository.ErrNotFound.
+type savePassword func(ctx context.Context, id uint, oldHash, newHash string, changedAt time.Time) error
+
+// msgPasswordChangedElsewhere: lần đổi mật khẩu khác (hoặc xóa tài khoản) xen vào giữa lúc kiểm và lúc lưu.
+const msgPasswordChangedElsewhere = "Mật khẩu vừa được đổi ở phiên khác, vui lòng đăng nhập lại"
 
 // changePassword kiểm mật khẩu hiện tại và mật khẩu mới (lỗi theo từng ô, 422), lưu rồi cấp token mới:
 // mọi token cũ, kể cả token đang dùng, bị thu hồi qua password_changed_at.
@@ -98,11 +104,15 @@ func changePassword(ctx context.Context, jwt *auth.JWT, throttle auth.LoginThrot
 	if err := resetAttempts(ctx, throttle, key); err != nil {
 		return nil, err
 	}
-	// Mốc đổi mật khẩu lấy sau khi băm (bcrypt ~50ms): token cấp trong lúc băm cũng phải bị thu hồi.
-	if err := save(ctx, id, hash, now()); err != nil {
+	// Cắt về micro giây như timestamptz: pwv của token mới phải khớp đúng mốc đọc lại từ DB.
+	changedAt := now().Truncate(time.Microsecond)
+	// Chỉ ghi khi hash vẫn là hash vừa kiểm: hai lần đổi song song thì một lần thua, không âm thầm ghi đè nhau.
+	if err := save(ctx, id, currentHash, hash, changedAt); errors.Is(err, repository.ErrNotFound) {
+		return nil, apperr.Unauthorized(msgPasswordChangedElsewhere)
+	} else if err != nil {
 		return nil, err
 	}
-	token, claims, err := jwt.Sign(id, typ)
+	token, claims, err := jwt.Sign(id, typ, &changedAt)
 	if err != nil {
 		return nil, fmt.Errorf("ký token: %w", err)
 	}

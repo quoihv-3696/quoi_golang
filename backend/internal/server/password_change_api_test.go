@@ -12,7 +12,7 @@ import (
 const newPasswordBody = `{"current_password":"mat-khau-manh","new_password":"mat-khau-moi-manh"}`
 
 // Tài khoản mới cấp phải đổi mật khẩu trước; đổi xong thì mọi phiên cũ (cả phiên đang dùng) bị thu hồi.
-// Không chờ giữa đăng nhập và đổi mật khẩu: token cấp cùng giây với lần đổi cũng phải bị thu hồi (so iat tới mili giây).
+// Không chờ giữa đăng nhập và đổi mật khẩu: token cấp cùng giây với lần đổi cũng phải bị thu hồi.
 func TestPasswordChangeAPI_StaffForcedChangeRevokesOldSessions(t *testing.T) {
 	s := newAuthServer(t, nil)
 	createStaff(t, s.db, "moi.cap@dvc.local", models.RoleStaff, func(st *models.StaffAccount) { st.MustChangePassword = true })
@@ -54,6 +54,25 @@ func TestPasswordChangeAPI_StaffForcedChangeRevokesOldSessions(t *testing.T) {
 	}
 	if res := s.loginStaff(t, "moi.cap@dvc.local", staffPassword); res.Status != http.StatusUnauthorized {
 		t.Errorf("mật khẩu cũ: %d; muốn 401", res.Status)
+	}
+}
+
+// Đăng nhập đọc tài khoản (hash cũ) rồi bcrypt ~50ms mới ký token. Lần đổi mật khẩu xen vào giữa thì token ký SAU lần
+// đổi nhưng xác thực bằng mật khẩu cũ: kẻ biết mật khẩu cũ đăng nhập liên tục sẽ giữ được phiên dù nạn nhân đã đổi.
+// Giả lập đúng thứ tự đó: ký token theo bản tài khoản đọc trước lần đổi, sau khi lần đổi đã xong.
+func TestPasswordChangeAPI_RevokesTokenFromLoginRacingTheChange(t *testing.T) {
+	s := newAuthServer(t, nil)
+	readBeforeChange := createStaff(t, s.db, "dua@dvc.local", models.RoleStaff, nil)
+	token := s.staffToken(t, "dua@dvc.local")
+	if res := testutil.Do(t, s.e, http.MethodPut, "/api/admin/me/password", testutil.WithBearer(token), testutil.WithJSON(newPasswordBody)); res.Status != http.StatusOK {
+		t.Fatalf("đổi mật khẩu: %d %s", res.Status, res.Body)
+	}
+	raced, _, err := s.jwt.Sign(readBeforeChange.ID, auth.TokenStaff, readBeforeChange.PasswordChangedAt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res := testutil.Do(t, s.e, http.MethodGet, "/api/admin/me", testutil.WithBearer(raced)); res.Status != http.StatusUnauthorized {
+		t.Errorf("token ký sau lần đổi nhưng theo mật khẩu cũ: %d; muốn 401", res.Status)
 	}
 }
 

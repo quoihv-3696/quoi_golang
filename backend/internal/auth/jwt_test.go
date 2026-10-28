@@ -24,7 +24,7 @@ func newJWT(t *testing.T, ttl time.Duration) *auth.JWT {
 
 func TestJWT_SignAndParseRoundTrip(t *testing.T) {
 	j := newJWT(t, auth.TokenTTL)
-	token, claims, err := j.Sign(42, auth.TokenCitizen)
+	token, claims, err := j.Sign(42, auth.TokenCitizen, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,7 +39,7 @@ func TestJWT_SignAndParseRoundTrip(t *testing.T) {
 		t.Errorf("hạn dùng còn %v, muốn ~%v", ttl, auth.TokenTTL)
 	}
 
-	_, other, err := j.Sign(42, auth.TokenCitizen)
+	_, other, err := j.Sign(42, auth.TokenCitizen, nil)
 	if err != nil || other.ID == claims.ID {
 		t.Errorf("hai token phải có jti khác nhau, cùng là %q", claims.ID)
 	}
@@ -47,11 +47,11 @@ func TestJWT_SignAndParseRoundTrip(t *testing.T) {
 
 func TestJWT_RejectsBadTokens(t *testing.T) {
 	j := newJWT(t, time.Hour)
-	good, _, err := j.Sign(1, auth.TokenCitizen)
+	good, _, err := j.Sign(1, auth.TokenCitizen, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	expired, _, err := newJWT(t, -time.Minute).Sign(1, auth.TokenCitizen)
+	expired, _, err := newJWT(t, -time.Minute).Sign(1, auth.TokenCitizen, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -59,7 +59,7 @@ func TestJWT_RejectsBadTokens(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	forged, _, _ := otherSecret.Sign(1, auth.TokenCitizen)
+	forged, _, _ := otherSecret.Sign(1, auth.TokenCitizen, nil)
 	// alg none: không có chữ ký, phải bị từ chối dù payload hợp lệ.
 	none, _ := jwt.NewWithClaims(jwt.SigningMethodNone, jwt.MapClaims{
 		"sub": "1", "typ": "citizen", "jti": "x", "exp": time.Now().Add(time.Hour).Unix(),
@@ -95,29 +95,42 @@ func TestNewJWT_RequiresLongSecret(t *testing.T) {
 	}
 }
 
-// Đổi mật khẩu thu hồi token cấp trước đó, kể cả cấp cùng giây; token cấp sau lần đổi (cùng mili giây trở đi) vẫn dùng được.
-func TestClaims_IssuedBefore(t *testing.T) {
-	iat := time.Date(2026, 10, 28, 10, 0, 5, 200_000_000, time.UTC)
-	claims := &auth.Claims{}
-	claims.IssuedAt = jwt.NewNumericDate(iat)
+// Token mang mốc đổi mật khẩu lúc ký (pwv, micro giây): còn hiệu lực chỉ khi mốc hiện tại của tài khoản vẫn đúng mốc đó.
+// Đổi lần nữa (dù chỉ sau 1µs) thì bị thu hồi, không phụ thuộc token ký trước hay sau lần đổi.
+func TestClaims_RevokedByPasswordChange(t *testing.T) {
+	j := newJWT(t, time.Hour)
+	changedAt := time.Date(2026, 10, 28, 10, 0, 5, 123_456_000, time.UTC)
 	at := func(d time.Duration) *time.Time {
-		v := iat.Add(d)
+		v := changedAt.Add(d)
 		return &v
 	}
+	parse := func(passwordChangedAt *time.Time) *auth.Claims {
+		token, _, err := j.Sign(1, auth.TokenStaff, passwordChangedAt)
+		if err != nil {
+			t.Fatal(err)
+		}
+		claims, err := j.Parse(token)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return claims
+	}
+	neverChanged, signedAfterChange := parse(nil), parse(&changedAt)
 	cases := []struct {
-		name      string
-		changedAt *time.Time
-		want      bool
+		name    string
+		claims  *auth.Claims
+		current *time.Time
+		want    bool
 	}{
-		{"chưa đổi mật khẩu", nil, false},
-		{"đổi sau 1 giây", at(time.Second), true},
-		{"đổi sau 300ms, cùng giây", at(300 * time.Millisecond), true},
-		{"token mới cấp cùng mili giây với lần đổi", at(400 * time.Microsecond), false},
-		{"đổi trước khi cấp token", at(-time.Minute), false},
+		{"chưa đổi mật khẩu lần nào", neverChanged, nil, false},
+		{"token ký trước lần đổi đầu tiên", neverChanged, &changedAt, true},
+		{"mốc lúc ký vẫn là mốc hiện tại (đọc lại từ DB, µs)", signedAfterChange, at(0), false},
+		{"đổi thêm lần nữa sau 1µs", signedAfterChange, at(time.Microsecond), true},
+		{"tài khoản không còn mốc đổi", signedAfterChange, nil, true},
 	}
 	for _, tc := range cases {
-		if got := claims.IssuedBefore(tc.changedAt); got != tc.want {
-			t.Errorf("%s: IssuedBefore = %v, muốn %v", tc.name, got, tc.want)
+		if got := tc.claims.RevokedByPasswordChange(tc.current); got != tc.want {
+			t.Errorf("%s: RevokedByPasswordChange = %v, muốn %v", tc.name, got, tc.want)
 		}
 	}
 }
@@ -128,7 +141,7 @@ func TestJWT_RejectsSignatureWithNonZeroPaddingBits(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	token, _, err := j.Sign(1, auth.TokenStaff)
+	token, _, err := j.Sign(1, auth.TokenStaff, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

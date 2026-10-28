@@ -50,7 +50,7 @@ func citizenSession(jwt *auth.JWT, blacklist auth.TokenBlacklist) echo.Middlewar
 }
 
 // requireCitizen là citizenSession cộng kiểm tài khoản: đọc lại mỗi request nên khóa / xóa / đổi mật khẩu có hiệu lực
-// ngay (đã xóa hoặc token cấp trước lần đổi mật khẩu → 401, bị khóa → 403); đặt auth.Actor và công dân vừa đọc
+// ngay (đã xóa hoặc token ký trước lần đổi mật khẩu → 401, bị khóa → 403); đặt auth.Actor và công dân vừa đọc
 // vào context để handler khỏi query lại.
 func requireCitizen(jwt *auth.JWT, blacklist auth.TokenBlacklist, citizens *repository.CitizenRepository) echo.MiddlewareFunc {
 	session := citizenSession(jwt, blacklist)
@@ -59,7 +59,7 @@ func requireCitizen(jwt *auth.JWT, blacklist auth.TokenBlacklist, citizens *repo
 			claims, _ := auth.ClaimsFrom(c)
 			id, _ := claims.AccountID() // Parse đã kiểm sub hợp lệ
 			citizen, err := citizens.FindByID(c.Request().Context(), id)
-			if errors.Is(err, repository.ErrNotFound) || (err == nil && claims.IssuedBefore(citizen.PasswordChangedAt)) {
+			if errors.Is(err, repository.ErrNotFound) || (err == nil && claims.RevokedByPasswordChange(citizen.PasswordChangedAt)) {
 				return apperr.Unauthorized(msgInvalidSession)
 			}
 			if err != nil {
