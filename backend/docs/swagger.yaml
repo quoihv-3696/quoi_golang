@@ -18,6 +18,102 @@ definitions:
       error:
         $ref: '#/definitions/apperr.Body'
     type: object
+  dto.CitizenLoginResponse:
+    properties:
+      citizen:
+        $ref: '#/definitions/dto.CitizenResponse'
+      expires_at:
+        type: string
+      token:
+        example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+        type: string
+    type: object
+  dto.CitizenResponse:
+    properties:
+      address:
+        example: 45 Nguyễn Trãi, Thanh Xuân, Hà Nội
+        type: string
+      citizen_id_number:
+        example: "001090000123"
+        type: string
+      created_at:
+        type: string
+      date_of_birth:
+        example: "1990-05-20"
+        type: string
+      email:
+        example: an.nguyen@example.com
+        type: string
+      email_notifications:
+        example: true
+        type: boolean
+      full_name:
+        example: Nguyễn Văn An
+        type: string
+      gender:
+        example: male
+        type: string
+      id:
+        example: 1
+        type: integer
+      last_login_at:
+        type: string
+      must_change_password:
+        example: false
+        type: boolean
+      permanent_address:
+        example: 12 Lý Thường Kiệt, Hoàn Kiếm, Hà Nội
+        type: string
+      phone:
+        example: "0912345678"
+        type: string
+      status:
+        example: active
+        type: string
+    type: object
+  dto.LoginCitizenRequest:
+    properties:
+      citizen_id_number:
+        example: "001090000123"
+        type: string
+      password:
+        example: mat-khau-manh
+        type: string
+    type: object
+  dto.RegisterCitizenRequest:
+    properties:
+      address:
+        example: 45 Nguyễn Trãi, Thanh Xuân, Hà Nội
+        type: string
+      citizen_id_number:
+        example: "001090000123"
+        type: string
+      date_of_birth:
+        example: "1990-05-20"
+        type: string
+      email:
+        example: an.nguyen@example.com
+        type: string
+      full_name:
+        example: Nguyễn Văn An
+        type: string
+      gender:
+        enum:
+        - male
+        - female
+        - other
+        example: male
+        type: string
+      password:
+        example: mat-khau-manh
+        type: string
+      permanent_address:
+        example: 12 Lý Thường Kiệt, Hoàn Kiếm, Hà Nội
+        type: string
+      phone:
+        example: "0912345678"
+        type: string
+    type: object
   handlers.HealthResponse:
     properties:
       database:
@@ -33,6 +129,97 @@ info:
   title: Public Service Management System API
   version: "1.0"
 paths:
+  /auth/login:
+    post:
+      consumes:
+      - application/json
+      description: Trả token (Bearer) hạn 7 ngày. Sai CCCD hay sai mật khẩu đều báo
+        cùng một lỗi.
+      parameters:
+      - description: Số CCCD và mật khẩu
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.LoginCitizenRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.CitizenLoginResponse'
+        "401":
+          description: Số CCCD hoặc mật khẩu không đúng
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Tài khoản đã bị khóa
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "422":
+          description: Thiếu số CCCD hoặc mật khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      summary: Công dân đăng nhập bằng số CCCD
+      tags:
+      - Citizen Auth
+  /auth/logout:
+    post:
+      description: Token hiện tại bị chặn tới khi hết hạn; dùng lại sẽ nhận 401. Tài
+        khoản bị khóa vẫn đăng xuất được.
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "503":
+          description: Không lưu được trạng thái đăng xuất (Redis)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Công dân đăng xuất
+      tags:
+      - Citizen Auth
+  /auth/register:
+    post:
+      consumes:
+      - application/json
+      description: Tên đăng nhập là số CCCD 12 chữ số (không nhận CMND 9 số). Mật
+        khẩu 8–72 byte.
+      parameters:
+      - description: Thông tin đăng ký
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.RegisterCitizenRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/dto.CitizenResponse'
+        "400":
+          description: Body không phải JSON hợp lệ
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "409":
+          description: CCCD, email hoặc số điện thoại đã thuộc tài khoản khác (fields
+            chỉ ra trường trùng)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "422":
+          description: Dữ liệu không hợp lệ (fields theo từng trường)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      summary: Công dân đăng ký tài khoản
+      tags:
+      - Citizen Auth
   /health:
     get:
       description: Trả về ok khi API đang chạy và kết nối được PostgreSQL.
@@ -50,6 +237,33 @@ paths:
       summary: Kiểm tra trạng thái dịch vụ
       tags:
       - System
+  /me:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.CitizenResponse'
+        "401":
+          description: Chưa đăng nhập, token sai / hết hạn / đã đăng xuất, hoặc token
+            cán bộ
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Tài khoản đã bị khóa
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "503":
+          description: Không kiểm tra được phiên đăng nhập (Redis)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Thông tin công dân đang đăng nhập
+      tags:
+      - Citizen
 securityDefinitions:
   BearerAuth:
     description: Nhập "Bearer <token>" lấy từ API đăng nhập.

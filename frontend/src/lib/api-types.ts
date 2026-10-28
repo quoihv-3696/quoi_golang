@@ -4,6 +4,203 @@
  */
 
 export interface paths {
+    "/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Công dân đăng nhập bằng số CCCD
+         * @description Trả token (Bearer) hạn 7 ngày. Sai CCCD hay sai mật khẩu đều báo cùng một lỗi.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            /** @description Số CCCD và mật khẩu */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["dto.LoginCitizenRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.CitizenLoginResponse"];
+                    };
+                };
+                /** @description Số CCCD hoặc mật khẩu không đúng */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tài khoản đã bị khóa */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Thiếu số CCCD hoặc mật khẩu */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Công dân đăng xuất
+         * @description Token hiện tại bị chặn tới khi hết hạn; dùng lại sẽ nhận 401. Tài khoản bị khóa vẫn đăng xuất được.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không lưu được trạng thái đăng xuất (Redis) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Công dân đăng ký tài khoản
+         * @description Tên đăng nhập là số CCCD 12 chữ số (không nhận CMND 9 số). Mật khẩu 8–72 byte.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            /** @description Thông tin đăng ký */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["dto.RegisterCitizenRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.CitizenResponse"];
+                    };
+                };
+                /** @description Body không phải JSON hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description CCCD, email hoặc số điện thoại đã thuộc tài khoản khác (fields chỉ ra trường trùng) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ (fields theo từng trường) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -52,6 +249,69 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Thông tin công dân đang đăng nhập */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.CitizenResponse"];
+                    };
+                };
+                /** @description Chưa đăng nhập, token sai / hết hạn / đã đăng xuất, hoặc token cán bộ */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tài khoản đã bị khóa */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không kiểm tra được phiên đăng nhập (Redis) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -67,6 +327,69 @@ export interface components {
         };
         "apperr.Response": {
             error?: components["schemas"]["apperr.Body"];
+        };
+        "dto.CitizenLoginResponse": {
+            citizen?: components["schemas"]["dto.CitizenResponse"];
+            expires_at?: string;
+            /** @example eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9... */
+            token?: string;
+        };
+        "dto.CitizenResponse": {
+            /** @example 45 Nguyễn Trãi, Thanh Xuân, Hà Nội */
+            address?: string;
+            /** @example 001090000123 */
+            citizen_id_number?: string;
+            created_at?: string;
+            /** @example 1990-05-20 */
+            date_of_birth?: string;
+            /** @example an.nguyen@example.com */
+            email?: string;
+            /** @example true */
+            email_notifications?: boolean;
+            /** @example Nguyễn Văn An */
+            full_name?: string;
+            /** @example male */
+            gender?: string;
+            /** @example 1 */
+            id?: number;
+            last_login_at?: string;
+            /** @example false */
+            must_change_password?: boolean;
+            /** @example 12 Lý Thường Kiệt, Hoàn Kiếm, Hà Nội */
+            permanent_address?: string;
+            /** @example 0912345678 */
+            phone?: string;
+            /** @example active */
+            status?: string;
+        };
+        "dto.LoginCitizenRequest": {
+            /** @example 001090000123 */
+            citizen_id_number?: string;
+            /** @example mat-khau-manh */
+            password?: string;
+        };
+        "dto.RegisterCitizenRequest": {
+            /** @example 45 Nguyễn Trãi, Thanh Xuân, Hà Nội */
+            address?: string;
+            /** @example 001090000123 */
+            citizen_id_number?: string;
+            /** @example 1990-05-20 */
+            date_of_birth?: string;
+            /** @example an.nguyen@example.com */
+            email?: string;
+            /** @example Nguyễn Văn An */
+            full_name?: string;
+            /**
+             * @example male
+             * @enum {string}
+             */
+            gender?: "male" | "female" | "other";
+            /** @example mat-khau-manh */
+            password?: string;
+            /** @example 12 Lý Thường Kiệt, Hoàn Kiếm, Hà Nội */
+            permanent_address?: string;
+            /** @example 0912345678 */
+            phone?: string;
         };
         "handlers.HealthResponse": {
             /** @example ok */

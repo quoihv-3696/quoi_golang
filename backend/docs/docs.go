@@ -15,6 +15,141 @@ const docTemplate = `{
     "host": "{{.Host}}",
     "basePath": "{{.BasePath}}",
     "paths": {
+        "/auth/login": {
+            "post": {
+                "description": "Trả token (Bearer) hạn 7 ngày. Sai CCCD hay sai mật khẩu đều báo cùng một lỗi.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Citizen Auth"
+                ],
+                "summary": "Công dân đăng nhập bằng số CCCD",
+                "parameters": [
+                    {
+                        "description": "Số CCCD và mật khẩu",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.LoginCitizenRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.CitizenLoginResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Số CCCD hoặc mật khẩu không đúng",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Tài khoản đã bị khóa",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Thiếu số CCCD hoặc mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/logout": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Token hiện tại bị chặn tới khi hết hạn; dùng lại sẽ nhận 401. Tài khoản bị khóa vẫn đăng xuất được.",
+                "tags": [
+                    "Citizen Auth"
+                ],
+                "summary": "Công dân đăng xuất",
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "503": {
+                        "description": "Không lưu được trạng thái đăng xuất (Redis)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/register": {
+            "post": {
+                "description": "Tên đăng nhập là số CCCD 12 chữ số (không nhận CMND 9 số). Mật khẩu 8–72 byte.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Citizen Auth"
+                ],
+                "summary": "Công dân đăng ký tài khoản",
+                "parameters": [
+                    {
+                        "description": "Thông tin đăng ký",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.RegisterCitizenRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/dto.CitizenResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Body không phải JSON hợp lệ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "CCCD, email hoặc số điện thoại đã thuộc tài khoản khác (fields chỉ ra trường trùng)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Dữ liệu không hợp lệ (fields theo từng trường)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/health": {
             "get": {
                 "description": "Trả về ok khi API đang chạy và kết nối được PostgreSQL.",
@@ -34,6 +169,48 @@ const docTemplate = `{
                     },
                     "503": {
                         "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/me": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Citizen"
+                ],
+                "summary": "Thông tin công dân đang đăng nhập",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.CitizenResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập, token sai / hết hạn / đã đăng xuất, hoặc token cán bộ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Tài khoản đã bị khóa",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "503": {
+                        "description": "Không kiểm tra được phiên đăng nhập (Redis)",
                         "schema": {
                             "$ref": "#/definitions/apperr.Response"
                         }
@@ -67,6 +244,139 @@ const docTemplate = `{
             "properties": {
                 "error": {
                     "$ref": "#/definitions/apperr.Body"
+                }
+            }
+        },
+        "dto.CitizenLoginResponse": {
+            "type": "object",
+            "properties": {
+                "citizen": {
+                    "$ref": "#/definitions/dto.CitizenResponse"
+                },
+                "expires_at": {
+                    "type": "string"
+                },
+                "token": {
+                    "type": "string",
+                    "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                }
+            }
+        },
+        "dto.CitizenResponse": {
+            "type": "object",
+            "properties": {
+                "address": {
+                    "type": "string",
+                    "example": "45 Nguyễn Trãi, Thanh Xuân, Hà Nội"
+                },
+                "citizen_id_number": {
+                    "type": "string",
+                    "example": "001090000123"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "date_of_birth": {
+                    "type": "string",
+                    "example": "1990-05-20"
+                },
+                "email": {
+                    "type": "string",
+                    "example": "an.nguyen@example.com"
+                },
+                "email_notifications": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "full_name": {
+                    "type": "string",
+                    "example": "Nguyễn Văn An"
+                },
+                "gender": {
+                    "type": "string",
+                    "example": "male"
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "last_login_at": {
+                    "type": "string"
+                },
+                "must_change_password": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "permanent_address": {
+                    "type": "string",
+                    "example": "12 Lý Thường Kiệt, Hoàn Kiếm, Hà Nội"
+                },
+                "phone": {
+                    "type": "string",
+                    "example": "0912345678"
+                },
+                "status": {
+                    "type": "string",
+                    "example": "active"
+                }
+            }
+        },
+        "dto.LoginCitizenRequest": {
+            "type": "object",
+            "properties": {
+                "citizen_id_number": {
+                    "type": "string",
+                    "example": "001090000123"
+                },
+                "password": {
+                    "type": "string",
+                    "example": "mat-khau-manh"
+                }
+            }
+        },
+        "dto.RegisterCitizenRequest": {
+            "type": "object",
+            "properties": {
+                "address": {
+                    "type": "string",
+                    "example": "45 Nguyễn Trãi, Thanh Xuân, Hà Nội"
+                },
+                "citizen_id_number": {
+                    "type": "string",
+                    "example": "001090000123"
+                },
+                "date_of_birth": {
+                    "type": "string",
+                    "example": "1990-05-20"
+                },
+                "email": {
+                    "type": "string",
+                    "example": "an.nguyen@example.com"
+                },
+                "full_name": {
+                    "type": "string",
+                    "example": "Nguyễn Văn An"
+                },
+                "gender": {
+                    "type": "string",
+                    "enum": [
+                        "male",
+                        "female",
+                        "other"
+                    ],
+                    "example": "male"
+                },
+                "password": {
+                    "type": "string",
+                    "example": "mat-khau-manh"
+                },
+                "permanent_address": {
+                    "type": "string",
+                    "example": "12 Lý Thường Kiệt, Hoàn Kiếm, Hà Nội"
+                },
+                "phone": {
+                    "type": "string",
+                    "example": "0912345678"
                 }
             }
         },

@@ -26,7 +26,7 @@ const (
 // Chỉ lỗi mang dấu này mới là 408; timeout khác (DB, dịch vụ ngoài) là sự cố phía server.
 var ErrBodyReadTimeout = errors.New("client gửi body quá hạn đọc")
 
-// Error là lỗi nghiệp vụ trả về cho client. Message viết cho người đọc; Fields chỉ dùng cho lỗi validate.
+// Error là lỗi nghiệp vụ trả về cho client. Message viết cho người đọc; Fields chỉ ra trường nào sai (validate, trùng dữ liệu).
 type Error struct {
 	Status  int
 	Code    string
@@ -68,6 +68,13 @@ func NotFound(message string) *Error {
 
 func Conflict(message string) *Error {
 	return New(http.StatusConflict, CodeConflict, message)
+}
+
+// ConflictFields là 409 chỉ rõ trường nào trùng (fields: tên trường → lý do) để form đánh dấu đúng ô.
+func ConflictFields(message string, fields map[string]string) *Error {
+	e := Conflict(message)
+	e.Fields = fields
+	return e
 }
 
 func TooLarge(message string) *Error {

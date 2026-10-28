@@ -50,6 +50,11 @@ func Load(envFile string) (Config, error) {
 	if databaseURL == "" {
 		return Config{}, errors.New("thiếu DATABASE_URL: đặt trong biến môi trường hoặc file .env (giá trị cho máy local xem .env.example)")
 	}
+	// Redis giữ danh sách token đã đăng xuất: thiếu thì token đã logout vẫn dùng được.
+	redisURL := strings.TrimSpace(os.Getenv("REDIS_URL"))
+	if redisURL == "" {
+		return Config{}, errors.New("thiếu REDIS_URL: đặt trong biến môi trường hoặc file .env (giá trị cho máy local xem .env.example)")
+	}
 	seedDemo, err := getbool("SEED_DEMO")
 	if err != nil {
 		return Config{}, err
@@ -70,7 +75,7 @@ func Load(envFile string) (Config, error) {
 	return Config{
 		Port:                getenv("PORT", defaultPort),
 		DatabaseURL:         databaseURL,
-		RedisURL:            os.Getenv("REDIS_URL"),
+		RedisURL:            redisURL,
 		JWTSecret:           jwtSecret,
 		SMTPAddr:            getenv("SMTP_ADDR", defaultSMTPAddr),
 		MailFrom:            getenv("MAIL_FROM", defaultMailFrom),

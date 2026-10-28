@@ -128,6 +128,8 @@ func TestMigrate_CreatesPartialAndCompositeIndexes(t *testing.T) {
 	db := testutil.DB(t)
 	cases := []struct{ index, fragment string }{
 		{"idx_citizens_cccd_active", "WHERE (deleted_at IS NULL)"},
+		{"idx_citizens_email_active", "(lower((email)::text)) WHERE (deleted_at IS NULL)"},
+		{"idx_citizens_phone_active", "(phone) WHERE (deleted_at IS NULL)"},
 		{"idx_staff_accounts_email_active", "(lower((email)::text)) WHERE (deleted_at IS NULL)"},
 		{"idx_departments_code", "(lower((code)::text))"},
 		{"idx_service_categories_code", "(lower((code)::text))"},

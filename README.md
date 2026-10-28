@@ -19,7 +19,7 @@ Yêu cầu: Go 1.27, Docker. Mọi lệnh `make` chạy từ thư mục gốc re
 cp backend/.env.example backend/.env   # chỉnh SUPER_ADMIN_PASSWORD nếu cần
 make up                # postgres, redis, mailpit (chờ healthy)
 make run               # migrate + seed, rồi chạy HTTP API ở cổng PORT (mặc định 8080)
-make test              # go test -race (cần postgres đang chạy)
+make test              # go test -race (cần postgres và redis đang chạy)
 make lint              # golangci-lint
 make swag              # sinh lại Swagger từ annotation trên handler
 make migrate-new NAME=add_xxx   # tạo cặp file migration mới trong backend/migrations
@@ -28,7 +28,8 @@ make down              # dừng dịch vụ
 make erd               # sinh lại ảnh ERD từ khối Mermaid (cần Node.js)
 ```
 
-- `DATABASE_URL` và `JWT_SECRET` (≥ 32 ký tự) bắt buộc, thiếu thì app dừng ngay; các biến khác xem `backend/.env.example`. API đọc `backend/.env` và lưu tệp tải lên ở `backend/storage/`.
+- `DATABASE_URL`, `REDIS_URL` và `JWT_SECRET` (≥ 32 ký tự) bắt buộc, thiếu (hoặc không kết nối được Redis) thì app dừng ngay; các biến khác xem `backend/.env.example` (test dùng `TEST_DATABASE_URL`, `TEST_REDIS_URL` — mặc định DB 15 của Redis local). API đọc `backend/.env` và lưu tệp tải lên ở `backend/storage/`.
+- Redis giữ danh sách token đã đăng xuất nên phải chạy `maxmemory-policy noeviction` (như `docker-compose.yml`): chính sách có eviction sẽ xóa các key này khi đầy bộ nhớ và token đã đăng xuất dùng lại được.
 - `make run` chạy các migration SQL trong `backend/migrations` (golang-migrate, ghi version vào bảng `schema_migrations`), seed trạng thái hồ sơ và super admin (`SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD`).
 - Swagger UI: http://localhost:8080/docs · spec: `/docs/swagger.json` · health: `/api/health`.
 - Sau khi sửa annotation phải chạy `make swag` và commit kết quả (`backend/docs/docs.go`, `swagger.json`, `swagger.yaml`), nếu không CI sẽ fail.
@@ -48,6 +49,8 @@ Migration lỗi giữa chừng (vd. dữ liệu cũ vi phạm ràng buộc mới
 1. Đọc lỗi trong log (có tên ràng buộc / index), sửa dữ liệu hoặc sửa file migration chưa merge.
 2. Nếu migration đã chạy dở một phần thì tự hoàn tác phần đó (mỗi file chạy trong 1 transaction nên thường không có).
 3. Đánh dấu version cuối chạy thành công: `DATABASE_URL=postgres://... make migrate-force V=<version>` rồi `make run`.
+
+Ví dụ migration `000004` (SĐT bắt buộc, email/SĐT duy nhất): DB local có công dân thiếu SĐT hoặc trùng email/SĐT thì migration lỗi và dirty. Cách nhanh: `docker compose down -v && make up`; hoặc sửa dữ liệu rồi `make migrate-force V=3` và `make run`.
 
 Migration giữ advisory lock theo session: chạy thẳng vào PostgreSQL, không qua PgBouncer ở chế độ transaction.
 
