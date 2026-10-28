@@ -61,7 +61,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "integer",
-                        "description": "ID người thực hiện (theo actor_type)",
+                        "description": "ID người thực hiện, bắt buộc kèm actor_type (ID công dân và cán bộ có thể trùng)",
                         "name": "actor_id",
                         "in": "query"
                     },
@@ -110,7 +110,7 @@ const docTemplate = `{
                         }
                     },
                     "422": {
-                        "description": "Tham số lọc / phân trang sai định dạng, hoặc from sau to",
+                        "description": "Tham số lọc / phân trang sai định dạng, from sau to, hoặc actor_id thiếu actor_type",
                         "schema": {
                             "$ref": "#/definitions/apperr.Response"
                         }

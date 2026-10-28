@@ -30,7 +30,7 @@ func NewAdminActivityLogHandler(svc *services.ActivityLogService) *AdminActivity
 //	@Param			size		query		int		false	"Số dòng mỗi trang, mặc định 20, tối đa 100"
 //	@Param			action		query		string	false	"Mã hành động (xem /admin/activity-logs/actions)"
 //	@Param			actor_type	query		string	false	"Loại tài khoản thực hiện"	Enums(citizen, staff)
-//	@Param			actor_id	query		int		false	"ID người thực hiện (theo actor_type)"
+//	@Param			actor_id	query		int		false	"ID người thực hiện, bắt buộc kèm actor_type (ID công dân và cán bộ có thể trùng)"
 //	@Param			entity_type	query		string	false	"Loại đối tượng, vd. staff_account"
 //	@Param			q			query		string	false	"Tên người thực hiện chứa chuỗi này (không phân biệt hoa thường)"
 //	@Param			from		query		string	false	"Từ ngày YYYY-MM-DD"
@@ -39,7 +39,7 @@ func NewAdminActivityLogHandler(svc *services.ActivityLogService) *AdminActivity
 //	@Failure		401			{object}	apperr.Response	"Chưa đăng nhập hoặc token không còn hiệu lực"
 //	@Failure		403			{object}	apperr.Response	"Không phải super admin, tài khoản bị khóa hoặc phải đổi mật khẩu"
 //	@Failure		503			{object}	apperr.Response	"Không kiểm tra được phiên đăng nhập (Redis)"
-//	@Failure		422			{object}	apperr.Response	"Tham số lọc / phân trang sai định dạng, hoặc from sau to"
+//	@Failure		422			{object}	apperr.Response	"Tham số lọc / phân trang sai định dạng, from sau to, hoặc actor_id thiếu actor_type"
 //	@Router			/admin/activity-logs [get]
 func (h *AdminActivityLogHandler) List(c *echo.Context) error {
 	page, err := pagination.Parse(c)

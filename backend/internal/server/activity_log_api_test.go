@@ -1,6 +1,7 @@
 package server_test
 
 import (
+	"fmt"
 	"net/http"
 	"testing"
 	"time"
@@ -60,6 +61,17 @@ func TestActivityLogAPI_LoginsAppearNewestFirst(t *testing.T) {
 	}
 	if res := testutil.Do(t, s.e, http.MethodGet, "/api/admin/activity-logs?actor_type=robot&size=500", testutil.WithBearer(token)); res.Status != http.StatusUnprocessableEntity {
 		t.Errorf("bộ lọc sai: %d %s; muốn 422", res.Status, res.Body)
+	}
+
+	// Cán bộ và công dân có thể trùng ID: lọc theo actor_id phải kèm actor_type.
+	byID := listLogs(t, s, token, fmt.Sprintf("?actor_type=staff&actor_id=%d", admin.ID))
+	if len(byID) != 1 || byID[0]["actor_type"] != "staff" || byID[0]["actor_id"] != float64(admin.ID) {
+		t.Errorf("lọc theo cán bộ #%d: %v", admin.ID, byID)
+	}
+	res := testutil.Do(t, s.e, http.MethodGet, fmt.Sprintf("/api/admin/activity-logs?actor_id=%d", admin.ID), testutil.WithBearer(token))
+	errBody, _ := res.JSON["error"].(map[string]any)
+	if fields, _ := errBody["fields"].(map[string]any); res.Status != http.StatusUnprocessableEntity || fields["actor_id"] == nil {
+		t.Errorf("actor_id thiếu actor_type: %d %s; muốn 422 ở actor_id", res.Status, res.Body)
 	}
 }
 

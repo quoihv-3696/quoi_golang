@@ -116,6 +116,9 @@ func TestActivityLog_ListValidatesQuery(t *testing.T) {
 		{dto.ActivityLogListQuery{ActorID: "0"}, "actor_id"},
 		{dto.ActivityLogListQuery{ActorID: "-3"}, "actor_id"},
 		{dto.ActivityLogListQuery{ActorID: "9223372036854775808"}, "actor_id"}, // vượt bigint
+		// ID công dân và cán bộ đánh số riêng: thiếu actor_type thì công dân #5 lẫn với cán bộ #5.
+		{dto.ActivityLogListQuery{ActorID: "5"}, "actor_id"},
+		{dto.ActivityLogListQuery{ActorID: "5", ActorType: " "}, "actor_id"},
 		{dto.ActivityLogListQuery{Action: strings.Repeat("a", 51)}, "action"},
 		{dto.ActivityLogListQuery{EntityType: strings.Repeat("a", 51)}, "entity_type"},
 		{dto.ActivityLogListQuery{Q: strings.Repeat("ă", 256)}, "q"},

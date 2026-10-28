@@ -26,7 +26,7 @@ export interface paths {
                     action?: string;
                     /** @description Loại tài khoản thực hiện */
                     actor_type?: "citizen" | "staff";
-                    /** @description ID người thực hiện (theo actor_type) */
+                    /** @description ID người thực hiện, bắt buộc kèm actor_type (ID công dân và cán bộ có thể trùng) */
                     actor_id?: number;
                     /** @description Loại đối tượng, vd. staff_account */
                     entity_type?: string;
@@ -70,7 +70,7 @@ export interface paths {
                         "application/json": components["schemas"]["apperr.Response"];
                     };
                 };
-                /** @description Tham số lọc / phân trang sai định dạng, hoặc from sau to */
+                /** @description Tham số lọc / phân trang sai định dạng, from sau to, hoặc actor_id thiếu actor_type */
                 422: {
                     headers: {
                         [name: string]: unknown;

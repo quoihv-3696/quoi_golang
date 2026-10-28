@@ -39,6 +39,9 @@ func activityLogFilter(q dto.ActivityLogListQuery) (repository.ActivityLogFilter
 		// bitSize 63: actor_id là bigint có dấu.
 		if id, err := strconv.ParseUint(v, 10, 63); err != nil || id == 0 {
 			fields["actor_id"] = "ID người thực hiện phải là số nguyên dương"
+		} else if f.ActorType == "" {
+			// ID công dân và cán bộ đánh số riêng: thiếu loại tài khoản thì công dân #5 lẫn với cán bộ #5.
+			fields["actor_id"] = "Lọc theo ID người thực hiện phải kèm loại tài khoản (actor_type)"
 		} else {
 			f.ActorID = uint(id)
 		}

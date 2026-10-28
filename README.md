@@ -87,7 +87,7 @@ pnpm format:check && pnpm lint && pnpm typecheck && API_ORIGIN=http://localhost:
 - Giới hạn request (áp cho mọi request): body tối đa 1MB và phải gửi xong trong 30s, vượt thì 413 `payload_too_large` / 408 `request_timeout`; route nhận tệp gắn thêm `server.UploadLimits` để nâng lên 5 tệp × `MAX_UPLOAD_MB` + 1MB, tối đa 10 phút. Giới hạn kiểm khi handler đọc body (`Bind`...): route không dùng body thì bỏ qua phần body, không đọc vào bộ nhớ.
 
 - Nhật ký hoạt động (chỉ super_admin):
-  - `GET /api/admin/activity-logs`: mới nhất trước; lọc `page`, `size`, `action`, `actor_type`, `actor_id`, `entity_type`, `q`, `from`, `to`. `from` / `to` dạng `YYYY-MM-DD` theo giờ Việt Nam (UTC+7), `to` tính cả ngày đó.
+  - `GET /api/admin/activity-logs`: mới nhất trước; lọc `page`, `size`, `action`, `actor_type`, `actor_id`, `entity_type`, `q`, `from`, `to`. `actor_id` phải kèm `actor_type` (ID công dân và cán bộ đánh số riêng nên có thể trùng; thiếu thì 422). `from` / `to` dạng `YYYY-MM-DD` theo giờ Việt Nam (UTC+7), `to` tính cả ngày đó.
   - `GET /api/admin/activity-logs/actions`: danh mục hành động `{"data":[{"code","label"}]}`.
   - `DELETE /api/admin/activity-logs?before=YYYY-MM-DD`: chỉ nhận ngày cách hôm nay từ 30 ngày trở lên; xóa log trước 00:00 (UTC+7) của ngày đó, trả `{"deleted": N}`. Lần xóa được ghi log ngay trong cùng transaction.
 - Ghi log (cho dev): sau khi một thao tác thay đổi dữ liệu thành công, service gọi `ActivityLogService.Log(ctx, services.ActivityEntry{...})`. Ghi theo kiểu best-effort (lỗi ghi log không làm hỏng thao tác chính); người thực hiện và IP client lấy từ context của request. Mã hành động và nhãn tiếng Việt khai báo trong `backend/internal/models/activity_log_actions.go`.
