@@ -13,6 +13,8 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
+	"github.com/awesome-academy/quoi_golang/backend/internal/auth"
+	"github.com/awesome-academy/quoi_golang/backend/internal/cache"
 	"github.com/awesome-academy/quoi_golang/backend/internal/config"
 	"github.com/awesome-academy/quoi_golang/backend/internal/database"
 	"github.com/awesome-academy/quoi_golang/backend/internal/server"
@@ -32,6 +34,12 @@ func main() {
 		log.Fatalf("cấu hình: %v", err)
 	}
 
+	// Kiểm Redis trước khi động vào DB: thiếu Redis thì dừng trước khi migrate / seed.
+	rdb, err := cache.Open(context.Background(), cfg.RedisURL)
+	if err != nil {
+		log.Fatalf("%v (đã chạy `make up` chưa?)", err)
+	}
+
 	db, err := database.Open(cfg.DatabaseURL, logger.Warn)
 	if err != nil {
 		log.Fatalf("kết nối PostgreSQL: %v (đã chạy `make up` chưa?)", err)
@@ -41,7 +49,17 @@ func main() {
 	}
 	seed(cfg, db)
 
-	e := server.New(server.Deps{DB: db, MaxUploadBytes: cfg.MaxUploadBytes()})
+	jwt, err := auth.NewJWT(cfg.JWTSecret, auth.CitizenTokenTTL)
+	if err != nil {
+		log.Fatalf("cấu hình JWT: %v", err)
+	}
+
+	e := server.New(server.Deps{
+		DB:             db,
+		MaxUploadBytes: cfg.MaxUploadBytes(),
+		JWT:            jwt,
+		Blacklist:      auth.NewRedisBlacklist(rdb),
+	})
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -56,6 +74,7 @@ func main() {
 		},
 	}
 	err = sc.Start(ctx, e)
+	_ = rdb.Close()
 	if sqlDB, dbErr := db.DB(); dbErr == nil {
 		_ = sqlDB.Close()
 	}

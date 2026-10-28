@@ -6,6 +6,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/awesome-academy/quoi_golang/backend/internal/apperr"
+	"github.com/awesome-academy/quoi_golang/backend/internal/auth"
 	"github.com/awesome-academy/quoi_golang/backend/internal/handlers"
 )
 
@@ -13,6 +14,9 @@ type Deps struct {
 	DB *gorm.DB
 	// MaxUploadBytes là giới hạn một tệp; route upload dùng UploadLimits(MaxUploadBytes).
 	MaxUploadBytes int64
+	// JWT ký / kiểm token đăng nhập; Blacklist giữ token đã đăng xuất (Redis).
+	JWT       *auth.JWT
+	Blacklist auth.TokenBlacklist
 }
 
 func New(deps Deps) *echo.Echo {
@@ -32,6 +36,7 @@ func New(deps Deps) *echo.Echo {
 
 	api := e.Group("/api")
 	api.GET("/health", handlers.NewHealthHandler(deps.DB).Check)
+	registerClientRoutes(api, deps)
 
 	return e
 }

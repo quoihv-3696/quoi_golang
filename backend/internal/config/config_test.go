@@ -14,6 +14,7 @@ func setRequiredEnv(t *testing.T) {
 	t.Helper()
 	t.Setenv("DATABASE_URL", "postgres://from-env")
 	t.Setenv("JWT_SECRET", testJWTSecret)
+	t.Setenv("REDIS_URL", "redis://from-env:6379/0")
 }
 
 const testJWTSecret = "test-secret-at-least-32-characters-long"
@@ -109,10 +110,20 @@ func TestLoad_SecretsAndOptionalServices(t *testing.T) {
 		t.Errorf("không đọc đúng biến môi trường: redis=%q default=%q admin=%q", cfg.RedisURL, cfg.DefaultUserPassword, cfg.SuperAdminEmail)
 	}
 
-	t.Setenv("REDIS_URL", "")
 	t.Setenv("DEFAULT_USER_PASSWORD", "")
-	if cfg, err = config.Load(missing); err != nil || cfg.RedisURL != "" || cfg.DefaultUserPassword != "" {
-		t.Errorf("biến trống phải cho giá trị rỗng (không có mặc định ngầm): redis=%q default=%q err=%v", cfg.RedisURL, cfg.DefaultUserPassword, err)
+	if cfg, err = config.Load(missing); err != nil || cfg.DefaultUserPassword != "" {
+		t.Errorf("biến trống phải cho giá trị rỗng (không có mặc định ngầm): default=%q err=%v", cfg.DefaultUserPassword, err)
+	}
+}
+
+// Thiếu Redis thì token đã đăng xuất vẫn dùng được: phải dừng ngay khi khởi động.
+func TestLoad_RequiresRedisURL(t *testing.T) {
+	setRequiredEnv(t)
+	for _, blank := range []string{"", "   "} {
+		t.Setenv("REDIS_URL", blank)
+		if _, err := config.Load(filepath.Join(t.TempDir(), "missing.env")); err == nil || !strings.Contains(err.Error(), "REDIS_URL") {
+			t.Errorf("REDIS_URL=%q: err = %v, muốn lỗi nêu thiếu REDIS_URL", blank, err)
+		}
 	}
 }
 
