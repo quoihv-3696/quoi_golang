@@ -15,8 +15,9 @@ type Actor struct {
 }
 
 const (
-	actorKey  = "auth.actor"
-	claimsKey = "auth.claims"
+	actorKey   = "auth.actor"
+	claimsKey  = "auth.claims"
+	citizenKey = "auth.citizen"
 )
 
 // SetClaims lưu token đã kiểm của request (kể cả khi chưa đọc tài khoản, vd. lúc đăng xuất).
@@ -38,4 +39,15 @@ func SetActor(c *echo.Context, a Actor) {
 func ActorFrom(c *echo.Context) (Actor, bool) {
 	a, err := echo.ContextGet[Actor](c, actorKey)
 	return a, err == nil
+}
+
+// SetCitizen lưu công dân middleware vừa đọc để kiểm khóa / xóa, handler dùng lại thay vì query lần nữa.
+func SetCitizen(c *echo.Context, citizen *models.Citizen) {
+	c.Set(citizenKey, citizen)
+}
+
+// CitizenFrom lấy công dân đang đăng nhập; false khi route không qua middleware xác thực công dân.
+func CitizenFrom(c *echo.Context) (*models.Citizen, bool) {
+	citizen, err := echo.ContextGet[*models.Citizen](c, citizenKey)
+	return citizen, err == nil && citizen != nil
 }

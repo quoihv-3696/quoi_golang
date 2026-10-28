@@ -28,6 +28,7 @@ type LoginCitizenRequest struct {
 }
 
 // CitizenResponse là thông tin công dân trả về client; không bao giờ chứa password_hash.
+// must_change_password = true khi tài khoản do cán bộ tạo hộ / import: client cần dẫn tới bước đổi mật khẩu.
 type CitizenResponse struct {
 	ID                 uint       `json:"id" example:"1"`
 	CitizenIDNumber    string     `json:"citizen_id_number" example:"001090000123"`
@@ -49,8 +50,6 @@ type CitizenLoginResponse struct {
 	Token     string          `json:"token" example:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."`
 	ExpiresAt time.Time       `json:"expires_at"`
 	Citizen   CitizenResponse `json:"citizen"`
-	// MustChangePassword: true khi tài khoản do cán bộ tạo hộ / import, client cần dẫn tới bước đổi mật khẩu.
-	MustChangePassword bool `json:"must_change_password" example:"false"`
 }
 
 func NewCitizenResponse(c *models.Citizen) CitizenResponse {

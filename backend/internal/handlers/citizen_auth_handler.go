@@ -67,10 +67,9 @@ func (h *CitizenAuthHandler) Login(c *echo.Context) error {
 		return err
 	}
 	return c.JSON(http.StatusOK, dto.CitizenLoginResponse{
-		Token:              res.Token,
-		ExpiresAt:          res.Claims.ExpiresAt.Time,
-		Citizen:            dto.NewCitizenResponse(res.Citizen),
-		MustChangePassword: res.Citizen.MustChangePassword,
+		Token:     res.Token,
+		ExpiresAt: res.Claims.ExpiresAt.Time,
+		Citizen:   dto.NewCitizenResponse(res.Citizen),
 	})
 }
 
@@ -107,13 +106,9 @@ func (h *CitizenAuthHandler) Logout(c *echo.Context) error {
 //	@Failure		503	{object}	apperr.Response	"Không kiểm tra được phiên đăng nhập (Redis)"
 //	@Router			/me [get]
 func (h *CitizenAuthHandler) Me(c *echo.Context) error {
-	actor, ok := auth.ActorFrom(c)
+	citizen, ok := auth.CitizenFrom(c)
 	if !ok {
 		return apperr.Unauthorized("Chưa đăng nhập")
-	}
-	citizen, err := h.svc.Profile(c.Request().Context(), actor.ID)
-	if err != nil {
-		return err
 	}
 	return c.JSON(http.StatusOK, dto.NewCitizenResponse(citizen))
 }

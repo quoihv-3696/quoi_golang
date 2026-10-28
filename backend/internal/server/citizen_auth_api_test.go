@@ -1,8 +1,11 @@
 package server_test
 
 import (
+	"bytes"
+	"log/slog"
 	"net/http"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -148,15 +151,41 @@ func TestCitizenAuthAPI_MeRejectsInvalidSessions(t *testing.T) {
 }
 
 // Không kiểm tra được blacklist thì không được cho qua (token có thể đã đăng xuất): trả 503.
+// Client chỉ thấy thông báo chung, còn lỗi Redis gốc phải nằm trong log request để điều tra.
 func TestCitizenAuthAPI_RedisDownReturns503(t *testing.T) {
 	down := auth.NewRedisBlacklist(redis.NewClient(&redis.Options{Addr: "127.0.0.1:1", DialTimeout: 200 * time.Millisecond}))
 	s := newAuthServer(t, down)
 	token, _ := s.registerAndLogin(t)
+	var logs bytes.Buffer
+	s.e.Logger = slog.New(slog.NewJSONHandler(&logs, nil))
 	for _, call := range []struct{ method, path string }{{http.MethodGet, "/api/me"}, {http.MethodPost, "/api/auth/logout"}} {
+		logs.Reset()
 		res := testutil.Do(t, s.e, call.method, call.path, testutil.WithBearer(token))
 		if res.Status != http.StatusServiceUnavailable || errorCode(res) != "service_unavailable" {
 			t.Errorf("%s %s khi Redis sập = %d %s; muốn 503", call.method, call.path, res.Status, res.Body)
 		}
+		if strings.Contains(res.Body, "connection refused") {
+			t.Errorf("%s %s: lỗi Redis gốc lộ ra client: %s", call.method, call.path, res.Body)
+		}
+		if !strings.Contains(logs.String(), `"level":"ERROR"`) || !strings.Contains(logs.String(), "connection refused") {
+			t.Errorf("%s %s: log phải ở mức ERROR và có lỗi Redis gốc: %s", call.method, call.path, logs.String())
+		}
+	}
+}
+
+// requireCitizen đã đọc công dân để kiểm khóa / xóa: /api/me dùng lại bản đó, không query lần hai.
+func TestCitizenAuthAPI_MeQueriesCitizenOnce(t *testing.T) {
+	s := newAuthServer(t, nil)
+	token, _ := s.registerAndLogin(t)
+	var queries atomic.Int32
+	if err := s.db.Callback().Query().After("gorm:query").Register("test:count_queries", func(*gorm.DB) { queries.Add(1) }); err != nil {
+		t.Fatal(err)
+	}
+	if res := testutil.Do(t, s.e, http.MethodGet, "/api/me", testutil.WithBearer(token)); res.Status != http.StatusOK {
+		t.Fatalf("GET /api/me = %d %s", res.Status, res.Body)
+	}
+	if n := queries.Load(); n != 1 {
+		t.Errorf("GET /api/me chạy %d query, muốn 1", n)
 	}
 }
 

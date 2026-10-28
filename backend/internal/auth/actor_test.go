@@ -17,7 +17,7 @@ func newContext() *echo.Context {
 	return echo.New().NewContext(httptest.NewRequest(http.MethodGet, "/", nil), httptest.NewRecorder())
 }
 
-// Route không qua middleware xác thực thì không có claims / actor; middleware đặt vào thì handler đọc lại đúng.
+// Route không qua middleware xác thực thì không có claims / actor / công dân; middleware đặt vào thì handler đọc lại đúng.
 func TestClaimsAndActor_FromContext(t *testing.T) {
 	c := newContext()
 	if _, ok := auth.ClaimsFrom(c); ok {
@@ -26,10 +26,22 @@ func TestClaimsAndActor_FromContext(t *testing.T) {
 	if _, ok := auth.ActorFrom(c); ok {
 		t.Error("chưa qua middleware mà ActorFrom vẫn trả ok")
 	}
+	if _, ok := auth.CitizenFrom(c); ok {
+		t.Error("chưa qua middleware mà CitizenFrom vẫn trả ok")
+	}
 
 	auth.SetClaims(c, nil)
 	if _, ok := auth.ClaimsFrom(c); ok {
 		t.Error("claims nil không được coi là đã xác thực")
+	}
+	auth.SetCitizen(c, nil)
+	if _, ok := auth.CitizenFrom(c); ok {
+		t.Error("công dân nil không được coi là đã xác thực")
+	}
+	citizen := &models.Citizen{ID: 7}
+	auth.SetCitizen(c, citizen)
+	if got, ok := auth.CitizenFrom(c); !ok || got != citizen {
+		t.Errorf("CitizenFrom = %v, %v; muốn công dân vừa đặt", got, ok)
 	}
 
 	claims := &auth.Claims{Type: auth.TokenCitizen}

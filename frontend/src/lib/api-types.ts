@@ -331,11 +331,6 @@ export interface components {
         "dto.CitizenLoginResponse": {
             citizen?: components["schemas"]["dto.CitizenResponse"];
             expires_at?: string;
-            /**
-             * @description MustChangePassword: true khi tài khoản do cán bộ tạo hộ / import, client cần dẫn tới bước đổi mật khẩu.
-             * @example false
-             */
-            must_change_password?: boolean;
             /** @example eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9... */
             token?: string;
         };

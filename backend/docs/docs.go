@@ -256,11 +256,6 @@ const docTemplate = `{
                 "expires_at": {
                     "type": "string"
                 },
-                "must_change_password": {
-                    "description": "MustChangePassword: true khi tài khoản do cán bộ tạo hộ / import, client cần dẫn tới bước đổi mật khẩu.",
-                    "type": "boolean",
-                    "example": false
-                },
                 "token": {
                     "type": "string",
                     "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."

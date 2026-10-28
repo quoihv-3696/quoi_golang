@@ -140,12 +140,3 @@ func (s *CitizenAuthService) Logout(ctx context.Context, claims *auth.Claims) er
 	}
 	return nil
 }
-
-// Profile trả thông tin công dân đang đăng nhập.
-func (s *CitizenAuthService) Profile(ctx context.Context, id uint) (*models.Citizen, error) {
-	citizen, err := s.citizens.FindByID(ctx, id)
-	if errors.Is(err, repository.ErrNotFound) {
-		return nil, apperr.Unauthorized("Tài khoản không còn tồn tại")
-	}
-	return citizen, err
-}

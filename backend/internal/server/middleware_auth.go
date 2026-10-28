@@ -43,7 +43,7 @@ func citizenSession(jwt *auth.JWT, blacklist auth.TokenBlacklist) echo.Middlewar
 }
 
 // requireCitizen là citizenSession cộng kiểm tài khoản: đọc lại mỗi request nên khóa / xóa có hiệu lực ngay
-// (đã xóa → 401, bị khóa → 403); đặt auth.Actor vào context.
+// (đã xóa → 401, bị khóa → 403); đặt auth.Actor và công dân vừa đọc vào context để handler khỏi query lại.
 func requireCitizen(jwt *auth.JWT, blacklist auth.TokenBlacklist, citizens *repository.CitizenRepository) echo.MiddlewareFunc {
 	session := citizenSession(jwt, blacklist)
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
@@ -61,6 +61,7 @@ func requireCitizen(jwt *auth.JWT, blacklist auth.TokenBlacklist, citizens *repo
 				return apperr.Forbidden("Tài khoản đã bị khóa")
 			}
 			auth.SetActor(c, auth.Actor{Type: models.ActorCitizen, ID: citizen.ID, Name: citizen.FullName, Claims: claims})
+			auth.SetCitizen(c, citizen)
 			return next(c)
 		})
 	}
