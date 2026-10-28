@@ -4,6 +4,228 @@
  */
 
 export interface paths {
+    "/admin/activity-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Danh sách nhật ký hoạt động
+         * @description Mới nhất trước. Ngày from / to theo giờ Việt Nam (UTC+7), to tính cả ngày đó. actor_* là null khi không xác định được người thực hiện (vd. đăng nhập sai). Chỉ super admin.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Trang, mặc định 1 */
+                    page?: number;
+                    /** @description Số dòng mỗi trang, mặc định 20, tối đa 100 */
+                    size?: number;
+                    /** @description Mã hành động (xem /admin/activity-logs/actions) */
+                    action?: string;
+                    /** @description Loại tài khoản thực hiện */
+                    actor_type?: "citizen" | "staff";
+                    /** @description ID người thực hiện (theo actor_type) */
+                    actor_id?: number;
+                    /** @description Loại đối tượng, vd. staff_account */
+                    entity_type?: string;
+                    /** @description Tên người thực hiện chứa chuỗi này (không phân biệt hoa thường) */
+                    q?: string;
+                    /** @description Từ ngày YYYY-MM-DD */
+                    from?: string;
+                    /** @description Đến ngày YYYY-MM-DD (tính cả ngày này) */
+                    to?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.ActivityLogListResponse"];
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không phải super admin, tài khoản bị khóa hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tham số lọc / phân trang sai định dạng, hoặc from sau to */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không kiểm tra được phiên đăng nhập (Redis) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        /**
+         * Xóa nhật ký cũ
+         * @description Xóa nhật ký tạo trước 00:00 (giờ Việt Nam) ngày before. Chỉ nhận ngày cách hôm nay ít nhất 30 ngày. Lần xóa được ghi lại (activity_log.purge) trong cùng transaction. Chỉ super admin.
+         */
+        delete: {
+            parameters: {
+                query: {
+                    /** @description Xóa log trước ngày này, YYYY-MM-DD */
+                    before: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.PurgeActivityLogsResponse"];
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không phải super admin, tài khoản bị khóa hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Thiếu / sai định dạng before, hoặc before chưa cũ hơn 30 ngày */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không kiểm tra được phiên đăng nhập (Redis) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/activity-logs/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Danh mục hành động của nhật ký
+         * @description Mã hành động kèm nhãn tiếng Việt, theo thứ tự hiển thị; dùng cho bộ lọc và cột "Hành động". Chỉ super admin.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.ActivityActionListResponse"];
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không phải super admin, tài khoản bị khóa hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không kiểm tra được phiên đăng nhập (Redis) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/auth/login": {
         parameters: {
             query?: never;
@@ -724,6 +946,43 @@ export interface components {
         "apperr.Response": {
             error?: components["schemas"]["apperr.Body"];
         };
+        "dto.ActivityActionListResponse": {
+            data?: components["schemas"]["dto.ActivityActionResponse"][];
+        };
+        "dto.ActivityActionResponse": {
+            /** @example auth.login */
+            code?: string;
+            /** @example Đăng nhập */
+            label?: string;
+        };
+        "dto.ActivityLogListResponse": {
+            data?: components["schemas"]["dto.ActivityLogResponse"][];
+            meta?: components["schemas"]["pagination.Meta"];
+        };
+        "dto.ActivityLogResponse": {
+            /** @example auth.login */
+            action?: string;
+            /** @example 1 */
+            actor_id?: number;
+            /** @example Quản trị hệ thống */
+            actor_name?: string;
+            /**
+             * @example staff
+             * @enum {string}
+             */
+            actor_type?: "citizen" | "staff";
+            created_at?: string;
+            /** @example Cán bộ đăng nhập trang quản trị */
+            description?: string;
+            /** @example 1 */
+            entity_id?: number;
+            /** @example staff_account */
+            entity_type?: string;
+            /** @example 1 */
+            id?: number;
+            /** @example 203.0.113.10 */
+            ip_address?: string;
+        };
         "dto.ChangePasswordRequest": {
             /** @example mat-khau-cu */
             current_password?: string;
@@ -782,6 +1041,10 @@ export interface components {
             /** @example mat-khau-manh */
             password?: string;
         };
+        "dto.PurgeActivityLogsResponse": {
+            /** @example 128 */
+            deleted?: number;
+        };
         "dto.RegisterCitizenRequest": {
             /** @example 45 Nguyễn Trãi, Thanh Xuân, Hà Nội */
             address?: string;
@@ -837,6 +1100,14 @@ export interface components {
             database?: string;
             /** @example ok */
             status?: string;
+        };
+        "pagination.Meta": {
+            /** @example 1 */
+            page?: number;
+            /** @example 20 */
+            size?: number;
+            /** @example 57 */
+            total?: number;
         };
     };
     responses: never;
