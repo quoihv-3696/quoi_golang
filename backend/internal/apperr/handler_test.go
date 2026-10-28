@@ -7,6 +7,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/labstack/echo/v5"
 
@@ -44,6 +45,8 @@ func TestHandler_AppErrors(t *testing.T) {
 		{"conflict", apperr.Conflict("CCCD đã tồn tại"), http.StatusConflict, apperr.CodeConflict},
 		{"too large", apperr.TooLarge("Tệp quá lớn"), http.StatusRequestEntityTooLarge, apperr.CodeTooLarge},
 		{"unavailable", apperr.Unavailable("DB lỗi"), http.StatusServiceUnavailable, apperr.CodeUnavailable},
+		{"password change required", apperr.PasswordChangeRequired(), http.StatusForbidden, apperr.CodePasswordChangeRequired},
+		{"not implemented", apperr.NotImplemented(), http.StatusNotImplemented, apperr.CodeNotImplemented},
 		{"wrapped", errors.Join(errors.New("ngữ cảnh"), apperr.NotFound("x")), http.StatusNotFound, apperr.CodeNotFound},
 	}
 	for _, tc := range cases {
@@ -57,6 +60,20 @@ func TestHandler_AppErrors(t *testing.T) {
 				t.Errorf("lỗi không phải validate không được có fields: %s", res.Body)
 			}
 		})
+	}
+}
+
+// 429 gửi kèm Retry-After (giây, làm tròn lên) để client biết bao lâu nữa được thử lại; lỗi khác không có header này.
+func TestHandler_TooManyRequestsSetsRetryAfter(t *testing.T) {
+	res := testutil.Do(t, newEcho(func(*echo.Context) error {
+		return apperr.TooManyRequests("Sai quá nhiều lần", 90*time.Second+300*time.Millisecond)
+	}), http.MethodGet, "/x")
+	if res.Status != http.StatusTooManyRequests || res.Header.Get("Retry-After") != "91" || errorBody(t, res)["code"] != apperr.CodeTooManyRequests {
+		t.Errorf("status %d, Retry-After %q, body %s; muốn 429, 91", res.Status, res.Header.Get("Retry-After"), res.Body)
+	}
+	res = testutil.Do(t, newEcho(func(*echo.Context) error { return apperr.Forbidden("x") }), http.MethodGet, "/x")
+	if res.Header.Get("Retry-After") != "" {
+		t.Errorf("lỗi không giới hạn tốc độ không được có Retry-After, được %q", res.Header.Get("Retry-After"))
 	}
 }
 

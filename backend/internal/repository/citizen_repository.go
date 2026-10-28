@@ -60,6 +60,13 @@ func (r *CitizenRepository) UpdateLastLogin(ctx context.Context, id uint, at tim
 	return r.db.WithContext(ctx).Model(&models.Citizen{}).Where("id = ?", id).Update("last_login_at", at).Error
 }
 
+// UpdatePassword lưu mật khẩu mới, bỏ cờ bắt đổi mật khẩu và ghi lúc đổi để thu hồi token cũ.
+func (r *CitizenRepository) UpdatePassword(ctx context.Context, id uint, hash string, changedAt time.Time) error {
+	return r.db.WithContext(ctx).Model(&models.Citizen{}).Where("id = ?", id).Updates(map[string]any{
+		"password_hash": hash, "must_change_password": false, "password_changed_at": changedAt,
+	}).Error
+}
+
 func (r *CitizenRepository) first(ctx context.Context, query string, args ...any) (*models.Citizen, error) {
 	var c models.Citizen
 	err := r.db.WithContext(ctx).Where(query, args...).Take(&c).Error

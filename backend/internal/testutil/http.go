@@ -28,6 +28,30 @@ func WithJSON(body string) Option {
 	}
 }
 
+// WithCookie gửi cookie như trình duyệt (vd. admin_token của admin UI).
+func WithCookie(name, value string) Option {
+	return func(r *http.Request) *http.Request {
+		r.AddCookie(&http.Cookie{Name: name, Value: value})
+		return r
+	}
+}
+
+// WithHeader đặt một header bất kỳ (vd. X-Forwarded-For giả để kiểm server không tin nó).
+func WithHeader(name, value string) Option {
+	return func(r *http.Request) *http.Request {
+		r.Header.Set(name, value)
+		return r
+	}
+}
+
+// WithRemoteAddr đổi địa chỉ kết nối (IP:port) của request; mặc định httptest dùng 192.0.2.1:1234.
+func WithRemoteAddr(addr string) Option {
+	return func(r *http.Request) *http.Request {
+		r.RemoteAddr = addr
+		return r
+	}
+}
+
 func WithBearer(token string) Option {
 	return func(r *http.Request) *http.Request {
 		r.Header.Set("Authorization", "Bearer "+token)

@@ -56,13 +56,15 @@ func (h *CitizenAuthHandler) Register(c *echo.Context) error {
 //	@Failure		401		{object}	apperr.Response	"Số CCCD hoặc mật khẩu không đúng"
 //	@Failure		403		{object}	apperr.Response	"Tài khoản đã bị khóa"
 //	@Failure		422		{object}	apperr.Response	"Thiếu số CCCD hoặc mật khẩu"
+//	@Failure		429		{object}	apperr.Response	"Sai quá 5 lần trong 15 phút (theo số CCCD + IP); header Retry-After là số giây phải chờ"
+//	@Failure		503		{object}	apperr.Response	"Không kiểm tra được giới hạn đăng nhập (Redis)"
 //	@Router			/auth/login [post]
 func (h *CitizenAuthHandler) Login(c *echo.Context) error {
 	var req dto.LoginCitizenRequest
 	if err := c.Bind(&req); err != nil {
 		return err
 	}
-	res, err := h.svc.Login(c.Request().Context(), req)
+	res, err := h.svc.Login(c.Request().Context(), req, c.RealIP())
 	if err != nil {
 		return err
 	}
@@ -101,7 +103,7 @@ func (h *CitizenAuthHandler) Logout(c *echo.Context) error {
 //	@Produce		json
 //	@Security		BearerAuth
 //	@Success		200	{object}	dto.CitizenResponse
-//	@Failure		401	{object}	apperr.Response	"Chưa đăng nhập, token sai / hết hạn / đã đăng xuất, hoặc token cán bộ"
+//	@Failure		401	{object}	apperr.Response	"Chưa đăng nhập, token sai / hết hạn / đã đăng xuất / cấp trước lần đổi mật khẩu, hoặc token cán bộ"
 //	@Failure		403	{object}	apperr.Response	"Tài khoản đã bị khóa"
 //	@Failure		503	{object}	apperr.Response	"Không kiểm tra được phiên đăng nhập (Redis)"
 //	@Router			/me [get]
@@ -111,4 +113,34 @@ func (h *CitizenAuthHandler) Me(c *echo.Context) error {
 		return apperr.Unauthorized("Chưa đăng nhập")
 	}
 	return c.JSON(http.StatusOK, dto.NewCitizenResponse(citizen))
+}
+
+// ChangePassword godoc
+//
+//	@Summary		Công dân đổi mật khẩu
+//	@Description	Bắt buộc với tài khoản must_change_password (do cán bộ tạo hộ / import). Mọi token cũ, kể cả token đang dùng, bị thu hồi; dùng token mới trong response.
+//	@Tags			Citizen
+//	@Accept			json
+//	@Produce		json
+//	@Security		BearerAuth
+//	@Param			body	body		dto.ChangePasswordRequest	true	"Mật khẩu hiện tại và mật khẩu mới"
+//	@Success		200		{object}	dto.TokenResponse
+//	@Failure		401		{object}	apperr.Response	"Chưa đăng nhập hoặc token không còn hiệu lực"
+//	@Failure		403		{object}	apperr.Response	"Tài khoản đã bị khóa"
+//	@Failure		422		{object}	apperr.Response	"Mật khẩu hiện tại sai, mật khẩu mới không hợp lệ hoặc trùng mật khẩu cũ"
+//	@Router			/me/password [put]
+func (h *CitizenAuthHandler) ChangePassword(c *echo.Context) error {
+	citizen, ok := auth.CitizenFrom(c)
+	if !ok {
+		return apperr.Unauthorized("Chưa đăng nhập")
+	}
+	var req dto.ChangePasswordRequest
+	if err := c.Bind(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ChangePassword(c.Request().Context(), citizen, req)
+	if err != nil {
+		return err
+	}
+	return c.JSON(http.StatusOK, dto.TokenResponse{Token: res.Token, ExpiresAt: res.Claims.ExpiresAt.Time})
 }

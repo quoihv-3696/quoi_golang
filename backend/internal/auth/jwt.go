@@ -20,10 +20,13 @@ const (
 	TokenStaff   TokenType = "staff"
 )
 
+// AdminCookie là cookie HttpOnly giữ token cán bộ cho trình duyệt (admin UI); Swagger vẫn dùng header Bearer.
+const AdminCookie = "admin_token"
+
 const (
-	// CitizenTokenTTL là thời hạn token công dân; đăng xuất chặn token sớm hơn qua TokenBlacklist.
-	CitizenTokenTTL = 7 * 24 * time.Hour
-	minSecretBytes  = 32
+	// TokenTTL là thời hạn token của cả công dân và cán bộ; đăng xuất / đổi mật khẩu chặn token sớm hơn.
+	TokenTTL       = 7 * 24 * time.Hour
+	minSecretBytes = 32
 )
 
 // ErrInvalidToken gom mọi lý do token không dùng được (sai chữ ký, hết hạn, thiếu trường...): client chỉ cần biết 401.
@@ -42,6 +45,18 @@ func (c *Claims) AccountID() (uint, error) {
 		return 0, ErrInvalidToken
 	}
 	return uint(id), nil
+}
+
+func init() {
+	// iat / exp ghi tới mili giây (mặc định của thư viện là giây): token cấp trước lần đổi mật khẩu dù chỉ vài trăm ms,
+	// cùng một giây, vẫn bị thu hồi. Token cũ có iat số nguyên giây vẫn đọc được.
+	jwt.TimePrecision = time.Millisecond
+}
+
+// IssuedBefore cho biết token được cấp trước lần đổi mật khẩu changedAt (nil = chưa đổi): token đó đã bị thu hồi.
+// So tới mili giây như iat; token cấp ngay sau khi đổi (API đổi mật khẩu trả về) vẫn dùng được.
+func (c *Claims) IssuedBefore(changedAt *time.Time) bool {
+	return changedAt != nil && c.IssuedAt != nil && c.IssuedAt.Before(changedAt.Truncate(time.Millisecond))
 }
 
 type JWT struct {
@@ -85,6 +100,8 @@ func (j *JWT) Parse(token string) (*Claims, error) {
 	_, err := jwt.ParseWithClaims(token, claims, func(*jwt.Token) (any, error) { return j.secret, nil },
 		jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}),
 		jwt.WithExpirationRequired(),
+		// Base64 chặt: ký tự cuối của chữ ký có bit thừa, giải mã lỏng thì một token có nhiều cách viết vẫn hợp lệ.
+		jwt.WithStrictDecoding(),
 	)
 	if err != nil || claims.ID == "" || (claims.Type != TokenCitizen && claims.Type != TokenStaff) {
 		return nil, ErrInvalidToken

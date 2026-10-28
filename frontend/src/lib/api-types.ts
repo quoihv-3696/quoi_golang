@@ -4,6 +4,282 @@
  */
 
 export interface paths {
+    "/admin/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cán bộ đăng nhập bằng email
+         * @description Set cookie admin_token (HttpOnly, SameSite=Strict) cho admin UI và trả token (Bearer) cho Swagger, hạn 7 ngày. Sai email hay sai mật khẩu đều báo cùng một lỗi. staff.must_change_password = true thì phải đổi mật khẩu trước khi dùng chức năng khác.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            /** @description Email và mật khẩu */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["dto.LoginStaffRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.StaffLoginResponse"];
+                    };
+                };
+                /** @description Email hoặc mật khẩu không đúng */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tài khoản đã bị khóa */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Thiếu email hoặc mật khẩu */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Sai quá 5 lần trong 15 phút (theo email + IP); header Retry-After là số giây phải chờ */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không kiểm tra được giới hạn đăng nhập (Redis) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cán bộ đăng xuất
+         * @description Token hiện tại bị chặn tới khi hết hạn và cookie admin_token bị xóa. Tài khoản bị khóa vẫn đăng xuất được.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không lưu được trạng thái đăng xuất (Redis) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Thông tin cán bộ đang đăng nhập
+         * @description Gọi được cả khi chưa đổi mật khẩu bắt buộc (UI đọc must_change_password để dẫn tới trang đổi mật khẩu).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.StaffResponse"];
+                    };
+                };
+                /** @description Chưa đăng nhập, token sai / hết hạn / đã đăng xuất / cấp trước lần đổi mật khẩu, hoặc token công dân */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tài khoản đã bị khóa */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không kiểm tra được phiên đăng nhập (Redis) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/me/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Cán bộ đổi mật khẩu
+         * @description Bắt buộc khi must_change_password = true (tài khoản mới cấp / vừa reset). Mọi token cũ, kể cả token đang dùng, bị thu hồi; cookie admin_token được thay bằng token mới.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: components["requestBodies"]["dto.ChangePasswordRequest"];
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.TokenResponse"];
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tài khoản đã bị khóa */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Mật khẩu hiện tại sai, mật khẩu mới không hợp lệ hoặc trùng mật khẩu cũ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/login": {
         parameters: {
             query?: never;
@@ -60,6 +336,24 @@ export interface paths {
                 };
                 /** @description Thiếu số CCCD hoặc mật khẩu */
                 422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Sai quá 5 lần trong 15 phút (theo số CCCD + IP); header Retry-After là số giây phải chờ */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không kiểm tra được giới hạn đăng nhập (Redis) */
+                503: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -275,7 +569,7 @@ export interface paths {
                         "application/json": components["schemas"]["dto.CitizenResponse"];
                     };
                 };
-                /** @description Chưa đăng nhập, token sai / hết hạn / đã đăng xuất, hoặc token cán bộ */
+                /** @description Chưa đăng nhập, token sai / hết hạn / đã đăng xuất / cấp trước lần đổi mật khẩu, hoặc token cán bộ */
                 401: {
                     headers: {
                         [name: string]: unknown;
@@ -312,6 +606,72 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Công dân đổi mật khẩu
+         * @description Bắt buộc với tài khoản must_change_password (do cán bộ tạo hộ / import). Mọi token cũ, kể cả token đang dùng, bị thu hồi; dùng token mới trong response.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: components["requestBodies"]["dto.ChangePasswordRequest"];
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.TokenResponse"];
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tài khoản đã bị khóa */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Mật khẩu hiện tại sai, mật khẩu mới không hợp lệ hoặc trùng mật khẩu cũ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -327,6 +687,12 @@ export interface components {
         };
         "apperr.Response": {
             error?: components["schemas"]["apperr.Body"];
+        };
+        "dto.ChangePasswordRequest": {
+            /** @example mat-khau-cu */
+            current_password?: string;
+            /** @example mat-khau-moi-manh */
+            new_password?: string;
         };
         "dto.CitizenLoginResponse": {
             citizen?: components["schemas"]["dto.CitizenResponse"];
@@ -362,9 +728,21 @@ export interface components {
             /** @example active */
             status?: string;
         };
+        "dto.DepartmentRef": {
+            /** @example 1 */
+            id?: number;
+            /** @example Phòng Tư pháp */
+            name?: string;
+        };
         "dto.LoginCitizenRequest": {
             /** @example 001090000123 */
             citizen_id_number?: string;
+            /** @example mat-khau-manh */
+            password?: string;
+        };
+        "dto.LoginStaffRequest": {
+            /** @example admin@dvc.local */
+            email?: string;
             /** @example mat-khau-manh */
             password?: string;
         };
@@ -391,6 +769,33 @@ export interface components {
             /** @example 0912345678 */
             phone?: string;
         };
+        "dto.StaffLoginResponse": {
+            expires_at?: string;
+            staff?: components["schemas"]["dto.StaffResponse"];
+            /** @example eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9... */
+            token?: string;
+        };
+        "dto.StaffResponse": {
+            department?: components["schemas"]["dto.DepartmentRef"];
+            /** @example admin@dvc.local */
+            email?: string;
+            /** @example Quản trị hệ thống */
+            full_name?: string;
+            /** @example 1 */
+            id?: number;
+            /** @example false */
+            must_change_password?: boolean;
+            /**
+             * @example super_admin
+             * @enum {string}
+             */
+            role?: "staff" | "manager" | "super_admin";
+        };
+        "dto.TokenResponse": {
+            expires_at?: string;
+            /** @example eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9... */
+            token?: string;
+        };
         "handlers.HealthResponse": {
             /** @example ok */
             database?: string;
@@ -400,7 +805,14 @@ export interface components {
     };
     responses: never;
     parameters: never;
-    requestBodies: never;
+    requestBodies: {
+        /** @description Mật khẩu hiện tại và mật khẩu mới */
+        "dto.ChangePasswordRequest": {
+            content: {
+                "application/json": components["schemas"]["dto.ChangePasswordRequest"];
+            };
+        };
+    };
     headers: never;
     pathItems: never;
 }

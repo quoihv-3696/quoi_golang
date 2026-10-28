@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"time"
 )
 
 // Mã lỗi máy đọc được, trả về trong trường error.code.
@@ -20,6 +21,9 @@ const (
 	CodeMethodNotAllowed = "method_not_allowed"
 	CodeInternal         = "internal_error"
 	CodeUnavailable      = "service_unavailable"
+	CodeNotImplemented   = "not_implemented"
+	// CodePasswordChangeRequired: tài khoản phải đổi mật khẩu trước khi dùng chức năng khác.
+	CodePasswordChangeRequired = "password_change_required"
 )
 
 // ErrBodyReadTimeout đánh dấu lỗi client gửi body quá hạn đọc (server.RequestLimits gắn vào), trả 408.
@@ -32,6 +36,8 @@ type Error struct {
 	Code    string
 	Message string
 	Fields  map[string]string
+	// RetryAfter > 0 thì Handler gửi kèm header Retry-After (giây), vd. khi bị giới hạn đăng nhập sai.
+	RetryAfter time.Duration
 }
 
 func New(status int, code, message string) *Error {
@@ -79,6 +85,23 @@ func ConflictFields(message string, fields map[string]string) *Error {
 
 func TooLarge(message string) *Error {
 	return New(http.StatusRequestEntityTooLarge, CodeTooLarge, message)
+}
+
+// TooManyRequests là 429 kèm thời gian client nên chờ trước khi thử lại.
+func TooManyRequests(message string, retryAfter time.Duration) *Error {
+	e := New(http.StatusTooManyRequests, CodeTooManyRequests, message)
+	e.RetryAfter = retryAfter
+	return e
+}
+
+// PasswordChangeRequired là 403 riêng để client biết phải dẫn người dùng tới trang đổi mật khẩu.
+func PasswordChangeRequired() *Error {
+	return New(http.StatusForbidden, CodePasswordChangeRequired, "Vui lòng đổi mật khẩu trước khi tiếp tục")
+}
+
+// NotImplemented dùng cho route đã khai báo quyền nhưng chức năng chưa làm (làm ở phase sau).
+func NotImplemented() *Error {
+	return New(http.StatusNotImplemented, CodeNotImplemented, "Chức năng đang được xây dựng")
 }
 
 func Unavailable(message string) *Error {

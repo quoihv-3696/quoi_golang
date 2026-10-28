@@ -15,6 +15,201 @@ const docTemplate = `{
     "host": "{{.Host}}",
     "basePath": "{{.BasePath}}",
     "paths": {
+        "/admin/auth/login": {
+            "post": {
+                "description": "Set cookie admin_token (HttpOnly, SameSite=Strict) cho admin UI và trả token (Bearer) cho Swagger, hạn 7 ngày. Sai email hay sai mật khẩu đều báo cùng một lỗi. staff.must_change_password = true thì phải đổi mật khẩu trước khi dùng chức năng khác.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Auth"
+                ],
+                "summary": "Cán bộ đăng nhập bằng email",
+                "parameters": [
+                    {
+                        "description": "Email và mật khẩu",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.LoginStaffRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.StaffLoginResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Email hoặc mật khẩu không đúng",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Tài khoản đã bị khóa",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Thiếu email hoặc mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "429": {
+                        "description": "Sai quá 5 lần trong 15 phút (theo email + IP); header Retry-After là số giây phải chờ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "503": {
+                        "description": "Không kiểm tra được giới hạn đăng nhập (Redis)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/auth/logout": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Token hiện tại bị chặn tới khi hết hạn và cookie admin_token bị xóa. Tài khoản bị khóa vẫn đăng xuất được.",
+                "tags": [
+                    "Admin Auth"
+                ],
+                "summary": "Cán bộ đăng xuất",
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "503": {
+                        "description": "Không lưu được trạng thái đăng xuất (Redis)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/me": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Gọi được cả khi chưa đổi mật khẩu bắt buộc (UI đọc must_change_password để dẫn tới trang đổi mật khẩu).",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Thông tin cán bộ đang đăng nhập",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.StaffResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập, token sai / hết hạn / đã đăng xuất / cấp trước lần đổi mật khẩu, hoặc token công dân",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Tài khoản đã bị khóa",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "503": {
+                        "description": "Không kiểm tra được phiên đăng nhập (Redis)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/me/password": {
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Bắt buộc khi must_change_password = true (tài khoản mới cấp / vừa reset). Mọi token cũ, kể cả token đang dùng, bị thu hồi; cookie admin_token được thay bằng token mới.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Cán bộ đổi mật khẩu",
+                "parameters": [
+                    {
+                        "description": "Mật khẩu hiện tại và mật khẩu mới",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.ChangePasswordRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.TokenResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Tài khoản đã bị khóa",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Mật khẩu hiện tại sai, mật khẩu mới không hợp lệ hoặc trùng mật khẩu cũ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/auth/login": {
             "post": {
                 "description": "Trả token (Bearer) hạn 7 ngày. Sai CCCD hay sai mật khẩu đều báo cùng một lỗi.",
@@ -60,6 +255,18 @@ const docTemplate = `{
                     },
                     "422": {
                         "description": "Thiếu số CCCD hoặc mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "429": {
+                        "description": "Sai quá 5 lần trong 15 phút (theo số CCCD + IP); header Retry-After là số giây phải chờ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "503": {
+                        "description": "Không kiểm tra được giới hạn đăng nhập (Redis)",
                         "schema": {
                             "$ref": "#/definitions/apperr.Response"
                         }
@@ -198,7 +405,7 @@ const docTemplate = `{
                         }
                     },
                     "401": {
-                        "description": "Chưa đăng nhập, token sai / hết hạn / đã đăng xuất, hoặc token cán bộ",
+                        "description": "Chưa đăng nhập, token sai / hết hạn / đã đăng xuất / cấp trước lần đổi mật khẩu, hoặc token cán bộ",
                         "schema": {
                             "$ref": "#/definitions/apperr.Response"
                         }
@@ -211,6 +418,63 @@ const docTemplate = `{
                     },
                     "503": {
                         "description": "Không kiểm tra được phiên đăng nhập (Redis)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/me/password": {
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Bắt buộc với tài khoản must_change_password (do cán bộ tạo hộ / import). Mọi token cũ, kể cả token đang dùng, bị thu hồi; dùng token mới trong response.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Citizen"
+                ],
+                "summary": "Công dân đổi mật khẩu",
+                "parameters": [
+                    {
+                        "description": "Mật khẩu hiện tại và mật khẩu mới",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.ChangePasswordRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.TokenResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Tài khoản đã bị khóa",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Mật khẩu hiện tại sai, mật khẩu mới không hợp lệ hoặc trùng mật khẩu cũ",
                         "schema": {
                             "$ref": "#/definitions/apperr.Response"
                         }
@@ -244,6 +508,19 @@ const docTemplate = `{
             "properties": {
                 "error": {
                     "$ref": "#/definitions/apperr.Body"
+                }
+            }
+        },
+        "dto.ChangePasswordRequest": {
+            "type": "object",
+            "properties": {
+                "current_password": {
+                    "type": "string",
+                    "example": "mat-khau-cu"
+                },
+                "new_password": {
+                    "type": "string",
+                    "example": "mat-khau-moi-manh"
                 }
             }
         },
@@ -321,12 +598,38 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.DepartmentRef": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "name": {
+                    "type": "string",
+                    "example": "Phòng Tư pháp"
+                }
+            }
+        },
         "dto.LoginCitizenRequest": {
             "type": "object",
             "properties": {
                 "citizen_id_number": {
                     "type": "string",
                     "example": "001090000123"
+                },
+                "password": {
+                    "type": "string",
+                    "example": "mat-khau-manh"
+                }
+            }
+        },
+        "dto.LoginStaffRequest": {
+            "type": "object",
+            "properties": {
+                "email": {
+                    "type": "string",
+                    "example": "admin@dvc.local"
                 },
                 "password": {
                     "type": "string",
@@ -377,6 +680,66 @@ const docTemplate = `{
                 "phone": {
                     "type": "string",
                     "example": "0912345678"
+                }
+            }
+        },
+        "dto.StaffLoginResponse": {
+            "type": "object",
+            "properties": {
+                "expires_at": {
+                    "type": "string"
+                },
+                "staff": {
+                    "$ref": "#/definitions/dto.StaffResponse"
+                },
+                "token": {
+                    "type": "string",
+                    "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                }
+            }
+        },
+        "dto.StaffResponse": {
+            "type": "object",
+            "properties": {
+                "department": {
+                    "$ref": "#/definitions/dto.DepartmentRef"
+                },
+                "email": {
+                    "type": "string",
+                    "example": "admin@dvc.local"
+                },
+                "full_name": {
+                    "type": "string",
+                    "example": "Quản trị hệ thống"
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "must_change_password": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "role": {
+                    "type": "string",
+                    "enum": [
+                        "staff",
+                        "manager",
+                        "super_admin"
+                    ],
+                    "example": "super_admin"
+                }
+            }
+        },
+        "dto.TokenResponse": {
+            "type": "object",
+            "properties": {
+                "expires_at": {
+                    "type": "string"
+                },
+                "token": {
+                    "type": "string",
+                    "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
                 }
             }
         },

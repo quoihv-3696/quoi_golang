@@ -17,11 +17,18 @@ type Deps struct {
 	// JWT ký / kiểm token đăng nhập; Blacklist giữ token đã đăng xuất (Redis).
 	JWT       *auth.JWT
 	Blacklist auth.TokenBlacklist
+	// LoginThrottle đếm lần đăng nhập sai (Redis) cho cả công dân và cán bộ.
+	LoginThrottle auth.LoginThrottle
+	// AdminCookieSecure bật cờ Secure cho cookie admin_token (chạy sau HTTPS).
+	AdminCookieSecure bool
 }
 
 func New(deps Deps) *echo.Echo {
 	e := echo.New()
 	e.HTTPErrorHandler = apperr.Handler
+	// IP client = IP kết nối trực tiếp (mặc định của Echo v5, đặt rõ để không đổi theo phiên bản). Không tin
+	// X-Forwarded-For / X-Real-IP: client tự gửi được, Next rewrites chuyển nguyên, nên giả được để né giới hạn đăng nhập sai.
+	e.IPExtractor = echo.ExtractIPDirect()
 	e.Use(
 		middleware.RequestID(),
 		requestLogger(),
@@ -37,6 +44,7 @@ func New(deps Deps) *echo.Echo {
 	api := e.Group("/api")
 	api.GET("/health", handlers.NewHealthHandler(deps.DB).Check)
 	registerClientRoutes(api, deps)
+	registerAdminRoutes(api, deps)
 
 	return e
 }

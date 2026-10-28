@@ -2,7 +2,9 @@ package apperr
 
 import (
 	"errors"
+	"math"
 	"net/http"
+	"strconv"
 
 	"github.com/labstack/echo/v5"
 )
@@ -40,6 +42,10 @@ func Handler(c *echo.Context, err error) {
 
 	var appErr *Error
 	if errors.As(err, &appErr) {
+		if appErr.RetryAfter > 0 {
+			// Làm tròn lên: còn 1.2 giây thì báo 2, client chờ đủ là chắc chắn được thử lại.
+			c.Response().Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(appErr.RetryAfter.Seconds()))))
+		}
 		_ = c.JSON(appErr.Status, Response{Error: Body{Code: appErr.Code, Message: appErr.Message, Fields: appErr.Fields}})
 		return
 	}

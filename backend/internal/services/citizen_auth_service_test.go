@@ -19,21 +19,27 @@ import (
 )
 
 type fixture struct {
-	db  *gorm.DB
-	jwt *auth.JWT
-	svc *services.CitizenAuthService
-	bl  auth.TokenBlacklist
+	db       *gorm.DB
+	jwt      *auth.JWT
+	svc      *services.CitizenAuthService
+	bl       auth.TokenBlacklist
+	throttle auth.LoginThrottle
 }
+
+// testIP là IP kết nối giả của các lần đăng nhập trong test service.
+const testIP = "203.0.113.10"
 
 func newFixture(t *testing.T) fixture {
 	t.Helper()
 	db := testutil.DB(t)
-	jwt, err := auth.NewJWT("test-secret-at-least-32-characters-long", auth.CitizenTokenTTL)
+	jwt, err := auth.NewJWT("test-secret-at-least-32-characters-long", auth.TokenTTL)
 	if err != nil {
 		t.Fatal(err)
 	}
-	bl := auth.NewRedisBlacklist(testutil.Redis(t))
-	return fixture{db: db, jwt: jwt, svc: services.NewCitizenAuthService(repository.NewCitizenRepository(db), jwt, bl), bl: bl}
+	rdb := testutil.Redis(t)
+	bl, throttle := auth.NewRedisBlacklist(rdb), testutil.LoginThrottle(t, rdb)
+	svc := services.NewCitizenAuthService(repository.NewCitizenRepository(db), jwt, bl, throttle)
+	return fixture{db: db, jwt: jwt, svc: svc, bl: bl, throttle: throttle}
 }
 
 func validRegister() dto.RegisterCitizenRequest {
@@ -147,15 +153,15 @@ func TestLogin_CredentialsLockAndLastLogin(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, wrongPw := f.svc.Login(ctx, dto.LoginCitizenRequest{CitizenIDNumber: "001090000123", Password: "sai-mat-khau"})
-	_, unknown := f.svc.Login(ctx, dto.LoginCitizenRequest{CitizenIDNumber: "001090000999", Password: "mat-khau-manh"})
+	_, wrongPw := f.svc.Login(ctx, dto.LoginCitizenRequest{CitizenIDNumber: "001090000123", Password: "sai-mat-khau"}, testIP)
+	_, unknown := f.svc.Login(ctx, dto.LoginCitizenRequest{CitizenIDNumber: "001090000999", Password: "mat-khau-manh"}, testIP)
 	if a, b := wantAppErr(t, wrongPw, 401), wantAppErr(t, unknown, 401); a.Message != b.Message {
 		t.Errorf("sai mật khẩu %q và sai CCCD %q phải cùng thông báo", a.Message, b.Message)
 	}
-	_, err = f.svc.Login(ctx, dto.LoginCitizenRequest{CitizenIDNumber: "", Password: ""})
+	_, err = f.svc.Login(ctx, dto.LoginCitizenRequest{CitizenIDNumber: "", Password: ""}, testIP)
 	wantAppErr(t, err, 422)
 
-	res, err := f.svc.Login(ctx, dto.LoginCitizenRequest{CitizenIDNumber: "001090000123", Password: "mat-khau-manh"})
+	res, err := f.svc.Login(ctx, dto.LoginCitizenRequest{CitizenIDNumber: "001090000123", Password: "mat-khau-manh"}, testIP)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -168,9 +174,9 @@ func TestLogin_CredentialsLockAndLastLogin(t *testing.T) {
 	}
 
 	f.db.Model(&models.Citizen{}).Where("id = ?", c.ID).Update("status", models.AccountLocked)
-	_, err = f.svc.Login(ctx, dto.LoginCitizenRequest{CitizenIDNumber: "001090000123", Password: "mat-khau-manh"})
+	_, err = f.svc.Login(ctx, dto.LoginCitizenRequest{CitizenIDNumber: "001090000123", Password: "mat-khau-manh"}, testIP)
 	wantAppErr(t, err, 403)
-	_, err = f.svc.Login(ctx, dto.LoginCitizenRequest{CitizenIDNumber: "001090000123", Password: "sai-mat-khau"})
+	_, err = f.svc.Login(ctx, dto.LoginCitizenRequest{CitizenIDNumber: "001090000123", Password: "sai-mat-khau"}, testIP)
 	wantAppErr(t, err, 401) // sai mật khẩu thì không lộ là tài khoản đang bị khóa
 }
 
@@ -180,7 +186,7 @@ func TestLogout_RevokesToken(t *testing.T) {
 	if _, err := f.svc.Register(ctx, validRegister()); err != nil {
 		t.Fatal(err)
 	}
-	res, err := f.svc.Login(ctx, dto.LoginCitizenRequest{CitizenIDNumber: "001090000123", Password: "mat-khau-manh"})
+	res, err := f.svc.Login(ctx, dto.LoginCitizenRequest{CitizenIDNumber: "001090000123", Password: "mat-khau-manh"}, testIP)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -234,13 +240,13 @@ func TestLogout_BlacklistDownReturns503(t *testing.T) {
 	if _, err := f.svc.Register(ctx, validRegister()); err != nil {
 		t.Fatal(err)
 	}
-	res, err := f.svc.Login(ctx, dto.LoginCitizenRequest{CitizenIDNumber: "001090000123", Password: "mat-khau-manh"})
+	res, err := f.svc.Login(ctx, dto.LoginCitizenRequest{CitizenIDNumber: "001090000123", Password: "mat-khau-manh"}, testIP)
 	if err != nil {
 		t.Fatal(err)
 	}
 	down := redis.NewClient(&redis.Options{Addr: "127.0.0.1:1", DialTimeout: 200 * time.Millisecond, MaxRetries: -1})
 	t.Cleanup(func() { _ = down.Close() })
-	svc := services.NewCitizenAuthService(repository.NewCitizenRepository(f.db), f.jwt, auth.NewRedisBlacklist(down))
+	svc := services.NewCitizenAuthService(repository.NewCitizenRepository(f.db), f.jwt, auth.NewRedisBlacklist(down), f.throttle)
 
 	wantAppErr(t, svc.Logout(ctx, res.Claims), 503)
 	if revoked, err := f.bl.IsRevoked(ctx, res.Claims.ID); err != nil || revoked {

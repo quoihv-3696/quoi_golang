@@ -49,16 +49,18 @@ func main() {
 	}
 	seed(cfg, db)
 
-	jwt, err := auth.NewJWT(cfg.JWTSecret, auth.CitizenTokenTTL)
+	jwt, err := auth.NewJWT(cfg.JWTSecret, auth.TokenTTL)
 	if err != nil {
 		log.Fatalf("cấu hình JWT: %v", err)
 	}
 
 	e := server.New(server.Deps{
-		DB:             db,
-		MaxUploadBytes: cfg.MaxUploadBytes(),
-		JWT:            jwt,
-		Blacklist:      auth.NewRedisBlacklist(rdb),
+		DB:                db,
+		MaxUploadBytes:    cfg.MaxUploadBytes(),
+		JWT:               jwt,
+		Blacklist:         auth.NewRedisBlacklist(rdb),
+		LoginThrottle:     auth.NewRedisLoginThrottle(rdb),
+		AdminCookieSecure: cfg.AdminCookieSecure,
 	})
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -98,6 +100,7 @@ func seed(cfg config.Config, db *gorm.DB) {
 		log.Printf("đã tạo super admin %s", cfg.SuperAdminEmail)
 	}
 	if res.DemoSeeded {
-		log.Printf("đã thêm dữ liệu demo (mật khẩu mọi tài khoản demo: %s)", database.SeedPassword)
+		// Không in mật khẩu ra log (log có thể được gom đi nơi khác); mật khẩu demo ghi trong README.
+		log.Print("đã thêm dữ liệu demo (mật khẩu tài khoản demo: xem README)")
 	}
 }

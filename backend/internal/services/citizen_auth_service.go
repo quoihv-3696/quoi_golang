@@ -24,11 +24,13 @@ type CitizenAuthService struct {
 	citizens  *repository.CitizenRepository
 	jwt       *auth.JWT
 	blacklist auth.TokenBlacklist
+	throttle  auth.LoginThrottle
 	now       func() time.Time
 }
 
-func NewCitizenAuthService(citizens *repository.CitizenRepository, jwt *auth.JWT, blacklist auth.TokenBlacklist) *CitizenAuthService {
-	return &CitizenAuthService{citizens: citizens, jwt: jwt, blacklist: blacklist, now: time.Now}
+func NewCitizenAuthService(citizens *repository.CitizenRepository, jwt *auth.JWT, blacklist auth.TokenBlacklist,
+	throttle auth.LoginThrottle) *CitizenAuthService {
+	return &CitizenAuthService{citizens: citizens, jwt: jwt, blacklist: blacklist, throttle: throttle, now: time.Now}
 }
 
 // Register tạo tài khoản công dân tự đăng ký (không bắt đổi mật khẩu, nhận email thông báo).
@@ -101,10 +103,18 @@ type LoginResult struct {
 	Citizen *models.Citizen
 }
 
-func (s *CitizenAuthService) Login(ctx context.Context, req dto.LoginCitizenRequest) (*LoginResult, error) {
+// Login đăng nhập bằng số CCCD. ip là IP kết nối, dùng cùng số CCCD làm key giới hạn đăng nhập sai.
+func (s *CitizenAuthService) Login(ctx context.Context, req dto.LoginCitizenRequest, ip string) (*LoginResult, error) {
 	number := strings.TrimSpace(req.CitizenIDNumber)
 	if number == "" || req.Password == "" {
 		return nil, apperr.Validation(map[string]string{"credentials": "Nhập số CCCD và mật khẩu"})
+	}
+	if len(number) > maxLoginLength {
+		return nil, apperr.Invalid("citizen_id_number", "Số CCCD gồm 12 chữ số")
+	}
+	key := auth.LoginThrottleKey(auth.TokenCitizen, number, ip)
+	if err := registerAttempt(ctx, s.throttle, key, msgTooManyLogins); err != nil {
+		return nil, err
 	}
 	citizen, err := s.citizens.FindByCitizenIDNumber(ctx, number)
 	if errors.Is(err, repository.ErrNotFound) {
@@ -121,6 +131,9 @@ func (s *CitizenAuthService) Login(ctx context.Context, req dto.LoginCitizenRequ
 	if citizen.Status == models.AccountLocked {
 		return nil, apperr.Forbidden("Tài khoản đã bị khóa")
 	}
+	if err := resetAttempts(ctx, s.throttle, key); err != nil {
+		return nil, err
+	}
 	token, claims, err := s.jwt.Sign(citizen.ID, auth.TokenCitizen)
 	if err != nil {
 		return nil, fmt.Errorf("ký token: %w", err)
@@ -133,10 +146,12 @@ func (s *CitizenAuthService) Login(ctx context.Context, req dto.LoginCitizenRequ
 	return &LoginResult{Token: token, Claims: claims, Citizen: citizen}, nil
 }
 
-// Logout chặn token hiện tại tới khi nó hết hạn. Redis lỗi thì báo 503: không được giả vờ đã đăng xuất.
+// Logout chặn token hiện tại tới khi nó hết hạn.
 func (s *CitizenAuthService) Logout(ctx context.Context, claims *auth.Claims) error {
-	if err := s.blacklist.Revoke(ctx, claims.ID, claims.ExpiresAt.Time); err != nil {
-		return fmt.Errorf("%w: %v", apperr.Unavailable("Chưa đăng xuất được, vui lòng thử lại"), err)
-	}
-	return nil
+	return revokeToken(ctx, s.blacklist, claims)
+}
+
+// ChangePassword đổi mật khẩu của công dân đang đăng nhập và cấp token mới; mọi token cũ bị thu hồi.
+func (s *CitizenAuthService) ChangePassword(ctx context.Context, citizen *models.Citizen, req dto.ChangePasswordRequest) (*TokenResult, error) {
+	return changePassword(ctx, s.jwt, s.throttle, s.now, auth.TokenCitizen, citizen.ID, citizen.PasswordHash, req, s.citizens.UpdatePassword)
 }
