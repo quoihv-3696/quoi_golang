@@ -8,7 +8,7 @@
   Each <section class="screen"> is one fixed-size frame; id "sNN" + data-slug => PNG "NN-slug.png".
   Dashboard frames (.dash) get sidebar + header injected by the script at the bottom (data-active/user/role/crumb).
   Single-frame mode: open wireframes.html#s01 → only frame s01, no padding (used by the headless-Chrome
-  capture loop in docs/wireframes.md). Frames are 1280x800, except .tall (1280x1220).
+  capture loop in docs/wireframes.md). Frames are 1280x800 (incl. s13, no sidebar), except .tall (1280x1220).
 -->
 <style>
 :root{--acc:#55657a;--bd:#9a9a9a;--soft:#f2f2f2;--txt:#2b2b2b}
@@ -79,6 +79,13 @@ h1{font-size:20px}h3{font-size:14px}
 .card{width:400px;background:#fff;border:1px solid #999;padding:28px;display:flex;flex-direction:column;gap:14px}
 .logo{width:64px;height:64px;border:1px solid #999;background:#e5e5e5;display:flex;align-items:center;justify-content:center;color:#888;font-size:11px;align-self:center}
 .annos{width:270px;display:flex;flex-direction:column;gap:10px}
+/* citizen home (no sidebar) */
+.pub{display:flex;flex-direction:column;background:#fff}
+.pub .ph{height:56px;border-bottom:1px solid #bbb;display:flex;align-items:center;gap:24px;padding:0 40px;flex:none}
+.pub .pm{padding:22px 40px;display:flex;flex-direction:column;gap:14px;flex:1;overflow:hidden}
+.pub .pf{height:52px;border-top:1px solid #bbb;display:flex;align-items:center;justify-content:space-between;padding:0 40px;color:#777;flex:none}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chip{border:1px solid #999;border-radius:16px;padding:3px 12px;background:#fff}.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.svc{border:1px solid #bbb;padding:12px;display:flex;flex-direction:column;gap:6px;background:#fff}
 /* dialog */
 .ov{position:absolute;inset:0;background:rgba(40,40,40,.35);display:flex;align-items:center;justify-content:center}
 .dlg{width:440px;background:#fff;border:1.5px solid #444;padding:18px;display:flex;flex-direction:column;gap:12px;box-shadow:4px 4px 0 rgba(0,0,0,.2)}
@@ -507,6 +514,21 @@ h1{font-size:20px}h3{font-size:14px}
       </div>
     </div>
   </div>
+</section>
+
+<!-- ============ 13 CITIZEN HOME ============ -->
+<h2 class="cap">13 · citizen-home</h2>
+<section class="screen pub" id="s13" data-slug="citizen-home">
+  <div class="ph"><b style="font-size:15px">▣ Dịch vụ công trực tuyến</b><span class="muted">Danh mục dịch vụ</span><span class="grow"></span><span class="btn sm">Đăng nhập</span><span class="btn pri sm">Đăng ký</span></div>
+  <div class="pm">
+    <div class="col" style="gap:4px"><h1>Dịch vụ công trực tuyến</h1><p class="muted">Tra cứu thủ tục, giấy tờ cần chuẩn bị, thời hạn giải quyết và lệ phí. Đăng nhập bằng số CCCD để nộp và theo dõi hồ sơ.</p></div>
+    <div class="inp" style="max-width:520px"><span><span class="mk">1</span>Tìm theo tên hoặc mã dịch vụ…</span><span class="g">⌕</span></div>
+    <div class="chips"><span class="mk">2</span><span class="chip on">Tất cả</span><span class="chip">Cư trú</span><span class="chip">Căn cước</span><span class="chip">Tư pháp - Hộ tịch</span><span class="chip">Phương tiện giao thông và xuất nhập cảnh</span><span class="chip">Điện (EVN)</span></div>
+    <div class="col" style="gap:8px"><h3>Đăng ký và quản lý cư trú</h3><div class="g3"><div class="svc"><b>Đăng ký thường trú</b><span class="small">7 ngày làm việc</span><span class="row sp small"><span class="badge">20.000đ</span><span class="muted">Công an phường</span></span></div><div class="svc"><b>Đăng ký tạm trú</b><span class="small">3 ngày làm việc</span><span class="row sp small"><span class="badge">15.000đ</span><span class="muted">Công an phường</span></span></div><div class="svc"><b>Thông báo lưu trú</b><span class="small">1 ngày làm việc</span><span class="row sp small"><span class="badge">Miễn phí</span><span class="muted">Công an phường</span></span></div></div></div>
+    <div class="col" style="gap:8px"><h3>Cấp và quản lý căn cước</h3><div class="g3"><div class="svc"><b>Cấp thẻ căn cước</b><span class="small">7 ngày làm việc</span><span class="row sp small"><span class="badge">Miễn phí</span><span class="muted">Công an tỉnh</span></span></div><div class="svc"><b>Cấp đổi thẻ căn cước</b><span class="small">7 ngày làm việc</span><span class="row sp small"><span class="badge">30.000đ</span><span class="muted">Công an tỉnh</span></span></div><div class="svc"><b>Cấp lại thẻ căn cước</b><span class="small">7 ngày làm việc</span><span class="row sp small"><span class="badge">50.000đ</span><span class="muted">Công an tỉnh</span></span></div></div></div>
+    <div class="anno"><span class="mk">1</span>Từ khóa giữ trên URL <code>?q=</code>; <span class="mk">2</span>nhóm giữ trên <code>?category_id=</code>. Bấm thẻ dịch vụ → <code>/services/:id</code> (giấy tờ, thời hạn, lệ phí, cơ quan, thông tin cần khai; "Nộp hồ sơ trực tuyến" tạm tắt, "sắp có"). Danh mục là dữ liệu mẫu cho tới phase 09.</div>
+  </div>
+  <div class="pf"><span>Cổng dịch vụ công trực tuyến</span><span class="link">Cán bộ đăng nhập</span></div>
 </section>
 
 <script>

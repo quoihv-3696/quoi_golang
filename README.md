@@ -1,13 +1,13 @@
 # quoi_golang
 
-Hệ thống quản lý dịch vụ công (Public Service Management System). Backend Go + PostgreSQL, giao diện quản trị Next.js.
+Hệ thống quản lý dịch vụ công (Public Service Management System). Backend Go + PostgreSQL, giao diện quản trị và site công dân Next.js.
 
 ## Cấu trúc thư mục
 
 | Thư mục | Nội dung |
 |---|---|
 | `backend/` | API Go (Echo, GORM): `cmd/api`, `internal/`, migration SQL trong `backend/migrations/`, Swagger sinh ra trong `backend/docs/` |
-| `frontend/` | Giao diện quản trị Next.js (shadcn/ui), gọi API qua `/api` của chính Next |
+| `frontend/` | Giao diện quản trị + site công dân Next.js (shadcn/ui), gọi API qua `/api` của chính Next |
 | `docs/` | Tài liệu thiết kế: ERD, wireframe |
 | `docker/` | Script khởi tạo cho docker-compose |
 
@@ -54,7 +54,7 @@ Ví dụ migration `000004` (SĐT bắt buộc, email/SĐT duy nhất): DB local
 
 Migration giữ advisory lock theo session: chạy thẳng vào PostgreSQL, không qua PgBouncer ở chế độ transaction.
 
-## Giao diện quản trị (frontend/)
+## Giao diện quản trị và site công dân (frontend/)
 
 Yêu cầu: Node.js 22, pnpm.
 
@@ -62,7 +62,7 @@ Yêu cầu: Node.js 22, pnpm.
 cd frontend
 cp .env.example .env.local   # API_ORIGIN mặc định http://localhost:8080
 pnpm install
-pnpm dev                     # http://localhost:3000/admin, /api/* được chuyển tới API Go
+pnpm dev                     # http://localhost:3000 (công dân) và /admin (quản trị), /api/* được chuyển tới API Go
 pnpm format                  # Prettier (CI chạy pnpm format:check)
 pnpm format:check && pnpm lint && pnpm typecheck && API_ORIGIN=http://localhost:8080 pnpm build
 ```
@@ -71,10 +71,12 @@ pnpm format:check && pnpm lint && pnpm typecheck && API_ORIGIN=http://localhost:
 - Next chuyển tiếp `/api/*` sang API (`API_ORIGIN`) nên trình duyệt chỉ thấy một origin: cookie đăng nhập httpOnly dùng được, không cần CORS. Dùng mock Prism: `make mock` rồi đặt `API_ORIGIN=http://localhost:4010`.
 - Format bằng Prettier (`.prettierrc.json`, rộng 120 cột); bỏ qua code sinh tự động (`api-types.ts`) và component chép từ shadcn CLI (`src/components/ui/`, xem `.prettierignore`) để cập nhật bằng CLI không ra diff thừa.
 - Sửa API xong: `make swag` rồi `make gen-api` để sinh lại `frontend/src/lib/api-types.ts`; CI fail nếu file này lệch với Swagger.
-- Đăng nhập admin bằng tài khoản cán bộ: super admin seed từ `SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD`, tài khoản demo (`SEED_DEMO=true`) mật khẩu `password123`. Tài khoản bị bắt đổi mật khẩu được đưa tới `/admin/change-password` trước khi dùng chức năng khác.
-- Trang quản trị nằm dưới `/admin` (đăng nhập `/admin/login`; đường dẫn gom ở `src/lib/admin-paths.ts`). `/` để dành cho trang công dân, chưa có thì tạm chuyển sang `/admin` (307, `next.config.ts`).
+- Đăng nhập admin bằng tài khoản cán bộ: super admin seed từ `SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD`, tài khoản demo (`SEED_DEMO=true`) mật khẩu `password123`. Công dân demo (`SEED_DEMO=true`): CCCD `001090012345` / mật khẩu `password123`. Tài khoản bị bắt đổi mật khẩu được đưa tới `/admin/change-password` trước khi dùng chức năng khác.
+- Trang quản trị nằm dưới `/admin` (đăng nhập `/admin/login`; đường dẫn gom ở `src/lib/admin-paths.ts`).
 - Trang nhật ký hoạt động `/admin/activity-logs` (chỉ super_admin): lọc theo tên người thực hiện, hành động, loại tài khoản, khoảng ngày; nút "Xóa log cũ" chỉ cho chọn ngày cách hôm nay từ 30 ngày trở lên. Dữ liệu demo (`SEED_DEMO=true`) có thêm vài log cũ hơn 30 ngày để thử xóa.
-- Wireframe các màn quản trị: [docs/wireframes.md](docs/wireframes.md).
+- Site công dân (công khai): `/` danh mục dịch vụ (tìm theo tên / mã `?q=`, lọc nhóm `?category_id=`), `/services/:id` chi tiết dịch vụ, `/login` (CCCD + mật khẩu), `/register` (đăng ký xong tự đăng nhập); footer có liên kết "Cán bộ đăng nhập" → `/admin/login`. Nút "Nộp hồ sơ trực tuyến" đang tắt ("sắp có"). Đăng nhập / đăng ký / đăng xuất / `me` gọi API công dân thật (phase 04).
+- Tạm thời (đến phase 09): danh mục 5 nhóm / 21 dịch vụ là dữ liệu mẫu trong frontend (lệ phí, thời hạn không phải số chính thức), token công dân lưu trong localStorage và gửi qua `Authorization: Bearer`; phase 09 thêm API danh mục thật, seed backend và cookie HttpOnly `citizen_token`.
+- Wireframe các màn quản trị và trang chủ công dân: [docs/wireframes.md](docs/wireframes.md).
 
 ## Quy ước API
 
