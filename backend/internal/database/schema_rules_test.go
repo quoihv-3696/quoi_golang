@@ -19,7 +19,7 @@ func (f schemaFixture) count(t *testing.T, table, where string, args ...any) int
 func TestSchema_CitizenIDNumberMustBeTwelveDigits(t *testing.T) {
 	f := newSchemaFixture(t)
 	citizen := `INSERT INTO citizens (citizen_id_number, password_hash, must_change_password, full_name, date_of_birth,
-		gender, permanent_address, email, email_notifications, status) VALUES ($1, 'x', false, 'C', '1990-01-01', 'male', 'HN', 'c@x', true, 'active')`
+		gender, permanent_address, phone, email, email_notifications, status) VALUES ($1, 'x', false, 'C', '1990-01-01', 'male', 'HN', '0900000099', 'c@x', true, 'active')`
 	for _, cccd := range []string{"00109000000A", "0010900 0001", ""} {
 		f.wantViolation(t, "chk_citizens_cccd", citizen, cccd)
 	}

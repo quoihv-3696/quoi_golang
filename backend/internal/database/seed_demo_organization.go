@@ -135,11 +135,11 @@ func seedDemoOrganization(tx *gorm.DB, passwordHash string) (*demoOrganization, 
 
 	for _, c := range []m.Citizen{
 		{CitizenIDNumber: "001090012345", FullName: "Nguyễn Văn An", Gender: m.GenderMale, DateOfBirth: date(1990, 5, 12),
-			PermanentAddress: "Số 5 Hàng Bài, Hoàn Kiếm, Hà Nội", Phone: ptr("0912345678"), Email: "an.nguyen@example.com"},
+			PermanentAddress: "Số 5 Hàng Bài, Hoàn Kiếm, Hà Nội", Phone: "0912345678", Email: "an.nguyen@example.com"},
 		{CitizenIDNumber: "079195067890", FullName: "Trần Thị Bình", Gender: m.GenderFemale, DateOfBirth: date(1995, 8, 3),
-			PermanentAddress: "45 Nguyễn Huệ, Quận 1, TP Hồ Chí Minh", Phone: ptr("0987654321"), Email: "binh.tran@example.com"},
+			PermanentAddress: "45 Nguyễn Huệ, Quận 1, TP Hồ Chí Minh", Phone: "0987654321", Email: "binh.tran@example.com"},
 		{CitizenIDNumber: "048088001234", FullName: "Lê Minh Châu", Gender: m.GenderMale, DateOfBirth: date(1988, 1, 20),
-			PermanentAddress: "12 Bạch Đằng, Hải Châu, Đà Nẵng", Email: "chau.le@example.com"},
+			PermanentAddress: "12 Bạch Đằng, Hải Châu, Đà Nẵng", Phone: "0905123456", Email: "chau.le@example.com"},
 	} {
 		c.PasswordHash, c.Status, c.EmailNotifications = passwordHash, m.AccountActive, true
 		if err := tx.Create(&c).Error; err != nil {

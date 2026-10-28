@@ -38,7 +38,7 @@ func TestJSON_ColumnsRoundTripThroughGORM(t *testing.T) {
 	createOrFail(t, db, &svc)
 	citizen := models.Citizen{CitizenIDNumber: "001090000009", PasswordHash: "x", FullName: "Công dân JSON",
 		DateOfBirth: time.Date(1990, 1, 1, 0, 0, 0, 0, time.UTC), Gender: models.GenderFemale, PermanentAddress: "Hà Nội",
-		Email: "json@test.local", Status: models.AccountActive}
+		Phone: "0900000009", Email: "json@test.local", Status: models.AccountActive}
 	createOrFail(t, db, &citizen)
 
 	formData := `{"ten":"Nguyễn Văn A","so_dien_thoai":"0900000000","dia_chi":{"tinh":"Hà Nội","ghi_chu":null},"ds":[1,"hai",true]}`

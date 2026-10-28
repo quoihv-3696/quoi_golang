@@ -17,7 +17,7 @@ type Citizen struct {
 	Gender             Gender
 	PermanentAddress   string
 	Address            *string
-	Phone              *string
+	Phone              string
 	Email              string
 	EmailNotifications bool
 	Status             AccountStatus `gorm:"default:active"`

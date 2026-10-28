@@ -52,8 +52,9 @@ func (f schemaFixture) insert(t *testing.T, query string, args ...any) int64 {
 func (f schemaFixture) insertCitizen(t *testing.T, cccd string) int64 {
 	t.Helper()
 	return f.insert(t, `INSERT INTO citizens (citizen_id_number, password_hash, must_change_password, full_name, date_of_birth,
-		gender, permanent_address, email, email_notifications, status)
-		VALUES ($1, 'x', false, 'Công dân', '1990-01-01', 'male', 'Hà Nội', 'c@test.local', true, 'active') RETURNING id`, cccd)
+		gender, permanent_address, phone, email, email_notifications, status)
+		VALUES ($1, 'x', false, 'Công dân', '1990-01-01', 'male', 'Hà Nội', $2, $3, true, 'active') RETURNING id`,
+		cccd, "09"+cccd[4:], "c"+cccd+"@test.local") // email, SĐT theo CCCD để mỗi công dân fixture không trùng nhau
 }
 
 func (f schemaFixture) exec(t *testing.T, query string, args ...any) {
@@ -79,7 +80,7 @@ func (f schemaFixture) wantViolation(t *testing.T, constraint, query string, arg
 func TestSchema_AccountConstraints(t *testing.T) {
 	f := newSchemaFixture(t)
 	citizen := `INSERT INTO citizens (citizen_id_number, password_hash, must_change_password, full_name, date_of_birth,
-		gender, permanent_address, email, email_notifications, status) VALUES ($1, 'x', false, 'C', '1990-01-01', $2, 'HN', 'c@x', true, 'active')`
+		gender, permanent_address, phone, email, email_notifications, status) VALUES ($1, 'x', false, 'C', '1990-01-01', $2, 'HN', '0900000099', 'c@x', true, 'active')`
 
 	f.wantViolation(t, "chk_citizens_cccd", citizen, "123456789", "male")
 	f.wantViolation(t, "chk_citizens_gender", citizen, "001090000002", "unknown")
@@ -87,6 +88,19 @@ func TestSchema_AccountConstraints(t *testing.T) {
 
 	f.exec(t, `UPDATE citizens SET deleted_at = now() WHERE id = $1`, f.citizen)
 	f.exec(t, citizen, "001090000001", "female") // CCCD đã xóa mềm thì được đăng ký lại
+
+	// Mỗi người một email (không phân biệt hoa thường), một SĐT bắt buộc.
+	contact := `INSERT INTO citizens (citizen_id_number, password_hash, must_change_password, full_name, date_of_birth,
+		gender, permanent_address, email, phone, email_notifications, status) VALUES ($1, 'x', false, 'C', '1990-01-01', 'male', 'HN', $2, $3, true, 'active')`
+	f.exec(t, contact, "001090000003", "c3@x", "0911111111")
+	f.wantViolation(t, "idx_citizens_email_active", contact, "001090000004", "C3@X", "0922222222")
+	f.wantViolation(t, "idx_citizens_phone_active", contact, "001090000004", "c4@x", "0911111111")
+	var pgErr *pgconn.PgError
+	if _, err := f.db.Exec(contact, "001090000004", "c4@x", nil); !errors.As(err, &pgErr) || pgErr.Code != "23502" || pgErr.ColumnName != "phone" {
+		t.Errorf("thiếu SĐT phải bị NOT NULL chặn, err = %v", err)
+	}
+	f.exec(t, `UPDATE citizens SET deleted_at = now() WHERE citizen_id_number = '001090000003'`)
+	f.exec(t, contact, "001090000004", "c3@x", "0911111111") // tài khoản đã xóa mềm không giữ email / SĐT
 
 	staff := `INSERT INTO staff_accounts (email, password_hash, must_change_password, full_name, role, status, department_id)
 		VALUES ($1, 'x', true, 'S', $2, 'active', $3)`
