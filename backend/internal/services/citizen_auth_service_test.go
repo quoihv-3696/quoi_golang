@@ -114,6 +114,7 @@ func TestRegister_RejectsTakenContactsWithoutWriting(t *testing.T) {
 		{"trùng email khác hoa thường", other(func(r *dto.RegisterCitizenRequest) { r.Email = "AN.NGUYEN@example.com" }), []string{"email"}},
 		{"trùng SĐT viết dạng +84", other(func(r *dto.RegisterCitizenRequest) { r.Phone = "+84 912 345 678" }), []string{"phone"}},
 		{"trùng SĐT viết dạng +84 thừa số 0", other(func(r *dto.RegisterCitizenRequest) { r.Phone = "+84 0912 345 678" }), []string{"phone"}},
+		{"trùng SĐT viết dạng 0084", other(func(r *dto.RegisterCitizenRequest) { r.Phone = "0084 912 345 678" }), []string{"phone"}},
 	}
 	for _, tc := range cases {
 		_, err := f.svc.Register(ctx, tc.req)
