@@ -16,7 +16,7 @@ type BaseFieldProps<T extends FieldValues> = {
 };
 
 type FormInputFieldProps<T extends FieldValues> = BaseFieldProps<T> &
-  Pick<React.ComponentProps<"input">, "type" | "placeholder" | "autoComplete">;
+  Pick<React.ComponentProps<"input">, "type" | "placeholder" | "autoComplete" | "inputMode" | "max">;
 
 export function FormInputField<T extends FieldValues>({
   control,

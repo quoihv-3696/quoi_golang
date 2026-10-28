@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { ChangePasswordForm, type ChangePasswordValues } from "@/components/change-password-form";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { CURRENT_ADMIN_QUERY_KEY, useCurrentAdmin } from "@/hooks/use-current-admin";
 import { useLogout } from "@/hooks/use-logout";
@@ -70,9 +70,9 @@ export default function ChangePasswordPage() {
               Đăng xuất
             </Button>
           ) : (
-            <Button variant="ghost" render={<Link href={ADMIN_HOME} />}>
+            <Link href={ADMIN_HOME} className={buttonVariants({ variant: "ghost" })}>
               Quay lại
-            </Button>
+            </Link>
           )}
         </CardFooter>
       </Card>

@@ -10,6 +10,8 @@ import (
 	"github.com/awesome-academy/quoi_golang/backend/internal/apperr"
 	"github.com/awesome-academy/quoi_golang/backend/internal/auth"
 	"github.com/awesome-academy/quoi_golang/backend/internal/handlers"
+	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
+	"github.com/awesome-academy/quoi_golang/backend/internal/services"
 )
 
 type Deps struct {
@@ -38,6 +40,7 @@ func New(deps Deps) *echo.Echo {
 	})
 	e.Use(
 		middleware.RequestID(),
+		clientIPContext,
 		requestLogger(),
 		// Panic chỉ ghi stack của goroutine đang lỗi, gọn trong một dòng log.
 		middleware.RecoverWithConfig(middleware.RecoverConfig{DisableStackAll: true}),
@@ -50,8 +53,10 @@ func New(deps Deps) *echo.Echo {
 
 	api := e.Group("/api")
 	api.GET("/health", handlers.NewHealthHandler(deps.DB).Check)
-	registerClientRoutes(api, deps)
-	registerAdminRoutes(api, deps)
+	// Một ActivityLogService cho mọi module: phase nào có thao tác thay đổi dữ liệu thì truyền nó vào service của mình.
+	activity := services.NewActivityLogService(repository.NewActivityLogRepository(deps.DB))
+	registerClientRoutes(api, deps, activity)
+	registerAdminRoutes(api, deps, activity)
 
 	return e
 }
@@ -70,4 +75,14 @@ func clientIPExtractor(trusted []*net.IPNet) echo.IPExtractor {
 		opts = append(opts, echo.TrustIPRange(ipNet))
 	}
 	return echo.ExtractIPFromXFFHeader(opts...)
+}
+
+// clientIPContext gắn IP client (chọn bởi clientIPExtractor) vào request context để service ghi activity log
+// không phải nhận IP qua tham số.
+func clientIPContext(next echo.HandlerFunc) echo.HandlerFunc {
+	return func(c *echo.Context) error {
+		r := c.Request()
+		c.SetRequest(r.WithContext(auth.WithClientIP(r.Context(), c.RealIP())))
+		return next(c)
+	}
 }

@@ -56,6 +56,11 @@ func (r *CitizenRepository) FindByID(ctx context.Context, id uint) (*models.Citi
 	return r.first(ctx, "id = ?", id)
 }
 
+// NameByID đọc họ tên kể cả tài khoản đã xóa mềm (xem nameByID).
+func (r *CitizenRepository) NameByID(ctx context.Context, id uint) (string, error) {
+	return nameByID(r.db.WithContext(ctx).Model(&models.Citizen{}), id)
+}
+
 func (r *CitizenRepository) UpdateLastLogin(ctx context.Context, id uint, at time.Time) error {
 	return r.db.WithContext(ctx).Model(&models.Citizen{}).Where("id = ?", id).Update("last_login_at", at).Error
 }

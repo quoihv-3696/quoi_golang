@@ -19,7 +19,6 @@ type Actor struct {
 }
 
 const (
-	actorKey   = "auth.actor"
 	claimsKey  = "auth.claims"
 	citizenKey = "auth.citizen"
 	staffKey   = "auth.staff"
@@ -36,14 +35,15 @@ func ClaimsFrom(c *echo.Context) (*Claims, bool) {
 	return claims, err == nil && claims != nil
 }
 
+// SetActor gắn Actor vào request context: handler đọc qua ActorFrom, service (vd. activity log) qua ActorFromContext.
 func SetActor(c *echo.Context, a Actor) {
-	c.Set(actorKey, a)
+	r := c.Request()
+	c.SetRequest(r.WithContext(WithActor(r.Context(), a)))
 }
 
 // ActorFrom lấy Actor của request; false khi route không qua middleware xác thực.
 func ActorFrom(c *echo.Context) (Actor, bool) {
-	a, err := echo.ContextGet[Actor](c, actorKey)
-	return a, err == nil
+	return ActorFromContext(c.Request().Context())
 }
 
 // SetCitizen lưu công dân middleware vừa đọc để kiểm khóa / xóa, handler dùng lại thay vì query lần nữa.

@@ -399,13 +399,13 @@ Quy ước: mọi `id` là `bigserial` (bigint + sequence); thời gian dùng `t
 | Cột | Kiểu | Null | Ràng buộc / mô tả |
 |---|---|---|---|
 | id | bigint | | PK |
-| actor_type | varchar(20) | ✓ | CHECK in (citizen, staff); null = hệ thống |
+| actor_type | varchar(20) | ✓ | CHECK in (citizen, staff); null = hệ thống hoặc đăng nhập sai (chưa xác định được tài khoản) |
 | actor_id | bigint | ✓ | id trong `citizens` hoặc `staff_accounts` theo `actor_type`; không FK |
 | actor_name | varchar(255) | ✓ | tên tại thời điểm thao tác |
-| action | varchar(50) | | vd `auth.login`, `application.status_change` |
-| entity_type | varchar(50) | ✓ | vd `application`, `staff_account` |
+| action | varchar(50) | | dạng `entity.verb`; hiện có `auth.login`, `auth.login_failed`, `auth.logout`, `auth.password_change`, `activity_log.purge`; các phase sau thêm vd `application.status_change` |
+| entity_type | varchar(50) | ✓ | vd `application`, `staff_account`; với hành động đăng nhập là chính tài khoản đăng nhập |
 | entity_id | bigint | ✓ | |
-| description | text | | mô tả dễ đọc; không chứa mật khẩu, số CCCD đầy đủ |
+| description | text | | mô tả dễ đọc; không chứa mật khẩu, token, số CCCD đầy đủ, chuỗi đăng nhập người dùng gõ |
 | ip_address | varchar(45) | ✓ | IPv4 / IPv6 |
 | created_at | timestamptz | | |
 
@@ -539,6 +539,7 @@ Timeline chi tiết hồ sơ (cả công dân lẫn cán bộ) đọc thẳng `a
 | D20 | Khóa ngoại trỏ tới bảng xóa mềm là `RESTRICT`; service dọn tham chiếu trong transaction khi xóa | Xóa mềm không kích hoạt `ON DELETE`, nên `CASCADE` / `SET NULL` chỉ tạo cảm giác an toàn giả; dọn ở service thì trả được 409 rõ ràng và test được theo từng chức năng | `CASCADE` / `SET NULL` (bản đầu, mentor review PR #20: cán bộ đã xóa vẫn là người giữ hồ sơ, trưởng phòng, còn phân công); trigger khi `deleted_at` đổi → logic ẩn trong DB, khó trả lỗi nghiệp vụ |
 | D21 | Mỗi công dân một CCCD, một email, một SĐT bắt buộc (migration 000004); đăng ký kiểm trùng cả ba trước khi băm mật khẩu, trùng thì trả 409 kèm `fields` chỉ ô trùng và không ghi gì | Thông báo, email luôn đến đúng một tài khoản và luôn có số để liên lạc; người dùng biết ngay ô nào cần sửa. Unique index là lớp chặn cuối khi hai người đăng ký cùng lúc | Email không unique để người nhà dùng chung, SĐT không bắt buộc (bản đầu) → một email gắn nhiều tài khoản, không xác định được email thuộc ai; chỉ dựa vào unique index → băm mật khẩu và chạy `INSERT` rồi mới biết trùng, chỉ báo được trùng chung chung |
 | D22 | Đổi mật khẩu thu hồi mọi token đã cấp trước đó (cả token đang dùng, cả máy khác): cột `password_changed_at` (migration 000005); token ghi mốc đổi mật khẩu đọc cùng lúc với hash đã kiểm (claim `pwv`, micro giây, 0 = chưa đổi), middleware so **bằng** mốc hiện tại; API đổi mật khẩu trả token mới; ghi mật khẩu mới kèm điều kiện hash cũ (hai lần đổi song song thì một lần nhận 401, không ghi đè nhau) | Đổi mật khẩu vì nghi lộ thì phiên cũ phải mất hiệu lực ngay; middleware vốn đọc tài khoản mỗi request nên kiểm thêm không tốn query; so bằng nhau thì token ký sau lần đổi nhưng theo mật khẩu cũ (đăng nhập đọc hash cũ, bcrypt ~50ms, lần đổi xen vào rồi mới ký) vẫn bị thu hồi | So `iat` với `password_changed_at` (bản đầu, kể cả tới mili giây) → kẻ biết mật khẩu cũ đăng nhập liên tục thì lượt đăng nhập vắt qua lúc đổi giữ được token 7 ngày (review PR #24); cột `token_version` riêng → cùng tác dụng nhưng thêm cột trong khi `password_changed_at` đã đủ làm phiên bản; chỉ blacklist jti → không biết hết các token đã cấp cho tài khoản |
+| D23 | Đăng nhập sai (`auth.login_failed`) ghi với `actor_type` / `actor_id` NULL và không lưu chuỗi đăng nhập thô; xóa log cũ chỉ cho ngày cách hôm nay ≥ 30 ngày (theo ngày Việt Nam), xóa các dòng trước 00:00 UTC+7 và ghi log `activity_log.purge` trong cùng transaction; ngày lọc / xóa hiểu theo múi giờ cố định UTC+7 | Chuỗi đăng nhập thô có thể là mật khẩu gõ nhầm vào ô tên đăng nhập, còn kẻ dò tài khoản thì chưa có tài khoản để gắn; giữ tối thiểu 30 ngày để không xóa nhầm log vừa phát sinh; ghi cùng transaction thì không có lần xóa nào mà thiếu dấu vết kiểm toán; Việt Nam không có giờ mùa hè nên UTC+7 cố định, kết quả không phụ thuộc múi giờ server | Ghi tên đăng nhập người dùng gõ → có thể lộ mật khẩu trong log; cho xóa theo mọi ngày → xóa được cả dấu vết vừa gây ra; ghi log xóa sau khi xóa xong (hai bước) → crash giữa chừng mất dấu vết; dùng múi giờ server → cùng một ngày lọc ra kết quả khác nhau giữa các máy |
 
 **Thay đổi schema:** tạo file mới bằng `make migrate-new NAME=...`, không sửa file đã merge. Thêm giá trị enum (vd. `HistoryAction` mới) phải kèm migration sửa CHECK tương ứng, nếu quên thì `TestSchema_EnumChecksMatchGoConstants` báo đỏ.
 

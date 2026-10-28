@@ -2,13 +2,13 @@
 
 > Phase 03 · 2026-10-27 · Nguồn duy nhất: [`wireframes/wireframes.html`](wireframes/wireframes.html)
 
-Wireframe **low-fi** cho admin web app: chỉ chốt **bố cục, trường dữ liệu và thao tác** của từng màn trước khi code, không phải thiết kế giao diện cuối cùng (mentor: UI không quan trọng → khi code dùng block có sẵn của shadcn/ui). Vì vậy ảnh chỉ có thang xám, khung chữ nhật, một màu nhấn trung tính; dữ liệu mẫu là giả định. Các khung nét đứt in nghiêng là **ghi chú nghiệp vụ**, không phải UI.
+Wireframe **low-fi** cho admin web app (kèm trang chủ công dân, màn 13): chỉ chốt **bố cục, trường dữ liệu và thao tác** của từng màn trước khi code, không phải thiết kế giao diện cuối cùng (mentor: UI không quan trọng → khi code dùng block có sẵn của shadcn/ui). Vì vậy ảnh chỉ có thang xám, khung chữ nhật, một màu nhấn trung tính; dữ liệu mẫu là giả định. Các khung nét đứt in nghiêng là **ghi chú nghiệp vụ**, không phải UI.
 
 Trường, quyền và luồng lấy từ [database-erd.md](database-erd.md) và các phase 05–08, 10, 15–18 trong `plans/261026-1617-public-service-management-system/`.
 
 ## Bố cục chung
 
-Mọi màn trừ 01 và 02 dùng chung một khung (frame 1280×800):
+Mọi màn trừ 01, 02 và 13 (trang công dân, không có sidebar) dùng chung một khung (frame 1280×800):
 
 - **Sidebar trái**: tên app "Dịch vụ công – Quản trị" + menu: Tổng quan (trang chủ, lối tắt theo role), Hồ sơ, Người dùng, Phòng ban, Dịch vụ, Nhật ký hoạt động, Import/Export. Mục đang mở được tô màu nhấn.
 - **Header trên**: breadcrumb / tiêu đề trang · tên người dùng + badge role · nút Đăng xuất.
@@ -110,9 +110,9 @@ Menu ẩn theo role (lấy role từ `GET /api/admin/me`; quyền thật vẫn k
 
 ![11 – Nhật ký hoạt động](wireframes/11-activity-logs.png)
 
-- Chỉ **super_admin**. Lọc loại tài khoản (công dân / cán bộ), hành động, khoảng ngày.
-- Bảng: thời gian, người thực hiện, hành động (`entity.verb`), mô tả, IP.
-- "Xóa log cũ…" chọn ngày (≤ hôm nay) → xác nhận → báo số dòng đã xóa; lần xóa cũng được ghi log.
+- Chỉ **super_admin**. Bộ lọc: tên người thực hiện, hành động, loại tài khoản (công dân / cán bộ), từ ngày, đến ngày; "Xóa bộ lọc" đưa về mặc định.
+- Bảng (mới nhất trước): Thời gian, Hành động (nhãn tiếng Việt), Người thực hiện kèm loại, Mô tả, IP.
+- "Xóa log cũ" mở dialog chọn ngày (chỉ nhận ngày cách hôm nay từ 30 ngày trở lên) → xác nhận → báo số dòng đã xóa; lần xóa cũng được ghi log.
 
 ## 12. Import / Export
 
@@ -122,9 +122,24 @@ Menu ẩn theo role (lấy role từ `GET /api/admin/me`; quyền thật vẫn k
 - Import kiểu tất cả hoặc không: có lỗi thì không ghi dòng nào.
 - Export: nút tải CSV cho từng loại; hồ sơ có bộ lọc. **manager** chỉ thấy export hồ sơ (theo phạm vi phòng ban).
 
-## Luồng công dân (Swagger)
+## 13. Trang chủ công dân
 
-Phía công dân không có UI trong phạm vi dự án; demo qua Swagger UI theo luồng sau:
+![13 – Trang chủ công dân](wireframes/13-citizen-home.png)
+
+- Trang công khai `/`, không có sidebar: header (tên site, "Danh mục dịch vụ", Đăng nhập / Đăng ký), tiêu đề + giới thiệu, ô tìm theo tên / mã dịch vụ, chip lọc theo nhóm (Tất cả + 5 nhóm), rồi danh mục chia theo nhóm; mỗi thẻ dịch vụ có tên, thời hạn, lệ phí, cơ quan tiếp nhận.
+- Từ khóa và nhóm giữ trên URL (`?q=`, `?category_id=`).
+- Footer có liên kết "Cán bộ đăng nhập" → `/admin/login`.
+- Ảnh chỉ minh họa 2 trong 5 nhóm, mỗi nhóm 3 dịch vụ; thực tế có 5 nhóm, 21 dịch vụ.
+- Tạm thời (đến phase 09): danh mục là dữ liệu mẫu trong frontend, lệ phí / thời hạn không phải số chính thức.
+
+## Luồng công dân
+
+Phía công dân có site riêng (không nằm trong 12 màn quản trị ở trên):
+
+- `/`: danh mục dịch vụ, 5 nhóm theo VNeID (cư trú; căn cước; tư pháp - hộ tịch; phương tiện giao thông và xuất nhập cảnh; dịch vụ ngành Điện EVN), tìm và lọc nhóm (màn 13).
+- `/services/:id`: chi tiết dịch vụ — giấy tờ cần chuẩn bị, mã, thời hạn, lệ phí, cơ quan tiếp nhận + địa chỉ, thông tin cần khai; nút "Nộp hồ sơ trực tuyến" đang tắt ("sắp có").
+- `/login` (CCCD + mật khẩu) và `/register` (đăng ký xong tự đăng nhập); header hiện tên công dân + Đăng xuất.
+- Chưa có màn nộp hồ sơ, hồ sơ của tôi, thông báo: các bước này demo qua Swagger UI theo luồng sau:
 
 ```mermaid
 flowchart TD
@@ -150,13 +165,13 @@ flowchart TD
 
 ## Cập nhật ảnh
 
-Sửa `wireframes/wireframes.html` (mở thẳng bằng trình duyệt để xem cả 12 frame; `#s01`… để xem riêng một frame), rồi chụp lại PNG bằng Chrome headless (macOS, không cần cài gói npm):
+Sửa `wireframes/wireframes.html` (mở thẳng bằng trình duyệt để xem cả 13 frame; `#s01`… để xem riêng một frame), rồi chụp lại PNG bằng Chrome headless (macOS, không cần cài gói npm):
 
 ```zsh
 cd docs/wireframes && C="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 for f in 01-login 02-change-password 03-users-list 04-user-form 05-user-detail 06-departments \
          07-service-types-list 08-service-type-form 09-applications-list 10-application-detail \
-         11-activity-logs 12-import-export; do
+         11-activity-logs 12-import-export 13-citizen-home; do
   h=800; [[ $f == 10-* ]] && h=1220
   "$C" --headless --hide-scrollbars --screenshot="$PWD/$f.png" --window-size=1280,$h "file://$PWD/wireframes.html#s${f%%-*}"
 done

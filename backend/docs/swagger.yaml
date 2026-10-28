@@ -18,6 +18,66 @@ definitions:
       error:
         $ref: '#/definitions/apperr.Body'
     type: object
+  dto.ActivityActionListResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/dto.ActivityActionResponse'
+        type: array
+    type: object
+  dto.ActivityActionResponse:
+    properties:
+      code:
+        example: auth.login
+        type: string
+      label:
+        example: Đăng nhập
+        type: string
+    type: object
+  dto.ActivityLogListResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/dto.ActivityLogResponse'
+        type: array
+      meta:
+        $ref: '#/definitions/pagination.Meta'
+    type: object
+  dto.ActivityLogResponse:
+    properties:
+      action:
+        example: auth.login
+        type: string
+      actor_id:
+        example: 1
+        type: integer
+      actor_name:
+        example: Quản trị hệ thống
+        type: string
+      actor_type:
+        enum:
+        - citizen
+        - staff
+        example: staff
+        type: string
+      created_at:
+        type: string
+      description:
+        example: Cán bộ đăng nhập trang quản trị
+        type: string
+      entity_id:
+        example: 1
+        type: integer
+      entity_type:
+        example: staff_account
+        type: string
+      id:
+        example: 1
+        type: integer
+      ip_address:
+        example: 203.0.113.10
+        type: string
+    type: object
   dto.ChangePasswordRequest:
     properties:
       current_password:
@@ -107,6 +167,12 @@ definitions:
         example: mat-khau-manh
         type: string
     type: object
+  dto.PurgeActivityLogsResponse:
+    properties:
+      deleted:
+        example: 128
+        type: integer
+    type: object
   dto.RegisterCitizenRequest:
     properties:
       address:
@@ -192,12 +258,168 @@ definitions:
         example: ok
         type: string
     type: object
+  pagination.Meta:
+    properties:
+      page:
+        example: 1
+        type: integer
+      size:
+        example: 20
+        type: integer
+      total:
+        example: 57
+        type: integer
+    type: object
 info:
   contact: {}
   description: API cổng dịch vụ công (công dân) và trang quản trị (cán bộ).
   title: Public Service Management System API
   version: "1.0"
 paths:
+  /admin/activity-logs:
+    delete:
+      description: Xóa nhật ký tạo trước 00:00 (giờ Việt Nam) ngày before. Chỉ nhận
+        ngày cách hôm nay ít nhất 30 ngày. Lần xóa được ghi lại (activity_log.purge)
+        trong cùng transaction. Chỉ super admin.
+      parameters:
+      - description: Xóa log trước ngày này, YYYY-MM-DD
+        in: query
+        name: before
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.PurgeActivityLogsResponse'
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Không phải super admin, tài khoản bị khóa hoặc phải đổi mật
+            khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "422":
+          description: Thiếu / sai định dạng before, hoặc before chưa cũ hơn 30 ngày
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "503":
+          description: Không kiểm tra được phiên đăng nhập (Redis)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Xóa nhật ký cũ
+      tags:
+      - Admin Activity Log
+    get:
+      description: Mới nhất trước. Ngày from / to theo giờ Việt Nam (UTC+7), to tính
+        cả ngày đó. actor_* là null khi không xác định được người thực hiện (vd. đăng
+        nhập sai). Chỉ super admin.
+      parameters:
+      - description: Trang, mặc định 1
+        in: query
+        name: page
+        type: integer
+      - description: Số dòng mỗi trang, mặc định 20, tối đa 100
+        in: query
+        name: size
+        type: integer
+      - description: Mã hành động (xem /admin/activity-logs/actions)
+        in: query
+        name: action
+        type: string
+      - description: Loại tài khoản thực hiện
+        enum:
+        - citizen
+        - staff
+        in: query
+        name: actor_type
+        type: string
+      - description: ID người thực hiện, bắt buộc kèm actor_type (ID công dân và cán
+          bộ có thể trùng)
+        in: query
+        name: actor_id
+        type: integer
+      - description: Loại đối tượng, vd. staff_account
+        in: query
+        name: entity_type
+        type: string
+      - description: Tên người thực hiện chứa chuỗi này (không phân biệt hoa thường)
+        in: query
+        name: q
+        type: string
+      - description: Từ ngày YYYY-MM-DD
+        in: query
+        name: from
+        type: string
+      - description: Đến ngày YYYY-MM-DD (tính cả ngày này)
+        in: query
+        name: to
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.ActivityLogListResponse'
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Không phải super admin, tài khoản bị khóa hoặc phải đổi mật
+            khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "422":
+          description: Tham số lọc / phân trang sai định dạng, from sau to, hoặc actor_id
+            thiếu actor_type
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "503":
+          description: Không kiểm tra được phiên đăng nhập (Redis)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Danh sách nhật ký hoạt động
+      tags:
+      - Admin Activity Log
+  /admin/activity-logs/actions:
+    get:
+      description: Mã hành động kèm nhãn tiếng Việt, theo thứ tự hiển thị; dùng cho
+        bộ lọc và cột "Hành động". Chỉ super admin.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.ActivityActionListResponse'
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Không phải super admin, tài khoản bị khóa hoặc phải đổi mật
+            khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "503":
+          description: Không kiểm tra được phiên đăng nhập (Redis)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Danh mục hành động của nhật ký
+      tags:
+      - Admin Activity Log
   /admin/auth/login:
     post:
       consumes:

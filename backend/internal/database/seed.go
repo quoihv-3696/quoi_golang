@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"time"
 
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
@@ -147,6 +148,9 @@ func seedDemo(tx *gorm.DB) (bool, error) {
 	}
 	if err := seedDemoApplications(tx, org); err != nil {
 		return false, fmt.Errorf("seed hồ sơ demo: %w", err)
+	}
+	if err := seedDemoActivityLogs(tx, org, time.Now()); err != nil {
+		return false, fmt.Errorf("seed nhật ký demo: %w", err)
 	}
 	return true, nil
 }

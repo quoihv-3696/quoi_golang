@@ -4,6 +4,7 @@ import (
 	"context"
 	"regexp"
 	"testing"
+	"time"
 
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
@@ -133,5 +134,13 @@ func TestSeed_DemoDataFollowsBusinessRules(t *testing.T) {
 		if byStatus[s] != n {
 			t.Errorf("số hồ sơ %s = %d, muốn %d", s, byStatus[s], n)
 		}
+	}
+
+	// Nhật ký demo phải cũ hơn mốc tối thiểu được xóa (30 ngày) để demo "Xóa log cũ" trên DB mới.
+	var logs, recent int64
+	db.Model(&models.ActivityLog{}).Count(&logs)
+	db.Model(&models.ActivityLog{}).Where("created_at > ?", time.Now().AddDate(0, 0, -31)).Count(&recent)
+	if logs == 0 || recent != 0 {
+		t.Errorf("nhật ký demo: %d dòng, %d dòng trong 31 ngày gần đây; muốn có dòng và đều cũ hơn 31 ngày", logs, recent)
 	}
 }
