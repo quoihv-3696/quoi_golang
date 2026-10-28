@@ -8,16 +8,21 @@ import (
 
 // Actor là tài khoản đang thao tác trong request, do middleware xác thực đặt vào context.
 type Actor struct {
-	Type   models.ActorType
-	ID     uint
-	Name   string
-	Claims *Claims
+	Type models.ActorType
+	ID   uint
+	Name string
+	// Role chỉ có với cán bộ (rỗng với công dân), dùng cho phân quyền theo route.
+	Role models.StaffRole
+	// MustChangePassword = true thì chỉ được đổi mật khẩu, xem thông tin mình và đăng xuất.
+	MustChangePassword bool
+	Claims             *Claims
 }
 
 const (
 	actorKey   = "auth.actor"
 	claimsKey  = "auth.claims"
 	citizenKey = "auth.citizen"
+	staffKey   = "auth.staff"
 )
 
 // SetClaims lưu token đã kiểm của request (kể cả khi chưa đọc tài khoản, vd. lúc đăng xuất).
@@ -50,4 +55,15 @@ func SetCitizen(c *echo.Context, citizen *models.Citizen) {
 func CitizenFrom(c *echo.Context) (*models.Citizen, bool) {
 	citizen, err := echo.ContextGet[*models.Citizen](c, citizenKey)
 	return citizen, err == nil && citizen != nil
+}
+
+// SetStaff lưu cán bộ (kèm phòng ban) middleware vừa đọc, handler dùng lại thay vì query lần nữa.
+func SetStaff(c *echo.Context, staff *models.StaffAccount) {
+	c.Set(staffKey, staff)
+}
+
+// StaffFrom lấy cán bộ đang đăng nhập; false khi route không qua middleware xác thực cán bộ.
+func StaffFrom(c *echo.Context) (*models.StaffAccount, bool) {
+	staff, err := echo.ContextGet[*models.StaffAccount](c, staffKey)
+	return staff, err == nil && staff != nil
 }

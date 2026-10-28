@@ -28,17 +28,27 @@ type authServer struct {
 	jwt *auth.JWT
 }
 
-func newAuthServer(t *testing.T, blacklist auth.TokenBlacklist) authServer {
+// testJWTSecret là secret của server test; test tự ký token (vd. token đã hết hạn) bằng secret này.
+const testJWTSecret = "test-secret-at-least-32-characters-long"
+
+// newAuthServer dựng server với DB / Redis test; blacklist nil thì dùng Redis test, opts chỉnh thêm Deps (vd. Redis sập).
+func newAuthServer(t *testing.T, blacklist auth.TokenBlacklist, opts ...func(*server.Deps)) authServer {
 	t.Helper()
 	db := testutil.DB(t)
-	jwt, err := auth.NewJWT("test-secret-at-least-32-characters-long", auth.CitizenTokenTTL)
+	jwt, err := auth.NewJWT(testJWTSecret, auth.TokenTTL)
 	if err != nil {
 		t.Fatal(err)
 	}
+	rdb := testutil.Redis(t)
 	if blacklist == nil {
-		blacklist = auth.NewRedisBlacklist(testutil.Redis(t))
+		blacklist = auth.NewRedisBlacklist(rdb)
 	}
-	e := server.New(server.Deps{DB: db, MaxUploadBytes: 1 << 20, JWT: jwt, Blacklist: blacklist})
+	deps := server.Deps{DB: db, MaxUploadBytes: 1 << 20, JWT: jwt, Blacklist: blacklist,
+		LoginThrottle: testutil.LoginThrottle(t, rdb)}
+	for _, opt := range opts {
+		opt(&deps)
+	}
+	e := server.New(deps)
 	return authServer{e: e, db: db, jwt: jwt}
 }
 
@@ -123,7 +133,7 @@ func TestCitizenAuthAPI_RegisterAndLoginErrors(t *testing.T) {
 func TestCitizenAuthAPI_MeRejectsInvalidSessions(t *testing.T) {
 	s := newAuthServer(t, nil)
 	token, id := s.registerAndLogin(t)
-	staffToken, _, err := s.jwt.Sign(id, auth.TokenStaff) // cùng id nhưng là token cán bộ
+	staffToken, _, err := s.jwt.Sign(id, auth.TokenStaff, nil) // cùng id nhưng là token cán bộ
 	if err != nil {
 		t.Fatal(err)
 	}

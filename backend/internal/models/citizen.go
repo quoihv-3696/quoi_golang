@@ -22,6 +22,7 @@ type Citizen struct {
 	EmailNotifications bool
 	Status             AccountStatus `gorm:"default:active"`
 	LastLoginAt        *time.Time
+	PasswordChangedAt  *time.Time
 	CreatedAt          time.Time
 	UpdatedAt          time.Time
 	DeletedAt          gorm.DeletedAt

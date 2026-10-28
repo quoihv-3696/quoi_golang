@@ -7,6 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "typecheck": "next typegen && tsc --noEmit",
     "gen:api": "mkdir -p node_modules/.cache && swagger2openapi ../backend/docs/swagger.json -o node_modules/.cache/openapi.json && openapi-typescript node_modules/.cache/openapi.json -o src/lib/api-types.ts"
   },
@@ -36,6 +38,7 @@
     "eslint": "9.39.5",
     "eslint-config-next": "16.4.3",
     "openapi-typescript": "7.13.0",
+    "prettier": "3.9.6",
     "swagger2openapi": "7.0.8",
     "tailwindcss": "4.3.3",
     "typescript": "5.9.3"

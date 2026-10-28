@@ -1,0 +1,14 @@
+# Build và lock file
+.next/
+out/
+build/
+next-env.d.ts
+pnpm-lock.yaml
+
+# Sinh tự động: make gen-api (openapi-typescript)
+src/lib/api-types.ts
+
+# Component / helper chép từ shadcn CLI: giữ nguyên style gốc để cập nhật bằng CLI không ra diff thừa
+src/components/ui/
+src/hooks/use-mobile.ts
+src/lib/utils.ts

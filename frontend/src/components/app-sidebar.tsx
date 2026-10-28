@@ -1,5 +1,6 @@
 "use client";
 
+import { KeyRound, LogOut } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -15,12 +16,15 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar";
+import { useLogout } from "@/hooks/use-logout";
 import { STAFF_ROLE_LABELS } from "@/lib/admin-roles";
 import { activeNavItem, navigationFor } from "@/lib/admin-navigation";
+import { ADMIN_CHANGE_PASSWORD } from "@/lib/admin-paths";
 import type { CurrentAdmin } from "@/lib/current-admin";
 
 export function AppSidebar({ admin }: { admin: CurrentAdmin }) {
   const pathname = usePathname();
+  const logout = useLogout();
   const active = activeNavItem(pathname);
 
   return (
@@ -59,6 +63,20 @@ export function AppSidebar({ admin }: { admin: CurrentAdmin }) {
             {admin.department && ` · ${admin.department.name}`}
           </span>
         </div>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton render={<Link href={ADMIN_CHANGE_PASSWORD} />} tooltip="Đổi mật khẩu">
+              <KeyRound />
+              <span>Đổi mật khẩu</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton onClick={logout} tooltip="Đăng xuất">
+              <LogOut />
+              <span>Đăng xuất</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>
