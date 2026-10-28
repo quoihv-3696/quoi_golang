@@ -9,6 +9,7 @@ import { LoginForm, type LoginValues } from "@/components/login-form";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { CURRENT_ADMIN_QUERY_KEY } from "@/hooks/use-current-admin";
 import { api, apiErrorMessage } from "@/lib/api-client";
+import { ADMIN_CHANGE_PASSWORD, ADMIN_HOME } from "@/lib/admin-paths";
 import { toCurrentAdmin } from "@/lib/current-admin";
 import { safeNextPath } from "@/lib/safe-next-path";
 
@@ -59,8 +60,8 @@ function LoginWithApi() {
       return;
     }
     queryClient.setQueryData(CURRENT_ADMIN_QUERY_KEY, admin);
-    const next = safeNextPath(searchParams.get("next"), window.location.origin);
-    router.replace(admin.must_change_password ? "/change-password" : next);
+    const next = safeNextPath(searchParams.get("next"), window.location.origin, ADMIN_HOME);
+    router.replace(admin.must_change_password ? ADMIN_CHANGE_PASSWORD : next);
   }
 
   return <LoginForm onSubmit={submitLogin} />;

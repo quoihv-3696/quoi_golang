@@ -10,6 +10,7 @@ import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/s
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCurrentAdmin } from "@/hooks/use-current-admin";
 import { activeNavItem } from "@/lib/admin-navigation";
+import { ADMIN_CHANGE_PASSWORD, ADMIN_LOGIN } from "@/lib/admin-paths";
 import { UnauthenticatedError } from "@/lib/current-admin";
 
 // Khung chung của mọi trang quản trị: chỉ hiển thị khi đã lấy được tài khoản đang đăng nhập.
@@ -23,12 +24,12 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     // Giữ cả query string để đăng nhập xong quay lại đúng trang và bộ lọc.
-    if (unauthenticated) router.replace(`/login?next=${encodeURIComponent(pathname + window.location.search)}`);
+    if (unauthenticated) router.replace(`${ADMIN_LOGIN}?next=${encodeURIComponent(pathname + window.location.search)}`);
   }, [unauthenticated, pathname, router]);
 
   useEffect(() => {
     // API chặn mọi chức năng khác (403 password_change_required) tới khi đổi mật khẩu.
-    if (mustChangePassword) router.replace("/change-password");
+    if (mustChangePassword) router.replace(ADMIN_CHANGE_PASSWORD);
   }, [mustChangePassword, router]);
 
   // Lỗi mạng / 5xx không phải hết phiên: cho thử lại thay vì đẩy về trang đăng nhập.

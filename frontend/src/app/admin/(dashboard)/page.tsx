@@ -5,13 +5,14 @@ import Link from "next/link";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useCurrentAdmin } from "@/hooks/use-current-admin";
 import { navigationFor } from "@/lib/admin-navigation";
+import { ADMIN_HOME } from "@/lib/admin-paths";
 
 // Trang chủ: lối tắt tới các chức năng mà role hiện tại được dùng.
 export default function DashboardHomePage() {
   const { data: admin } = useCurrentAdmin();
   if (!admin) return null;
 
-  const shortcuts = navigationFor(admin.role).filter((item) => item.href !== "/");
+  const shortcuts = navigationFor(admin.role).filter((item) => item.href !== ADMIN_HOME);
 
   return (
     <div className="flex flex-col gap-4">

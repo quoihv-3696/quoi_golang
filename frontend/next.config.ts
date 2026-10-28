@@ -29,6 +29,11 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${apiOrigin()}/api/:path*` }];
   },
+  async redirects() {
+    // Admin UI nằm dưới /admin (ADMIN_HOME trong src/lib/admin-paths.ts); "/" để dành cho trang công dân, chưa có thì
+    // tạm chuyển sang admin. Không permanent (307) để trình duyệt không nhớ khi "/" có trang thật.
+    return [{ source: "/", destination: "/admin", permanent: false }];
+  },
 };
 
 export default nextConfig;
