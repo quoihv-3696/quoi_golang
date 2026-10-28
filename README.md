@@ -73,6 +73,7 @@ pnpm format:check && pnpm lint && pnpm typecheck && API_ORIGIN=http://localhost:
 - Sửa API xong: `make swag` rồi `make gen-api` để sinh lại `frontend/src/lib/api-types.ts`; CI fail nếu file này lệch với Swagger.
 - Đăng nhập admin bằng tài khoản cán bộ: super admin seed từ `SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD`, tài khoản demo (`SEED_DEMO=true`) mật khẩu `password123`. Tài khoản bị bắt đổi mật khẩu được đưa tới `/admin/change-password` trước khi dùng chức năng khác.
 - Trang quản trị nằm dưới `/admin` (đăng nhập `/admin/login`; đường dẫn gom ở `src/lib/admin-paths.ts`). `/` để dành cho trang công dân, chưa có thì tạm chuyển sang `/admin` (307, `next.config.ts`).
+- Trang nhật ký hoạt động `/admin/activity-logs` (chỉ super_admin): lọc theo tên người thực hiện, hành động, loại tài khoản, khoảng ngày; nút "Xóa log cũ" chỉ cho chọn ngày cách hôm nay từ 30 ngày trở lên. Dữ liệu demo (`SEED_DEMO=true`) có thêm vài log cũ hơn 30 ngày để thử xóa.
 - Wireframe các màn quản trị: [docs/wireframes.md](docs/wireframes.md).
 
 ## Quy ước API
@@ -82,5 +83,11 @@ pnpm format:check && pnpm lint && pnpm typecheck && API_ORIGIN=http://localhost:
 - Xác thực: token qua header `Authorization: Bearer` (công dân, Swagger) hoặc cookie `admin_token` (HttpOnly, SameSite=Strict, đặt khi `POST /api/admin/auth/login`; cờ Secure bật mặc định, máy local chạy http đặt `ADMIN_COOKIE_SECURE=false`). Tài khoản phải đổi mật khẩu thì mọi route khác trả 403 `password_change_required`; đăng nhập / đổi mật khẩu sai quá 5 lần trong 15 phút trả 429 `too_many_requests` kèm header `Retry-After` (giây). Đổi mật khẩu thu hồi các token cũ.
 - Giới hạn đăng nhập sai đếm theo tên đăng nhập + IP client. Sau Next mọi request đến API từ IP của Next, nên khi deploy đặt `TRUSTED_PROXIES` (IP server Next) và cho proxy ngoài cùng (nginx / LB) ghi IP thật vào `X-Forwarded-For`; không thì ai biết email cán bộ cũng khóa được tài khoản đó 15 phút. Chặn flood theo IP để ở proxy (vd. nginx `limit_req`) — xem "Ngoài DB" trong [docs/database-erd.md](docs/database-erd.md).
 - Giới hạn request (áp cho mọi request): body tối đa 1MB và phải gửi xong trong 30s, vượt thì 413 `payload_too_large` / 408 `request_timeout`; route nhận tệp gắn thêm `server.UploadLimits` để nâng lên 5 tệp × `MAX_UPLOAD_MB` + 1MB, tối đa 10 phút. Giới hạn kiểm khi handler đọc body (`Bind`...): route không dùng body thì bỏ qua phần body, không đọc vào bộ nhớ.
+
+- Nhật ký hoạt động (chỉ super_admin):
+  - `GET /api/admin/activity-logs`: mới nhất trước; lọc `page`, `size`, `action`, `actor_type`, `actor_id`, `entity_type`, `q`, `from`, `to`. `from` / `to` dạng `YYYY-MM-DD` theo giờ Việt Nam (UTC+7), `to` tính cả ngày đó.
+  - `GET /api/admin/activity-logs/actions`: danh mục hành động `{"data":[{"code","label"}]}`.
+  - `DELETE /api/admin/activity-logs?before=YYYY-MM-DD`: chỉ nhận ngày cách hôm nay từ 30 ngày trở lên; xóa log trước 00:00 (UTC+7) của ngày đó, trả `{"deleted": N}`. Lần xóa được ghi log ngay trong cùng transaction.
+- Ghi log (cho dev): sau khi một thao tác thay đổi dữ liệu thành công, service gọi `ActivityLogService.Log(ctx, services.ActivityEntry{...})`. Ghi theo kiểu best-effort (lỗi ghi log không làm hỏng thao tác chính); người thực hiện và IP client lấy từ context của request. Mã hành động và nhãn tiếng Việt khai báo trong `backend/internal/models/activity_log_actions.go`.
 
 Thiết kế cơ sở dữ liệu: [docs/database-erd.md](docs/database-erd.md).

@@ -441,33 +441,34 @@ h1{font-size:20px}h3{font-size:14px}
 <section class="screen dash" id="s11" data-slug="activity-logs" data-active="Nhật ký hoạt động" data-user="Đặng Quốc Huy" data-role="super_admin" data-crumb="Nhật ký hoạt động">
   <div class="main">
     <div class="row">
-      <div class="inp w200">Loại tài khoản: Tất cả<span class="g">▾</span></div>
-      <div class="inp w240">Hành động: Tất cả<span class="g">▾</span></div>
+      <div class="inp w170">⌕ Tên người thực hiện…</div>
+      <div class="inp w170">Mọi hành động<span class="g">▾</span></div>
+      <div class="inp w170">Mọi loại tài khoản<span class="g">▾</span></div>
       <div class="inp w120">Từ ngày<span class="g">▦</span></div>
       <div class="inp w120">Đến ngày<span class="g">▦</span></div>
-      <span class="btn">Lọc</span>
+      <span class="link">Xóa bộ lọc</span>
       <span class="grow"></span>
-      <span class="btn">Xóa log cũ…</span>
+      <span class="btn">Xóa log cũ</span>
     </div>
     <table class="tbl">
-      <tr><th>Thời gian</th><th>Người thực hiện</th><th>Hành động</th><th>Mô tả</th><th>IP</th></tr>
-      <tr><td>27/10/2026 10:31</td><td>Trần Thị Bình <span class="muted small">(cán bộ)</span></td><td>application.approve</td><td>Duyệt hồ sơ HS-20261026-000118</td><td>10.0.0.12</td></tr>
-      <tr><td>27/10/2026 10:12</td><td>Nguyễn Văn An <span class="muted small">(cán bộ)</span></td><td>application.forward</td><td>Chuyển hồ sơ HS-20261027-000123 cho Lê Thị Thu</td><td>10.0.0.15</td></tr>
-      <tr><td>27/10/2026 09:58</td><td>Phạm Quang Vinh <span class="muted small">(công dân)</span></td><td>application.supplement</td><td>Bổ sung 2 tệp cho hồ sơ HS-20261026-000115</td><td>113.161.4.20</td></tr>
-      <tr><td>27/10/2026 09:40</td><td>Đặng Quốc Huy <span class="muted small">(cán bộ)</span></td><td>staff_account.reset_password</td><td>Cấp lại mật khẩu cho an.nv@dvc.local</td><td>10.0.0.2</td></tr>
-      <tr><td>27/10/2026 09:12</td><td>Nguyễn Thị Mai <span class="muted small">(công dân)</span></td><td>application.submit</td><td>Nộp hồ sơ HS-20261027-000123</td><td>14.232.8.91</td></tr>
-      <tr><td>27/10/2026 08:30</td><td>Đặng Quốc Huy <span class="muted small">(cán bộ)</span></td><td>import.citizens</td><td>Import 120 công dân</td><td>10.0.0.2</td></tr>
-      <tr><td>27/10/2026 08:01</td><td>Nguyễn Thị Mai <span class="muted small">(công dân)</span></td><td>auth.login</td><td>Đăng nhập</td><td>14.232.8.91</td></tr>
-      <tr><td>26/10/2026 17:45</td><td>Đặng Quốc Huy <span class="muted small">(cán bộ)</span></td><td>service_type.update</td><td>Cập nhật dịch vụ DV-KS01</td><td>10.0.0.2</td></tr>
+      <tr><th>Thời gian</th><th>Hành động</th><th>Người thực hiện</th><th>Mô tả</th><th>IP</th></tr>
+      <tr><td>27/10/2026 10:31</td><td><span class="badge">Duyệt hồ sơ</span></td><td>Trần Thị Bình <span class="muted small">(cán bộ)</span></td><td>Duyệt hồ sơ HS-20261026-000118</td><td>10.0.0.12</td></tr>
+      <tr><td>27/10/2026 10:12</td><td><span class="badge">Chuyển hồ sơ</span></td><td>Nguyễn Văn An <span class="muted small">(cán bộ)</span></td><td>Chuyển hồ sơ HS-20261027-000123 cho Lê Thị Thu</td><td>10.0.0.15</td></tr>
+      <tr><td>27/10/2026 09:58</td><td><span class="badge">Bổ sung hồ sơ</span></td><td>Phạm Quang Vinh <span class="muted small">(công dân)</span></td><td>Bổ sung 2 tệp cho hồ sơ HS-20261026-000115</td><td>113.161.4.20</td></tr>
+      <tr><td>27/10/2026 09:45</td><td><span class="badge fill">Đăng nhập thất bại</span></td><td><span class="muted">Không xác định</span></td><td>Đăng nhập thất bại: sai mật khẩu</td><td>14.232.8.91</td></tr>
+      <tr><td>27/10/2026 09:40</td><td><span class="badge">Cấp lại mật khẩu</span></td><td>Đặng Quốc Huy <span class="muted small">(cán bộ)</span></td><td>Cấp lại mật khẩu cho an.nv@dvc.local</td><td>10.0.0.2</td></tr>
+      <tr><td>27/10/2026 09:12</td><td><span class="badge">Nộp hồ sơ</span></td><td>Nguyễn Thị Mai <span class="muted small">(công dân)</span></td><td>Nộp hồ sơ HS-20261027-000123</td><td>14.232.8.91</td></tr>
+      <tr><td>27/10/2026 08:01</td><td><span class="badge">Đăng nhập</span></td><td>Nguyễn Thị Mai <span class="muted small">(công dân)</span></td><td>Công dân đăng nhập</td><td>14.232.8.91</td></tr>
+      <tr><td>26/10/2026 17:45</td><td><span class="badge">Đăng xuất</span></td><td>Đặng Quốc Huy <span class="muted small">(cán bộ)</span></td><td>Cán bộ đăng xuất</td><td>10.0.0.2</td></tr>
     </table>
     <div class="row sp"><span class="muted">Hiển thị 1–8 / 3.412</span><div class="pager"><span>‹</span><span class="on">1</span><span>2</span><span>3</span><span>…</span><span>427</span><span>›</span></div></div>
   </div>
   <div class="ov" style="align-items:flex-start;padding-top:170px;justify-content:flex-end;padding-right:60px">
     <div class="dlg" style="width:400px">
-      <h3>Xóa log cũ</h3>
-      <div class="f"><label>Xóa toàn bộ nhật ký trước ngày <i>*</i></label><div class="inp v">01/07/2026<span class="g">▦</span></div><span class="hint">Không được chọn ngày sau hôm nay</span></div>
-      <div class="alert small">! Thao tác không hoàn tác. Hệ thống ghi lại lần xóa (activity_log.purge) và báo số dòng đã xóa.</div>
-      <div class="row" style="justify-content:flex-end"><span class="btn">Hủy</span><span class="btn pri">Xóa</span></div>
+      <h3>Xóa nhật ký cũ</h3>
+      <div class="f"><label>Xóa nhật ký trước ngày <i>*</i></label><div class="inp v">28/09/2026<span class="g">▦</span></div><span class="hint">Chỉ xóa được nhật ký cũ hơn 30 ngày (mặc định: hôm nay − 30 ngày)</span></div>
+      <div class="alert small">! Xóa vĩnh viễn, không hoàn tác. Lần xóa được ghi lại (activity_log.purge); xong báo số dòng đã xóa.</div>
+      <div class="row" style="justify-content:flex-end"><span class="btn">Hủy</span><span class="btn pri">Xóa vĩnh viễn</span></div>
     </div>
   </div>
 </section>

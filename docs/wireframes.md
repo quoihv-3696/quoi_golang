@@ -110,9 +110,9 @@ Menu ẩn theo role (lấy role từ `GET /api/admin/me`; quyền thật vẫn k
 
 ![11 – Nhật ký hoạt động](wireframes/11-activity-logs.png)
 
-- Chỉ **super_admin**. Lọc loại tài khoản (công dân / cán bộ), hành động, khoảng ngày.
-- Bảng: thời gian, người thực hiện, hành động (`entity.verb`), mô tả, IP.
-- "Xóa log cũ…" chọn ngày (≤ hôm nay) → xác nhận → báo số dòng đã xóa; lần xóa cũng được ghi log.
+- Chỉ **super_admin**. Bộ lọc: tên người thực hiện, hành động, loại tài khoản (công dân / cán bộ), từ ngày, đến ngày; "Xóa bộ lọc" đưa về mặc định.
+- Bảng (mới nhất trước): Thời gian, Hành động (nhãn tiếng Việt), Người thực hiện kèm loại, Mô tả, IP.
+- "Xóa log cũ" mở dialog chọn ngày (chỉ nhận ngày cách hôm nay từ 30 ngày trở lên) → xác nhận → báo số dòng đã xóa; lần xóa cũng được ghi log.
 
 ## 12. Import / Export
 
