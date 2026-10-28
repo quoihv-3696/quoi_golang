@@ -29,6 +29,7 @@ make erd               # sinh lại ảnh ERD từ khối Mermaid (cần Node.js
 ```
 
 - `DATABASE_URL`, `REDIS_URL` và `JWT_SECRET` (≥ 32 ký tự) bắt buộc, thiếu (hoặc không kết nối được Redis) thì app dừng ngay; các biến khác xem `backend/.env.example` (test dùng `TEST_DATABASE_URL`, `TEST_REDIS_URL` — mặc định DB 15 của Redis local). API đọc `backend/.env` và lưu tệp tải lên ở `backend/storage/`.
+- Redis giữ danh sách token đã đăng xuất nên phải chạy `maxmemory-policy noeviction` (như `docker-compose.yml`): chính sách có eviction sẽ xóa các key này khi đầy bộ nhớ và token đã đăng xuất dùng lại được.
 - `make run` chạy các migration SQL trong `backend/migrations` (golang-migrate, ghi version vào bảng `schema_migrations`), seed trạng thái hồ sơ và super admin (`SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD`).
 - Swagger UI: http://localhost:8080/docs · spec: `/docs/swagger.json` · health: `/api/health`.
 - Sau khi sửa annotation phải chạy `make swag` và commit kết quả (`backend/docs/docs.go`, `swagger.json`, `swagger.yaml`), nếu không CI sẽ fail.
