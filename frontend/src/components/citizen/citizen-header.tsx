@@ -1,0 +1,79 @@
+"use client";
+
+import { Landmark, LogOut, UserRound } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { toast } from "sonner";
+
+import { Button, buttonVariants } from "@/components/ui/button";
+import { useCurrentCitizen } from "@/hooks/use-current-citizen";
+import { logoutCitizen } from "@/lib/citizen-auth";
+
+const AUTH_PAGES = ["/login", "/register"];
+
+// Header trang công dân: khách thấy Đăng nhập / Đăng ký (kèm ?next= để quay lại trang đang xem), công dân đã đăng nhập
+// thấy tên và Đăng xuất.
+export function CitizenHeader() {
+  const pathname = usePathname();
+  const { signedIn, citizen, isLoading, error, refetch } = useCurrentCitizen();
+  const next = AUTH_PAGES.includes(pathname) || pathname === "/" ? "" : `?next=${encodeURIComponent(pathname)}`;
+
+  async function logout() {
+    if (await logoutCitizen()) toast.success("Đã đăng xuất.");
+    else toast.warning("Đã đăng xuất trên máy này nhưng máy chủ chưa xác nhận; phiên cũ sẽ tự hết hạn.");
+  }
+
+  return (
+    <header className="bg-background/95 sticky top-0 z-20 border-b backdrop-blur">
+      <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-6 px-4">
+        <Link href="/" className="flex items-center gap-2 font-semibold">
+          <Landmark className="text-primary size-5" />
+          Dịch vụ công trực tuyến
+        </Link>
+        <nav className="text-muted-foreground hidden text-sm sm:block">
+          <Link href="/" className="hover:text-foreground">
+            Danh mục dịch vụ
+          </Link>
+        </nav>
+        <div className="ml-auto flex items-center gap-2">
+          {signedIn ? (
+            <>
+              {error ? (
+                // 5xx / mất mạng khi đọc /api/me (401 thì token đã bị xóa, header về trạng thái khách).
+                <span className="text-destructive flex items-center gap-1 text-sm">
+                  Không tải được tài khoản.
+                  <Button variant="link" size="sm" className="px-1" onClick={() => refetch()}>
+                    Thử lại
+                  </Button>
+                </span>
+              ) : (
+                <span className="flex items-center gap-1.5 text-sm">
+                  <UserRound className="text-muted-foreground size-4" />
+                  {isLoading ? "…" : citizen?.full_name}
+                </span>
+              )}
+              <Button variant="ghost" size="sm" onClick={logout}>
+                <LogOut />
+                Đăng xuất
+              </Button>
+            </>
+          ) : (
+            <>
+              <Link href={`/login${next}`} className={buttonVariants({ variant: "ghost", size: "sm" })}>
+                Đăng nhập
+              </Link>
+              <Link href={`/register${next}`} className={buttonVariants({ size: "sm" })}>
+                Đăng ký
+              </Link>
+            </>
+          )}
+        </div>
+      </div>
+      {citizen?.must_change_password && (
+        <p className="border-t bg-amber-50 px-4 py-2 text-center text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
+          Tài khoản của bạn cần đổi mật khẩu trước khi sử dụng các dịch vụ trực tuyến.
+        </p>
+      )}
+    </header>
+  );
+}

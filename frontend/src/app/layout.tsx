@@ -16,8 +16,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: { default: "Dịch vụ công – Quản trị", template: "%s · Dịch vụ công" },
-  description: "Trang quản trị hệ thống quản lý dịch vụ công",
+  title: { default: "Dịch vụ công trực tuyến", template: "%s · Dịch vụ công" },
+  description: "Cổng dịch vụ công trực tuyến cho công dân và trang quản trị cho cán bộ",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
