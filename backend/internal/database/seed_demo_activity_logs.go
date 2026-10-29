@@ -44,7 +44,7 @@ func seedDemoActivityLogs(tx *gorm.DB, org *demoOrganization, now time.Time) err
 			l.ActorType, l.ActorID, l.ActorName = ptr(m.ActorCitizen), &c.ID, &c.FullName
 			l.EntityType, l.EntityID = ptr(m.EntityCitizen), &c.ID
 		default:
-			l.EntityType, l.EntityID = ptr(m.EntityStaffAccount), &org.staff["staff.dothi1"].ID
+			l.EntityType, l.EntityID = ptr(m.EntityStaffAccount), &org.staff["staff.congan1"].ID
 		}
 		logs = append(logs, l)
 	}

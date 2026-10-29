@@ -44,7 +44,7 @@ func TestSeed_CreatesDataOnceAndIsIdempotent(t *testing.T) {
 		t.Fatalf("Seed lần 1 = %+v, muốn tạo cả super admin lẫn dữ liệu demo", res)
 	}
 	first := countRows(t, db)
-	want := map[string]int64{"statuses": 5, "categories": 5, "departments": 3, "staff": 10, "citizens": 3, "services": 6, "applications": 8}
+	want := map[string]int64{"statuses": 5, "categories": 5, "departments": 6, "staff": 10, "citizens": 3, "services": 21, "applications": 8}
 	for k, v := range want {
 		if first[k] != v {
 			t.Errorf("số %s = %d, muốn %d", k, first[k], v)
@@ -78,20 +78,20 @@ func TestSeed_CreatesDataOnceAndIsIdempotent(t *testing.T) {
 	}
 
 	// Tài khoản demo cho các luồng phòng ban: manager chưa thuộc phòng nào, manager phải đổi mật khẩu,
-	// cán bộ VHXH thứ hai cùng phụ trách CTH (gỡ / chuyển phòng kèm phân công).
+	// cán bộ Điện lực thứ hai cùng phụ trách EVN-CAPMOI (gỡ / chuyển phòng kèm phân công).
 	var free, mustChange models.StaffAccount
-	db.Where("email = ?", "manager.vhxh@dvc.local").First(&free)
+	db.Where("email = ?", "manager.dienluc@dvc.local").First(&free)
 	db.Where("email = ?", "manager.tuphap2@dvc.local").First(&mustChange)
 	if free.Role != models.RoleManager || free.DepartmentID != nil || !mustChange.MustChangePassword || mustChange.DepartmentID == nil {
-		t.Errorf("manager.vhxh phòng %v (muốn không có), manager.tuphap2 bắt đổi mật khẩu %v phòng %v",
+		t.Errorf("manager.dienluc phòng %v (muốn không có), manager.tuphap2 bắt đổi mật khẩu %v phòng %v",
 			free.DepartmentID, mustChange.MustChangePassword, mustChange.DepartmentID)
 	}
 	var cth int64
 	db.Model(&models.ServiceAssignment{}).
 		Joins("JOIN service_types ON service_types.id = service_assignments.service_type_id").
-		Where("service_types.code = ?", "CTH").Count(&cth)
+		Where("service_types.code = ?", "EVN-CAPMOI").Count(&cth)
 	if cth != 2 {
-		t.Errorf("dịch vụ CTH có %d cán bộ phụ trách, muốn 2", cth)
+		t.Errorf("dịch vụ EVN-CAPMOI có %d cán bộ phụ trách, muốn 2", cth)
 	}
 }
 

@@ -23,34 +23,35 @@ type demoApplication struct {
 	steps    []demoStep
 }
 
+// Hồ sơ demo đủ 5 trạng thái; form_data chỉ gồm các trường không phải file (tệp nộp kèm do phase 12 lưu).
 var demoApplications = []demoApplication{
-	{0, "KS", map[string]any{"child_name": "Nguyễn Văn Bảo", "birth_date": "2026-10-01", "gender": "Nam", "birth_place": "Bệnh viện Phụ sản Hà Nội"}, nil},
-	{1, "KH", map[string]any{"spouse_name": "Phạm Văn Đức", "spouse_cccd": "001092054321"}, []demoStep{
-		{m.ActionForward, "staff.tuphap1", "staff.tuphap2", m.StatusProcessing, "Nhờ kiểm tra giấy xác nhận tình trạng hôn nhân"},
+	{0, "TP-KHAISINH", map[string]any{"child_name": "Nguyễn Văn Bảo", "birth_date": "2026-10-01", "gender": "Nam", "birth_place": "Bệnh viện Phụ sản Hà Nội"}, nil},
+	{1, "TP-KHAITU", map[string]any{"deceased_name": "Phạm Văn Đức", "death_date": "2026-10-10", "relationship": "Con"}, []demoStep{
+		{m.ActionForward, "staff.tuphap1", "staff.tuphap2", m.StatusProcessing, "Nhờ kiểm tra giấy báo tử"},
 	}},
-	{2, "KS", map[string]any{"child_name": "Lê Gia Hân", "birth_date": "2026-09-20", "gender": "Nữ", "birth_place": "Bệnh viện Đà Nẵng"}, []demoStep{
+	{2, "TP-KHAISINH", map[string]any{"child_name": "Lê Gia Hân", "birth_date": "2026-09-20", "gender": "Nữ", "birth_place": "Bệnh viện Đà Nẵng"}, []demoStep{
 		{m.ActionRequestSupplement, "staff.tuphap1", "", m.StatusSupplementRequired, "Bổ sung bản sao giấy chứng sinh"},
 	}},
-	{0, "CPXD", map[string]any{"land_address": "Số 8 ngõ 15 Trần Phú", "floor_area": 120, "floors": 4}, []demoStep{
-		{m.ActionForward, "staff.dothi1", "manager.dothi", m.StatusProcessing, "Hồ sơ hợp lệ, trình trưởng phòng duyệt"},
+	{0, "CT-TT", map[string]any{"address": "Số 8 ngõ 15 Trần Phú", "household_head": "Nguyễn Văn An", "commitment": true}, []demoStep{
+		{m.ActionForward, "staff.congan1", "manager.congan", m.StatusProcessing, "Hồ sơ hợp lệ, trình trưởng phòng duyệt"},
 	}},
-	{1, "GCN", map[string]any{"land_address": "Thửa 102, tờ bản đồ 7", "land_area": 85.5, "land_use": "Đất ở"}, []demoStep{
-		{m.ActionForward, "staff.dothi1", "manager.dothi", m.StatusProcessing, "Đã đối chiếu bản đồ địa chính"},
-		{m.ActionApprove, "manager.dothi", "", m.StatusApproved, "Đủ điều kiện cấp giấy chứng nhận"},
+	{1, "CT-TAMTRU", map[string]any{"address": "Số 12 Nguyễn Trãi", "until": "2027-04-30"}, []demoStep{
+		{m.ActionForward, "staff.congan1", "manager.congan", m.StatusProcessing, "Đã xác minh chỗ ở"},
+		{m.ActionApprove, "manager.congan", "", m.StatusApproved, "Đủ điều kiện đăng ký tạm trú"},
 	}},
-	{2, "KH", map[string]any{"spouse_name": "Võ Thị Lan", "spouse_cccd": "048193007777"}, []demoStep{
+	{2, "TP-KHAITU", map[string]any{"deceased_name": "Võ Thị Lan", "death_date": "2026-10-05", "relationship": "Chồng"}, []demoStep{
 		{m.ActionForward, "staff.tuphap1", "manager.tuphap", m.StatusProcessing, "Hồ sơ đầy đủ"},
-		{m.ActionApprove, "manager.tuphap", "", m.StatusApproved, "Đồng ý đăng ký kết hôn"},
+		{m.ActionApprove, "manager.tuphap", "", m.StatusApproved, "Đồng ý đăng ký khai tử"},
 		{m.ActionForward, "manager.tuphap", "staff.tuphap2", "", "Trả kết quả cho công dân"},
-		{m.ActionReturnResult, "staff.tuphap2", "", "", "Đã trao giấy chứng nhận kết hôn"},
+		{m.ActionReturnResult, "staff.tuphap2", "", "", "Đã trao trích lục khai tử"},
 	}},
-	{0, "CTH", map[string]any{"student_name": "Nguyễn Minh Khôi", "current_school": "Tiểu học Kim Đồng", "new_school": "Tiểu học Lê Văn Tám"}, []demoStep{
-		{m.ActionReject, "staff.vhxh1", "", m.StatusRejected, "Thiếu xác nhận của trường đang học"},
-		{m.ActionReturnResult, "staff.vhxh1", "", "", "Đã trả lại hồ sơ giấy"},
+	{0, "EVN-CAPMOI", map[string]any{"address": "Số 5 Hàng Bài", "purpose": "Sinh hoạt"}, []demoStep{
+		{m.ActionReject, "staff.dienluc1", "", m.StatusRejected, "Thiếu giấy tờ chứng minh chỗ ở"},
+		{m.ActionReturnResult, "staff.dienluc1", "", "", "Đã trả lại hồ sơ giấy"},
 	}},
-	{1, "CPXD", map[string]any{"land_address": "Số 3 đường Ven Hồ", "floor_area": 300, "floors": 7}, []demoStep{
-		{m.ActionForward, "staff.dothi1", "manager.dothi", m.StatusProcessing, "Trình duyệt"},
-		{m.ActionReject, "manager.dothi", "", m.StatusRejected, "Số tầng vượt quy hoạch khu vực"},
+	{1, "CT-TT", map[string]any{"address": "Số 3 đường Ven Hồ", "household_head": "Trần Thị Bình", "commitment": true}, []demoStep{
+		{m.ActionForward, "staff.congan1", "manager.congan", m.StatusProcessing, "Trình duyệt"},
+		{m.ActionReject, "manager.congan", "", m.StatusRejected, "Chỗ ở chưa đủ điều kiện đăng ký thường trú"},
 	}},
 }
 
