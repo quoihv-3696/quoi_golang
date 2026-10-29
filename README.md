@@ -33,7 +33,8 @@ make erd               # sinh lại ảnh ERD từ khối Mermaid (cần Node.js
 - `make run` chạy các migration SQL trong `backend/migrations` (golang-migrate, ghi version vào bảng `schema_migrations`), seed trạng thái hồ sơ và super admin (`SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD`).
 - Swagger UI: http://localhost:8080/docs · spec: `/docs/swagger.json` · health: `/api/health`.
 - Sau khi sửa annotation phải chạy `make swag` và commit kết quả (`backend/docs/docs.go`, `swagger.json`, `swagger.yaml`), nếu không CI sẽ fail.
-- Dữ liệu demo (cán bộ, công dân, hồ sơ mẫu) chỉ được tạo khi `SEED_DEMO=true`, mật khẩu chung `password123` — chỉ dùng cho dev.
+- Dữ liệu demo (cán bộ, công dân, hồ sơ mẫu) chỉ được tạo khi `SEED_DEMO=true`, mật khẩu chung `password123` — chỉ dùng cho dev. Seed demo chỉ chạy khi DB chưa có phòng ban nào (kể cả đã xóa mềm), nên muốn có dữ liệu demo mới thì tạo lại DB.
+- Tài khoản demo đáng chú ý: `manager.vhxh@dvc.local` chưa thuộc phòng nào (thử đặt làm trưởng phòng VHXH), `manager.tuphap2@dvc.local` phải đổi mật khẩu lần đầu, dịch vụ CTH có 2 cán bộ phụ trách (`staff.vhxh1`, `staff.vhxh2`).
 - Đổi schema: tạo migration mới, không sửa file đã merge. DB local tạo từ bản cũ (AutoMigrate, chưa có `schema_migrations`) thì tạo lại bằng `docker compose down -v && make up`.
 
 | Dịch vụ | Cổng (127.0.0.1) |
@@ -74,6 +75,7 @@ pnpm format:check && pnpm lint && pnpm typecheck && API_ORIGIN=http://localhost:
 - Đăng nhập admin bằng tài khoản cán bộ: super admin seed từ `SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD`, tài khoản demo (`SEED_DEMO=true`) mật khẩu `password123`. Công dân demo (`SEED_DEMO=true`): CCCD `001090012345` / mật khẩu `password123`. Tài khoản bị bắt đổi mật khẩu được đưa tới `/admin/change-password` trước khi dùng chức năng khác.
 - Trang quản trị nằm dưới `/admin` (đăng nhập `/admin/login`; đường dẫn gom ở `src/lib/admin-paths.ts`).
 - Trang nhật ký hoạt động `/admin/activity-logs` (chỉ super_admin): lọc theo tên người thực hiện, hành động, loại tài khoản, khoảng ngày; nút "Xóa log cũ" chỉ cho chọn ngày cách hôm nay từ 30 ngày trở lên. Dữ liệu demo (`SEED_DEMO=true`) có thêm vài log cũ hơn 30 ngày để thử xóa.
+- Trang phòng ban `/admin/departments` (danh sách, tìm kiếm, tạo) và `/admin/departments/:id` (sửa, xóa, đặt / bỏ trưởng phòng, thêm cán bộ — có cảnh báo khi chuyển từ phòng khác —, gỡ cán bộ): super_admin được ghi, manager chỉ xem phòng mình. Sửa đồng thời bị 409 thì hiện toast rồi tải lại.
 - Site công dân (công khai): `/` danh mục dịch vụ (tìm theo tên / mã `?q=`, lọc nhóm `?category_id=`), `/services/:id` chi tiết dịch vụ, `/login` (CCCD + mật khẩu), `/register` (đăng ký xong tự đăng nhập); footer có liên kết "Cán bộ đăng nhập" → `/admin/login`. Nút "Nộp hồ sơ trực tuyến" đang tắt ("sắp có"). Đăng nhập / đăng ký / đăng xuất / `me` gọi API công dân thật (phase 04).
 - Tạm thời (đến phase 09): danh mục 5 nhóm / 21 dịch vụ là dữ liệu mẫu trong frontend (lệ phí, thời hạn không phải số chính thức), token công dân lưu trong localStorage và gửi qua `Authorization: Bearer`; phase 09 thêm API danh mục thật, seed backend và cookie HttpOnly `citizen_token`.
 - Wireframe các màn quản trị và trang chủ công dân: [docs/wireframes.md](docs/wireframes.md).
@@ -90,6 +92,11 @@ pnpm format:check && pnpm lint && pnpm typecheck && API_ORIGIN=http://localhost:
   - `GET /api/admin/activity-logs`: mới nhất trước; lọc `page`, `size`, `action`, `actor_type`, `actor_id`, `entity_type`, `q`, `from`, `to`. `actor_id` phải kèm `actor_type` (ID công dân và cán bộ đánh số riêng nên có thể trùng; thiếu thì 422). `from` / `to` dạng `YYYY-MM-DD` theo giờ Việt Nam (UTC+7), `to` tính cả ngày đó.
   - `GET /api/admin/activity-logs/actions`: danh mục hành động `{"data":[{"code","label"}]}`.
   - `DELETE /api/admin/activity-logs?before=YYYY-MM-DD`: chỉ nhận ngày cách hôm nay từ 30 ngày trở lên; xóa log trước 00:00 (UTC+7) của ngày đó, trả `{"deleted": N}`. Lần xóa được ghi log ngay trong cùng transaction.
+- Phòng ban và cán bộ (`/api/admin/departments`): đọc (`GET /`, `/:id`, `/:id/staff`) cho manager + super_admin, manager chỉ thấy phòng mình (phòng khác / đã xóa → 404); ghi chỉ super_admin: `POST /`, `PUT /:id`, `DELETE /:id`, `GET /:id/staff-candidates` (tối đa 20), `POST /:id/staff` (204), `DELETE /:id/staff/:staffAccountId` (204).
+  - `PUT` thay toàn bộ và bắt buộc gửi lại `updated_at` đã đọc (thiếu → 422, khác bản đang lưu → 409).
+  - Xóa phòng là xóa mềm: 409 khi còn hồ sơ chưa trả kết quả; ngược lại gỡ mọi cán bộ, bỏ trưởng phòng, tắt dịch vụ của phòng (mã phòng và trưởng phòng dùng lại được).
+  - Mỗi staff / manager thuộc tối đa 1 phòng; thêm người từ phòng khác = chuyển phòng, 409 nếu họ còn giữ hồ sơ chưa trả kết quả hoặc đang là trưởng phòng cũ. Trưởng phòng phải là manager (422), 409 nếu đang lãnh đạo phòng khác. Cán bộ đã xóa mềm còn giữ `department_id` tới phase 10. Chi tiết: D24–D26 trong [docs/database-erd.md](docs/database-erd.md).
+- Body JSON sai UTF-8 → 400; ký tự NUL trong ô văn bản → 422 cho ô đó.
 - Ghi log (cho dev): sau khi một thao tác thay đổi dữ liệu thành công, service gọi `ActivityLogService.Log(ctx, services.ActivityEntry{...})`. Ghi theo kiểu best-effort (lỗi ghi log không làm hỏng thao tác chính); người thực hiện và IP client lấy từ context của request. Mã hành động và nhãn tiếng Việt khai báo trong `backend/internal/models/activity_log_actions.go`.
 
 Thiết kế cơ sở dữ liệu: [docs/database-erd.md](docs/database-erd.md).

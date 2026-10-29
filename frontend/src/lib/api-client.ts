@@ -21,3 +21,28 @@ export function apiErrorMessage(error: unknown, fallback: string): string {
 export function apiErrorFields(error: unknown): Record<string, string> {
   return (error as ApiErrorBody | undefined)?.error?.fields ?? {};
 }
+
+// ApiError mang thông báo tiếng Việt và lỗi theo từng ô (422 / 409) của API, để toast hoặc gắn vào form.
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly fields: Record<string, string> = {},
+  ) {
+    super(message);
+  }
+}
+
+// apiRequest gọi API và trả data (undefined với 204); lỗi mạng / lỗi API ném ApiError có thông báo tiếng Việt.
+export async function apiRequest<T>(
+  call: () => Promise<{ data?: T; error?: unknown; response: Response }>,
+  fallback: string,
+): Promise<T> {
+  let result;
+  try {
+    result = await call();
+  } catch {
+    throw new ApiError("Không kết nối được máy chủ. Vui lòng thử lại.");
+  }
+  if (!result.response.ok) throw new ApiError(apiErrorMessage(result.error, fallback), apiErrorFields(result.error));
+  return result.data as T;
+}

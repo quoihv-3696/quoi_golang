@@ -318,6 +318,559 @@ const docTemplate = `{
                 }
             }
         },
+        "/admin/departments": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Xếp theo mã. Super admin thấy mọi phòng ban; manager chỉ thấy phòng mình (chưa thuộc phòng nào thì rỗng).",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Department"
+                ],
+                "summary": "Danh sách phòng ban",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Trang, mặc định 1",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Số dòng mỗi trang, mặc định 20, tối đa 100",
+                        "name": "size",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Mã hoặc tên chứa chuỗi này (không phân biệt hoa thường)",
+                        "name": "q",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.DepartmentListResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Cán bộ (staff), tài khoản bị khóa hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Tham số phân trang / từ khóa không hợp lệ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Chỉ super admin. leader_id (tùy chọn) phải là manager; đang ở phòng khác thì được chuyển sang (còn giữ hồ sơ chưa trả kết quả hoặc đang làm trưởng phòng khác → 409).",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Department"
+                ],
+                "summary": "Tạo phòng ban",
+                "parameters": [
+                    {
+                        "description": "Mã, tên, địa chỉ, trưởng phòng",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.DepartmentRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/dto.DepartmentResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Không phải super admin, tài khoản bị khóa hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "Mã đã dùng, trưởng phòng đang làm trưởng phòng khác hoặc chưa chuyển được",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Dữ liệu không hợp lệ theo từng trường",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/departments/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Manager chỉ xem được phòng mình; phòng khác hoặc đã xóa trả 404.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Department"
+                ],
+                "summary": "Chi tiết phòng ban",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID phòng ban",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.DepartmentResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Cán bộ (staff), tài khoản bị khóa hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Không có phòng ban (hoặc không phải phòng của manager)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Chỉ super admin. Thay toàn bộ: leader_id null = bỏ trưởng phòng (người đó vẫn là thành viên). Quy tắc trưởng phòng như khi tạo. Bắt buộc gửi updated_at đã đọc: phòng ban bị sửa ở nơi khác sau lúc đọc → 409.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Department"
+                ],
+                "summary": "Sửa phòng ban",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID phòng ban",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Mã, tên, địa chỉ, trưởng phòng, updated_at đã đọc",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.UpdateDepartmentRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.DepartmentResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Không phải super admin, tài khoản bị khóa hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Không có phòng ban",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "Phòng ban vừa được sửa ở nơi khác, mã đã dùng, hoặc trưởng phòng không đặt được",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Dữ liệu không hợp lệ theo từng trường (kể cả thiếu updated_at)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Chỉ super admin, xóa mềm. Còn hồ sơ chưa trả kết quả → 409. Xóa được thì mọi cán bộ được gỡ khỏi phòng (kèm phân công dịch vụ), bỏ trống trưởng phòng, dịch vụ của phòng bị tắt (không xóa).",
+                "tags": [
+                    "Admin Department"
+                ],
+                "summary": "Xóa phòng ban",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID phòng ban",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Không phải super admin, tài khoản bị khóa hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Không có phòng ban",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "Còn hồ sơ chưa trả kết quả",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/departments/{id}/staff": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Trưởng phòng trước, rồi theo họ tên; open_applications là số hồ sơ chưa trả kết quả đang giữ (\u003e 0 thì chưa gỡ / chuyển được). Manager chỉ xem phòng mình.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Department"
+                ],
+                "summary": "Cán bộ trong phòng ban",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID phòng ban",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.DepartmentMemberListResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Cán bộ (staff), tài khoản bị khóa hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Không có phòng ban (hoặc không phải phòng của manager)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Chỉ super admin. Đang ở phòng khác thì chuyển sang: còn giữ hồ sơ chưa trả kết quả hoặc đang làm trưởng phòng cũ → 409; phân công dịch vụ ở phòng cũ bị xóa.",
+                "consumes": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Department"
+                ],
+                "summary": "Thêm cán bộ vào phòng ban",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID phòng ban",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Tài khoản cán bộ",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.AddDepartmentMemberRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Không phải super admin, tài khoản bị khóa hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Không có phòng ban",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "Đã thuộc phòng này, còn hồ sơ chưa trả kết quả hoặc đang làm trưởng phòng cũ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Không có tài khoản cán bộ này hoặc là super admin",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/departments/{id}/staff-candidates": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Chỉ super admin. Staff / manager chưa xóa không thuộc phòng này, tối đa 20, theo họ tên; department khác null = đang ở phòng khác (thêm sẽ chuyển sang).",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Department"
+                ],
+                "summary": "Cán bộ có thể thêm vào phòng ban",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID phòng ban",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Họ tên hoặc email chứa chuỗi này",
+                        "name": "q",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "staff",
+                            "manager"
+                        ],
+                        "type": "string",
+                        "description": "Chỉ lấy một vai trò",
+                        "name": "role",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.StaffCandidateListResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Không phải super admin, tài khoản bị khóa hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Không có phòng ban",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "q / role không hợp lệ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/departments/{id}/staff/{staffAccountId}": {
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Chỉ super admin. Còn giữ hồ sơ chưa trả kết quả → 409. Gỡ xong: không thuộc phòng nào, phân công dịch vụ bị xóa, là trưởng phòng thì phòng bỏ trống trưởng phòng.",
+                "tags": [
+                    "Admin Department"
+                ],
+                "summary": "Gỡ cán bộ khỏi phòng ban",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID phòng ban",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "ID tài khoản cán bộ",
+                        "name": "staffAccountId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Không phải super admin, tài khoản bị khóa hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Không có phòng ban hoặc cán bộ không thuộc phòng này",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "Còn hồ sơ chưa trả kết quả",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/admin/me": {
             "get": {
                 "security": [
@@ -829,6 +1382,15 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.AddDepartmentMemberRequest": {
+            "type": "object",
+            "properties": {
+                "staff_account_id": {
+                    "type": "integer",
+                    "example": 5
+                }
+            }
+        },
         "dto.ChangePasswordRequest": {
             "type": "object",
             "properties": {
@@ -916,6 +1478,72 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.DepartmentListResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.DepartmentResponse"
+                    }
+                },
+                "meta": {
+                    "$ref": "#/definitions/pagination.Meta"
+                }
+            }
+        },
+        "dto.DepartmentMemberListResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.DepartmentMemberResponse"
+                    }
+                }
+            }
+        },
+        "dto.DepartmentMemberResponse": {
+            "type": "object",
+            "properties": {
+                "email": {
+                    "type": "string",
+                    "example": "staff.tuphap1@dvc.local"
+                },
+                "full_name": {
+                    "type": "string",
+                    "example": "Trần Văn Nam"
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 5
+                },
+                "is_leader": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "open_applications": {
+                    "type": "integer",
+                    "example": 2
+                },
+                "role": {
+                    "type": "string",
+                    "enum": [
+                        "staff",
+                        "manager"
+                    ],
+                    "example": "staff"
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "active",
+                        "locked"
+                    ],
+                    "example": "active"
+                }
+            }
+        },
         "dto.DepartmentRef": {
             "type": "object",
             "properties": {
@@ -926,6 +1554,66 @@ const docTemplate = `{
                 "name": {
                     "type": "string",
                     "example": "Phòng Tư pháp"
+                }
+            }
+        },
+        "dto.DepartmentRequest": {
+            "type": "object",
+            "properties": {
+                "address": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "example": "Tầng 1, UBND quận, 12 Lê Lợi"
+                },
+                "code": {
+                    "type": "string",
+                    "example": "TPHT"
+                },
+                "leader_id": {
+                    "type": "integer",
+                    "x-nullable": true,
+                    "example": 2
+                },
+                "name": {
+                    "type": "string",
+                    "example": "Phòng Tư pháp - Hộ tịch"
+                }
+            }
+        },
+        "dto.DepartmentResponse": {
+            "type": "object",
+            "properties": {
+                "address": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "example": "Tầng 1, UBND quận, 12 Lê Lợi"
+                },
+                "code": {
+                    "type": "string",
+                    "example": "TPHT"
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "leader": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.StaffRef"
+                        }
+                    ],
+                    "x-nullable": true
+                },
+                "name": {
+                    "type": "string",
+                    "example": "Phòng Tư pháp - Hộ tịch"
+                },
+                "staff_count": {
+                    "type": "integer",
+                    "example": 3
+                },
+                "updated_at": {
+                    "type": "string"
                 }
             }
         },
@@ -1010,6 +1698,58 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.StaffCandidateListResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.StaffCandidateResponse"
+                    }
+                }
+            }
+        },
+        "dto.StaffCandidateResponse": {
+            "type": "object",
+            "properties": {
+                "department": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.DepartmentRef"
+                        }
+                    ],
+                    "x-nullable": true
+                },
+                "email": {
+                    "type": "string",
+                    "example": "staff.tuphap2@dvc.local"
+                },
+                "full_name": {
+                    "type": "string",
+                    "example": "Lê Thị Mai"
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 7
+                },
+                "role": {
+                    "type": "string",
+                    "enum": [
+                        "staff",
+                        "manager"
+                    ],
+                    "example": "staff"
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "active",
+                        "locked"
+                    ],
+                    "example": "active"
+                }
+            }
+        },
         "dto.StaffLoginResponse": {
             "type": "object",
             "properties": {
@@ -1022,6 +1762,23 @@ const docTemplate = `{
                 "token": {
                     "type": "string",
                     "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                }
+            }
+        },
+        "dto.StaffRef": {
+            "type": "object",
+            "properties": {
+                "email": {
+                    "type": "string",
+                    "example": "manager.tuphap@dvc.local"
+                },
+                "full_name": {
+                    "type": "string",
+                    "example": "Nguyễn Thị Hạnh"
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 2
                 }
             }
         },
@@ -1067,6 +1824,33 @@ const docTemplate = `{
                 "token": {
                     "type": "string",
                     "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                }
+            }
+        },
+        "dto.UpdateDepartmentRequest": {
+            "type": "object",
+            "properties": {
+                "address": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "example": "Tầng 1, UBND quận, 12 Lê Lợi"
+                },
+                "code": {
+                    "type": "string",
+                    "example": "TPHT"
+                },
+                "leader_id": {
+                    "type": "integer",
+                    "x-nullable": true,
+                    "example": 2
+                },
+                "name": {
+                    "type": "string",
+                    "example": "Phòng Tư pháp - Hộ tịch"
+                },
+                "updated_at": {
+                    "type": "string",
+                    "example": "2026-10-29T09:30:00.123456+07:00"
                 }
             }
         },

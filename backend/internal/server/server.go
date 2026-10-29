@@ -32,6 +32,7 @@ type Deps struct {
 func New(deps Deps) *echo.Echo {
 	e := echo.NewWithConfig(echo.Config{
 		HTTPErrorHandler: apperr.Handler,
+		Binder:           &utf8JSONBinder{},
 		IPExtractor:      clientIPExtractor(deps.TrustedProxies),
 		// Mặc định mỗi Group có middleware tự đăng ký route 404 "/*" và group đăng ký sau ghi đè group trước: nhiều group
 		// cùng tiền tố "/api/admin" (mỗi mức quyền một group) thì đường dẫn không tồn tại chạy middleware quyền của group
