@@ -370,6 +370,652 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/departments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Danh sách phòng ban
+         * @description Xếp theo mã. Super admin thấy mọi phòng ban; manager chỉ thấy phòng mình (chưa thuộc phòng nào thì rỗng).
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Trang, mặc định 1 */
+                    page?: number;
+                    /** @description Số dòng mỗi trang, mặc định 20, tối đa 100 */
+                    size?: number;
+                    /** @description Mã hoặc tên chứa chuỗi này (không phân biệt hoa thường) */
+                    q?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.DepartmentListResponse"];
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Cán bộ (staff), tài khoản bị khóa hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tham số phân trang / từ khóa không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Tạo phòng ban
+         * @description Chỉ super admin. leader_id (tùy chọn) phải là manager; đang ở phòng khác thì được chuyển sang (còn giữ hồ sơ chưa trả kết quả hoặc đang làm trưởng phòng khác → 409).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            /** @description Mã, tên, địa chỉ, trưởng phòng */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["dto.DepartmentRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.DepartmentResponse"];
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không phải super admin, tài khoản bị khóa hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Mã đã dùng, trưởng phòng đang làm trưởng phòng khác hoặc chưa chuyển được */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ theo từng trường */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/departments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Chi tiết phòng ban
+         * @description Manager chỉ xem được phòng mình; phòng khác hoặc đã xóa trả 404.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description ID phòng ban */
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.DepartmentResponse"];
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Cán bộ (staff), tài khoản bị khóa hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không có phòng ban (hoặc không phải phòng của manager) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        /**
+         * Sửa phòng ban
+         * @description Chỉ super admin. Thay toàn bộ: leader_id null = bỏ trưởng phòng (người đó vẫn là thành viên). Quy tắc trưởng phòng như khi tạo. Bắt buộc gửi updated_at đã đọc: phòng ban bị sửa ở nơi khác sau lúc đọc → 409.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description ID phòng ban */
+                    id: number;
+                };
+                cookie?: never;
+            };
+            /** @description Mã, tên, địa chỉ, trưởng phòng, updated_at đã đọc */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["dto.UpdateDepartmentRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.DepartmentResponse"];
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không phải super admin, tài khoản bị khóa hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không có phòng ban */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Phòng ban vừa được sửa ở nơi khác, mã đã dùng, hoặc trưởng phòng không đặt được */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ theo từng trường (kể cả thiếu updated_at) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /**
+         * Xóa phòng ban
+         * @description Chỉ super admin, xóa mềm. Còn hồ sơ chưa trả kết quả → 409. Xóa được thì mọi cán bộ được gỡ khỏi phòng (kèm phân công dịch vụ), bỏ trống trưởng phòng, dịch vụ của phòng bị tắt (không xóa).
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description ID phòng ban */
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không phải super admin, tài khoản bị khóa hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không có phòng ban */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Còn hồ sơ chưa trả kết quả */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/departments/{id}/staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cán bộ trong phòng ban
+         * @description Trưởng phòng trước, rồi theo họ tên; open_applications là số hồ sơ chưa trả kết quả đang giữ (> 0 thì chưa gỡ / chuyển được). Manager chỉ xem phòng mình.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description ID phòng ban */
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.DepartmentMemberListResponse"];
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Cán bộ (staff), tài khoản bị khóa hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không có phòng ban (hoặc không phải phòng của manager) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Thêm cán bộ vào phòng ban
+         * @description Chỉ super admin. Đang ở phòng khác thì chuyển sang: còn giữ hồ sơ chưa trả kết quả hoặc đang làm trưởng phòng cũ → 409; phân công dịch vụ ở phòng cũ bị xóa.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description ID phòng ban */
+                    id: number;
+                };
+                cookie?: never;
+            };
+            /** @description Tài khoản cán bộ */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["dto.AddDepartmentMemberRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không phải super admin, tài khoản bị khóa hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không có phòng ban */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Đã thuộc phòng này, còn hồ sơ chưa trả kết quả hoặc đang làm trưởng phòng cũ */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không có tài khoản cán bộ này hoặc là super admin */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/departments/{id}/staff-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cán bộ có thể thêm vào phòng ban
+         * @description Chỉ super admin. Staff / manager chưa xóa không thuộc phòng này, tối đa 20, theo họ tên; department khác null = đang ở phòng khác (thêm sẽ chuyển sang).
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Họ tên hoặc email chứa chuỗi này */
+                    q?: string;
+                    /** @description Chỉ lấy một vai trò */
+                    role?: "staff" | "manager";
+                };
+                header?: never;
+                path: {
+                    /** @description ID phòng ban */
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.StaffCandidateListResponse"];
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không phải super admin, tài khoản bị khóa hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không có phòng ban */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description q / role không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/departments/{id}/staff/{staffAccountId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Gỡ cán bộ khỏi phòng ban
+         * @description Chỉ super admin. Còn giữ hồ sơ chưa trả kết quả → 409. Gỡ xong: không thuộc phòng nào, phân công dịch vụ bị xóa, là trưởng phòng thì phòng bỏ trống trưởng phòng.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description ID phòng ban */
+                    id: number;
+                    /** @description ID tài khoản cán bộ */
+                    staffAccountId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không phải super admin, tài khoản bị khóa hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không có phòng ban hoặc cán bộ không thuộc phòng này */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Còn hồ sơ chưa trả kết quả */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/me": {
         parameters: {
             query?: never;
@@ -983,6 +1629,10 @@ export interface components {
             /** @example 203.0.113.10 */
             ip_address?: string;
         };
+        "dto.AddDepartmentMemberRequest": {
+            /** @example 5 */
+            staff_account_id?: number;
+        };
         "dto.ChangePasswordRequest": {
             /** @example mat-khau-cu */
             current_password?: string;
@@ -1023,11 +1673,64 @@ export interface components {
             /** @example active */
             status?: string;
         };
+        "dto.DepartmentListResponse": {
+            data?: components["schemas"]["dto.DepartmentResponse"][];
+            meta?: components["schemas"]["pagination.Meta"];
+        };
+        "dto.DepartmentMemberListResponse": {
+            data?: components["schemas"]["dto.DepartmentMemberResponse"][];
+        };
+        "dto.DepartmentMemberResponse": {
+            /** @example staff.tuphap1@dvc.local */
+            email?: string;
+            /** @example Trần Văn Nam */
+            full_name?: string;
+            /** @example 5 */
+            id?: number;
+            /** @example false */
+            is_leader?: boolean;
+            /** @example 2 */
+            open_applications?: number;
+            /**
+             * @example staff
+             * @enum {string}
+             */
+            role?: "staff" | "manager";
+            /**
+             * @example active
+             * @enum {string}
+             */
+            status?: "active" | "locked";
+        };
         "dto.DepartmentRef": {
             /** @example 1 */
             id?: number;
             /** @example Phòng Tư pháp */
             name?: string;
+        };
+        "dto.DepartmentRequest": {
+            /** @example Tầng 1, UBND quận, 12 Lê Lợi */
+            address?: string | null;
+            /** @example TPHT */
+            code?: string;
+            /** @example 2 */
+            leader_id?: number | null;
+            /** @example Phòng Tư pháp - Hộ tịch */
+            name?: string;
+        };
+        "dto.DepartmentResponse": {
+            /** @example Tầng 1, UBND quận, 12 Lê Lợi */
+            address?: string | null;
+            /** @example TPHT */
+            code?: string;
+            /** @example 1 */
+            id?: number;
+            leader?: components["schemas"]["dto.StaffRef"] | null;
+            /** @example Phòng Tư pháp - Hộ tịch */
+            name?: string;
+            /** @example 3 */
+            staff_count?: number;
+            updated_at?: string;
         };
         "dto.LoginCitizenRequest": {
             /** @example 001090000123 */
@@ -1068,11 +1771,41 @@ export interface components {
             /** @example 0912345678 */
             phone?: string;
         };
+        "dto.StaffCandidateListResponse": {
+            data?: components["schemas"]["dto.StaffCandidateResponse"][];
+        };
+        "dto.StaffCandidateResponse": {
+            department?: components["schemas"]["dto.DepartmentRef"] | null;
+            /** @example staff.tuphap2@dvc.local */
+            email?: string;
+            /** @example Lê Thị Mai */
+            full_name?: string;
+            /** @example 7 */
+            id?: number;
+            /**
+             * @example staff
+             * @enum {string}
+             */
+            role?: "staff" | "manager";
+            /**
+             * @example active
+             * @enum {string}
+             */
+            status?: "active" | "locked";
+        };
         "dto.StaffLoginResponse": {
             expires_at?: string;
             staff?: components["schemas"]["dto.StaffResponse"];
             /** @example eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9... */
             token?: string;
+        };
+        "dto.StaffRef": {
+            /** @example manager.tuphap@dvc.local */
+            email?: string;
+            /** @example Nguyễn Thị Hạnh */
+            full_name?: string;
+            /** @example 2 */
+            id?: number;
         };
         "dto.StaffResponse": {
             department?: components["schemas"]["dto.DepartmentRef"];
@@ -1094,6 +1827,18 @@ export interface components {
             expires_at?: string;
             /** @example eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9... */
             token?: string;
+        };
+        "dto.UpdateDepartmentRequest": {
+            /** @example Tầng 1, UBND quận, 12 Lê Lợi */
+            address?: string | null;
+            /** @example TPHT */
+            code?: string;
+            /** @example 2 */
+            leader_id?: number | null;
+            /** @example Phòng Tư pháp - Hộ tịch */
+            name?: string;
+            /** @example 2026-10-29T09:30:00.123456+07:00 */
+            updated_at?: string;
         };
         "handlers.HealthResponse": {
             /** @example ok */

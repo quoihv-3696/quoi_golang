@@ -1,4 +1,4 @@
-import { api, apiErrorMessage, type ListMeta } from "@/lib/api-client";
+import { api, apiRequest, type ListMeta } from "@/lib/api-client";
 import type { components, paths } from "@/lib/api-types";
 
 export type ActivityLog = components["schemas"]["dto.ActivityLogResponse"];
@@ -35,18 +35,6 @@ export function formatDate(date: string): string {
   return `${d}/${m}/${y}`;
 }
 
-// Gọi API, đổi lỗi mạng và lỗi API thành Error có thông báo tiếng Việt để hiển thị / toast.
-async function request<T>(call: () => Promise<{ data?: T; error?: unknown }>, fallback: string): Promise<T> {
-  let result;
-  try {
-    result = await call();
-  } catch {
-    throw new Error("Không kết nối được máy chủ. Vui lòng thử lại.");
-  }
-  if (result.data === undefined) throw new Error(apiErrorMessage(result.error, fallback));
-  return result.data;
-}
-
 // fetchActivityLogs gửi nguyên bộ lọc trên URL sang API; API kiểm từng tham số (422 nếu sai).
 export async function fetchActivityLogs(
   params: Record<string, string>,
@@ -60,7 +48,7 @@ export async function fetchActivityLogs(
     from: params.from || undefined,
     to: params.to || undefined,
   };
-  const data = await request(
+  const data = await apiRequest(
     () => api.GET("/admin/activity-logs", { params: { query } }),
     "Không tải được nhật ký hoạt động.",
   );
@@ -75,13 +63,13 @@ export async function fetchActivityLogs(
 }
 
 export async function fetchActivityActions(): Promise<ActivityAction[]> {
-  const data = await request(() => api.GET("/admin/activity-logs/actions"), "Không tải được danh mục hành động.");
+  const data = await apiRequest(() => api.GET("/admin/activity-logs/actions"), "Không tải được danh mục hành động.");
   return (data.data ?? []).map((a) => ({ code: a.code ?? "", label: a.label ?? a.code ?? "" }));
 }
 
 // purgeActivityLogs xóa nhật ký trước ngày before (YYYY-MM-DD) và trả số dòng đã xóa.
 export async function purgeActivityLogs(before: string): Promise<number> {
-  const data = await request(
+  const data = await apiRequest(
     () => api.DELETE("/admin/activity-logs", { params: { query: { before } } }),
     "Chưa xóa được nhật ký, vui lòng thử lại.",
   );
