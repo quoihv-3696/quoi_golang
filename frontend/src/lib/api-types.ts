@@ -1166,6 +1166,839 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/service-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Danh sách nhóm dịch vụ
+         * @description Mọi nhóm chưa xóa (không phân trang), xếp theo sort_order rồi tên, kèm số dịch vụ. Manager xem được để lọc danh sách dịch vụ.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.ServiceCategoryListResponse"];
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Cán bộ (staff), tài khoản bị khóa hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Tạo nhóm dịch vụ
+         * @description Chỉ super admin. Mã không phân biệt hoa thường, không trùng nhóm chưa xóa.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            /** @description Mã, tên, mô tả, thứ tự hiển thị */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["dto.ServiceCategoryRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.ServiceCategoryResponse"];
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không phải super admin, tài khoản bị khóa hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Mã đã dùng */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ theo từng trường */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/service-categories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Sửa nhóm dịch vụ
+         * @description Chỉ super admin. Thay toàn bộ; bắt buộc gửi updated_at đã đọc: nhóm bị sửa ở nơi khác sau lúc đọc → 409.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description ID nhóm dịch vụ */
+                    id: number;
+                };
+                cookie?: never;
+            };
+            /** @description Mã, tên, mô tả, thứ tự hiển thị, updated_at đã đọc */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["dto.UpdateServiceCategoryRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.ServiceCategoryResponse"];
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không phải super admin, tài khoản bị khóa hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không có nhóm dịch vụ */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Nhóm vừa được sửa ở nơi khác hoặc mã đã dùng */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ theo từng trường (kể cả thiếu updated_at) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /**
+         * Xóa nhóm dịch vụ
+         * @description Chỉ super admin, xóa mềm. Còn dịch vụ chưa xóa (kể cả đang tắt) → 409.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description ID nhóm dịch vụ */
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không phải super admin, tài khoản bị khóa hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không có nhóm dịch vụ */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Nhóm còn dịch vụ */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/service-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Danh sách dịch vụ
+         * @description Xếp theo mã. Super admin thấy mọi dịch vụ; manager chỉ thấy dịch vụ phòng mình (lọc phòng khác hoặc chưa thuộc phòng nào thì rỗng).
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Trang, mặc định 1 */
+                    page?: number;
+                    /** @description Số dòng mỗi trang, mặc định 20, tối đa 100 */
+                    size?: number;
+                    /** @description Mã hoặc tên chứa chuỗi này (không phân biệt hoa thường) */
+                    q?: string;
+                    /** @description Lọc theo nhóm dịch vụ */
+                    category_id?: number;
+                    /** @description Lọc theo phòng ban tiếp nhận */
+                    department_id?: number;
+                    /** @description true = đang nhận hồ sơ, false = đang tắt */
+                    is_active?: boolean;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.ServiceTypeListResponse"];
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Cán bộ (staff), tài khoản bị khóa hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tham số lọc / phân trang không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Tạo dịch vụ
+         * @description Chỉ super admin. form_fields: tối đa 20 trường {key, label, type, required, active, help, options, max_length, min, max, multiple}; key snake_case không trùng; ràng buộc phải hợp với loại (options chỉ select, max_length chỉ text / textarea, min / max chỉ number, multiple chỉ file). Lỗi trả theo "form_fields[i].<thuộc tính>".
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            /** @description Thông tin dịch vụ và định nghĩa form */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["dto.ServiceTypeRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.ServiceTypeResponse"];
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không phải super admin, tài khoản bị khóa hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Mã đã dùng */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ theo từng trường, nhóm / phòng ban không tồn tại */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/service-types/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Chi tiết dịch vụ
+         * @description Kèm mô tả, ghi chú hồ sơ và định nghĩa form (form_fields). Manager chỉ xem được dịch vụ phòng mình; phòng khác hoặc đã xóa trả 404.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description ID dịch vụ */
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.ServiceTypeResponse"];
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Cán bộ (staff), tài khoản bị khóa hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không có dịch vụ (hoặc không thuộc phòng của manager) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        /**
+         * Sửa dịch vụ
+         * @description Chỉ super admin. Thay toàn bộ, kể cả form_fields (quy tắc như khi tạo). Bắt buộc gửi updated_at đã đọc: dịch vụ bị sửa ở nơi khác sau lúc đọc → 409. Đổi phòng ban thì mọi cán bộ phụ trách cũ bị bỏ; hồ sơ đã nộp vẫn do phòng cũ xử lý.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description ID dịch vụ */
+                    id: number;
+                };
+                cookie?: never;
+            };
+            /** @description Thông tin dịch vụ, định nghĩa form, updated_at đã đọc */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["dto.UpdateServiceTypeRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.ServiceTypeResponse"];
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không phải super admin, tài khoản bị khóa hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không có dịch vụ */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Dịch vụ vừa được sửa ở nơi khác hoặc mã đã dùng */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ theo từng trường (kể cả thiếu updated_at) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /**
+         * Xóa dịch vụ
+         * @description Chỉ super admin, xóa mềm. Còn hồ sơ chưa trả kết quả → 409 (tắt dịch vụ để không nhận hồ sơ mới). Xóa được thì mọi cán bộ phụ trách bị bỏ; mã dùng lại được.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description ID dịch vụ */
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không phải super admin, tài khoản bị khóa hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không có dịch vụ */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Còn hồ sơ chưa trả kết quả */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/service-types/{id}/assignees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cán bộ phụ trách dịch vụ
+         * @description Hồ sơ mới của dịch vụ sẽ được giao cho những người này (phase 12). Manager chỉ xem dịch vụ phòng mình.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description ID dịch vụ */
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.ServiceAssigneeListResponse"];
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Cán bộ (staff), tài khoản bị khóa hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không có dịch vụ (hoặc không thuộc phòng của manager) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Gán cán bộ phụ trách dịch vụ
+         * @description Super admin, hoặc manager với dịch vụ phòng mình. Người được gán phải là staff / manager đang hoạt động thuộc phòng ban tiếp nhận dịch vụ (sai → 422); đã phụ trách → 409.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description ID dịch vụ */
+                    id: number;
+                };
+                cookie?: never;
+            };
+            /** @description Cán bộ được gán */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["dto.AddServiceAssigneeRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Cán bộ (staff), tài khoản bị khóa hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không có dịch vụ (hoặc không thuộc phòng của manager) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Đã phụ trách, phòng ban đã xóa hoặc dịch vụ vừa đổi phòng */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Cán bộ không hợp lệ (không tồn tại, bị khóa, khác phòng, super admin) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/service-types/{id}/assignees/{staffAccountId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Bỏ cán bộ phụ trách dịch vụ
+         * @description Super admin, hoặc manager với dịch vụ phòng mình. Cán bộ không phụ trách dịch vụ này → 404.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description ID dịch vụ */
+                    id: number;
+                    /** @description ID cán bộ */
+                    staffAccountId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Cán bộ (staff), tài khoản bị khóa hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không có dịch vụ hoặc cán bộ không phụ trách dịch vụ */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/login": {
         parameters: {
             query?: never;
@@ -1633,6 +2466,16 @@ export interface components {
             /** @example 5 */
             staff_account_id?: number;
         };
+        "dto.AddServiceAssigneeRequest": {
+            /** @example 5 */
+            staff_account_id?: number;
+        };
+        "dto.CategoryRef": {
+            /** @example 1 */
+            id?: number;
+            /** @example Đăng ký và quản lý cư trú */
+            name?: string;
+        };
         "dto.ChangePasswordRequest": {
             /** @example mat-khau-cu */
             current_password?: string;
@@ -1771,6 +2614,121 @@ export interface components {
             /** @example 0912345678 */
             phone?: string;
         };
+        "dto.ServiceAssigneeListResponse": {
+            data?: components["schemas"]["dto.ServiceAssigneeResponse"][];
+        };
+        "dto.ServiceAssigneeResponse": {
+            /** @example staff.tuphap1@dvc.local */
+            email?: string;
+            /** @example Trần Văn Nam */
+            full_name?: string;
+            /** @example 5 */
+            id?: number;
+            /**
+             * @example staff
+             * @enum {string}
+             */
+            role?: "staff" | "manager";
+            /**
+             * @example active
+             * @enum {string}
+             */
+            status?: "active" | "locked";
+        };
+        "dto.ServiceCategoryListResponse": {
+            data?: components["schemas"]["dto.ServiceCategoryResponse"][];
+        };
+        "dto.ServiceCategoryRequest": {
+            /** @example CT */
+            code?: string;
+            /** @example Thường trú, tạm trú, lưu trú, tạm vắng */
+            description?: string | null;
+            /** @example Đăng ký và quản lý cư trú */
+            name?: string;
+            /** @example 1 */
+            sort_order?: number;
+        };
+        "dto.ServiceCategoryResponse": {
+            /** @example CT */
+            code?: string;
+            /** @example Thường trú, tạm trú, lưu trú, tạm vắng */
+            description?: string | null;
+            /** @example 1 */
+            id?: number;
+            /** @example Đăng ký và quản lý cư trú */
+            name?: string;
+            /** @example 6 */
+            service_count?: number;
+            /** @example 1 */
+            sort_order?: number;
+            updated_at?: string;
+        };
+        "dto.ServiceTypeListResponse": {
+            data?: components["schemas"]["dto.ServiceTypeSummary"][];
+            meta?: components["schemas"]["pagination.Meta"];
+        };
+        "dto.ServiceTypeRequest": {
+            /** @example 1 */
+            category_id?: number;
+            /** @example CT-TT */
+            code?: string;
+            /** @example 1 */
+            department_id?: number;
+            /** @example Đăng ký thường trú tại nơi ở hợp pháp */
+            description?: string | null;
+            /** @example 20000 */
+            fee?: number;
+            form_fields?: components["schemas"]["formschema.Field"][];
+            /** @example true */
+            is_active?: boolean;
+            /** @example Đăng ký thường trú */
+            name?: string;
+            /** @example 7 */
+            processing_time_days?: number;
+            /** @example Xuất trình bản gốc giấy tờ khi nhận kết quả */
+            requirements?: string | null;
+        };
+        "dto.ServiceTypeResponse": {
+            /** @example 2 */
+            assignee_count?: number;
+            category?: components["schemas"]["dto.CategoryRef"];
+            /** @example CT-TT */
+            code?: string;
+            department?: components["schemas"]["dto.DepartmentRef"];
+            description?: string | null;
+            /** @example 20000 */
+            fee?: number;
+            form_fields?: components["schemas"]["formschema.Field"][];
+            /** @example 1 */
+            id?: number;
+            /** @example true */
+            is_active?: boolean;
+            /** @example Đăng ký thường trú */
+            name?: string;
+            /** @example 7 */
+            processing_time_days?: number;
+            requirements?: string | null;
+            updated_at?: string;
+        };
+        "dto.ServiceTypeSummary": {
+            /** @example 2 */
+            assignee_count?: number;
+            category?: components["schemas"]["dto.CategoryRef"];
+            /** @example CT-TT */
+            code?: string;
+            department?: components["schemas"]["dto.DepartmentRef"];
+            /** @example 20000 */
+            fee?: number;
+            /** @example 1 */
+            id?: number;
+            /** @example true */
+            is_active?: boolean;
+            /** @example Đăng ký thường trú */
+            name?: string;
+            /** @example 7 */
+            processing_time_days?: number;
+            updated_at?: string;
+        };
         "dto.StaffCandidateListResponse": {
             data?: components["schemas"]["dto.StaffCandidateResponse"][];
         };
@@ -1839,6 +2797,65 @@ export interface components {
             name?: string;
             /** @example 2026-10-29T09:30:00.123456+07:00 */
             updated_at?: string;
+        };
+        "dto.UpdateServiceCategoryRequest": {
+            /** @example CT */
+            code?: string;
+            /** @example Thường trú, tạm trú, lưu trú, tạm vắng */
+            description?: string | null;
+            /** @example Đăng ký và quản lý cư trú */
+            name?: string;
+            /** @example 1 */
+            sort_order?: number;
+            /** @example 2026-10-29T09:30:00.123456+07:00 */
+            updated_at?: string;
+        };
+        "dto.UpdateServiceTypeRequest": {
+            /** @example 1 */
+            category_id?: number;
+            /** @example CT-TT */
+            code?: string;
+            /** @example 1 */
+            department_id?: number;
+            /** @example Đăng ký thường trú tại nơi ở hợp pháp */
+            description?: string | null;
+            /** @example 20000 */
+            fee?: number;
+            form_fields?: components["schemas"]["formschema.Field"][];
+            /** @example true */
+            is_active?: boolean;
+            /** @example Đăng ký thường trú */
+            name?: string;
+            /** @example 7 */
+            processing_time_days?: number;
+            /** @example Xuất trình bản gốc giấy tờ khi nhận kết quả */
+            requirements?: string | null;
+            /** @example 2026-10-29T09:30:00.123456+07:00 */
+            updated_at?: string;
+        };
+        "formschema.Field": {
+            /** @example true */
+            active?: boolean;
+            /** @example Ghi đúng như trên sổ hộ khẩu */
+            help?: string;
+            /** @example household_head */
+            key?: string;
+            /** @example Họ tên chủ hộ */
+            label?: string;
+            max?: number;
+            /** @example 255 */
+            max_length?: number;
+            min?: number;
+            /** @example false */
+            multiple?: boolean;
+            options?: string[];
+            /** @example true */
+            required?: boolean;
+            /**
+             * @example text
+             * @enum {string}
+             */
+            type?: "text" | "textarea" | "number" | "date" | "select" | "checkbox" | "email" | "phone" | "file";
         };
         "handlers.HealthResponse": {
             /** @example ok */
