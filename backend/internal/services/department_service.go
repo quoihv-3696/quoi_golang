@@ -119,7 +119,7 @@ func (s *DepartmentService) Update(ctx context.Context, id uint, full dto.Update
 // phân công dịch vụ của họ), bỏ trống trưởng phòng, tắt dịch vụ của phòng (giữ dịch vụ, không nhận hồ sơ mới).
 func (s *DepartmentService) Delete(ctx context.Context, id uint) error {
 	var department *models.Department
-	var members []repository.MemberRow
+	var detached []models.StaffAccount
 	var deactivated int64
 	err := s.store.Transaction(ctx, func(tx *repository.DepartmentStore) error {
 		var err error
@@ -133,10 +133,9 @@ func (s *DepartmentService) Delete(ctx context.Context, id uint) error {
 		if open > 0 {
 			return apperr.Conflict(fmt.Sprintf("Phòng ban còn %d hồ sơ chưa trả kết quả: xử lý xong (có thể tắt dịch vụ trước để không nhận hồ sơ mới) rồi mới xóa", open))
 		}
-		if members, err = tx.Members.Members(ctx, id); err != nil {
-			return err
-		}
-		if _, err = tx.Members.DetachAll(ctx, id); err != nil {
+		// Log theo danh sách DetachAll thực sự gỡ, không đọc thành viên trước: Delete chỉ khóa phòng ban, cán bộ có thể
+		// đang được chuyển sang phòng khác cùng lúc.
+		if detached, err = tx.Members.DetachAll(ctx, id); err != nil {
 			return err
 		}
 		if deactivated, err = tx.Departments.DeactivateServices(ctx, id); err != nil {
@@ -148,9 +147,9 @@ func (s *DepartmentService) Delete(ctx context.Context, id uint) error {
 		return err
 	}
 	s.activity.Log(ctx, ActivityEntry{Action: models.ActionDepartmentDelete, EntityType: models.EntityDepartment, EntityID: id,
-		Description: fmt.Sprintf("Xóa phòng ban %s (%s): gỡ %d cán bộ, tắt %d dịch vụ", department.Name, department.Code, len(members), deactivated)})
+		Description: fmt.Sprintf("Xóa phòng ban %s (%s): gỡ %d cán bộ, tắt %d dịch vụ", department.Name, department.Code, len(detached), deactivated)})
 	// Mỗi cán bộ bị gỡ một dòng staff.unassign: tra được lịch sử phòng ban của từng người.
-	for _, m := range members {
+	for _, m := range detached {
 		s.activity.Log(ctx, ActivityEntry{Action: models.ActionStaffUnassign, EntityType: models.EntityStaffAccount, EntityID: m.ID,
 			Description: fmt.Sprintf("Gỡ %s khỏi %s (%s) do xóa phòng ban", m.FullName, department.Name, department.Code)})
 	}

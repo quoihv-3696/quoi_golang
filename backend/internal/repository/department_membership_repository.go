@@ -104,14 +104,25 @@ func (r *DepartmentMembershipRepository) DeleteServiceAssignments(ctx context.Co
 	return r.db.WithContext(ctx).Where("staff_account_id = ?", staffID).Delete(&models.ServiceAssignment{}).Error
 }
 
-// DetachAll gỡ mọi thành viên (chưa xóa) khỏi phòng ban cùng phân công dịch vụ của họ; trả số cán bộ được gỡ.
-func (r *DepartmentMembershipRepository) DetachAll(ctx context.Context, departmentID uint) (int64, error) {
-	members := r.db.Model(&models.StaffAccount{}).Select("id").Where("department_id = ?", departmentID)
-	if err := r.db.WithContext(ctx).Where("staff_account_id IN (?)", members).
-		Delete(&models.ServiceAssignment{}).Error; err != nil {
-		return 0, err
+// DetachAll gỡ mọi thành viên (chưa xóa) khỏi phòng ban cùng phân công dịch vụ của họ; trả đúng những cán bộ được gỡ
+// (chỉ nạp id, full_name) lấy từ RETURNING chứ không đọc trước: người vừa được chuyển sang phòng khác cùng lúc
+// (UPDATE bỏ qua dòng đó) không có trong kết quả.
+func (r *DepartmentMembershipRepository) DetachAll(ctx context.Context, departmentID uint) ([]models.StaffAccount, error) {
+	var detached []models.StaffAccount
+	if err := r.db.WithContext(ctx).Model(&detached).
+		Clauses(clause.Returning{Columns: []clause.Column{{Name: "id"}, {Name: "full_name"}}}).
+		Where("department_id = ?", departmentID).Update("department_id", nil).Error; err != nil {
+		return nil, err
 	}
-	res := r.db.WithContext(ctx).Model(&models.StaffAccount{}).Where("department_id = ?", departmentID).
-		Update("department_id", nil)
-	return res.RowsAffected, res.Error
+	if len(detached) == 0 {
+		return nil, nil
+	}
+	ids := make([]uint, len(detached))
+	for i, s := range detached {
+		ids[i] = s.ID
+	}
+	if err := r.db.WithContext(ctx).Where("staff_account_id IN ?", ids).Delete(&models.ServiceAssignment{}).Error; err != nil {
+		return nil, err
+	}
+	return detached, nil
 }

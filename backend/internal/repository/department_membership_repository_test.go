@@ -85,9 +85,12 @@ func TestDepartmentMembership_DetachAllClearsMembersAndTheirAssignments(t *testi
 	testutil.Assign(t, db, nam.ID, service.ID)
 	testutil.Assign(t, db, outsider.ID, testutil.ServiceType(t, db, "XD", other.ID).ID)
 
-	n, err := repo.DetachAll(context.Background(), tp.ID)
-	if err != nil || n != 1 {
-		t.Fatalf("DetachAll = %d, %v; muốn gỡ 1 cán bộ", n, err)
+	detached, err := repo.DetachAll(context.Background(), tp.ID)
+	if err != nil || len(detached) != 1 || detached[0].ID != nam.ID || detached[0].FullName != nam.FullName {
+		t.Fatalf("DetachAll = %+v, %v; muốn trả đúng nam (id + họ tên)", detached, err)
+	}
+	if again, err := repo.DetachAll(context.Background(), tp.ID); err != nil || len(again) != 0 {
+		t.Errorf("phòng không còn thành viên: DetachAll = %+v, %v; muốn rỗng", again, err)
 	}
 	var left []models.ServiceAssignment
 	db.Find(&left)
