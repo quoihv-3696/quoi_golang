@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/awesome-academy/quoi_golang/backend/internal/dto"
 	"github.com/awesome-academy/quoi_golang/backend/internal/formschema"
@@ -107,7 +108,8 @@ func TestServiceTypeUpdate_RequiresFreshUpdatedAt(t *testing.T) {
 	if appErr := wantAppErr(t, err, 422); appErr.Fields["updated_at"] == "" {
 		t.Errorf("thiếu updated_at: fields = %v", appErr.Fields)
 	}
-	stale := row.UpdatedAt.Add(-1)
+	// Lệch hẳn 1 giây: API so tới micro giây, trừ 1ns trên mốc nano giây (Linux) vẫn có thể bằng bản đang lưu.
+	stale := row.UpdatedAt.Add(-time.Second)
 	_, err = f.svc.Update(ctx, row.ID, dto.UpdateServiceTypeRequest{ServiceTypeRequest: req, UpdatedAt: &stale})
 	wantAppErr(t, err, 409)
 	updated, err := f.svc.Update(ctx, row.ID, freshService(t, f.db, row.ID, req))

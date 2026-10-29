@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/awesome-academy/quoi_golang/backend/internal/dto"
 	"github.com/awesome-academy/quoi_golang/backend/internal/models"
@@ -58,7 +59,8 @@ func TestCategoryUpdate_RequiresFreshUpdatedAt(t *testing.T) {
 	if appErr := wantAppErr(t, err, 422); appErr.Fields["updated_at"] == "" {
 		t.Errorf("thiếu updated_at: fields = %v", appErr.Fields)
 	}
-	stale := f.category.UpdatedAt.Add(-1)
+	// Lệch hẳn 1 giây: API so tới micro giây, trừ 1ns trên mốc nano giây (Linux) vẫn có thể bằng bản đang lưu.
+	stale := f.category.UpdatedAt.Add(-time.Second)
 	_, err = f.categories.Update(ctx, f.category.ID, dto.UpdateServiceCategoryRequest{ServiceCategoryRequest: req, UpdatedAt: &stale})
 	wantAppErr(t, err, 409)
 	row, err := f.categories.Update(ctx, f.category.ID, dto.UpdateServiceCategoryRequest{ServiceCategoryRequest: req,
