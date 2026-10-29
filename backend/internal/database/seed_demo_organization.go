@@ -56,21 +56,28 @@ func seedDemoOrganization(tx *gorm.DB, passwordHash string) (*demoOrganization, 
 	}
 
 	// Phòng VHXH cố ý chưa có trưởng phòng để demo hồ sơ chưa giao được cho ai.
+	// manager.vhxh chưa thuộc phòng nào (demo đặt làm trưởng phòng VHXH), manager.tuphap2 phải đổi mật khẩu lần đầu.
 	for _, s := range []struct {
 		key, email, name, dept string
 		role                   m.StaffRole
-		leads                  bool
+		leads, mustChange      bool
 	}{
-		{"manager.tuphap", "manager.tuphap@dvc.local", "Nguyễn Thị Hạnh", "TPHT", m.RoleManager, true},
-		{"manager.dothi", "manager.dothi@dvc.local", "Phạm Quốc Huy", "QLDT", m.RoleManager, true},
-		{"staff.tuphap1", "staff.tuphap1@dvc.local", "Trần Văn Nam", "TPHT", m.RoleStaff, false},
-		{"staff.tuphap2", "staff.tuphap2@dvc.local", "Lê Thị Mai", "TPHT", m.RoleStaff, false},
-		{"staff.dothi1", "staff.dothi1@dvc.local", "Hoàng Minh Tuấn", "QLDT", m.RoleStaff, false},
-		{"staff.vhxh1", "staff.vhxh1@dvc.local", "Đỗ Thu Trang", "VHXH", m.RoleStaff, false},
+		{"manager.tuphap", "manager.tuphap@dvc.local", "Nguyễn Thị Hạnh", "TPHT", m.RoleManager, true, false},
+		{"manager.dothi", "manager.dothi@dvc.local", "Phạm Quốc Huy", "QLDT", m.RoleManager, true, false},
+		{"staff.tuphap1", "staff.tuphap1@dvc.local", "Trần Văn Nam", "TPHT", m.RoleStaff, false, false},
+		{"staff.tuphap2", "staff.tuphap2@dvc.local", "Lê Thị Mai", "TPHT", m.RoleStaff, false, false},
+		{"staff.dothi1", "staff.dothi1@dvc.local", "Hoàng Minh Tuấn", "QLDT", m.RoleStaff, false, false},
+		{"staff.vhxh1", "staff.vhxh1@dvc.local", "Đỗ Thu Trang", "VHXH", m.RoleStaff, false, false},
+		{"manager.vhxh", "manager.vhxh@dvc.local", "Vũ Đức Long", "", m.RoleManager, false, false},
+		{"staff.vhxh2", "staff.vhxh2@dvc.local", "Bùi Thanh Hà", "VHXH", m.RoleStaff, false, false},
+		{"manager.tuphap2", "manager.tuphap2@dvc.local", "Ngô Thị Lan", "TPHT", m.RoleManager, false, true},
 	} {
-		dept := org.departments[s.dept]
+		dept := org.departments[s.dept] // nil khi cán bộ chưa thuộc phòng nào
 		account := &m.StaffAccount{Email: s.email, PasswordHash: passwordHash, FullName: s.name,
-			Role: s.role, Status: m.AccountActive, DepartmentID: &dept.ID}
+			Role: s.role, Status: m.AccountActive, MustChangePassword: s.mustChange}
+		if dept != nil {
+			account.DepartmentID = &dept.ID
+		}
 		if err := tx.Create(account).Error; err != nil {
 			return nil, err
 		}
@@ -109,7 +116,7 @@ func seedDemoOrganization(tx *gorm.DB, passwordHash string) (*demoOrganization, 
 			[]string{"staff.dothi1"}},
 		{m.ServiceType{Code: "CTH", Name: "Chuyển trường cho học sinh tiểu học", ProcessingTimeDays: 3},
 			"GD", "VHXH", []formField{text("student_name", "Họ tên học sinh"), text("current_school", "Trường đang học"), text("new_school", "Trường chuyển đến")},
-			[]string{"staff.vhxh1"}},
+			[]string{"staff.vhxh1", "staff.vhxh2"}},
 		{m.ServiceType{Code: "GPPK", Name: "Cấp giấy phép hoạt động phòng khám tư nhân", ProcessingTimeDays: 30, Fee: 4300000},
 			"YT", "VHXH", []formField{text("clinic_name", "Tên phòng khám"), text("clinic_address", "Địa chỉ phòng khám")},
 			nil},

@@ -33,7 +33,8 @@ make erd               # sinh lại ảnh ERD từ khối Mermaid (cần Node.js
 - `make run` chạy các migration SQL trong `backend/migrations` (golang-migrate, ghi version vào bảng `schema_migrations`), seed trạng thái hồ sơ và super admin (`SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD`).
 - Swagger UI: http://localhost:8080/docs · spec: `/docs/swagger.json` · health: `/api/health`.
 - Sau khi sửa annotation phải chạy `make swag` và commit kết quả (`backend/docs/docs.go`, `swagger.json`, `swagger.yaml`), nếu không CI sẽ fail.
-- Dữ liệu demo (cán bộ, công dân, hồ sơ mẫu) chỉ được tạo khi `SEED_DEMO=true`, mật khẩu chung `password123` — chỉ dùng cho dev.
+- Dữ liệu demo (cán bộ, công dân, hồ sơ mẫu) chỉ được tạo khi `SEED_DEMO=true`, mật khẩu chung `password123` — chỉ dùng cho dev. Seed demo chỉ chạy khi DB chưa có phòng ban nào (kể cả đã xóa mềm), nên muốn có dữ liệu demo mới thì tạo lại DB.
+- Tài khoản demo đáng chú ý: `manager.vhxh@dvc.local` chưa thuộc phòng nào (thử đặt làm trưởng phòng VHXH), `manager.tuphap2@dvc.local` phải đổi mật khẩu lần đầu, dịch vụ CTH có 2 cán bộ phụ trách (`staff.vhxh1`, `staff.vhxh2`).
 - Đổi schema: tạo migration mới, không sửa file đã merge. DB local tạo từ bản cũ (AutoMigrate, chưa có `schema_migrations`) thì tạo lại bằng `docker compose down -v && make up`.
 
 | Dịch vụ | Cổng (127.0.0.1) |
