@@ -38,7 +38,7 @@ var wantForeignKeys = map[string]string{
 var wantChecks = []string{
 	"chk_citizens_cccd", "chk_citizens_gender", "chk_citizens_status",
 	"chk_staff_accounts_role", "chk_staff_accounts_status",
-	"chk_service_types_processing_time", "chk_service_types_fee",
+	"chk_service_categories_sort_order", "chk_service_types_processing_time", "chk_service_types_fee",
 	"chk_applications_rejection_reason",
 	"chk_application_documents_kind", "chk_application_documents_uploader",
 	"chk_application_histories_action", "chk_application_histories_actor", "chk_application_histories_recipient",
@@ -49,7 +49,7 @@ var wantChecks = []string{
 var wantUniqueIndexes = []string{
 	"idx_applications_code", "idx_citizens_cccd_active", "idx_citizens_email_active", "idx_citizens_phone_active",
 	"idx_departments_code_active", "idx_departments_leader_id_active",
-	"idx_service_categories_code", "idx_service_types_code_active", "idx_staff_accounts_email_active",
+	"idx_service_categories_code_active", "idx_service_types_code_active", "idx_staff_accounts_email_active",
 }
 
 // fkActionNames đổi mã confdeltype của pg_constraint sang tên hành vi trong ERD.

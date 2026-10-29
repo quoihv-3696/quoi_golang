@@ -81,6 +81,12 @@ func (r *DepartmentRepository) Lock(ctx context.Context, id uint) (*models.Depar
 	return r.first(r.db.WithContext(ctx).Clauses(clause.Locking{Strength: "UPDATE"}), "id = ?", id)
 }
 
+// LockShared đọc phòng ban chưa xóa và giữ khóa chia sẻ tới hết transaction: phòng không bị xóa / đổi cán bộ trong lúc
+// gán dịch vụ hay cán bộ phụ trách vào phòng, nhưng nhiều thao tác như vậy vẫn chạy song song được.
+func (r *DepartmentRepository) LockShared(ctx context.Context, id uint) (*models.Department, error) {
+	return r.first(r.db.WithContext(ctx).Clauses(clause.Locking{Strength: "SHARE"}), "id = ?", id)
+}
+
 // LedBy trả phòng ban (chưa xóa) mà cán bộ đang làm trưởng phòng; không có thì ErrNotFound.
 func (r *DepartmentRepository) LedBy(ctx context.Context, staffID uint) (*models.Department, error) {
 	return r.first(r.db.WithContext(ctx), "leader_id = ?", staffID)

@@ -84,6 +84,21 @@ definitions:
         example: 5
         type: integer
     type: object
+  dto.AddServiceAssigneeRequest:
+    properties:
+      staff_account_id:
+        example: 5
+        type: integer
+    type: object
+  dto.CategoryRef:
+    properties:
+      id:
+        example: 1
+        type: integer
+      name:
+        example: Đăng ký và quản lý cư trú
+        type: string
+    type: object
   dto.ChangePasswordRequest:
     properties:
       current_password:
@@ -301,6 +316,199 @@ definitions:
         example: "0912345678"
         type: string
     type: object
+  dto.ServiceAssigneeListResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/dto.ServiceAssigneeResponse'
+        type: array
+    type: object
+  dto.ServiceAssigneeResponse:
+    properties:
+      email:
+        example: staff.tuphap1@dvc.local
+        type: string
+      full_name:
+        example: Trần Văn Nam
+        type: string
+      id:
+        example: 5
+        type: integer
+      role:
+        enum:
+        - staff
+        - manager
+        example: staff
+        type: string
+      status:
+        enum:
+        - active
+        - locked
+        example: active
+        type: string
+    type: object
+  dto.ServiceCategoryListResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/dto.ServiceCategoryResponse'
+        type: array
+    type: object
+  dto.ServiceCategoryRequest:
+    properties:
+      code:
+        example: CT
+        type: string
+      description:
+        example: Thường trú, tạm trú, lưu trú, tạm vắng
+        type: string
+        x-nullable: true
+      name:
+        example: Đăng ký và quản lý cư trú
+        type: string
+      sort_order:
+        example: 1
+        type: integer
+    type: object
+  dto.ServiceCategoryResponse:
+    properties:
+      code:
+        example: CT
+        type: string
+      description:
+        example: Thường trú, tạm trú, lưu trú, tạm vắng
+        type: string
+        x-nullable: true
+      id:
+        example: 1
+        type: integer
+      name:
+        example: Đăng ký và quản lý cư trú
+        type: string
+      service_count:
+        example: 6
+        type: integer
+      sort_order:
+        example: 1
+        type: integer
+      updated_at:
+        type: string
+    type: object
+  dto.ServiceTypeListResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/dto.ServiceTypeSummary'
+        type: array
+      meta:
+        $ref: '#/definitions/pagination.Meta'
+    type: object
+  dto.ServiceTypeRequest:
+    properties:
+      category_id:
+        example: 1
+        type: integer
+      code:
+        example: CT-TT
+        type: string
+      department_id:
+        example: 1
+        type: integer
+      description:
+        example: Đăng ký thường trú tại nơi ở hợp pháp
+        type: string
+        x-nullable: true
+      fee:
+        example: 20000
+        type: integer
+      form_fields:
+        items:
+          $ref: '#/definitions/formschema.Field'
+        type: array
+      is_active:
+        example: true
+        type: boolean
+      name:
+        example: Đăng ký thường trú
+        type: string
+      processing_time_days:
+        example: 7
+        type: integer
+      requirements:
+        example: Xuất trình bản gốc giấy tờ khi nhận kết quả
+        type: string
+        x-nullable: true
+    type: object
+  dto.ServiceTypeResponse:
+    properties:
+      assignee_count:
+        example: 2
+        type: integer
+      category:
+        $ref: '#/definitions/dto.CategoryRef'
+      code:
+        example: CT-TT
+        type: string
+      department:
+        $ref: '#/definitions/dto.DepartmentRef'
+      description:
+        type: string
+        x-nullable: true
+      fee:
+        example: 20000
+        type: integer
+      form_fields:
+        items:
+          $ref: '#/definitions/formschema.Field'
+        type: array
+      id:
+        example: 1
+        type: integer
+      is_active:
+        example: true
+        type: boolean
+      name:
+        example: Đăng ký thường trú
+        type: string
+      processing_time_days:
+        example: 7
+        type: integer
+      requirements:
+        type: string
+        x-nullable: true
+      updated_at:
+        type: string
+    type: object
+  dto.ServiceTypeSummary:
+    properties:
+      assignee_count:
+        example: 2
+        type: integer
+      category:
+        $ref: '#/definitions/dto.CategoryRef'
+      code:
+        example: CT-TT
+        type: string
+      department:
+        $ref: '#/definitions/dto.DepartmentRef'
+      fee:
+        example: 20000
+        type: integer
+      id:
+        example: 1
+        type: integer
+      is_active:
+        example: true
+        type: boolean
+      name:
+        example: Đăng ký thường trú
+        type: string
+      processing_time_days:
+        example: 7
+        type: integer
+      updated_at:
+        type: string
+    type: object
   dto.StaffCandidateListResponse:
     properties:
       data:
@@ -408,6 +616,109 @@ definitions:
         type: string
       updated_at:
         example: "2026-10-29T09:30:00.123456+07:00"
+        type: string
+    type: object
+  dto.UpdateServiceCategoryRequest:
+    properties:
+      code:
+        example: CT
+        type: string
+      description:
+        example: Thường trú, tạm trú, lưu trú, tạm vắng
+        type: string
+        x-nullable: true
+      name:
+        example: Đăng ký và quản lý cư trú
+        type: string
+      sort_order:
+        example: 1
+        type: integer
+      updated_at:
+        example: "2026-10-29T09:30:00.123456+07:00"
+        type: string
+    type: object
+  dto.UpdateServiceTypeRequest:
+    properties:
+      category_id:
+        example: 1
+        type: integer
+      code:
+        example: CT-TT
+        type: string
+      department_id:
+        example: 1
+        type: integer
+      description:
+        example: Đăng ký thường trú tại nơi ở hợp pháp
+        type: string
+        x-nullable: true
+      fee:
+        example: 20000
+        type: integer
+      form_fields:
+        items:
+          $ref: '#/definitions/formschema.Field'
+        type: array
+      is_active:
+        example: true
+        type: boolean
+      name:
+        example: Đăng ký thường trú
+        type: string
+      processing_time_days:
+        example: 7
+        type: integer
+      requirements:
+        example: Xuất trình bản gốc giấy tờ khi nhận kết quả
+        type: string
+        x-nullable: true
+      updated_at:
+        example: "2026-10-29T09:30:00.123456+07:00"
+        type: string
+    type: object
+  formschema.Field:
+    properties:
+      active:
+        example: true
+        type: boolean
+      help:
+        example: Ghi đúng như trên sổ hộ khẩu
+        type: string
+      key:
+        example: household_head
+        type: string
+      label:
+        example: Họ tên chủ hộ
+        type: string
+      max:
+        type: number
+      max_length:
+        example: 255
+        type: integer
+      min:
+        type: number
+      multiple:
+        example: false
+        type: boolean
+      options:
+        items:
+          type: string
+        type: array
+      required:
+        example: true
+        type: boolean
+      type:
+        enum:
+        - text
+        - textarea
+        - number
+        - date
+        - select
+        - checkbox
+        - email
+        - phone
+        - file
+        example: text
         type: string
     type: object
   handlers.HealthResponse:
@@ -1104,6 +1415,491 @@ paths:
       summary: Cán bộ đổi mật khẩu
       tags:
       - Admin
+  /admin/service-categories:
+    get:
+      description: Mọi nhóm chưa xóa (không phân trang), xếp theo sort_order rồi tên,
+        kèm số dịch vụ. Manager xem được để lọc danh sách dịch vụ.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.ServiceCategoryListResponse'
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Cán bộ (staff), tài khoản bị khóa hoặc phải đổi mật khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Danh sách nhóm dịch vụ
+      tags:
+      - Admin Service Category
+    post:
+      consumes:
+      - application/json
+      description: Chỉ super admin. Mã không phân biệt hoa thường, không trùng nhóm
+        chưa xóa.
+      parameters:
+      - description: Mã, tên, mô tả, thứ tự hiển thị
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.ServiceCategoryRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/dto.ServiceCategoryResponse'
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Không phải super admin, tài khoản bị khóa hoặc phải đổi mật
+            khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "409":
+          description: Mã đã dùng
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "422":
+          description: Dữ liệu không hợp lệ theo từng trường
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Tạo nhóm dịch vụ
+      tags:
+      - Admin Service Category
+  /admin/service-categories/{id}:
+    delete:
+      description: Chỉ super admin, xóa mềm. Còn dịch vụ chưa xóa (kể cả đang tắt)
+        → 409.
+      parameters:
+      - description: ID nhóm dịch vụ
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Không phải super admin, tài khoản bị khóa hoặc phải đổi mật
+            khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "404":
+          description: Không có nhóm dịch vụ
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "409":
+          description: Nhóm còn dịch vụ
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Xóa nhóm dịch vụ
+      tags:
+      - Admin Service Category
+    put:
+      consumes:
+      - application/json
+      description: 'Chỉ super admin. Thay toàn bộ; bắt buộc gửi updated_at đã đọc:
+        nhóm bị sửa ở nơi khác sau lúc đọc → 409.'
+      parameters:
+      - description: ID nhóm dịch vụ
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Mã, tên, mô tả, thứ tự hiển thị, updated_at đã đọc
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateServiceCategoryRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.ServiceCategoryResponse'
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Không phải super admin, tài khoản bị khóa hoặc phải đổi mật
+            khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "404":
+          description: Không có nhóm dịch vụ
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "409":
+          description: Nhóm vừa được sửa ở nơi khác hoặc mã đã dùng
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "422":
+          description: Dữ liệu không hợp lệ theo từng trường (kể cả thiếu updated_at)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Sửa nhóm dịch vụ
+      tags:
+      - Admin Service Category
+  /admin/service-types:
+    get:
+      description: Xếp theo mã. Super admin thấy mọi dịch vụ; manager chỉ thấy dịch
+        vụ phòng mình (lọc phòng khác hoặc chưa thuộc phòng nào thì rỗng).
+      parameters:
+      - description: Trang, mặc định 1
+        in: query
+        name: page
+        type: integer
+      - description: Số dòng mỗi trang, mặc định 20, tối đa 100
+        in: query
+        name: size
+        type: integer
+      - description: Mã hoặc tên chứa chuỗi này (không phân biệt hoa thường)
+        in: query
+        name: q
+        type: string
+      - description: Lọc theo nhóm dịch vụ
+        in: query
+        name: category_id
+        type: integer
+      - description: Lọc theo phòng ban tiếp nhận
+        in: query
+        name: department_id
+        type: integer
+      - description: true = đang nhận hồ sơ, false = đang tắt
+        in: query
+        name: is_active
+        type: boolean
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.ServiceTypeListResponse'
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Cán bộ (staff), tài khoản bị khóa hoặc phải đổi mật khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "422":
+          description: Tham số lọc / phân trang không hợp lệ
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Danh sách dịch vụ
+      tags:
+      - Admin Service Type
+    post:
+      consumes:
+      - application/json
+      description: 'Chỉ super admin. form_fields: tối đa 20 trường {key, label, type,
+        required, active, help, options, max_length, min, max, multiple}; key snake_case
+        không trùng; ràng buộc phải hợp với loại (options chỉ select, max_length chỉ
+        text / textarea, min / max chỉ number, multiple chỉ file). Lỗi trả theo "form_fields[i].<thuộc
+        tính>".'
+      parameters:
+      - description: Thông tin dịch vụ và định nghĩa form
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.ServiceTypeRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/dto.ServiceTypeResponse'
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Không phải super admin, tài khoản bị khóa hoặc phải đổi mật
+            khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "409":
+          description: Mã đã dùng
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "422":
+          description: Dữ liệu không hợp lệ theo từng trường, nhóm / phòng ban không
+            tồn tại
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Tạo dịch vụ
+      tags:
+      - Admin Service Type
+  /admin/service-types/{id}:
+    delete:
+      description: Chỉ super admin, xóa mềm. Còn hồ sơ chưa trả kết quả → 409 (tắt
+        dịch vụ để không nhận hồ sơ mới). Xóa được thì mọi cán bộ phụ trách bị bỏ;
+        mã dùng lại được.
+      parameters:
+      - description: ID dịch vụ
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Không phải super admin, tài khoản bị khóa hoặc phải đổi mật
+            khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "404":
+          description: Không có dịch vụ
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "409":
+          description: Còn hồ sơ chưa trả kết quả
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Xóa dịch vụ
+      tags:
+      - Admin Service Type
+    get:
+      description: Kèm mô tả, ghi chú hồ sơ và định nghĩa form (form_fields). Manager
+        chỉ xem được dịch vụ phòng mình; phòng khác hoặc đã xóa trả 404.
+      parameters:
+      - description: ID dịch vụ
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.ServiceTypeResponse'
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Cán bộ (staff), tài khoản bị khóa hoặc phải đổi mật khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "404":
+          description: Không có dịch vụ (hoặc không thuộc phòng của manager)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Chi tiết dịch vụ
+      tags:
+      - Admin Service Type
+    put:
+      consumes:
+      - application/json
+      description: 'Chỉ super admin. Thay toàn bộ, kể cả form_fields (quy tắc như
+        khi tạo). Bắt buộc gửi updated_at đã đọc: dịch vụ bị sửa ở nơi khác sau lúc
+        đọc → 409. Đổi phòng ban thì mọi cán bộ phụ trách cũ bị bỏ; hồ sơ đã nộp vẫn
+        do phòng cũ xử lý.'
+      parameters:
+      - description: ID dịch vụ
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Thông tin dịch vụ, định nghĩa form, updated_at đã đọc
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateServiceTypeRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.ServiceTypeResponse'
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Không phải super admin, tài khoản bị khóa hoặc phải đổi mật
+            khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "404":
+          description: Không có dịch vụ
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "409":
+          description: Dịch vụ vừa được sửa ở nơi khác hoặc mã đã dùng
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "422":
+          description: Dữ liệu không hợp lệ theo từng trường (kể cả thiếu updated_at)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Sửa dịch vụ
+      tags:
+      - Admin Service Type
+  /admin/service-types/{id}/assignees:
+    get:
+      description: Hồ sơ mới của dịch vụ sẽ được giao cho những người này (phase 12).
+        Manager chỉ xem dịch vụ phòng mình.
+      parameters:
+      - description: ID dịch vụ
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.ServiceAssigneeListResponse'
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Cán bộ (staff), tài khoản bị khóa hoặc phải đổi mật khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "404":
+          description: Không có dịch vụ (hoặc không thuộc phòng của manager)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Cán bộ phụ trách dịch vụ
+      tags:
+      - Admin Service Type
+    post:
+      consumes:
+      - application/json
+      description: Super admin, hoặc manager với dịch vụ phòng mình. Người được gán
+        phải là staff / manager đang hoạt động thuộc phòng ban tiếp nhận dịch vụ (sai
+        → 422); đã phụ trách → 409.
+      parameters:
+      - description: ID dịch vụ
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Cán bộ được gán
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.AddServiceAssigneeRequest'
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Cán bộ (staff), tài khoản bị khóa hoặc phải đổi mật khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "404":
+          description: Không có dịch vụ (hoặc không thuộc phòng của manager)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "409":
+          description: Đã phụ trách, phòng ban đã xóa hoặc dịch vụ vừa đổi phòng
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "422":
+          description: Cán bộ không hợp lệ (không tồn tại, bị khóa, khác phòng, super
+            admin)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Gán cán bộ phụ trách dịch vụ
+      tags:
+      - Admin Service Type
+  /admin/service-types/{id}/assignees/{staffAccountId}:
+    delete:
+      description: Super admin, hoặc manager với dịch vụ phòng mình. Cán bộ không
+        phụ trách dịch vụ này → 404.
+      parameters:
+      - description: ID dịch vụ
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: ID cán bộ
+        in: path
+        name: staffAccountId
+        required: true
+        type: integer
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Cán bộ (staff), tài khoản bị khóa hoặc phải đổi mật khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "404":
+          description: Không có dịch vụ hoặc cán bộ không phụ trách dịch vụ
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Bỏ cán bộ phụ trách dịch vụ
+      tags:
+      - Admin Service Type
   /auth/login:
     post:
       consumes:
