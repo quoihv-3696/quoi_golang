@@ -132,7 +132,8 @@ func ensureSuperAdmin(tx *gorm.DB, admin SuperAdmin) (bool, []string, error) {
 
 func seedDemo(tx *gorm.DB) (bool, error) {
 	var n int64
-	if err := tx.Model(&models.Department{}).Count(&n).Error; err != nil {
+	// Đếm cả phòng ban đã xóa mềm: DB đã từng có dữ liệu thì không seed lại (tài khoản demo vẫn còn → trùng email).
+	if err := tx.Unscoped().Model(&models.Department{}).Count(&n).Error; err != nil {
 		return false, err
 	}
 	if n > 0 {

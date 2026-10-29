@@ -32,9 +32,12 @@ func registerAdminRoutes(api *echo.Group, deps Deps, activity *services.Activity
 	// Module làm ở phase 06–18 trả 501 tới khi có route thật, nhưng đã chặn đúng role và tài khoản chưa đổi mật khẩu.
 	protected := admin.Group("", staff, requirePasswordChanged)
 	notImplemented(protected.Group("", requireRoles(m.RoleStaff, m.RoleManager, m.RoleSuperAdmin)), "/applications")
-	notImplemented(protected.Group("", requireRoles(m.RoleManager, m.RoleSuperAdmin)), "/departments", "/service-types", "/export")
+	managers := protected.Group("", requireRoles(m.RoleManager, m.RoleSuperAdmin))
+	notImplemented(managers, "/service-types", "/export")
 	superAdmin := protected.Group("", requireRoles(m.RoleSuperAdmin))
 	notImplemented(superAdmin, "/service-categories", "/citizens", "/staff-accounts", "/import")
+
+	registerDepartmentRoutes(managers, superAdmin, deps, activity)
 
 	logs := handlers.NewAdminActivityLogHandler(activity)
 	superAdmin.GET("/activity-logs", logs.List)

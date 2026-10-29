@@ -48,7 +48,7 @@ var wantChecks = []string{
 // wantUniqueIndexes là unique index không phải khóa chính, theo mục 5 của ERD.
 var wantUniqueIndexes = []string{
 	"idx_applications_code", "idx_citizens_cccd_active", "idx_citizens_email_active", "idx_citizens_phone_active",
-	"idx_departments_code", "idx_departments_leader_id",
+	"idx_departments_code_active", "idx_departments_leader_id_active",
 	"idx_service_categories_code", "idx_service_types_code_active", "idx_staff_accounts_email_active",
 }
 

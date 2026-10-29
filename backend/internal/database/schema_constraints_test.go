@@ -115,7 +115,7 @@ func TestSchema_DepartmentLeader(t *testing.T) {
 	f.exec(t, `UPDATE departments SET leader_id = $1 WHERE id = $2`, f.staff, f.department)
 
 	other := f.insert(t, `INSERT INTO departments (code, name) VALUES ('D2', 'Phòng 2') RETURNING id`)
-	f.wantViolation(t, "idx_departments_leader_id", `UPDATE departments SET leader_id = $1 WHERE id = $2`, f.staff, other)
+	f.wantViolation(t, "idx_departments_leader_id_active", `UPDATE departments SET leader_id = $1 WHERE id = $2`, f.staff, other)
 	f.wantViolation(t, "fk_departments_leader_id", `UPDATE departments SET leader_id = 999999 WHERE id = $1`, other)
 	f.wantViolation(t, "fk_staff_accounts_department_id", `DELETE FROM departments WHERE id = $1`, f.department)
 }
@@ -165,9 +165,18 @@ func TestSchema_NotificationAndLogConstraints(t *testing.T) {
 // Mã do người nhập tay / import CSV: khác hoa thường vẫn là cùng một mã.
 func TestSchema_CodesUniqueIgnoringCase(t *testing.T) {
 	f := newSchemaFixture(t)
-	f.wantViolation(t, "idx_departments_code", `INSERT INTO departments (code, name) VALUES ('d1', 'Trùng mã')`)
+	f.wantViolation(t, "idx_departments_code_active", `INSERT INTO departments (code, name) VALUES ('d1', 'Trùng mã')`)
 	f.wantViolation(t, "idx_service_categories_code", `INSERT INTO service_categories (code, name) VALUES ('c1', 'Trùng mã')`)
 	f.wantViolation(t, "idx_service_types_code_active", `INSERT INTO service_types (code, name, category_id, department_id,
 		processing_time_days, fee, is_active) VALUES ('s1', 'Trùng mã', (SELECT id FROM service_categories WHERE code = 'C1'), $1, 3, 0, true)`,
 		f.department)
+}
+
+// Phòng ban xóa mềm (000006): mã và trưởng phòng chỉ không trùng trong các phòng chưa xóa.
+func TestSchema_DeletedDepartmentFreesCodeAndLeader(t *testing.T) {
+	f := newSchemaFixture(t)
+	f.exec(t, `UPDATE departments SET leader_id = $1 WHERE id = $2`, f.staff, f.department)
+	f.wantViolation(t, "idx_departments_code_active", `INSERT INTO departments (code, name) VALUES ('d1', 'Trùng mã')`)
+	f.exec(t, `UPDATE departments SET deleted_at = now() WHERE id = $1`, f.department)
+	f.insert(t, `INSERT INTO departments (code, name, leader_id) VALUES ('d1', 'Lập lại mã', $1) RETURNING id`, f.staff)
 }

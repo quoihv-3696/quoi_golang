@@ -8,12 +8,18 @@ const (
 	ActionAuthLogout         = "auth.logout"
 	ActionAuthPasswordChange = "auth.password_change"
 	ActionActivityLogPurge   = "activity_log.purge"
+	ActionDepartmentCreate   = "department.create"
+	ActionDepartmentUpdate   = "department.update"
+	ActionDepartmentDelete   = "department.delete"
+	ActionStaffAssign        = "staff.assign"
+	ActionStaffUnassign      = "staff.unassign"
 )
 
 // Loại đối tượng (entity_type) của activity log: tên bảng ở số ít.
 const (
 	EntityCitizen      = "citizen"
 	EntityStaffAccount = "staff_account"
+	EntityDepartment   = "department"
 )
 
 // ActivityAction là một action kèm nhãn tiếng Việt hiển thị trên UI.
@@ -30,5 +36,10 @@ func ActivityActions() []ActivityAction {
 		{ActionAuthLogout, "Đăng xuất"},
 		{ActionAuthPasswordChange, "Đổi mật khẩu"},
 		{ActionActivityLogPurge, "Xóa nhật ký cũ"},
+		{ActionDepartmentCreate, "Tạo phòng ban"},
+		{ActionDepartmentUpdate, "Sửa phòng ban"},
+		{ActionDepartmentDelete, "Xóa phòng ban"},
+		{ActionStaffAssign, "Thêm cán bộ vào phòng ban"},
+		{ActionStaffUnassign, "Gỡ cán bộ khỏi phòng ban"},
 	}
 }

@@ -130,3 +130,17 @@ func TestSeed_WarnsWhenSuperAdminPasswordIsWeak(t *testing.T) {
 		t.Errorf("SuperAdminCreated = %v, Warnings = %v; muốn vẫn tạo nhưng cảnh báo mật khẩu mẫu", res.SuperAdminCreated, res.Warnings)
 	}
 }
+
+// Phòng ban xóa mềm vẫn tính là DB đã có dữ liệu: khởi động lại với SEED_DEMO không seed lại (tài khoản demo còn đó
+// → trùng email).
+func TestSeed_DemoSkipsWhenOnlySoftDeletedDepartmentsRemain(t *testing.T) {
+	db := testutil.DB(t)
+	dept := testutil.Department(t, db, "OLD")
+	if err := db.Delete(dept).Error; err != nil {
+		t.Fatal(err)
+	}
+	res, err := database.Seed(context.Background(), db, database.SeedOptions{Demo: true})
+	if err != nil || res.DemoSeeded {
+		t.Errorf("Seed = %+v, %v; muốn không seed demo", res, err)
+	}
+}

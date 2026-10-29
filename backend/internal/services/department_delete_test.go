@@ -1,0 +1,85 @@
+package services_test
+
+import (
+	"context"
+	"strings"
+	"testing"
+
+	"github.com/awesome-academy/quoi_golang/backend/internal/dto"
+	"github.com/awesome-academy/quoi_golang/backend/internal/models"
+	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
+)
+
+// Còn hồ sơ chưa trả kết quả (kể cả đã duyệt nhưng chưa trả, hoặc chưa giao ai) thì không xóa được, không đổi gì.
+func TestDepartmentDelete_BlockedByUnreturnedApplications(t *testing.T) {
+	f := newDepartmentFixture(t)
+	tp := testutil.Department(t, f.db, "TP")
+	nam := testutil.Staff(t, f.db, "nam@dvc.local", models.RoleStaff, &tp.ID)
+	service := testutil.ServiceType(t, f.db, "KS", tp.ID)
+	app := testutil.Application(t, f.db, service, nil, false)
+
+	err := f.svc.Delete(context.Background(), tp.ID)
+	if appErr := wantAppErr(t, err, 409); !strings.Contains(appErr.Message, "1 hồ sơ") {
+		t.Errorf("thông báo %q phải nêu số hồ sơ", appErr.Message)
+	}
+	reload(t, f.db, tp, tp.ID)
+	reload(t, f.db, nam, nam.ID)
+	reload(t, f.db, service, service.ID)
+	if tp.DeletedAt.Valid || nam.DepartmentID == nil || !service.IsActive {
+		t.Errorf("bị chặn thì không đổi gì: deleted %v, nam %v, dịch vụ bật %v", tp.DeletedAt.Valid, nam.DepartmentID, service.IsActive)
+	}
+	f.db.Model(app).Updates(map[string]any{"status": models.StatusApproved, "decided_at": app.SubmittedAt})
+	wantAppErr(t, f.svc.Delete(context.Background(), tp.ID), 409) // đã duyệt nhưng chưa trả vẫn là chưa đóng
+}
+
+func TestDepartmentDelete_DetachesMembersAndDeactivatesServices(t *testing.T) {
+	f := newDepartmentFixture(t)
+	ctx := context.Background()
+	tp, other := testutil.Department(t, f.db, "TP"), testutil.Department(t, f.db, "QLDT")
+	lead := testutil.Staff(t, f.db, "lead@dvc.local", models.RoleManager, &tp.ID)
+	nam := testutil.Staff(t, f.db, "nam@dvc.local", models.RoleStaff, &tp.ID)
+	f.db.Model(tp).Update("leader_id", lead.ID)
+	service := testutil.ServiceType(t, f.db, "KS", tp.ID)
+	otherService := testutil.ServiceType(t, f.db, "XD", other.ID)
+	testutil.Assign(t, f.db, nam.ID, service.ID)
+	testutil.Application(t, f.db, service, &nam.ID, true) // đã trả: không chặn
+
+	if err := f.svc.Delete(ctx, tp.ID); err != nil {
+		t.Fatal(err)
+	}
+	reload(t, f.db, tp, tp.ID)
+	reload(t, f.db, lead, lead.ID)
+	reload(t, f.db, nam, nam.ID)
+	reload(t, f.db, service, service.ID)
+	reload(t, f.db, otherService, otherService.ID)
+	if !tp.DeletedAt.Valid || tp.LeaderID != nil {
+		t.Errorf("phòng ban phải xóa mềm và bỏ trống trưởng phòng: %+v", tp)
+	}
+	if lead.DepartmentID != nil || nam.DepartmentID != nil {
+		t.Errorf("thành viên phải được gỡ: lead %v, nam %v", lead.DepartmentID, nam.DepartmentID)
+	}
+	var assignments int64
+	f.db.Model(&models.ServiceAssignment{}).Count(&assignments)
+	if service.IsActive || !otherService.IsActive || assignments != 0 {
+		t.Errorf("dịch vụ của phòng bật %v (muốn tắt), phòng khác bật %v (muốn bật), phân công còn %d",
+			service.IsActive, otherService.IsActive, assignments)
+	}
+	logs := activityLogs(t, f.db)
+	if len(logs) != 3 || logs[0].Action != models.ActionDepartmentDelete || !strings.Contains(logs[0].Description, "gỡ 2 cán bộ, tắt 1 dịch vụ") {
+		t.Fatalf("activity log = %+v; muốn department.delete rồi 2 dòng staff.unassign", logs)
+	}
+	unassigned := map[uint]bool{}
+	for _, l := range logs[1:] {
+		if l.Action == models.ActionStaffUnassign && l.EntityID != nil {
+			unassigned[*l.EntityID] = true
+		}
+	}
+	if !unassigned[lead.ID] || !unassigned[nam.ID] {
+		t.Errorf("mỗi cán bộ bị gỡ phải có một dòng staff.unassign: %+v", logs[1:])
+	}
+	// Mã của phòng đã xóa dùng lại được; xóa lần nữa → 404.
+	if _, err := f.svc.Create(ctx, dto.DepartmentRequest{Code: "tp", Name: "Lập lại"}); err != nil {
+		t.Errorf("tạo lại mã của phòng đã xóa: %v", err)
+	}
+	wantAppErr(t, f.svc.Delete(ctx, tp.ID), 404)
+}
