@@ -34,7 +34,7 @@ make erd               # sinh lại ảnh ERD từ khối Mermaid (cần Node.js
 - Swagger UI: http://localhost:8080/docs · spec: `/docs/swagger.json` · health: `/api/health`.
 - Sau khi sửa annotation phải chạy `make swag` và commit kết quả (`backend/docs/docs.go`, `swagger.json`, `swagger.yaml`), nếu không CI sẽ fail.
 - Dữ liệu demo (cán bộ, công dân, hồ sơ mẫu) chỉ được tạo khi `SEED_DEMO=true`, mật khẩu chung `password123` — chỉ dùng cho dev. Seed demo chỉ chạy khi DB chưa có phòng ban nào (kể cả đã xóa mềm), nên muốn có dữ liệu demo mới thì tạo lại DB.
-- Tài khoản demo đáng chú ý: `manager.vhxh@dvc.local` chưa thuộc phòng nào (thử đặt làm trưởng phòng VHXH), `manager.tuphap2@dvc.local` phải đổi mật khẩu lần đầu, dịch vụ CTH có 2 cán bộ phụ trách (`staff.vhxh1`, `staff.vhxh2`).
+- Danh mục demo theo các nhóm dịch vụ công trên VNeID: 5 nhóm, 21 dịch vụ, 6 cơ quan (giấy tờ cần nộp là các trường file của form). Cán bộ: Công an phường `manager.congan` (trưởng phòng), `staff.congan1`; Phòng Tư pháp - Hộ tịch `manager.tuphap` (trưởng phòng), `staff.tuphap1`, `staff.tuphap2`, `manager.tuphap2` (phải đổi mật khẩu lần đầu); Điện lực quận chưa có trưởng phòng, `staff.dienluc1`, `staff.dienluc2` (cùng phụ trách EVN-CAPMOI); `manager.dienluc@dvc.local` chưa thuộc phòng nào (thử đặt làm trưởng phòng Điện lực). Công an tỉnh, Xuất nhập cảnh, Sở Tư pháp chưa có cán bộ.
 - Đổi schema: tạo migration mới, không sửa file đã merge. DB local tạo từ bản cũ (AutoMigrate, chưa có `schema_migrations`) thì tạo lại bằng `docker compose down -v && make up`.
 
 | Dịch vụ | Cổng (127.0.0.1) |
@@ -76,8 +76,9 @@ pnpm format:check && pnpm lint && pnpm typecheck && API_ORIGIN=http://localhost:
 - Trang quản trị nằm dưới `/admin` (đăng nhập `/admin/login`; đường dẫn gom ở `src/lib/admin-paths.ts`).
 - Trang nhật ký hoạt động `/admin/activity-logs` (chỉ super_admin): lọc theo tên người thực hiện, hành động, loại tài khoản, khoảng ngày; nút "Xóa log cũ" chỉ cho chọn ngày cách hôm nay từ 30 ngày trở lên. Dữ liệu demo (`SEED_DEMO=true`) có thêm vài log cũ hơn 30 ngày để thử xóa.
 - Trang phòng ban `/admin/departments` (danh sách, tìm kiếm, tạo) và `/admin/departments/:id` (sửa, xóa, đặt / bỏ trưởng phòng, thêm cán bộ — có cảnh báo khi chuyển từ phòng khác —, gỡ cán bộ): super_admin được ghi, manager chỉ xem phòng mình. Sửa đồng thời bị 409 thì hiện toast rồi tải lại.
+- Trang dịch vụ `/admin/service-types` (tìm, lọc nhóm / phòng ban / trạng thái; dialog "Nhóm dịch vụ"), `/admin/service-types/new` và `/admin/service-types/:id` (form dịch vụ, editor trường thu thập dạng bảng, cán bộ phụ trách): super_admin được ghi; manager chỉ xem dịch vụ phòng mình nhưng được thêm / bỏ cán bộ phụ trách.
 - Site công dân (công khai): `/` danh mục dịch vụ (tìm theo tên / mã `?q=`, lọc nhóm `?category_id=`), `/services/:id` chi tiết dịch vụ, `/login` (CCCD + mật khẩu), `/register` (đăng ký xong tự đăng nhập); footer có liên kết "Cán bộ đăng nhập" → `/admin/login`. Nút "Nộp hồ sơ trực tuyến" đang tắt ("sắp có"). Đăng nhập / đăng ký / đăng xuất / `me` gọi API công dân thật (phase 04).
-- Tạm thời (đến phase 09): danh mục 5 nhóm / 21 dịch vụ là dữ liệu mẫu trong frontend (lệ phí, thời hạn không phải số chính thức), token công dân lưu trong localStorage và gửi qua `Authorization: Bearer`; phase 09 thêm API danh mục thật, seed backend và cookie HttpOnly `citizen_token`.
+- Tạm thời (đến phase 09): trang công dân vẫn đọc danh mục 5 nhóm / 21 dịch vụ từ dữ liệu mẫu trong frontend (cùng danh mục backend đã seed ở phase 08; lệ phí, thời hạn không phải số chính thức), token công dân lưu trong localStorage và gửi qua `Authorization: Bearer`; phase 09 thêm API danh mục công khai và cookie HttpOnly `citizen_token`.
 - Wireframe các màn quản trị và trang chủ công dân: [docs/wireframes.md](docs/wireframes.md).
 
 ## Quy ước API
@@ -96,6 +97,11 @@ pnpm format:check && pnpm lint && pnpm typecheck && API_ORIGIN=http://localhost:
   - `PUT` thay toàn bộ và bắt buộc gửi lại `updated_at` đã đọc (thiếu → 422, khác bản đang lưu → 409).
   - Xóa phòng là xóa mềm: 409 khi còn hồ sơ chưa trả kết quả; ngược lại gỡ mọi cán bộ, bỏ trưởng phòng, tắt dịch vụ của phòng (mã phòng và trưởng phòng dùng lại được).
   - Mỗi staff / manager thuộc tối đa 1 phòng; thêm người từ phòng khác = chuyển phòng, 409 nếu họ còn giữ hồ sơ chưa trả kết quả hoặc đang là trưởng phòng cũ. Trưởng phòng phải là manager (422), 409 nếu đang lãnh đạo phòng khác. Cán bộ đã xóa mềm còn giữ `department_id` tới phase 10. Chi tiết: D24–D26 trong [docs/database-erd.md](docs/database-erd.md).
+- Nhóm dịch vụ (`/api/admin/service-categories`): `GET /` (manager + super_admin, không phân trang, xếp `sort_order` rồi tên, kèm `service_count`); `POST /`, `PUT /:id` (kèm `updated_at`), `DELETE /:id` chỉ super_admin. Xóa mềm, 409 khi còn dịch vụ chưa xóa (kể cả đang tắt).
+- Dịch vụ (`/api/admin/service-types`): `GET /?page&size&q&category_id&department_id&is_active`, `GET /:id` cho manager (chỉ phòng mình) + super_admin; `POST /`, `PUT /:id` (kèm `updated_at`), `DELETE /:id` chỉ super_admin.
+  - `form_fields`: tối đa 20 trường `{key, label, type, required, active, help?, options?, max_length?, min?, max?, multiple?}`, `type` ∈ text, textarea, number, date, select, checkbox, email, phone, file; ràng buộc phải hợp với loại; thuộc tính lạ (vd. gõ nhầm `maxLength`) và ký tự điều khiển trong nhãn / hướng dẫn / lựa chọn bị từ chối. Lỗi trả theo `form_fields[i].<thuộc tính>`.
+  - Xóa mềm: 409 khi còn hồ sơ chưa trả kết quả; xóa được thì bỏ mọi cán bộ phụ trách. Đổi phòng ban cũng bỏ mọi cán bộ phụ trách cũ; hồ sơ đã nộp vẫn do phòng cũ xử lý.
+  - Cán bộ phụ trách: `GET /:id/assignees`, `POST /:id/assignees` `{staff_account_id}` (204), `DELETE /:id/assignees/:staffAccountId` (204); manager làm được với dịch vụ phòng mình. Người được gán phải là staff / manager đang hoạt động cùng phòng với dịch vụ (422), đã phụ trách → 409.
 - Body JSON sai UTF-8 → 400; ký tự NUL trong ô văn bản → 422 cho ô đó.
 - Ghi log (cho dev): sau khi một thao tác thay đổi dữ liệu thành công, service gọi `ActivityLogService.Log(ctx, services.ActivityEntry{...})`. Ghi theo kiểu best-effort (lỗi ghi log không làm hỏng thao tác chính); người thực hiện và IP client lấy từ context của request. Mã hành động và nhãn tiếng Việt khai báo trong `backend/internal/models/activity_log_actions.go`.
 
