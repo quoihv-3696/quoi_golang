@@ -24,6 +24,21 @@ export async function fetchDepartments(
   };
 }
 
+const ALL_PAGE_SIZE = 100;
+const ALL_MAX_PAGES = 10;
+
+// fetchAllDepartments đọc lần lượt từng trang (size tối đa 100 của API) tới khi đủ total, tối đa ALL_MAX_PAGES trang, cho
+// các ô chọn / bộ lọc phòng ban cần thấy mọi phòng.
+export async function fetchAllDepartments(): Promise<Department[]> {
+  const all: Department[] = [];
+  for (let page = 1; page <= ALL_MAX_PAGES; page++) {
+    const { rows, meta } = await fetchDepartments({ page: String(page), size: String(ALL_PAGE_SIZE) });
+    all.push(...rows);
+    if (rows.length === 0 || all.length >= meta.total) break;
+  }
+  return all;
+}
+
 export function fetchDepartment(id: number): Promise<Department> {
   return apiRequest(
     () => api.GET("/admin/departments/{id}", { params: { path: { id } } }),

@@ -2,9 +2,10 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, useEffect } from "react";
 import { toast } from "sonner";
 
+import { LockedNotice } from "@/components/locked-notice";
 import { LoginForm, type LoginValues } from "@/components/login-form";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { CURRENT_ADMIN_QUERY_KEY } from "@/hooks/use-current-admin";
@@ -38,6 +39,13 @@ function LoginWithApi() {
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
 
+  // Cookie của tài khoản đã bị khóa vẫn còn khi mở lại trang này mà trang không gọi API quản trị nào. Hỏi /admin/me một lần:
+  // 403 account_locked đi qua AccountLockedWatcher (đăng xuất để xóa cookie, không chuyển trang); đang đăng nhập hợp lệ
+  // (200) hay hết phiên (401) thì bỏ qua, không đăng xuất ai.
+  useEffect(() => {
+    api.GET("/admin/me").catch(() => undefined);
+  }, []);
+
   async function submitLogin(values: LoginValues) {
     let result;
     try {
@@ -64,5 +72,10 @@ function LoginWithApi() {
     router.replace(admin.must_change_password ? ADMIN_CHANGE_PASSWORD : next);
   }
 
-  return <LoginForm onSubmit={submitLogin} />;
+  return (
+    <>
+      <LockedNotice />
+      <LoginForm onSubmit={submitLogin} />
+    </>
+  );
 }

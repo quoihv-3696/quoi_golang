@@ -25,7 +25,8 @@ export function useCurrentCitizen() {
     () =>
       subscribeCitizenSession((event) => {
         if (event === "signed-out") queryClient.setQueryData<CurrentCitizen | null>(CURRENT_CITIZEN_QUERY_KEY, null);
-        else void queryClient.invalidateQueries({ queryKey: CURRENT_CITIZEN_QUERY_KEY });
+        // "locked" do AccountLockedWatcher xử lý (đăng xuất rồi phát "signed-out"); tải lại /me lúc này chỉ lặp lại 403.
+        else if (event === "signed-in") void queryClient.invalidateQueries({ queryKey: CURRENT_CITIZEN_QUERY_KEY });
       }),
     [queryClient],
   );

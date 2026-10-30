@@ -20,7 +20,7 @@ import { FormInputField, FormSelectField, type SelectOption } from "@/components
 import { Button } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
 import { useRefreshCategories } from "@/components/service-types/use-refresh-categories";
-import { ApiError } from "@/lib/api-client";
+import { ApiError, isStaleUpdate } from "@/lib/api-client";
 import { DEPARTMENTS_QUERY_KEY, fetchDepartments } from "@/lib/departments";
 import { fetchServiceCategories, SERVICE_CATEGORIES_QUERY_KEY } from "@/lib/service-categories";
 import {
@@ -133,14 +133,15 @@ export function ServiceTypeForm({ service, readOnly = false, defaultCategoryId }
       const editor = Object.fromEntries(Object.entries(fields).filter(([name]) => name.startsWith("form_fields")));
       setFieldErrors(editor);
       if (known.length === 0 && Object.keys(editor).length === 0) {
-        // Gồm 409 "vừa được sửa ở nơi khác": tải lại, form dựng lại từ bản mới nhất nếu updated_at đã đổi.
-        const stale = err instanceof ApiError && err.status === 409;
+        // 409 stale_update ("vừa được sửa ở nơi khác"): tải lại, form dựng lại từ bản mới nhất khi updated_at đã đổi.
+        const stale = isStaleUpdate(err);
         toast.error(err instanceof Error ? err.message : "Chưa lưu được dịch vụ.", {
           description: stale
             ? "Đã tải lại dữ liệu mới nhất; các thay đổi chưa lưu của bạn bị bỏ, vui lòng sửa lại."
             : undefined,
         });
-        await queryClient.invalidateQueries({ queryKey: SERVICE_TYPES_QUERY_KEY });
+        // Chỉ tải lại khi bản ghi bị sửa ở nơi khác; lỗi khác giữ nguyên form và nội dung đã nhập.
+        if (stale) await queryClient.invalidateQueries({ queryKey: SERVICE_TYPES_QUERY_KEY });
       } else {
         toast.error("Vui lòng kiểm tra lại các ô báo lỗi.");
       }

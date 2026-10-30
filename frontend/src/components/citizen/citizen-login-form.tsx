@@ -6,6 +6,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
+import { LockedNotice } from "@/components/locked-notice";
 import { FormInputField } from "@/components/form-fields";
 import { Button } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
@@ -39,6 +40,7 @@ export function CitizenLoginForm() {
 
   return (
     <form onSubmit={form.handleSubmit(submit)} noValidate>
+      <LockedNotice />
       <FieldGroup>
         <FormInputField
           control={form.control}
