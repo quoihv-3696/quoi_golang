@@ -1,6 +1,6 @@
 "use client";
 
-import { type FieldRow } from "@/components/service-types/form-fields-model";
+import { type FieldRow, MAX_TEXT_LENGTH } from "@/components/service-types/form-fields-model";
 import { TextArea, Toggle } from "@/components/service-types/form-controls";
 import { Input } from "@/components/ui/input";
 
@@ -20,7 +20,8 @@ function Err({ message }: { message?: string }) {
   ) : null;
 }
 
-// Ô ràng buộc chỉ hiện ô nhập hợp lệ với loại đang chọn (khớp quy tắc formschema ở backend).
+// Ô ràng buộc chỉ hiện ô nhập hợp lệ với loại đang chọn (khớp quy tắc formschema ở backend). Ô số dùng type="text" để giữ
+// nguyên chữ đã gõ (type="number" trả "" khi nhập dở, ràng buộc bị bỏ âm thầm); validateRows kiểm trước khi gửi.
 export function FormFieldConstraints({ row, index, errors, disabled, onChange }: ConstraintsProps) {
   const n = index + 1;
   switch (row.type) {
@@ -44,10 +45,8 @@ export function FormFieldConstraints({ row, index, errors, disabled, onChange }:
       return (
         <div className="flex flex-col gap-1">
           <Input
-            type="number"
-            min={1}
-            max={5000}
-            placeholder="Độ dài tối đa"
+            inputMode="numeric"
+            placeholder={`Độ dài tối đa (1–${MAX_TEXT_LENGTH})`}
             aria-label={`Độ dài tối đa của trường ${n}`}
             value={row.maxLength}
             disabled={disabled}
@@ -62,7 +61,6 @@ export function FormFieldConstraints({ row, index, errors, disabled, onChange }:
         <div className="flex flex-col gap-1">
           <div className="flex gap-2">
             <Input
-              type="number"
               placeholder="Nhỏ nhất"
               aria-label={`Giá trị nhỏ nhất của trường ${n}`}
               value={row.min}
@@ -71,7 +69,6 @@ export function FormFieldConstraints({ row, index, errors, disabled, onChange }:
               onChange={(e) => onChange({ min: e.target.value })}
             />
             <Input
-              type="number"
               placeholder="Lớn nhất"
               aria-label={`Giá trị lớn nhất của trường ${n}`}
               value={row.max}

@@ -26,6 +26,7 @@ export const FIELD_TYPE_LABELS: Record<FieldType, string> = {
 };
 
 export const MAX_FORM_FIELDS = 20;
+export const MAX_TEXT_LENGTH = 5000; // khớp maxTextLength của backend formschema
 
 // Dòng của editor: mọi giá trị là chuỗi / boolean để gắn thẳng vào ô nhập; uid chỉ làm React key (key của trường có thể sửa).
 export type FieldRow = {
@@ -99,10 +100,32 @@ export function changeRowType(row: FieldRow, type: FieldType): FieldRow {
   };
 }
 
-// Số nhập dở (rỗng / không phải số) coi như chưa đặt ràng buộc.
+// Ô số để trống = không đặt ràng buộc; giá trị khác đã qua validateRows trước khi gửi.
 function numberOrUndefined(raw: string): number | undefined {
   const text = raw.trim();
-  return text !== "" && Number.isFinite(Number(text)) ? Number(text) : undefined;
+  return text === "" ? undefined : Number(text);
+}
+
+// Kiểm ô số của editor trước khi gửi, lỗi cùng dạng 422 của API ("form_fields[i].attr") để hiện ngay dưới ô. Backend đọc
+// max_length vào int: số thập phân / quá lớn làm hỏng cả JSON (400, không chỉ ra ô nào), nên chặn ở đây.
+export function validateRows(rows: FieldRow[]): Record<string, string> {
+  const errors: Record<string, string> = {};
+  rows.forEach((row, i) => {
+    if (row.type === "text" || row.type === "textarea") {
+      const text = row.maxLength.trim();
+      const n = Number(text);
+      if (text !== "" && !(Number.isInteger(n) && n >= 1 && n <= MAX_TEXT_LENGTH))
+        errors[`form_fields[${i}].max_length`] = `Độ dài tối đa phải là số nguyên từ 1 đến ${MAX_TEXT_LENGTH}`;
+    }
+    if (row.type === "number")
+      for (const [attr, raw] of [
+        ["min", row.min],
+        ["max", row.max],
+      ] as const)
+        if (raw.trim() !== "" && !Number.isFinite(Number(raw.trim())))
+          errors[`form_fields[${i}].${attr}`] = "Phải là số (dùng dấu chấm cho phần thập phân)";
+  });
+  return errors;
 }
 
 export function rowToField(row: FieldRow): FormField {

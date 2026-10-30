@@ -9,7 +9,7 @@ import { toast } from "sonner";
 
 import { servicePath } from "@/components/service-types/service-type-paths";
 import { FormFieldsEditor } from "@/components/service-types/form-fields-editor";
-import { type FieldRow, rowFromField, rowToField } from "@/components/service-types/form-fields-model";
+import { type FieldRow, rowFromField, rowToField, validateRows } from "@/components/service-types/form-fields-model";
 import { FormSwitchField, FormTextareaField } from "@/components/service-types/form-controls";
 import {
   SERVICE_TYPE_FIELD_NAMES,
@@ -95,7 +95,18 @@ export function ServiceTypeForm({ service, readOnly = false, defaultCategoryId }
     service?.department,
   );
 
+  // Ô số sai trong editor: báo tại ô và không gửi. Chạy cả khi ô chính lỗi (handleSubmit onInvalid) để hiện đủ lỗi một lần.
+  const checkRows = () => {
+    const errors = validateRows(rows);
+    setFieldErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
   async function submit(values: ServiceTypeValues) {
+    if (!checkRows()) {
+      toast.error("Vui lòng kiểm tra lại các ô báo lỗi.");
+      return;
+    }
     const input: ServiceTypeInput = {
       code: values.code,
       name: values.name,
@@ -108,7 +119,6 @@ export function ServiceTypeForm({ service, readOnly = false, defaultCategoryId }
       requirements: values.requirements || null,
       form_fields: rows.map(rowToField),
     };
-    setFieldErrors({});
     try {
       const saved = service?.id
         ? await updateServiceType(service.id, { ...input, updated_at: service.updated_at ?? "" })
@@ -139,7 +149,7 @@ export function ServiceTypeForm({ service, readOnly = false, defaultCategoryId }
 
   const c = form.control;
   return (
-    <form onSubmit={form.handleSubmit(submit)} noValidate className="flex flex-col gap-6">
+    <form onSubmit={form.handleSubmit(submit, checkRows)} noValidate className="flex flex-col gap-6">
       <FieldGroup className="grid gap-4 md:grid-cols-2">
         <FormInputField control={c} name="code" label="Mã dịch vụ" autoComplete="off" disabled={readOnly} />
         <FormInputField control={c} name="name" label="Tên dịch vụ" autoComplete="off" disabled={readOnly} />
