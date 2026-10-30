@@ -41,9 +41,20 @@ const STATUS_OPTIONS: SelectOption[] = [
   { value: "false", label: "Đã tắt" },
 ];
 
-// Lọc theo nhóm, phòng ban (chỉ super admin; manager luôn bị API giới hạn vào phòng mình) và trạng thái.
-export function ServiceTypeFilters({ showDepartment }: { showDepartment: boolean }) {
-  const categories = useQuery({ queryKey: SERVICE_CATEGORIES_QUERY_KEY, queryFn: fetchServiceCategories });
+// Lọc theo nhóm (ẩn khi đang ở trang một nhóm), phòng ban (chỉ super admin; manager luôn bị API giới hạn vào phòng
+// mình) và trạng thái.
+export function ServiceTypeFilters({
+  showCategory,
+  showDepartment,
+}: {
+  showCategory: boolean;
+  showDepartment: boolean;
+}) {
+  const categories = useQuery({
+    queryKey: SERVICE_CATEGORIES_QUERY_KEY,
+    queryFn: fetchServiceCategories,
+    enabled: showCategory,
+  });
   const departments = useQuery({
     queryKey: [...DEPARTMENTS_QUERY_KEY, "options"],
     queryFn: () => fetchDepartments({ page: "1", size: "100" }),
@@ -51,12 +62,14 @@ export function ServiceTypeFilters({ showDepartment }: { showDepartment: boolean
   });
   return (
     <>
-      <FilterSelect
-        param="category_id"
-        label="Lọc theo nhóm dịch vụ"
-        allLabel="Mọi nhóm"
-        options={(categories.data ?? []).map((c) => ({ value: String(c.id), label: c.name ?? "" }))}
-      />
+      {showCategory && (
+        <FilterSelect
+          param="category_id"
+          label="Lọc theo nhóm dịch vụ"
+          allLabel="Mọi nhóm"
+          options={(categories.data ?? []).map((c) => ({ value: String(c.id), label: c.name ?? "" }))}
+        />
+      )}
       {showDepartment && (
         <FilterSelect
           param="department_id"

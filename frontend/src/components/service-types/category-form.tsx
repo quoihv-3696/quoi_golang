@@ -69,7 +69,12 @@ export function CategoryForm({ category, onDone, onCancel }: CategoryFormProps) 
       const known = FIELDS.filter((name) => fields[name]);
       for (const name of known) form.setError(name, { message: fields[name] });
       if (known.length === 0) {
-        toast.error(err instanceof Error ? err.message : "Chưa lưu được nhóm dịch vụ.");
+        const stale = err instanceof ApiError && err.status === 409;
+        toast.error(err instanceof Error ? err.message : "Chưa lưu được nhóm dịch vụ.", {
+          description: stale
+            ? "Đã tải lại dữ liệu mới nhất; các thay đổi chưa lưu của bạn bị bỏ, vui lòng sửa lại."
+            : undefined,
+        });
         onDone(false);
       }
     }

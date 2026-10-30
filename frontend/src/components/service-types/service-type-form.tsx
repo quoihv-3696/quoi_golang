@@ -7,6 +7,7 @@ import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
+import { servicePath } from "@/components/service-types/service-type-paths";
 import { FormFieldsEditor } from "@/components/service-types/form-fields-editor";
 import { type FieldRow, rowFromField, rowToField } from "@/components/service-types/form-fields-model";
 import { FormSwitchField, FormTextareaField } from "@/components/service-types/form-controls";
@@ -18,7 +19,7 @@ import {
 import { FormInputField, FormSelectField, type SelectOption } from "@/components/form-fields";
 import { Button } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
-import { ADMIN_HOME } from "@/lib/admin-paths";
+import { useRefreshCategories } from "@/components/service-types/use-refresh-categories";
 import { ApiError } from "@/lib/api-client";
 import { DEPARTMENTS_QUERY_KEY, fetchDepartments } from "@/lib/departments";
 import { fetchServiceCategories, SERVICE_CATEGORIES_QUERY_KEY } from "@/lib/service-categories";
@@ -35,6 +36,8 @@ type ServiceTypeFormProps = {
   service?: ServiceType;
   // Manager chỉ xem: mọi ô bị khóa, không có nút lưu.
   readOnly?: boolean;
+  // Chọn sẵn nhóm khi tạo mới (đi từ trang một nhóm sang); bỏ qua khi sửa.
+  defaultCategoryId?: number;
 };
 
 // Thêm giá trị đang chọn nếu danh sách (vd. manager chỉ thấy phòng mình) không có, để ô chọn không hiện số id trần.
@@ -45,9 +48,10 @@ function withCurrent(options: SelectOption[], current?: { id?: number; name?: st
 
 // Form dịch vụ + editor trường thông tin. Trang chi tiết gắn key = updated_at nên khi dữ liệu mới hơn (sau 409 "bị sửa
 // ở nơi khác") form được dựng lại từ bản vừa tải.
-export function ServiceTypeForm({ service, readOnly = false }: ServiceTypeFormProps) {
+export function ServiceTypeForm({ service, readOnly = false, defaultCategoryId }: ServiceTypeFormProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const refreshCategories = useRefreshCategories();
   const [rows, setRows] = useState<FieldRow[]>(() => (service?.form_fields ?? []).map(rowFromField));
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const categories = useQuery({ queryKey: SERVICE_CATEGORIES_QUERY_KEY, queryFn: fetchServiceCategories });
@@ -65,7 +69,11 @@ export function ServiceTypeForm({ service, readOnly = false }: ServiceTypeFormPr
     defaultValues: {
       code: service?.code ?? "",
       name: service?.name ?? "",
-      category_id: service?.category?.id ? String(service.category.id) : undefined,
+      category_id: service?.category?.id
+        ? String(service.category.id)
+        : defaultCategoryId
+          ? String(defaultCategoryId)
+          : undefined,
       department_id: service?.department?.id ? String(service.department.id) : undefined,
       processing_time_days: String(service?.processing_time_days ?? 5),
       fee: String(service?.fee ?? 0),
@@ -106,8 +114,8 @@ export function ServiceTypeForm({ service, readOnly = false }: ServiceTypeFormPr
         ? await updateServiceType(service.id, { ...input, updated_at: service.updated_at ?? "" })
         : await createServiceType(input);
       toast.success(service ? "Đã lưu dịch vụ." : "Đã tạo dịch vụ.");
-      await queryClient.invalidateQueries({ queryKey: SERVICE_TYPES_QUERY_KEY });
-      if (!service && saved.id) router.push(`${ADMIN_HOME}/service-types/${saved.id}`);
+      await refreshCategories(); // số dịch vụ của nhóm đổi khi tạo / chuyển nhóm
+      if (!service && saved.id) router.push(servicePath(input.category_id, saved.id));
     } catch (err) {
       const fields = err instanceof ApiError ? err.fields : {};
       const known = SERVICE_TYPE_FIELD_NAMES.filter((name) => fields[name]);
