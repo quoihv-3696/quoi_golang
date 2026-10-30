@@ -2010,7 +2010,7 @@ export interface paths {
         put?: never;
         /**
          * Công dân đăng nhập bằng số CCCD
-         * @description Trả token (Bearer) hạn 7 ngày. Sai CCCD hay sai mật khẩu đều báo cùng một lỗi.
+         * @description Set cookie citizen_token (HttpOnly, SameSite=Strict) cho trang công dân và trả token (Bearer) cho Swagger, hạn 7 ngày. Sai CCCD hay sai mật khẩu đều báo cùng một lỗi.
          */
         post: {
             parameters: {
@@ -2099,7 +2099,7 @@ export interface paths {
         put?: never;
         /**
          * Công dân đăng xuất
-         * @description Token hiện tại bị chặn tới khi hết hạn; dùng lại sẽ nhận 401. Tài khoản bị khóa vẫn đăng xuất được.
+         * @description Token hiện tại bị chặn tới khi hết hạn; dùng lại sẽ nhận 401. Cookie citizen_token bị xóa, kể cả khi token đã hết hiệu lực. Tài khoản bị khóa vẫn đăng xuất được.
          */
         post: {
             parameters: {
@@ -2335,7 +2335,7 @@ export interface paths {
         get?: never;
         /**
          * Công dân đổi mật khẩu
-         * @description Bắt buộc với tài khoản must_change_password (do cán bộ tạo hộ / import). Mọi token cũ, kể cả token đang dùng, bị thu hồi; dùng token mới trong response.
+         * @description Bắt buộc với tài khoản must_change_password (do cán bộ tạo hộ / import). Mọi token cũ, kể cả token đang dùng, bị thu hồi; cookie citizen_token được thay bằng token mới, Swagger dùng token mới trong response.
          */
         put: {
             parameters: {
@@ -2402,6 +2402,153 @@ export interface paths {
                 };
             };
         };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/service-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Nhóm dịch vụ công
+         * @description Công khai. Chỉ nhóm có ít nhất một dịch vụ đang nhận hồ sơ, xếp theo thứ tự hiển thị rồi tên.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.PublicCategoryListResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Danh sách dịch vụ công
+         * @description Công khai. Chỉ dịch vụ đang nhận hồ sơ, xếp theo tên. q tìm theo tên hoặc mã, không phân biệt hoa thường và không cần gõ dấu ("dang ky" khớp "Đăng ký").
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Trang, mặc định 1 */
+                    page?: number;
+                    /** @description Số dòng mỗi trang, mặc định 20, tối đa 100 */
+                    size?: number;
+                    /** @description Tên hoặc mã chứa chuỗi này */
+                    q?: string;
+                    /** @description Lọc theo nhóm dịch vụ */
+                    category_id?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.PublicServiceListResponse"];
+                    };
+                };
+                /** @description Tham số lọc / phân trang không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/services/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Chi tiết dịch vụ công
+         * @description Công khai. Mô tả, ghi chú hồ sơ, thời hạn xử lý, lệ phí, cơ quan tiếp nhận và các trường cần khai (chỉ trường đang bật; giấy tờ cần nộp là các trường type file). Dịch vụ đang tắt hoặc đã xóa trả 404.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description ID dịch vụ */
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.PublicServiceDetail"];
+                    };
+                };
+                /** @description Không có dịch vụ hoặc dịch vụ đang tắt */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -2586,6 +2733,58 @@ export interface components {
             email?: string;
             /** @example mat-khau-manh */
             password?: string;
+        };
+        "dto.PublicCategoryListResponse": {
+            data?: components["schemas"]["dto.PublicCategoryResponse"][];
+        };
+        "dto.PublicCategoryResponse": {
+            /** @example Lý lịch tư pháp, đăng ký khai sinh, đăng ký khai tử. */
+            description?: string | null;
+            /** @example 3 */
+            id?: number;
+            /** @example Tư pháp - Hộ tịch */
+            name?: string;
+        };
+        "dto.PublicDepartment": {
+            /** @example Tầng 1, UBND quận, 12 Lê Lợi */
+            address?: string | null;
+            /** @example Phòng Tư pháp - Hộ tịch */
+            name?: string;
+        };
+        "dto.PublicServiceDetail": {
+            category?: components["schemas"]["dto.CategoryRef"];
+            /** @example TP-KHAISINH */
+            code?: string;
+            department?: components["schemas"]["dto.PublicDepartment"];
+            description?: string | null;
+            /** @example 0 */
+            fee?: number;
+            form_fields?: components["schemas"]["formschema.Field"][];
+            /** @example 12 */
+            id?: number;
+            /** @example Đăng ký khai sinh */
+            name?: string;
+            /** @example 1 */
+            processing_time_days?: number;
+            requirements?: string | null;
+        };
+        "dto.PublicServiceListResponse": {
+            data?: components["schemas"]["dto.PublicServiceSummary"][];
+            meta?: components["schemas"]["pagination.Meta"];
+        };
+        "dto.PublicServiceSummary": {
+            category?: components["schemas"]["dto.CategoryRef"];
+            /** @example TP-KHAISINH */
+            code?: string;
+            department?: components["schemas"]["dto.PublicDepartment"];
+            /** @example 0 */
+            fee?: number;
+            /** @example 12 */
+            id?: number;
+            /** @example Đăng ký khai sinh */
+            name?: string;
+            /** @example 1 */
+            processing_time_days?: number;
         };
         "dto.PurgeActivityLogsResponse": {
             /** @example 128 */

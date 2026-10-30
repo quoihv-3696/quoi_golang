@@ -9,7 +9,19 @@ import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { fetchService, formatFee, requirementItems, SERVICE_CATALOG_QUERY_KEY } from "@/lib/service-catalog";
+import {
+  fetchService,
+  fieldTypeLabel,
+  formatFee,
+  SERVICE_CATALOG_QUERY_KEY,
+  type ServiceFormField,
+} from "@/lib/service-catalog";
+
+function documentNote(field: ServiceFormField): string {
+  return [field.required ? "bắt buộc" : "không bắt buộc", field.multiple && "có thể nộp nhiều tệp"]
+    .filter(Boolean)
+    .join(", ");
+}
 
 // Chi tiết một dịch vụ: mô tả, giấy tờ cần nộp, thời hạn, lệ phí, cơ quan tiếp nhận và thông tin cần khai.
 export function ServiceDetailView() {
@@ -40,7 +52,9 @@ export function ServiceDetailView() {
     );
   }
 
-  const requirements = requirementItems(data.requirements);
+  // Trường kiểu file là giấy tờ cần nộp; các trường còn lại là thông tin khai trên biểu mẫu.
+  const documents = data.form_fields.filter((f) => f.type === "file");
+  const declared = data.form_fields.filter((f) => f.type !== "file");
   const facts = [
     ["Mã thủ tục", data.code],
     ["Thời hạn giải quyết", `${data.processing_time_days} ngày làm việc`],
@@ -60,17 +74,28 @@ export function ServiceDetailView() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        {requirements.length > 0 && (
+        {(documents.length > 0 || data.requirements) && (
           <Card className="lg:col-span-2">
             <CardHeader>
-              <CardTitle>Giấy tờ cần chuẩn bị</CardTitle>
+              <CardTitle>Giấy tờ cần nộp</CardTitle>
             </CardHeader>
-            <CardContent>
-              <ul className="list-disc space-y-1 pl-5">
-                {requirements.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
+            <CardContent className="flex flex-col gap-3">
+              {documents.length > 0 && (
+                <ul className="list-disc space-y-1 pl-5">
+                  {documents.map((field) => (
+                    <li key={field.key}>
+                      {field.label} <span className="text-muted-foreground text-sm">({documentNote(field)})</span>
+                      {field.help && <p className="text-muted-foreground text-sm">{field.help}</p>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {data.requirements && (
+                <p className="bg-muted rounded-md p-3 text-sm whitespace-pre-line">
+                  <span className="font-medium">Lưu ý: </span>
+                  {data.requirements}
+                </p>
+              )}
             </CardContent>
           </Card>
         )}
@@ -91,18 +116,20 @@ export function ServiceDetailView() {
         </Card>
       </div>
 
-      {data.form_fields.length > 0 && (
+      {declared.length > 0 && (
         <Card>
           <CardHeader>
             <CardTitle>Thông tin cần khai khi nộp hồ sơ</CardTitle>
           </CardHeader>
           <CardContent>
-            <ul className="grid gap-1 text-sm sm:grid-cols-2">
-              {data.form_fields.map((field) => (
+            <ul className="grid gap-2 text-sm sm:grid-cols-2">
+              {declared.map((field) => (
                 <li key={field.key}>
                   {field.label}
                   {field.required && <span className="text-destructive"> *</span>}
+                  <span className="text-muted-foreground"> — {fieldTypeLabel(field.type)}</span>
                   {field.options && <span className="text-muted-foreground"> ({field.options.join(" / ")})</span>}
+                  {field.help && <p className="text-muted-foreground">{field.help}</p>}
                 </li>
               ))}
             </ul>
