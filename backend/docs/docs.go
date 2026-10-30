@@ -1700,7 +1700,7 @@ const docTemplate = `{
         },
         "/auth/login": {
             "post": {
-                "description": "Trả token (Bearer) hạn 7 ngày. Sai CCCD hay sai mật khẩu đều báo cùng một lỗi.",
+                "description": "Set cookie citizen_token (HttpOnly, SameSite=Strict) cho trang công dân và trả token (Bearer) cho Swagger, hạn 7 ngày. Sai CCCD hay sai mật khẩu đều báo cùng một lỗi.",
                 "consumes": [
                     "application/json"
                 ],
@@ -1769,7 +1769,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Token hiện tại bị chặn tới khi hết hạn; dùng lại sẽ nhận 401. Tài khoản bị khóa vẫn đăng xuất được.",
+                "description": "Token hiện tại bị chặn tới khi hết hạn; dùng lại sẽ nhận 401. Cookie citizen_token bị xóa, kể cả khi token đã hết hiệu lực. Tài khoản bị khóa vẫn đăng xuất được.",
                 "tags": [
                     "Citizen Auth"
                 ],
@@ -1920,7 +1920,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Bắt buộc với tài khoản must_change_password (do cán bộ tạo hộ / import). Mọi token cũ, kể cả token đang dùng, bị thu hồi; dùng token mới trong response.",
+                "description": "Bắt buộc với tài khoản must_change_password (do cán bộ tạo hộ / import). Mọi token cũ, kể cả token đang dùng, bị thu hồi; cookie citizen_token được thay bằng token mới, Swagger dùng token mới trong response.",
                 "consumes": [
                     "application/json"
                 ],
@@ -1975,6 +1975,113 @@ const docTemplate = `{
                     },
                     "503": {
                         "description": "Không kiểm tra được giới hạn thử mật khẩu (Redis)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/service-categories": {
+            "get": {
+                "description": "Công khai. Chỉ nhóm có ít nhất một dịch vụ đang nhận hồ sơ, xếp theo thứ tự hiển thị rồi tên.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Service Catalog"
+                ],
+                "summary": "Nhóm dịch vụ công",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.PublicCategoryListResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/services": {
+            "get": {
+                "description": "Công khai. Chỉ dịch vụ đang nhận hồ sơ, xếp theo tên. q tìm theo tên hoặc mã, không phân biệt hoa thường và không cần gõ dấu (\"dang ky\" khớp \"Đăng ký\").",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Service Catalog"
+                ],
+                "summary": "Danh sách dịch vụ công",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Trang, mặc định 1",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Số dòng mỗi trang, mặc định 20, tối đa 100",
+                        "name": "size",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Tên hoặc mã chứa chuỗi này",
+                        "name": "q",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Lọc theo nhóm dịch vụ",
+                        "name": "category_id",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.PublicServiceListResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Tham số lọc / phân trang không hợp lệ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/services/{id}": {
+            "get": {
+                "description": "Công khai. Mô tả, ghi chú hồ sơ, thời hạn xử lý, lệ phí, cơ quan tiếp nhận và các trường cần khai (chỉ trường đang bật; giấy tờ cần nộp là các trường type file). Dịch vụ đang tắt hoặc đã xóa trả 404.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Service Catalog"
+                ],
+                "summary": "Chi tiết dịch vụ công",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID dịch vụ",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.PublicServiceDetail"
+                        }
+                    },
+                    "404": {
+                        "description": "Không có dịch vụ hoặc dịch vụ đang tắt",
                         "schema": {
                             "$ref": "#/definitions/apperr.Response"
                         }
@@ -2377,6 +2484,195 @@ const docTemplate = `{
                 "password": {
                     "type": "string",
                     "example": "mat-khau-manh"
+                }
+            }
+        },
+        "dto.PublicCategoryListResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.PublicCategoryResponse"
+                    }
+                }
+            }
+        },
+        "dto.PublicCategoryResponse": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "example": "Lý lịch tư pháp, đăng ký khai sinh, đăng ký khai tử."
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 3
+                },
+                "name": {
+                    "type": "string",
+                    "example": "Tư pháp - Hộ tịch"
+                }
+            }
+        },
+        "dto.PublicDepartment": {
+            "type": "object",
+            "properties": {
+                "address": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "example": "Tầng 1, UBND quận, 12 Lê Lợi"
+                },
+                "name": {
+                    "type": "string",
+                    "example": "Phòng Tư pháp - Hộ tịch"
+                }
+            }
+        },
+        "dto.PublicFormField": {
+            "type": "object",
+            "properties": {
+                "help": {
+                    "type": "string",
+                    "example": "Ghi đúng như trên giấy chứng sinh"
+                },
+                "key": {
+                    "type": "string",
+                    "example": "child_name"
+                },
+                "label": {
+                    "type": "string",
+                    "example": "Họ tên trẻ"
+                },
+                "max": {
+                    "type": "number"
+                },
+                "max_length": {
+                    "type": "integer",
+                    "example": 255
+                },
+                "min": {
+                    "type": "number"
+                },
+                "multiple": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "options": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "required": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "type": {
+                    "type": "string",
+                    "enum": [
+                        "text",
+                        "textarea",
+                        "number",
+                        "date",
+                        "select",
+                        "checkbox",
+                        "email",
+                        "phone",
+                        "file"
+                    ],
+                    "example": "text"
+                }
+            }
+        },
+        "dto.PublicServiceDetail": {
+            "type": "object",
+            "properties": {
+                "category": {
+                    "$ref": "#/definitions/dto.CategoryRef"
+                },
+                "code": {
+                    "type": "string",
+                    "example": "TP-KHAISINH"
+                },
+                "department": {
+                    "$ref": "#/definitions/dto.PublicDepartment"
+                },
+                "description": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "fee": {
+                    "type": "integer",
+                    "example": 0
+                },
+                "form_fields": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.PublicFormField"
+                    }
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 12
+                },
+                "name": {
+                    "type": "string",
+                    "example": "Đăng ký khai sinh"
+                },
+                "processing_time_days": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "requirements": {
+                    "type": "string",
+                    "x-nullable": true
+                }
+            }
+        },
+        "dto.PublicServiceListResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.PublicServiceSummary"
+                    }
+                },
+                "meta": {
+                    "$ref": "#/definitions/pagination.Meta"
+                }
+            }
+        },
+        "dto.PublicServiceSummary": {
+            "type": "object",
+            "properties": {
+                "category": {
+                    "$ref": "#/definitions/dto.CategoryRef"
+                },
+                "code": {
+                    "type": "string",
+                    "example": "TP-KHAISINH"
+                },
+                "department": {
+                    "$ref": "#/definitions/dto.PublicDepartment"
+                },
+                "fee": {
+                    "type": "integer",
+                    "example": 0
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 12
+                },
+                "name": {
+                    "type": "string",
+                    "example": "Đăng ký khai sinh"
+                },
+                "processing_time_days": {
+                    "type": "integer",
+                    "example": 1
                 }
             }
         },

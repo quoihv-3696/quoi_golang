@@ -23,8 +23,8 @@ type Deps struct {
 	Blacklist auth.TokenBlacklist
 	// LoginThrottle đếm lần đăng nhập sai (Redis) cho cả công dân và cán bộ.
 	LoginThrottle auth.LoginThrottle
-	// AdminCookieSecure bật cờ Secure cho cookie admin_token (chạy sau HTTPS).
-	AdminCookieSecure bool
+	// CookieSecure bật cờ Secure cho cookie đăng nhập admin_token / citizen_token (chạy sau HTTPS).
+	CookieSecure bool
 	// TrustedProxies là dải IP proxy được tin X-Forwarded-For; rỗng = IP kết nối trực tiếp (xem clientIPExtractor).
 	TrustedProxies []*net.IPNet
 }

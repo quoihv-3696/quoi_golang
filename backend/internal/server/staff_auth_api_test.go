@@ -49,9 +49,9 @@ func TestStaffAuthAPI_LoginSetsCookieAndMeAcceptsCookieOrBearer(t *testing.T) {
 	// Dùng lại DB của s: gọi testutil.DB lần hai trong cùng test sẽ chờ advisory lock mà lần đầu đang giữ.
 	rdb := testutil.Redis(t)
 	secure := authServer{e: server.New(server.Deps{DB: s.db, JWT: s.jwt, Blacklist: auth.NewRedisBlacklist(rdb),
-		LoginThrottle: testutil.LoginThrottle(t, rdb), AdminCookieSecure: true}), db: s.db, jwt: s.jwt}
+		LoginThrottle: testutil.LoginThrottle(t, rdb), CookieSecure: true}), db: s.db, jwt: s.jwt}
 	if c := adminCookie(secure.loginStaff(t, "truong.phong@dvc.local", staffPassword)); c == nil || !c.Secure {
-		t.Errorf("ADMIN_COOKIE_SECURE=true thì cookie phải có Secure, được %+v", c)
+		t.Errorf("COOKIE_SECURE=true thì cookie phải có Secure, được %+v", c)
 	}
 }
 

@@ -34,6 +34,17 @@ func (r *ServiceCategoryRepository) List(ctx context.Context) ([]CategoryRow, er
 	return rows, err
 }
 
+// ListWithActiveServices trả nhóm chưa xóa có ít nhất một dịch vụ đang nhận hồ sơ (bật, chưa xóa), theo thứ tự hiển
+// thị: danh mục công khai không hiện nhóm bấm vào ra rỗng.
+func (r *ServiceCategoryRepository) ListWithActiveServices(ctx context.Context) ([]models.ServiceCategory, error) {
+	var rows []models.ServiceCategory
+	err := r.db.WithContext(ctx).
+		Where(`EXISTS (SELECT 1 FROM service_types s WHERE s.category_id = service_categories.id
+			AND s.is_active AND s.deleted_at IS NULL)`).
+		Order("sort_order, name").Find(&rows).Error
+	return rows, err
+}
+
 // Find trả nhóm chưa xóa kèm số dịch vụ; không có thì ErrNotFound.
 func (r *ServiceCategoryRepository) Find(ctx context.Context, id uint) (*CategoryRow, error) {
 	var rows []CategoryRow

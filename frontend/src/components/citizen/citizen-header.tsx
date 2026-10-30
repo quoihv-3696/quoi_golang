@@ -12,7 +12,7 @@ import { logoutCitizen } from "@/lib/citizen-auth";
 const AUTH_PAGES = ["/login", "/register"];
 
 // Header trang công dân: khách thấy Đăng nhập / Đăng ký (kèm ?next= để quay lại trang đang xem), công dân đã đăng nhập
-// thấy tên và Đăng xuất.
+// thấy tên và Đăng xuất (phiên nằm ở cookie, xác nhận qua /api/me).
 export function CitizenHeader() {
   const pathname = usePathname();
   const { signedIn, citizen, isLoading, error, refetch } = useCurrentCitizen();
@@ -20,7 +20,8 @@ export function CitizenHeader() {
 
   async function logout() {
     if (await logoutCitizen()) toast.success("Đã đăng xuất.");
-    else toast.warning("Đã đăng xuất trên máy này nhưng máy chủ chưa xác nhận; phiên cũ sẽ tự hết hạn.");
+    // Máy chủ chưa thu hồi được phiên (mạng / 503): cookie còn hiệu lực nên giao diện vẫn giữ trạng thái đăng nhập.
+    else toast.error("Chưa đăng xuất được do không kết nối được máy chủ, vui lòng thử lại.");
   }
 
   return (
@@ -36,10 +37,13 @@ export function CitizenHeader() {
           </Link>
         </nav>
         <div className="ml-auto flex items-center gap-2">
-          {signedIn ? (
+          {isLoading ? (
+            // Chờ GET /api/me xác nhận cookie phiên, tránh nháy nút Đăng nhập với người đã đăng nhập.
+            <span className="bg-muted h-8 w-32 animate-pulse rounded-md" aria-hidden />
+          ) : signedIn ? (
             <>
               {error ? (
-                // 5xx / mất mạng khi đọc /api/me (401 thì token đã bị xóa, header về trạng thái khách).
+                // 5xx / mất mạng khi đọc /api/me (401 thì header về trạng thái khách).
                 <span className="text-destructive flex items-center gap-1 text-sm">
                   Không tải được tài khoản.
                   <Button variant="link" size="sm" className="px-1" onClick={() => refetch()}>
@@ -49,7 +53,7 @@ export function CitizenHeader() {
               ) : (
                 <span className="flex items-center gap-1.5 text-sm">
                   <UserRound className="text-muted-foreground size-4" />
-                  {isLoading ? "…" : citizen?.full_name}
+                  {citizen?.full_name}
                 </span>
               )}
               <Button variant="ghost" size="sm" onClick={logout}>

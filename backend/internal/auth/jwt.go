@@ -23,6 +23,9 @@ const (
 // AdminCookie là cookie HttpOnly giữ token cán bộ cho trình duyệt (admin UI); Swagger vẫn dùng header Bearer.
 const AdminCookie = "admin_token"
 
+// CitizenCookie là cookie HttpOnly giữ token công dân cho trang công dân (phase 09); Swagger vẫn dùng header Bearer.
+const CitizenCookie = "citizen_token"
+
 const (
 	// TokenTTL là thời hạn token của cả công dân và cán bộ; đăng xuất / đổi mật khẩu chặn token sớm hơn.
 	TokenTTL       = 7 * 24 * time.Hour

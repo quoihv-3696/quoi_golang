@@ -276,6 +276,141 @@ definitions:
         example: mat-khau-manh
         type: string
     type: object
+  dto.PublicCategoryListResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/dto.PublicCategoryResponse'
+        type: array
+    type: object
+  dto.PublicCategoryResponse:
+    properties:
+      description:
+        example: Lý lịch tư pháp, đăng ký khai sinh, đăng ký khai tử.
+        type: string
+        x-nullable: true
+      id:
+        example: 3
+        type: integer
+      name:
+        example: Tư pháp - Hộ tịch
+        type: string
+    type: object
+  dto.PublicDepartment:
+    properties:
+      address:
+        example: Tầng 1, UBND quận, 12 Lê Lợi
+        type: string
+        x-nullable: true
+      name:
+        example: Phòng Tư pháp - Hộ tịch
+        type: string
+    type: object
+  dto.PublicFormField:
+    properties:
+      help:
+        example: Ghi đúng như trên giấy chứng sinh
+        type: string
+      key:
+        example: child_name
+        type: string
+      label:
+        example: Họ tên trẻ
+        type: string
+      max:
+        type: number
+      max_length:
+        example: 255
+        type: integer
+      min:
+        type: number
+      multiple:
+        example: false
+        type: boolean
+      options:
+        items:
+          type: string
+        type: array
+      required:
+        example: true
+        type: boolean
+      type:
+        enum:
+        - text
+        - textarea
+        - number
+        - date
+        - select
+        - checkbox
+        - email
+        - phone
+        - file
+        example: text
+        type: string
+    type: object
+  dto.PublicServiceDetail:
+    properties:
+      category:
+        $ref: '#/definitions/dto.CategoryRef'
+      code:
+        example: TP-KHAISINH
+        type: string
+      department:
+        $ref: '#/definitions/dto.PublicDepartment'
+      description:
+        type: string
+        x-nullable: true
+      fee:
+        example: 0
+        type: integer
+      form_fields:
+        items:
+          $ref: '#/definitions/dto.PublicFormField'
+        type: array
+      id:
+        example: 12
+        type: integer
+      name:
+        example: Đăng ký khai sinh
+        type: string
+      processing_time_days:
+        example: 1
+        type: integer
+      requirements:
+        type: string
+        x-nullable: true
+    type: object
+  dto.PublicServiceListResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/dto.PublicServiceSummary'
+        type: array
+      meta:
+        $ref: '#/definitions/pagination.Meta'
+    type: object
+  dto.PublicServiceSummary:
+    properties:
+      category:
+        $ref: '#/definitions/dto.CategoryRef'
+      code:
+        example: TP-KHAISINH
+        type: string
+      department:
+        $ref: '#/definitions/dto.PublicDepartment'
+      fee:
+        example: 0
+        type: integer
+      id:
+        example: 12
+        type: integer
+      name:
+        example: Đăng ký khai sinh
+        type: string
+      processing_time_days:
+        example: 1
+        type: integer
+    type: object
   dto.PurgeActivityLogsResponse:
     properties:
       deleted:
@@ -1904,8 +2039,9 @@ paths:
     post:
       consumes:
       - application/json
-      description: Trả token (Bearer) hạn 7 ngày. Sai CCCD hay sai mật khẩu đều báo
-        cùng một lỗi.
+      description: Set cookie citizen_token (HttpOnly, SameSite=Strict) cho trang
+        công dân và trả token (Bearer) cho Swagger, hạn 7 ngày. Sai CCCD hay sai mật
+        khẩu đều báo cùng một lỗi.
       parameters:
       - description: Số CCCD và mật khẩu
         in: body
@@ -1946,8 +2082,9 @@ paths:
       - Citizen Auth
   /auth/logout:
     post:
-      description: Token hiện tại bị chặn tới khi hết hạn; dùng lại sẽ nhận 401. Tài
-        khoản bị khóa vẫn đăng xuất được.
+      description: Token hiện tại bị chặn tới khi hết hạn; dùng lại sẽ nhận 401. Cookie
+        citizen_token bị xóa, kể cả khi token đã hết hiệu lực. Tài khoản bị khóa vẫn
+        đăng xuất được.
       responses:
         "204":
           description: No Content
@@ -2049,8 +2186,8 @@ paths:
       consumes:
       - application/json
       description: Bắt buộc với tài khoản must_change_password (do cán bộ tạo hộ /
-        import). Mọi token cũ, kể cả token đang dùng, bị thu hồi; dùng token mới trong
-        response.
+        import). Mọi token cũ, kể cả token đang dùng, bị thu hồi; cookie citizen_token
+        được thay bằng token mới, Swagger dùng token mới trong response.
       parameters:
       - description: Mật khẩu hiện tại và mật khẩu mới
         in: body
@@ -2093,6 +2230,81 @@ paths:
       summary: Công dân đổi mật khẩu
       tags:
       - Citizen
+  /service-categories:
+    get:
+      description: Công khai. Chỉ nhóm có ít nhất một dịch vụ đang nhận hồ sơ, xếp
+        theo thứ tự hiển thị rồi tên.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.PublicCategoryListResponse'
+      summary: Nhóm dịch vụ công
+      tags:
+      - Service Catalog
+  /services:
+    get:
+      description: Công khai. Chỉ dịch vụ đang nhận hồ sơ, xếp theo tên. q tìm theo
+        tên hoặc mã, không phân biệt hoa thường và không cần gõ dấu ("dang ky" khớp
+        "Đăng ký").
+      parameters:
+      - description: Trang, mặc định 1
+        in: query
+        name: page
+        type: integer
+      - description: Số dòng mỗi trang, mặc định 20, tối đa 100
+        in: query
+        name: size
+        type: integer
+      - description: Tên hoặc mã chứa chuỗi này
+        in: query
+        name: q
+        type: string
+      - description: Lọc theo nhóm dịch vụ
+        in: query
+        name: category_id
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.PublicServiceListResponse'
+        "422":
+          description: Tham số lọc / phân trang không hợp lệ
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      summary: Danh sách dịch vụ công
+      tags:
+      - Service Catalog
+  /services/{id}:
+    get:
+      description: Công khai. Mô tả, ghi chú hồ sơ, thời hạn xử lý, lệ phí, cơ quan
+        tiếp nhận và các trường cần khai (chỉ trường đang bật; giấy tờ cần nộp là
+        các trường type file). Dịch vụ đang tắt hoặc đã xóa trả 404.
+      parameters:
+      - description: ID dịch vụ
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.PublicServiceDetail'
+        "404":
+          description: Không có dịch vụ hoặc dịch vụ đang tắt
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      summary: Chi tiết dịch vụ công
+      tags:
+      - Service Catalog
 securityDefinitions:
   BearerAuth:
     description: Nhập "Bearer <token>" lấy từ API đăng nhập.

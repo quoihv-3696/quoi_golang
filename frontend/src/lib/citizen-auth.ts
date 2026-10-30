@@ -1,6 +1,6 @@
 import { apiErrorFields, apiErrorMessage } from "@/lib/api-client";
 import type { components } from "@/lib/api-types";
-import { citizenApi, clearCitizenToken, setCitizenToken } from "@/lib/citizen-session";
+import { citizenApi, emitCitizenSession } from "@/lib/citizen-session";
 
 // Đăng nhập / đăng ký / đăng xuất / thông tin công dân qua API phase 04. Lỗi API được đổi thành thông báo tiếng Việt
 // (và lỗi theo từng ô với 422 / 409) để form hiển thị.
@@ -15,19 +15,21 @@ export type AuthResult =
 type LoginBody = components["schemas"]["dto.LoginCitizenRequest"];
 type RegisterBody = components["schemas"]["dto.RegisterCitizenRequest"];
 
-export async function fetchCurrentCitizen(): Promise<CurrentCitizen> {
+// fetchCurrentCitizen trả null khi chưa đăng nhập hoặc phiên đã hết (401); lỗi khác (mạng, 5xx) được ném lên.
+export async function fetchCurrentCitizen(): Promise<CurrentCitizen | null> {
   let result;
   try {
     result = await citizenApi.GET("/me");
   } catch {
     throw new Error(NETWORK_ERROR);
   }
-  const { data, error } = result;
+  const { data, error, response } = result;
+  if (response.status === 401) return null;
   if (!data?.id) throw new Error(apiErrorMessage(error, "Không tải được thông tin tài khoản."));
   return { id: data.id, full_name: data.full_name ?? "", must_change_password: data.must_change_password ?? false };
 }
 
-// loginCitizen lưu token khi đăng nhập được; 401 sai thông tin, 403 bị khóa, 429 sai quá nhiều lần đều trả thông báo
+// loginCitizen: API đặt cookie phiên khi đăng nhập được (token trong body chỉ dành cho Swagger, không lưu); 401 sai thông tin, 403 bị khóa, 429 sai quá nhiều lần đều trả thông báo
 // tiếng Việt của API.
 export async function loginCitizen(body: LoginBody): Promise<AuthResult> {
   let result;
@@ -44,7 +46,7 @@ export async function loginCitizen(body: LoginBody): Promise<AuthResult> {
       fields: apiErrorFields(error),
     };
   }
-  setCitizenToken(data.token);
+  emitCitizenSession("signed-in");
   return { ok: true, fullName: data.citizen?.full_name ?? "" };
 }
 
@@ -69,16 +71,16 @@ export async function registerCitizen(body: RegisterBody): Promise<AuthResult> {
   return login.ok ? login : { ...login, registered: true };
 }
 
-// logoutCitizen thu hồi token trên máy chủ rồi luôn xóa token ở trình duyệt. Trả false khi máy chủ chưa thu hồi được
-// (mạng / 503): máy này đã đăng xuất nhưng token cũ còn hiệu lực tới khi hết hạn.
+// logoutCitizen thu hồi phiên trên máy chủ (API xóa cookie, kể cả khi token đã chết và trả 401) rồi luôn đưa giao diện
+// về khách. Trả false khi máy chủ chưa thu hồi được (mạng / 503): cookie còn đó, phiên cũ còn hiệu lực tới khi hết hạn.
 export async function logoutCitizen(): Promise<boolean> {
   try {
     const { response } = await citizenApi.POST("/auth/logout");
-    // 401: token đã hết hiệu lực từ trước, coi như đã đăng xuất.
-    return response.ok || response.status === 401;
+    // 401: phiên đã hết hiệu lực từ trước, coi như đã đăng xuất.
+    const revoked = response.ok || response.status === 401;
+    if (revoked) emitCitizenSession("signed-out");
+    return revoked;
   } catch {
     return false;
-  } finally {
-    clearCitizenToken();
   }
 }

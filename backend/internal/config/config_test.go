@@ -130,16 +130,16 @@ func TestLoad_RequiresRedisURL(t *testing.T) {
 func TestLoad_ServerSettings(t *testing.T) {
 	setRequiredEnv(t)
 	missing := filepath.Join(t.TempDir(), "missing.env")
-	for _, k := range []string{"PORT", "SMTP_ADDR", "MAIL_FROM", "STORAGE_DIR", "MAX_UPLOAD_MB", "ADMIN_COOKIE_SECURE", "SEED_DEMO", "TRUSTED_PROXIES"} {
+	for _, k := range []string{"PORT", "SMTP_ADDR", "MAIL_FROM", "STORAGE_DIR", "MAX_UPLOAD_MB", "COOKIE_SECURE", "ADMIN_COOKIE_SECURE", "SEED_DEMO", "TRUSTED_PROXIES"} {
 		t.Setenv(k, "")
 	}
 	cfg, err := config.Load(missing)
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Quên đặt ADMIN_COOKIE_SECURE khi deploy thì cookie vẫn chỉ gửi qua HTTPS; không đặt proxy tin cậy thì dùng IP kết nối.
+	// Quên đặt COOKIE_SECURE khi deploy thì cookie vẫn chỉ gửi qua HTTPS; không đặt proxy tin cậy thì dùng IP kết nối.
 	if cfg.Port != "8080" || cfg.SMTPAddr != "localhost:1025" || cfg.StorageDir != "./storage" || cfg.MaxUploadMB != 10 ||
-		cfg.JWTSecret != testJWTSecret || !cfg.AdminCookieSecure || len(cfg.TrustedProxies) != 0 ||
+		cfg.JWTSecret != testJWTSecret || !cfg.CookieSecure || len(cfg.TrustedProxies) != 0 ||
 		!strings.Contains(cfg.MailFrom, "no-reply@dvc.local") {
 		t.Errorf("mặc định sai: %+v", cfg)
 	}
@@ -148,9 +148,9 @@ func TestLoad_ServerSettings(t *testing.T) {
 	}
 
 	t.Setenv("MAX_UPLOAD_MB", "25")
-	t.Setenv("ADMIN_COOKIE_SECURE", "false") // chạy local bằng http
-	if cfg, err = config.Load(missing); err != nil || cfg.MaxUploadMB != 25 || cfg.AdminCookieSecure {
-		t.Errorf("MaxUploadMB = %d, AdminCookieSecure = %v, err = %v; muốn 25, false", cfg.MaxUploadMB, cfg.AdminCookieSecure, err)
+	t.Setenv("COOKIE_SECURE", "false") // chạy local bằng http
+	if cfg, err = config.Load(missing); err != nil || cfg.MaxUploadMB != 25 || cfg.CookieSecure {
+		t.Errorf("MaxUploadMB = %d, CookieSecure = %v, err = %v; muốn 25, false", cfg.MaxUploadMB, cfg.CookieSecure, err)
 	}
 	for _, bad := range []string{"0", "-3", "mười", "101", "99999999999999999999"} {
 		t.Setenv("MAX_UPLOAD_MB", bad)
@@ -159,9 +159,33 @@ func TestLoad_ServerSettings(t *testing.T) {
 		}
 	}
 	t.Setenv("MAX_UPLOAD_MB", "")
-	t.Setenv("ADMIN_COOKIE_SECURE", "có")
+	t.Setenv("COOKIE_SECURE", "có")
 	if _, err := config.Load(missing); err == nil {
-		t.Error("ADMIN_COOKIE_SECURE không phải bool phải báo lỗi")
+		t.Error("COOKIE_SECURE không phải bool phải báo lỗi")
+	}
+}
+
+// COOKIE_SECURE thay ADMIN_COOKIE_SECURE (phase 09, áp cả cookie công dân); file .env cũ chỉ có tên cũ vẫn dùng được,
+// có cả hai thì tên mới thắng.
+func TestLoad_CookieSecureFallsBackToOldName(t *testing.T) {
+	setRequiredEnv(t)
+	missing := filepath.Join(t.TempDir(), "missing.env")
+	cases := []struct {
+		name, newValue, oldValue string
+		want                     bool
+	}{
+		{"chỉ tên cũ = false", "", "false", false},
+		{"chỉ tên mới = false", "false", "", false},
+		{"tên mới thắng tên cũ", "true", "false", true},
+		{"không đặt gì", "", "", true},
+	}
+	for _, tc := range cases {
+		t.Setenv("COOKIE_SECURE", tc.newValue)
+		t.Setenv("ADMIN_COOKIE_SECURE", tc.oldValue)
+		cfg, err := config.Load(missing)
+		if err != nil || cfg.CookieSecure != tc.want {
+			t.Errorf("%s: CookieSecure = %v, err = %v; muốn %v", tc.name, cfg.CookieSecure, err, tc.want)
+		}
 	}
 }
 

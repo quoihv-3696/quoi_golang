@@ -1,34 +1,42 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import { useSyncExternalStore } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 
-import { fetchCurrentCitizen } from "@/lib/citizen-auth";
-import { citizenSessionId, getCitizenToken, subscribeCitizenToken } from "@/lib/citizen-session";
+import { type CurrentCitizen, fetchCurrentCitizen } from "@/lib/citizen-auth";
+import { subscribeCitizenSession } from "@/lib/citizen-session";
 
 export const CURRENT_CITIZEN_QUERY_KEY = ["citizen", "me"] as const;
 
-// useCitizenToken đọc token công dân; phía server luôn là null nên lần hydrate đầu khớp HTML, sau đó mới đọc localStorage.
-export function useCitizenToken(): string | null {
-  return useSyncExternalStore(subscribeCitizenToken, getCitizenToken, () => null);
-}
-
-// useCurrentCitizen lấy công dân đang đăng nhập (GET /api/me) khi có token. Token hết hiệu lực thì citizenApi xóa token
-// nên hook tự về trạng thái khách.
+// useCurrentCitizen lấy công dân đang đăng nhập bằng cookie phiên (GET /api/me; 401 = khách, không báo lỗi).
+// Đăng nhập / đăng xuất / 401 ở bất kỳ đâu trong tab này cập nhật ngay qua citizenSession; tab khác (hoặc phiên bị thu
+// hồi ở nơi khác) hỏi lại /api/me mỗi khi tab lấy lại focus, không chờ hết staleTime.
 export function useCurrentCitizen() {
-  const token = useCitizenToken();
+  const queryClient = useQueryClient();
   const query = useQuery({
-    queryKey: [...CURRENT_CITIZEN_QUERY_KEY, token ? citizenSessionId(token) : null],
+    queryKey: CURRENT_CITIZEN_QUERY_KEY,
     queryFn: fetchCurrentCitizen,
-    enabled: token !== null,
     retry: false,
     staleTime: 5 * 60_000,
+    refetchOnWindowFocus: "always",
   });
+
+  useEffect(
+    () =>
+      subscribeCitizenSession((event) => {
+        if (event === "signed-out") queryClient.setQueryData<CurrentCitizen | null>(CURRENT_CITIZEN_QUERY_KEY, null);
+        else void queryClient.invalidateQueries({ queryKey: CURRENT_CITIZEN_QUERY_KEY });
+      }),
+    [queryClient],
+  );
+
+  const citizen = query.data ?? undefined;
   return {
-    signedIn: token !== null,
-    citizen: token ? query.data : undefined,
-    isLoading: token !== null && query.isLoading,
-    error: token ? query.error : null,
+    // Lỗi tạm (mạng / 5xx) khi chưa có dữ liệu vẫn coi là đang đăng nhập chưa rõ, để header hiện nút thử lại thay vì "khách".
+    signedIn: citizen !== undefined || query.isError,
+    citizen,
+    isLoading: query.isLoading,
+    error: query.error,
     refetch: query.refetch,
   };
 }

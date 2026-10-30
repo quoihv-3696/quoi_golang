@@ -8,23 +8,31 @@ import (
 	"github.com/awesome-academy/quoi_golang/backend/internal/services"
 )
 
-// registerClientRoutes đăng ký API cho công dân: /api/auth/* (đăng ký, đăng nhập, đăng xuất) và /api/me/*.
+// registerClientRoutes đăng ký API cho công dân: /api/auth/* (đăng ký, đăng nhập, đăng xuất), /api/me/* và danh mục
+// dịch vụ công khai.
 func registerClientRoutes(api *echo.Group, deps Deps, activity *services.ActivityLogService) {
 	citizens := repository.NewCitizenRepository(deps.DB)
 	h := handlers.NewCitizenAuthHandler(
-		services.NewCitizenAuthService(citizens, deps.JWT, deps.Blacklist, deps.LoginThrottle, activity))
+		services.NewCitizenAuthService(citizens, deps.JWT, deps.Blacklist, deps.LoginThrottle, activity), deps.CookieSecure)
 	citizen := requireCitizen(deps.JWT, deps.Blacklist, citizens)
 	session := citizenSession(deps.JWT, deps.Blacklist)
 
 	authGroup := api.Group("/auth")
 	authGroup.POST("/register", h.Register)
 	authGroup.POST("/login", h.Login)
-	authGroup.POST("/logout", h.Logout, session) // tài khoản bị khóa / đã xóa vẫn đăng xuất được
+	// Tài khoản bị khóa / đã xóa vẫn đăng xuất được; token đã chết thì 401 nhưng vẫn xóa cookie.
+	authGroup.POST("/logout", h.Logout, h.ClearCookieOnUnauthorized, session)
 
 	// Xem thông tin mình và đổi mật khẩu gọi được cả khi đang bị bắt đổi mật khẩu.
 	me := api.Group("/me", citizen)
 	me.GET("", h.Me)
 	me.PUT("/password", h.ChangePassword)
+
+	// Danh mục dịch vụ công khai, không cần đăng nhập.
+	catalog := handlers.NewServiceCatalogHandler(services.NewServiceCatalogService(repository.NewServiceTypeStore(deps.DB)))
+	api.GET("/service-categories", catalog.Categories)
+	api.GET("/services", catalog.List)
+	api.GET("/services/:id", catalog.Get)
 
 	// Chức năng công dân làm ở phase 11–14: khai báo trước để tài khoản chưa đổi mật khẩu bị chặn ngay từ bây giờ.
 	notImplemented(me.Group("", requirePasswordChanged), "/profile", "/applications", "/notifications", "/notification-settings")

@@ -16,7 +16,7 @@ import (
 func registerAdminRoutes(api *echo.Group, deps Deps, activity *services.ActivityLogService) {
 	staffAccounts := repository.NewStaffAccountRepository(deps.DB)
 	h := handlers.NewStaffAuthHandler(
-		services.NewStaffAuthService(staffAccounts, deps.JWT, deps.Blacklist, deps.LoginThrottle, activity), deps.AdminCookieSecure)
+		services.NewStaffAuthService(staffAccounts, deps.JWT, deps.Blacklist, deps.LoginThrottle, activity), deps.CookieSecure)
 	staff := requireStaff(deps.JWT, deps.Blacklist, staffAccounts)
 
 	admin := api.Group("/admin")
