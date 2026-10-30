@@ -1,9 +1,7 @@
 package handlers
 
 import (
-	"errors"
 	"net/http"
-	"time"
 
 	"github.com/labstack/echo/v5"
 
@@ -14,13 +12,13 @@ import (
 )
 
 type StaffAuthHandler struct {
-	svc *services.StaffAuthService
-	// cookieSecure bật cờ Secure cho cookie admin_token khi chạy sau HTTPS (ADMIN_COOKIE_SECURE).
-	cookieSecure bool
+	svc    *services.StaffAuthService
+	cookie sessionCookie
 }
 
+// NewStaffAuthHandler: cookieSecure bật cờ Secure cho cookie admin_token khi chạy sau HTTPS (COOKIE_SECURE).
 func NewStaffAuthHandler(svc *services.StaffAuthService, cookieSecure bool) *StaffAuthHandler {
-	return &StaffAuthHandler{svc: svc, cookieSecure: cookieSecure}
+	return &StaffAuthHandler{svc: svc, cookie: sessionCookie{name: auth.AdminCookie, secure: cookieSecure}}
 }
 
 // Login godoc
@@ -47,7 +45,7 @@ func (h *StaffAuthHandler) Login(c *echo.Context) error {
 	if err != nil {
 		return err
 	}
-	h.setCookie(c, res.Token, res.Claims.ExpiresAt.Time)
+	h.cookie.set(c, res.Token, res.Claims.ExpiresAt.Time)
 	return c.JSON(http.StatusOK, dto.StaffLoginResponse{
 		Token:     res.Token,
 		ExpiresAt: res.Claims.ExpiresAt.Time,
@@ -73,7 +71,7 @@ func (h *StaffAuthHandler) Logout(c *echo.Context) error {
 	if err := h.svc.Logout(c.Request().Context(), claims); err != nil {
 		return err
 	}
-	h.clearCookie(c)
+	h.cookie.clear(c)
 	return c.NoContent(http.StatusNoContent)
 }
 
@@ -126,34 +124,11 @@ func (h *StaffAuthHandler) ChangePassword(c *echo.Context) error {
 	if err != nil {
 		return err
 	}
-	h.setCookie(c, res.Token, res.Claims.ExpiresAt.Time)
+	h.cookie.set(c, res.Token, res.Claims.ExpiresAt.Time)
 	return c.JSON(http.StatusOK, dto.TokenResponse{Token: res.Token, ExpiresAt: res.Claims.ExpiresAt.Time})
 }
 
-// ClearCookieOnUnauthorized đặt trước staffSession ở route đăng xuất: token đã hết hạn / đã thu hồi thì staffSession
-// trả 401 trước khi tới handler, nhưng cookie chết vẫn phải bị xóa (nếu không trình duyệt giữ nó tới 7 ngày).
+// ClearCookieOnUnauthorized đặt trước staffSession ở route đăng xuất: xóa cả cookie đã chết (401).
 func (h *StaffAuthHandler) ClearCookieOnUnauthorized(next echo.HandlerFunc) echo.HandlerFunc {
-	return func(c *echo.Context) error {
-		err := next(c)
-		var appErr *apperr.Error
-		if errors.As(err, &appErr) && appErr.Status == http.StatusUnauthorized {
-			h.clearCookie(c)
-		}
-		return err
-	}
-}
-
-// setCookie: Path=/ để proxy.ts của frontend thấy cookie ở mọi trang; SameSite=Strict chặn CSRF.
-func (h *StaffAuthHandler) setCookie(c *echo.Context, token string, expiresAt time.Time) {
-	c.SetCookie(&http.Cookie{
-		Name: auth.AdminCookie, Value: token, Path: "/", Expires: expiresAt, MaxAge: int(time.Until(expiresAt).Seconds()),
-		HttpOnly: true, Secure: h.cookieSecure, SameSite: http.SameSiteStrictMode,
-	})
-}
-
-func (h *StaffAuthHandler) clearCookie(c *echo.Context) {
-	c.SetCookie(&http.Cookie{
-		Name: auth.AdminCookie, Value: "", Path: "/", Expires: time.Unix(0, 0), MaxAge: -1,
-		HttpOnly: true, Secure: h.cookieSecure, SameSite: http.SameSiteStrictMode,
-	})
+	return h.cookie.clearOnUnauthorized(next)
 }

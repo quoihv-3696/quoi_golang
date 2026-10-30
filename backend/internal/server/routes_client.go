@@ -13,14 +13,15 @@ import (
 func registerClientRoutes(api *echo.Group, deps Deps, activity *services.ActivityLogService) {
 	citizens := repository.NewCitizenRepository(deps.DB)
 	h := handlers.NewCitizenAuthHandler(
-		services.NewCitizenAuthService(citizens, deps.JWT, deps.Blacklist, deps.LoginThrottle, activity))
+		services.NewCitizenAuthService(citizens, deps.JWT, deps.Blacklist, deps.LoginThrottle, activity), deps.CookieSecure)
 	citizen := requireCitizen(deps.JWT, deps.Blacklist, citizens)
 	session := citizenSession(deps.JWT, deps.Blacklist)
 
 	authGroup := api.Group("/auth")
 	authGroup.POST("/register", h.Register)
 	authGroup.POST("/login", h.Login)
-	authGroup.POST("/logout", h.Logout, session) // tài khoản bị khóa / đã xóa vẫn đăng xuất được
+	// Tài khoản bị khóa / đã xóa vẫn đăng xuất được; token đã chết thì 401 nhưng vẫn xóa cookie.
+	authGroup.POST("/logout", h.Logout, h.ClearCookieOnUnauthorized, session)
 
 	// Xem thông tin mình và đổi mật khẩu gọi được cả khi đang bị bắt đổi mật khẩu.
 	me := api.Group("/me", citizen)

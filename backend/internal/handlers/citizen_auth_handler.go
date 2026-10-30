@@ -12,11 +12,13 @@ import (
 )
 
 type CitizenAuthHandler struct {
-	svc *services.CitizenAuthService
+	svc    *services.CitizenAuthService
+	cookie sessionCookie
 }
 
-func NewCitizenAuthHandler(svc *services.CitizenAuthService) *CitizenAuthHandler {
-	return &CitizenAuthHandler{svc: svc}
+// NewCitizenAuthHandler: cookieSecure bật cờ Secure cho cookie citizen_token khi chạy sau HTTPS (COOKIE_SECURE).
+func NewCitizenAuthHandler(svc *services.CitizenAuthService, cookieSecure bool) *CitizenAuthHandler {
+	return &CitizenAuthHandler{svc: svc, cookie: sessionCookie{name: auth.CitizenCookie, secure: cookieSecure}}
 }
 
 // Register godoc
@@ -47,7 +49,7 @@ func (h *CitizenAuthHandler) Register(c *echo.Context) error {
 // Login godoc
 //
 //	@Summary		Công dân đăng nhập bằng số CCCD
-//	@Description	Trả token (Bearer) hạn 7 ngày. Sai CCCD hay sai mật khẩu đều báo cùng một lỗi.
+//	@Description	Set cookie citizen_token (HttpOnly, SameSite=Strict) cho trang công dân và trả token (Bearer) cho Swagger, hạn 7 ngày. Sai CCCD hay sai mật khẩu đều báo cùng một lỗi.
 //	@Tags			Citizen Auth
 //	@Accept			json
 //	@Produce		json
@@ -68,6 +70,7 @@ func (h *CitizenAuthHandler) Login(c *echo.Context) error {
 	if err != nil {
 		return err
 	}
+	h.cookie.set(c, res.Token, res.Claims.ExpiresAt.Time)
 	return c.JSON(http.StatusOK, dto.CitizenLoginResponse{
 		Token:     res.Token,
 		ExpiresAt: res.Claims.ExpiresAt.Time,
@@ -78,7 +81,7 @@ func (h *CitizenAuthHandler) Login(c *echo.Context) error {
 // Logout godoc
 //
 //	@Summary		Công dân đăng xuất
-//	@Description	Token hiện tại bị chặn tới khi hết hạn; dùng lại sẽ nhận 401. Tài khoản bị khóa vẫn đăng xuất được.
+//	@Description	Token hiện tại bị chặn tới khi hết hạn; dùng lại sẽ nhận 401. Cookie citizen_token bị xóa, kể cả khi token đã hết hiệu lực. Tài khoản bị khóa vẫn đăng xuất được.
 //	@Tags			Citizen Auth
 //	@Security		BearerAuth
 //	@Success		204
@@ -93,6 +96,7 @@ func (h *CitizenAuthHandler) Logout(c *echo.Context) error {
 	if err := h.svc.Logout(c.Request().Context(), claims); err != nil {
 		return err
 	}
+	h.cookie.clear(c)
 	return c.NoContent(http.StatusNoContent)
 }
 
@@ -118,7 +122,7 @@ func (h *CitizenAuthHandler) Me(c *echo.Context) error {
 // ChangePassword godoc
 //
 //	@Summary		Công dân đổi mật khẩu
-//	@Description	Bắt buộc với tài khoản must_change_password (do cán bộ tạo hộ / import). Mọi token cũ, kể cả token đang dùng, bị thu hồi; dùng token mới trong response.
+//	@Description	Bắt buộc với tài khoản must_change_password (do cán bộ tạo hộ / import). Mọi token cũ, kể cả token đang dùng, bị thu hồi; cookie citizen_token được thay bằng token mới, Swagger dùng token mới trong response.
 //	@Tags			Citizen
 //	@Accept			json
 //	@Produce		json
@@ -144,5 +148,11 @@ func (h *CitizenAuthHandler) ChangePassword(c *echo.Context) error {
 	if err != nil {
 		return err
 	}
+	h.cookie.set(c, res.Token, res.Claims.ExpiresAt.Time)
 	return c.JSON(http.StatusOK, dto.TokenResponse{Token: res.Token, ExpiresAt: res.Claims.ExpiresAt.Time})
+}
+
+// ClearCookieOnUnauthorized đặt trước citizenSession ở route đăng xuất: xóa cả cookie đã chết (401).
+func (h *CitizenAuthHandler) ClearCookieOnUnauthorized(next echo.HandlerFunc) echo.HandlerFunc {
+	return h.cookie.clearOnUnauthorized(next)
 }

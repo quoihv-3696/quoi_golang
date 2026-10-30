@@ -55,13 +55,13 @@ func main() {
 	}
 
 	e := server.New(server.Deps{
-		DB:                db,
-		MaxUploadBytes:    cfg.MaxUploadBytes(),
-		JWT:               jwt,
-		Blacklist:         auth.NewRedisBlacklist(rdb),
-		LoginThrottle:     auth.NewRedisLoginThrottle(rdb),
-		AdminCookieSecure: cfg.AdminCookieSecure,
-		TrustedProxies:    cfg.TrustedProxies,
+		DB:             db,
+		MaxUploadBytes: cfg.MaxUploadBytes(),
+		JWT:            jwt,
+		Blacklist:      auth.NewRedisBlacklist(rdb),
+		LoginThrottle:  auth.NewRedisLoginThrottle(rdb),
+		CookieSecure:   cfg.CookieSecure,
+		TrustedProxies: cfg.TrustedProxies,
 	})
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

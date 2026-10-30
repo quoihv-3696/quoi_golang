@@ -35,9 +35,9 @@ type Config struct {
 	SuperAdminPassword string
 	// DefaultUserPassword là mật khẩu gán cho tài khoản tạo bằng import CSV (bắt đổi ở lần đăng nhập đầu).
 	DefaultUserPassword string
-	// AdminCookieSecure bật cờ Secure cho cookie đăng nhập admin. Không đặt thì bật: quên cấu hình khi deploy không được
-	// làm lộ cookie qua HTTP; chạy local bằng http thì đặt false.
-	AdminCookieSecure bool
+	// CookieSecure bật cờ Secure cho cookie đăng nhập (admin_token, citizen_token). Không đặt thì bật: quên cấu hình khi
+	// deploy không được làm lộ cookie qua HTTP; chạy local bằng http thì đặt COOKIE_SECURE=false.
+	CookieSecure bool
 	// TrustedProxies là dải IP proxy được tin header X-Forwarded-For (vd. server Next). Rỗng = dùng IP kết nối trực tiếp.
 	TrustedProxies []*net.IPNet
 	// SeedDemo bật dữ liệu demo (tài khoản dùng chung mật khẩu mẫu). Mặc định tắt, chỉ bật ở dev / demo.
@@ -63,7 +63,13 @@ func Load(envFile string) (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
-	cookieSecure, err := getboolDefault("ADMIN_COOKIE_SECURE", true)
+	// COOKIE_SECURE áp cho cookie đăng nhập admin và công dân; ADMIN_COOKIE_SECURE là tên cũ (trước phase 09), vẫn đọc
+	// khi chưa đặt tên mới để file .env cũ không hỏng.
+	cookieKey := "COOKIE_SECURE"
+	if os.Getenv(cookieKey) == "" {
+		cookieKey = "ADMIN_COOKIE_SECURE"
+	}
+	cookieSecure, err := getboolDefault(cookieKey, true)
 	if err != nil {
 		return Config{}, err
 	}
@@ -92,7 +98,7 @@ func Load(envFile string) (Config, error) {
 		SuperAdminEmail:     os.Getenv("SUPER_ADMIN_EMAIL"),
 		SuperAdminPassword:  os.Getenv("SUPER_ADMIN_PASSWORD"),
 		DefaultUserPassword: os.Getenv("DEFAULT_USER_PASSWORD"),
-		AdminCookieSecure:   cookieSecure,
+		CookieSecure:        cookieSecure,
 		TrustedProxies:      trustedProxies,
 		SeedDemo:            seedDemo,
 	}, nil
