@@ -8,7 +8,7 @@ import type { components } from "@/lib/api-types";
 type Schemas = components["schemas"];
 type RawSummary = Schemas["dto.PublicServiceSummary"];
 type RawDetail = Schemas["dto.PublicServiceDetail"];
-type RawField = Schemas["formschema.Field"];
+type RawField = Schemas["dto.PublicFormField"];
 
 export type ServiceCategory = { id: number; name: string; description: string | null };
 export type ServiceDepartment = { name: string; address: string | null };

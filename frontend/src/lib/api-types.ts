@@ -2751,6 +2751,28 @@ export interface components {
             /** @example Phòng Tư pháp - Hộ tịch */
             name?: string;
         };
+        "dto.PublicFormField": {
+            /** @example Ghi đúng như trên giấy chứng sinh */
+            help?: string;
+            /** @example child_name */
+            key?: string;
+            /** @example Họ tên trẻ */
+            label?: string;
+            max?: number;
+            /** @example 255 */
+            max_length?: number;
+            min?: number;
+            /** @example false */
+            multiple?: boolean;
+            options?: string[];
+            /** @example true */
+            required?: boolean;
+            /**
+             * @example text
+             * @enum {string}
+             */
+            type?: "text" | "textarea" | "number" | "date" | "select" | "checkbox" | "email" | "phone" | "file";
+        };
         "dto.PublicServiceDetail": {
             category?: components["schemas"]["dto.CategoryRef"];
             /** @example TP-KHAISINH */
@@ -2759,7 +2781,7 @@ export interface components {
             description?: string | null;
             /** @example 0 */
             fee?: number;
-            form_fields?: components["schemas"]["formschema.Field"][];
+            form_fields?: components["schemas"]["dto.PublicFormField"][];
             /** @example 12 */
             id?: number;
             /** @example Đăng ký khai sinh */

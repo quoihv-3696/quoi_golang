@@ -306,6 +306,48 @@ definitions:
         example: Phòng Tư pháp - Hộ tịch
         type: string
     type: object
+  dto.PublicFormField:
+    properties:
+      help:
+        example: Ghi đúng như trên giấy chứng sinh
+        type: string
+      key:
+        example: child_name
+        type: string
+      label:
+        example: Họ tên trẻ
+        type: string
+      max:
+        type: number
+      max_length:
+        example: 255
+        type: integer
+      min:
+        type: number
+      multiple:
+        example: false
+        type: boolean
+      options:
+        items:
+          type: string
+        type: array
+      required:
+        example: true
+        type: boolean
+      type:
+        enum:
+        - text
+        - textarea
+        - number
+        - date
+        - select
+        - checkbox
+        - email
+        - phone
+        - file
+        example: text
+        type: string
+    type: object
   dto.PublicServiceDetail:
     properties:
       category:
@@ -323,7 +365,7 @@ definitions:
         type: integer
       form_fields:
         items:
-          $ref: '#/definitions/formschema.Field'
+          $ref: '#/definitions/dto.PublicFormField'
         type: array
       id:
         example: 12

@@ -2523,6 +2523,62 @@
                 }
             }
         },
+        "dto.PublicFormField": {
+            "type": "object",
+            "properties": {
+                "help": {
+                    "type": "string",
+                    "example": "Ghi đúng như trên giấy chứng sinh"
+                },
+                "key": {
+                    "type": "string",
+                    "example": "child_name"
+                },
+                "label": {
+                    "type": "string",
+                    "example": "Họ tên trẻ"
+                },
+                "max": {
+                    "type": "number"
+                },
+                "max_length": {
+                    "type": "integer",
+                    "example": 255
+                },
+                "min": {
+                    "type": "number"
+                },
+                "multiple": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "options": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "required": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "type": {
+                    "type": "string",
+                    "enum": [
+                        "text",
+                        "textarea",
+                        "number",
+                        "date",
+                        "select",
+                        "checkbox",
+                        "email",
+                        "phone",
+                        "file"
+                    ],
+                    "example": "text"
+                }
+            }
+        },
         "dto.PublicServiceDetail": {
             "type": "object",
             "properties": {
@@ -2547,7 +2603,7 @@
                 "form_fields": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/formschema.Field"
+                        "$ref": "#/definitions/dto.PublicFormField"
                     }
                 },
                 "id": {

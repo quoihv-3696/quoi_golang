@@ -44,13 +44,33 @@ type PublicServiceSummary struct {
 	Fee                int64            `json:"fee" example:"0"`
 }
 
+// PublicFormField là một trường trên form nộp hồ sơ, như formschema.Field nhưng bỏ cờ active nội bộ (API chỉ trả
+// trường đang bật). Liệt kê tường minh: thuộc tính mới của formschema.Field chỉ ra API công khai khi thêm vào đây.
+type PublicFormField struct {
+	Key       string   `json:"key" example:"child_name"`
+	Label     string   `json:"label" example:"Họ tên trẻ"`
+	Type      string   `json:"type" enums:"text,textarea,number,date,select,checkbox,email,phone,file" example:"text"`
+	Required  bool     `json:"required" example:"true"`
+	Help      *string  `json:"help,omitempty" example:"Ghi đúng như trên giấy chứng sinh"`
+	Options   []string `json:"options,omitempty"`
+	MaxLength *int     `json:"max_length,omitempty" example:"255"`
+	Min       *float64 `json:"min,omitempty"`
+	Max       *float64 `json:"max,omitempty"`
+	Multiple  bool     `json:"multiple,omitempty" example:"false"`
+}
+
+func newPublicFormField(f formschema.Field) PublicFormField {
+	return PublicFormField{Key: f.Key, Label: f.Label, Type: f.Type, Required: f.Required, Help: f.Help,
+		Options: f.Options, MaxLength: f.MaxLength, Min: f.Min, Max: f.Max, Multiple: f.Multiple}
+}
+
 // PublicServiceDetail là chi tiết dịch vụ: form_fields chỉ gồm trường đang bật; giấy tờ cần nộp là các trường type
 // file, requirements là ghi chú tự do.
 type PublicServiceDetail struct {
 	PublicServiceSummary
-	Description  *string            `json:"description" extensions:"x-nullable"`
-	Requirements *string            `json:"requirements" extensions:"x-nullable"`
-	FormFields   []formschema.Field `json:"form_fields"`
+	Description  *string           `json:"description" extensions:"x-nullable"`
+	Requirements *string           `json:"requirements" extensions:"x-nullable"`
+	FormFields   []PublicFormField `json:"form_fields"`
 }
 
 type PublicServiceListResponse struct {
@@ -72,10 +92,10 @@ func NewPublicServiceDetail(row repository.ServiceTypeRow) (PublicServiceDetail,
 			return PublicServiceDetail{}, fmt.Errorf("đọc form_fields của dịch vụ %d: %w", row.ID, err)
 		}
 	}
-	active := []formschema.Field{}
+	active := []PublicFormField{}
 	for _, f := range fields {
 		if f.IsActive() {
-			active = append(active, f)
+			active = append(active, newPublicFormField(f))
 		}
 	}
 	return PublicServiceDetail{PublicServiceSummary: NewPublicServiceSummary(row), Description: row.Description,

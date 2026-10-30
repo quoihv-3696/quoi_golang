@@ -130,8 +130,12 @@ func TestServiceCatalogAPI_Detail(t *testing.T) {
 		t.Fatalf("chi tiết: %d %s; muốn 2 trường đang bật", res.Status, res.Body)
 	}
 	for _, f := range fields {
-		if f.(map[string]any)["key"] == "birth_weight" {
+		field := f.(map[string]any)
+		if field["key"] == "birth_weight" {
 			t.Error("chi tiết công khai không được trả trường đang tắt")
+		}
+		if _, ok := field["active"]; ok {
+			t.Errorf("trường %v lộ cờ active nội bộ", field["key"])
 		}
 	}
 	if _, ok := res.JSON["is_active"]; ok {
