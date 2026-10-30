@@ -7,6 +7,8 @@ import (
 
 	"github.com/labstack/echo/v5"
 	"github.com/labstack/echo/v5/middleware"
+
+	"github.com/awesome-academy/quoi_golang/backend/internal/apperr"
 )
 
 // requestLogger ghi đúng một dòng log cho mỗi request, là nơi duy nhất log lỗi (apperr.Handler không log nữa).
@@ -35,13 +37,17 @@ func requestLogger() echo.MiddlewareFunc {
 				attrs = append(attrs, slog.String("error", v.Error.Error()))
 			}
 			level := slog.LevelInfo
+			message := "REQUEST"
 			switch {
+			case v.Status == apperr.StatusClientClosedRequest:
+				// Client tự hủy request: không phải sự cố của server.
+				message = "client đã hủy request"
 			case v.Status >= http.StatusInternalServerError:
 				level = slog.LevelError
 			case v.Status >= http.StatusBadRequest:
 				level = slog.LevelWarn
 			}
-			c.Logger().LogAttrs(context.Background(), level, "REQUEST", attrs...)
+			c.Logger().LogAttrs(context.Background(), level, message, attrs...)
 			return nil
 		},
 	})

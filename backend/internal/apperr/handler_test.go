@@ -1,9 +1,11 @@
 package apperr_test
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"strings"
 	"testing"
@@ -184,6 +186,46 @@ func TestHandler_BodyReadErrorsKeepTheirStatus(t *testing.T) {
 		res := testutil.Do(t, e, http.MethodGet, "/x")
 		if res.Status != tc.status || errorBody(t, res)["code"] != tc.code {
 			t.Errorf("%v: %d %s; muốn %d %s", tc.err, res.Status, res.Body, tc.status, tc.code)
+		}
+	}
+}
+
+// Client ngắt kết nối giữa chừng: context của request bị hủy và lỗi do context.Canceled (kể cả bọc trong apperr) thì
+// trả 499 không body; context.Canceled mà context của request còn sống là sự cố phía server nên vẫn 500.
+func TestHandler_ClientCanceledIs499(t *testing.T) {
+	canceled := func() context.Context {
+		ctx, cancel := context.WithCancel(context.Background())
+		cancel()
+		return ctx
+	}
+	wrapped := fmt.Errorf("%w: %w", apperr.Unavailable("Không kiểm tra được phiên"), context.Canceled)
+	cases := []struct {
+		name   string
+		ctx    context.Context
+		err    error
+		status int
+	}{
+		{"request hủy, lỗi canceled", canceled(), fmt.Errorf("query: %w", context.Canceled), 499},
+		{"request hủy, apperr bọc canceled", canceled(), wrapped, 499},
+		{"canceled nhưng request còn sống", context.Background(), fmt.Errorf("query: %w", context.Canceled), 500},
+		{"apperr bọc canceled, request còn sống", context.Background(), wrapped, 503},
+		{"request hủy nhưng lỗi khác", canceled(), errors.New("db lỗi"), 500},
+		{"request hết hạn (không phải hủy)", func() context.Context {
+			ctx, cancel := context.WithTimeout(context.Background(), 0)
+			defer cancel()
+			return ctx
+		}(), fmt.Errorf("query: %w", context.Canceled), 500},
+	}
+	for _, tc := range cases {
+		e := newEcho(func(*echo.Context) error { return tc.err })
+		req := httptest.NewRequest(http.MethodGet, "/x", nil).WithContext(tc.ctx)
+		rec := httptest.NewRecorder()
+		e.ServeHTTP(rec, req)
+		if rec.Code != tc.status {
+			t.Errorf("%s: status %d; muốn %d", tc.name, rec.Code, tc.status)
+		}
+		if tc.status == 499 && rec.Body.Len() != 0 {
+			t.Errorf("%s: 499 không cần body, được %q", tc.name, rec.Body.String())
 		}
 	}
 }
