@@ -35,10 +35,11 @@ func registerAdminRoutes(api *echo.Group, deps Deps, activity *services.Activity
 	managers := protected.Group("", requireRoles(m.RoleManager, m.RoleSuperAdmin))
 	notImplemented(managers, "/export")
 	superAdmin := protected.Group("", requireRoles(m.RoleSuperAdmin))
-	notImplemented(superAdmin, "/citizens", "/staff-accounts", "/import")
+	notImplemented(superAdmin, "/import")
 
 	registerDepartmentRoutes(managers, superAdmin, deps, activity)
 	registerServiceTypeRoutes(managers, superAdmin, deps, activity)
+	registerAccountRoutes(superAdmin, deps, activity)
 
 	logs := handlers.NewAdminActivityLogHandler(activity)
 	superAdmin.GET("/activity-logs", logs.List)

@@ -21,6 +21,18 @@ const (
 	ActionServiceTypeDelete     = "service_type.delete"
 	ActionServiceAssign         = "service.assign"
 	ActionServiceUnassign       = "service.unassign"
+	ActionCitizenCreate         = "citizen.create"
+	ActionCitizenUpdate         = "citizen.update"
+	ActionCitizenLock           = "citizen.lock"
+	ActionCitizenUnlock         = "citizen.unlock"
+	ActionCitizenPasswordReset  = "citizen.password_reset"
+	ActionCitizenDelete         = "citizen.delete"
+	ActionStaffAccountCreate    = "staff_account.create"
+	ActionStaffAccountUpdate    = "staff_account.update"
+	ActionStaffAccountLock      = "staff_account.lock"
+	ActionStaffAccountUnlock    = "staff_account.unlock"
+	ActionStaffAccountReset     = "staff_account.password_reset"
+	ActionStaffAccountDelete    = "staff_account.delete"
 )
 
 // Loại đối tượng (entity_type) của activity log: tên bảng ở số ít.
@@ -59,5 +71,17 @@ func ActivityActions() []ActivityAction {
 		{ActionServiceTypeDelete, "Xóa dịch vụ"},
 		{ActionServiceAssign, "Gán cán bộ phụ trách dịch vụ"},
 		{ActionServiceUnassign, "Bỏ cán bộ phụ trách dịch vụ"},
+		{ActionCitizenCreate, "Tạo tài khoản công dân"},
+		{ActionCitizenUpdate, "Sửa tài khoản công dân"},
+		{ActionCitizenLock, "Khóa tài khoản công dân"},
+		{ActionCitizenUnlock, "Mở khóa tài khoản công dân"},
+		{ActionCitizenPasswordReset, "Cấp lại mật khẩu công dân"},
+		{ActionCitizenDelete, "Xóa tài khoản công dân"},
+		{ActionStaffAccountCreate, "Tạo tài khoản cán bộ"},
+		{ActionStaffAccountUpdate, "Sửa tài khoản cán bộ"},
+		{ActionStaffAccountLock, "Khóa tài khoản cán bộ"},
+		{ActionStaffAccountUnlock, "Mở khóa tài khoản cán bộ"},
+		{ActionStaffAccountReset, "Cấp lại mật khẩu cán bộ"},
+		{ActionStaffAccountDelete, "Xóa tài khoản cán bộ"},
 	}
 }

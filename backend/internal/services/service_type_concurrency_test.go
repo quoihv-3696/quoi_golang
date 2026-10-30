@@ -134,7 +134,7 @@ func TestServiceTypeUpdate_NoDeadlockWithDepartmentDelete(t *testing.T) {
 
 	// Xóa phòng ban vừa tắt dịch vụ (đổi updated_at) nên bản sửa đọc trước đó thành cũ → 409, không phải lỗi 500.
 	err = raceDepartmentDelete(t, f, func() error { _, err := f.svc.Update(ctx, row.ID, update); return err })
-	wantAppErr(t, err, 409)
+	wantStale(t, err)
 }
 
 // Dịch vụ bị chuyển phòng giữa lúc Delete đọc trước và lúc khóa dòng: Delete thấy phòng đã đổi → 409, không xóa nhầm

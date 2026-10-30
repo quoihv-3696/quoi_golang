@@ -104,7 +104,7 @@ func (s *ServiceTypeService) Update(ctx context.Context, id uint, full dto.Updat
 			return err
 		}
 		if !sameInstant(svc.UpdatedAt, *full.UpdatedAt) {
-			return apperr.Conflict(msgServiceChanged)
+			return apperr.Stale(msgServiceChanged)
 		}
 		if err := rejectTakenServiceCode(ctx, tx, req.Code, id); err != nil {
 			return err

@@ -83,7 +83,7 @@ func (h *AdminServiceCategoryHandler) Create(c *echo.Context) error {
 //	@Failure		401		{object}	apperr.Response	"Chưa đăng nhập hoặc token không còn hiệu lực"
 //	@Failure		403		{object}	apperr.Response	"Không phải super admin, tài khoản bị khóa hoặc phải đổi mật khẩu"
 //	@Failure		404		{object}	apperr.Response	"Không có nhóm dịch vụ"
-//	@Failure		409		{object}	apperr.Response	"Nhóm vừa được sửa ở nơi khác hoặc mã đã dùng"
+//	@Failure		409		{object}	apperr.Response	"Nhóm vừa được sửa ở nơi khác hoặc mã đã dùng (409 stale_update khi bị sửa ở nơi khác; 409 conflict cho vi phạm luật)"
 //	@Failure		422		{object}	apperr.Response	"Dữ liệu không hợp lệ theo từng trường (kể cả thiếu updated_at)"
 //	@Router			/admin/service-categories/{id} [put]
 func (h *AdminServiceCategoryHandler) Update(c *echo.Context) error {

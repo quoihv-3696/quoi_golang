@@ -31,7 +31,7 @@ func NewStaffAuthHandler(svc *services.StaffAuthService, cookieSecure bool) *Sta
 //	@Param			body	body		dto.LoginStaffRequest	true	"Email và mật khẩu"
 //	@Success		200		{object}	dto.StaffLoginResponse
 //	@Failure		401		{object}	apperr.Response	"Email hoặc mật khẩu không đúng"
-//	@Failure		403		{object}	apperr.Response	"Tài khoản đã bị khóa"
+//	@Failure		403		{object}	apperr.Response	"Tài khoản đã bị khóa (error.code = account_locked)"
 //	@Failure		422		{object}	apperr.Response	"Thiếu email hoặc mật khẩu"
 //	@Failure		429		{object}	apperr.Response	"Sai quá 5 lần trong 15 phút (theo email + IP); header Retry-After là số giây phải chờ"
 //	@Failure		503		{object}	apperr.Response	"Không kiểm tra được giới hạn đăng nhập (Redis)"
@@ -84,7 +84,7 @@ func (h *StaffAuthHandler) Logout(c *echo.Context) error {
 //	@Security		BearerAuth
 //	@Success		200	{object}	dto.StaffResponse
 //	@Failure		401	{object}	apperr.Response	"Chưa đăng nhập, token sai / hết hạn / đã đăng xuất / cấp trước lần đổi mật khẩu, hoặc token công dân"
-//	@Failure		403	{object}	apperr.Response	"Tài khoản đã bị khóa"
+//	@Failure		403	{object}	apperr.Response	"Tài khoản đã bị khóa (error.code = account_locked)"
 //	@Failure		503	{object}	apperr.Response	"Không kiểm tra được phiên đăng nhập (Redis)"
 //	@Router			/admin/me [get]
 func (h *StaffAuthHandler) Me(c *echo.Context) error {
@@ -106,7 +106,7 @@ func (h *StaffAuthHandler) Me(c *echo.Context) error {
 //	@Param			body	body		dto.ChangePasswordRequest	true	"Mật khẩu hiện tại và mật khẩu mới"
 //	@Success		200		{object}	dto.TokenResponse
 //	@Failure		401		{object}	apperr.Response	"Chưa đăng nhập, token không còn hiệu lực, hoặc mật khẩu vừa được đổi ở phiên khác"
-//	@Failure		403		{object}	apperr.Response	"Tài khoản đã bị khóa"
+//	@Failure		403		{object}	apperr.Response	"Tài khoản đã bị khóa (error.code = account_locked)"
 //	@Failure		422		{object}	apperr.Response	"Mật khẩu hiện tại sai, mật khẩu mới không hợp lệ hoặc trùng mật khẩu cũ"
 //	@Failure		429		{object}	apperr.Response	"Sai mật khẩu hiện tại quá 5 lần trong 15 phút (theo tài khoản); header Retry-After là số giây phải chờ"
 //	@Failure		503		{object}	apperr.Response	"Không kiểm tra được giới hạn thử mật khẩu (Redis)"

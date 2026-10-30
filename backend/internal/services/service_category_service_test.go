@@ -62,7 +62,7 @@ func TestCategoryUpdate_RequiresFreshUpdatedAt(t *testing.T) {
 	// Lệch hẳn 1 giây: API so tới micro giây, trừ 1ns trên mốc nano giây (Linux) vẫn có thể bằng bản đang lưu.
 	stale := f.category.UpdatedAt.Add(-time.Second)
 	_, err = f.categories.Update(ctx, f.category.ID, dto.UpdateServiceCategoryRequest{ServiceCategoryRequest: req, UpdatedAt: &stale})
-	wantAppErr(t, err, 409)
+	wantStale(t, err)
 	row, err := f.categories.Update(ctx, f.category.ID, dto.UpdateServiceCategoryRequest{ServiceCategoryRequest: req,
 		UpdatedAt: &f.category.UpdatedAt})
 	if err != nil {
@@ -83,7 +83,7 @@ func TestCategoryDelete_BlockedByServicesThenFreesCode(t *testing.T) {
 	f.db.Model(service).Updates(map[string]any{"category_id": f.category.ID, "is_active": false})
 
 	err := f.categories.Delete(ctx, f.category.ID)
-	if appErr := wantAppErr(t, err, 409); !strings.Contains(appErr.Message, "1 dịch vụ") {
+	if appErr := wantConflict(t, err); !strings.Contains(appErr.Message, "1 dịch vụ") {
 		t.Errorf("thông báo %q phải nêu số dịch vụ", appErr.Message)
 	}
 	f.db.Delete(service)

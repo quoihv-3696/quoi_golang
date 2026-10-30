@@ -84,7 +84,9 @@ func TestStaffLogin_ErrorsDoNotRevealAccounts(t *testing.T) {
 	_, lockedWrong := f.staffSvc.Login(ctx, dto.LoginStaffRequest{Email: "bi.khoa@dvc.local", Password: "sai-mat-khau"}, testIP)
 	wantAppErr(t, lockedWrong, 401) // sai mật khẩu thì không được biết tài khoản bị khóa
 	_, lockedRight := f.staffSvc.Login(ctx, dto.LoginStaffRequest{Email: "bi.khoa@dvc.local", Password: "mat-khau-manh"}, testIP)
-	wantAppErr(t, lockedRight, 403)
+	if e := wantAppErr(t, lockedRight, 403); e.Code != "account_locked" {
+		t.Errorf("code = %s; muốn account_locked", e.Code)
+	}
 	_, empty := f.staffSvc.Login(ctx, dto.LoginStaffRequest{}, testIP)
 	wantAppErr(t, empty, 422)
 }

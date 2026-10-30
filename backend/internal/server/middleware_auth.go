@@ -66,7 +66,7 @@ func requireCitizen(jwt *auth.JWT, blacklist auth.TokenBlacklist, citizens *repo
 				return err
 			}
 			if citizen.Status == models.AccountLocked {
-				return apperr.Forbidden("Tài khoản đã bị khóa")
+				return apperr.AccountLocked()
 			}
 			auth.SetActor(c, auth.Actor{Type: models.ActorCitizen, ID: citizen.ID, Name: citizen.FullName,
 				MustChangePassword: citizen.MustChangePassword, Claims: claims})

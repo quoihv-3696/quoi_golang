@@ -1,0 +1,45 @@
+package services
+
+import (
+	"fmt"
+
+	"github.com/awesome-academy/quoi_golang/backend/internal/apperr"
+	"github.com/awesome-academy/quoi_golang/backend/internal/auth"
+	"github.com/awesome-academy/quoi_golang/backend/internal/models"
+)
+
+// Các bước dùng chung cho super admin quản lý tài khoản công dân và cán bộ.
+
+const (
+	msgCitizenNotFound     = "Không tìm thấy công dân"
+	msgStaffNotFound       = "Không tìm thấy cán bộ"
+	msgCitizenChanged      = "Công dân vừa được sửa ở nơi khác, vui lòng tải lại trang rồi sửa lại"
+	msgStaffChanged        = "Cán bộ vừa được sửa ở nơi khác, vui lòng tải lại trang rồi sửa lại"
+	msgMissingUpdatedAt    = "Thiếu thời điểm đã đọc tài khoản, vui lòng tải lại trang"
+	msgSelfLock            = "Không thể tự khóa tài khoản của mình"
+	msgSelfDelete          = "Không thể tự xóa tài khoản của mình"
+	msgSelfChangeRole      = "Không thể tự đổi vai trò của mình"
+	msgLastSuperAdmin      = "Phải còn ít nhất một super admin đang hoạt động: không khóa, xóa hoặc hạ vai trò super admin cuối cùng"
+	msgStaffMovedMeanwhile = "Cán bộ vừa được đổi phòng ban ở nơi khác, vui lòng thử lại"
+)
+
+// validateAccountStatus kiểm tham số lọc status (rỗng = không lọc).
+func validateAccountStatus(status string) error {
+	switch models.AccountStatus(status) {
+	case "", models.AccountActive, models.AccountLocked:
+		return nil
+	}
+	return apperr.Invalid("status", "Trạng thái phải là active hoặc locked")
+}
+
+// hashAdminPassword kiểm mật khẩu do super admin nhập (422 ở ô password) rồi băm.
+func hashAdminPassword(password string) (string, error) {
+	if reason := auth.ValidatePassword(password); reason != "" {
+		return "", apperr.Invalid("password", reason)
+	}
+	hash, err := auth.HashPassword(password)
+	if err != nil {
+		return "", fmt.Errorf("hash mật khẩu: %w", err)
+	}
+	return hash, nil
+}

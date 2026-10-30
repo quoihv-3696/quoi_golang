@@ -49,13 +49,19 @@ func normalizePhone(s string) string {
 
 // validateRegister trả lỗi theo từng trường (rỗng = hợp lệ) và ngày sinh đã parse.
 func validateRegister(req dto.RegisterCitizenRequest, now time.Time) (map[string]string, time.Time) {
-	fields := map[string]string{}
+	fields, dob := validateCitizenProfile(req, now)
 	if !cccdPattern.MatchString(req.CitizenIDNumber) {
 		fields["citizen_id_number"] = "Số CCCD gồm đúng 12 chữ số"
 	}
 	if reason := auth.ValidatePassword(req.Password); reason != "" {
 		fields["password"] = reason
 	}
+	return fields, dob
+}
+
+// validateCitizenProfile kiểm các trường thông tin cá nhân (mọi trường trừ CCCD và mật khẩu) của đăng ký hoặc sửa hộ.
+func validateCitizenProfile(req dto.RegisterCitizenRequest, now time.Time) (map[string]string, time.Time) {
+	fields := map[string]string{}
 	requireText(fields, "full_name", req.FullName, 255, "Họ tên")
 	requireText(fields, "permanent_address", req.PermanentAddress, 500, "Địa chỉ thường trú")
 	if req.Address != nil && utf8.RuneCountInString(*req.Address) > 500 {

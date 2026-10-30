@@ -125,7 +125,7 @@ func (h *AdminDepartmentHandler) Create(c *echo.Context) error {
 //	@Failure		401		{object}	apperr.Response	"Chưa đăng nhập hoặc token không còn hiệu lực"
 //	@Failure		403		{object}	apperr.Response	"Không phải super admin, tài khoản bị khóa hoặc phải đổi mật khẩu"
 //	@Failure		404		{object}	apperr.Response	"Không có phòng ban"
-//	@Failure		409		{object}	apperr.Response	"Phòng ban vừa được sửa ở nơi khác, mã đã dùng, hoặc trưởng phòng không đặt được"
+//	@Failure		409		{object}	apperr.Response	"Phòng ban vừa được sửa ở nơi khác, mã đã dùng, hoặc trưởng phòng không đặt được (409 stale_update khi bị sửa ở nơi khác; 409 conflict cho vi phạm luật)"
 //	@Failure		422		{object}	apperr.Response	"Dữ liệu không hợp lệ theo từng trường (kể cả thiếu updated_at)"
 //	@Router			/admin/departments/{id} [put]
 func (h *AdminDepartmentHandler) Update(c *echo.Context) error {

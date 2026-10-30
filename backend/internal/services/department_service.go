@@ -94,7 +94,7 @@ func (s *DepartmentService) Update(ctx context.Context, id uint, full dto.Update
 			return err
 		}
 		if !sameInstant(department.UpdatedAt, *full.UpdatedAt) {
-			return apperr.Conflict(msgDepartmentChanged)
+			return apperr.Stale(msgDepartmentChanged)
 		}
 		if err := rejectTakenCode(ctx, tx, req.Code, id); err != nil {
 			return err

@@ -151,8 +151,8 @@ func TestCitizenAuthAPI_MeRejectsInvalidSessions(t *testing.T) {
 	}
 
 	s.db.Model(&models.Citizen{}).Where("id = ?", id).Update("status", models.AccountLocked)
-	if res := testutil.Do(t, s.e, http.MethodGet, "/api/me", testutil.WithBearer(token)); res.Status != http.StatusForbidden {
-		t.Errorf("tài khoản bị khóa: GET /api/me = %d; muốn 403", res.Status)
+	if res := testutil.Do(t, s.e, http.MethodGet, "/api/me", testutil.WithBearer(token)); res.Status != http.StatusForbidden || errorCode(res) != "account_locked" {
+		t.Errorf("tài khoản bị khóa: GET /api/me = %d %s; muốn 403 account_locked", res.Status, res.Body)
 	}
 	s.db.Delete(&models.Citizen{ID: id})
 	if res := testutil.Do(t, s.e, http.MethodGet, "/api/me", testutil.WithBearer(token)); res.Status != http.StatusUnauthorized {

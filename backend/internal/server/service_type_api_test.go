@@ -128,13 +128,13 @@ func TestServiceTypeAPI_SuperAdminFlow(t *testing.T) {
 	if res := do(http.MethodPut, base, body("CT-TT", department.ID, fields, fmt.Sprintf(`,"updated_at":%q`, readAt))); res.Status != http.StatusOK {
 		t.Errorf("sửa dịch vụ: %d %s", res.Status, res.Body)
 	}
-	if res := do(http.MethodPut, base, body("CT-TT", department.ID, fields, fmt.Sprintf(`,"updated_at":%q`, readAt))); res.Status != http.StatusConflict {
+	if res := do(http.MethodPut, base, body("CT-TT", department.ID, fields, fmt.Sprintf(`,"updated_at":%q`, readAt))); res.Status != http.StatusConflict || errorCode(res) != "stale_update" {
 		t.Errorf("sửa bằng updated_at cũ: %d; muốn 409", res.Status)
 	}
 	if res := do(http.MethodDelete, fmt.Sprintf("%s/assignees/%d", base, nam.ID), ""); res.Status != http.StatusNoContent {
 		t.Errorf("bỏ phụ trách: %d %s", res.Status, res.Body)
 	}
-	if res := do(http.MethodDelete, fmt.Sprintf("/api/admin/service-categories/%d", categoryID), ""); res.Status != http.StatusConflict {
+	if res := do(http.MethodDelete, fmt.Sprintf("/api/admin/service-categories/%d", categoryID), ""); res.Status != http.StatusConflict || errorCode(res) != "conflict" {
 		t.Errorf("xóa nhóm còn dịch vụ: %d; muốn 409", res.Status)
 	}
 	if res := do(http.MethodDelete, base, ""); res.Status != http.StatusNoContent {

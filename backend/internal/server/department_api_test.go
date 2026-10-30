@@ -103,7 +103,7 @@ func TestDepartmentAPI_SuperAdminFlow(t *testing.T) {
 	if res := do(http.MethodPut, base, fmt.Sprintf(`{"code":"TPHT","name":"Tư pháp - Hộ tịch","leader_id":null,"updated_at":%q}`, readAt)); res.Status != http.StatusOK || res.JSON["leader"] != nil {
 		t.Errorf("bỏ trưởng phòng: %d %s", res.Status, res.Body)
 	}
-	if res := do(http.MethodPost, "/api/admin/departments", `{"code":"tpht","name":"Trùng"}`); res.Status != http.StatusConflict {
+	if res := do(http.MethodPost, "/api/admin/departments", `{"code":"tpht","name":"Trùng"}`); res.Status != http.StatusConflict || errorCode(res) != "conflict" {
 		t.Errorf("trùng mã: %d; muốn 409", res.Status)
 	}
 	if res := do(http.MethodDelete, fmt.Sprintf("%s/staff/%d", base, nam.ID), ""); res.Status != http.StatusNoContent {
@@ -163,7 +163,7 @@ func TestDepartmentAPI_RejectsBadInputAndStaleUpdates(t *testing.T) {
 	if res := do(http.MethodPut, base, fmt.Sprintf(`{"code":"TP","name":"Lần 1","updated_at":%q}`, stale)); res.Status != http.StatusOK {
 		t.Fatalf("sửa lần 1: %d %s", res.Status, res.Body)
 	}
-	if res := do(http.MethodPut, base, fmt.Sprintf(`{"code":"TP","name":"Tab cũ","updated_at":%q}`, stale)); res.Status != http.StatusConflict {
+	if res := do(http.MethodPut, base, fmt.Sprintf(`{"code":"TP","name":"Tab cũ","updated_at":%q}`, stale)); res.Status != http.StatusConflict || errorCode(res) != "stale_update" {
 		t.Errorf("updated_at cũ: %d; muốn 409", res.Status)
 	}
 }
