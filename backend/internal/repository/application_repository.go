@@ -30,6 +30,11 @@ func (r *ApplicationRepository) CountUnreturnedByDepartment(ctx context.Context,
 	return r.countUnreturned(ctx, "department_id = ?", departmentID)
 }
 
+// CountUnreturnedByService đếm hồ sơ chưa đóng của dịch vụ.
+func (r *ApplicationRepository) CountUnreturnedByService(ctx context.Context, serviceID uint) (int64, error) {
+	return r.countUnreturned(ctx, "service_type_id = ?", serviceID)
+}
+
 func (r *ApplicationRepository) countUnreturned(ctx context.Context, query string, args ...any) (int64, error) {
 	var n int64
 	err := r.db.WithContext(ctx).Model(&models.Application{}).Where(query, args...).

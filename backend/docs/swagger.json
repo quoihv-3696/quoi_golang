@@ -976,6 +976,721 @@
                 }
             }
         },
+        "/admin/service-categories": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mọi nhóm chưa xóa (không phân trang), xếp theo sort_order rồi tên, kèm số dịch vụ. Manager xem được để lọc danh sách dịch vụ.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Service Category"
+                ],
+                "summary": "Danh sách nhóm dịch vụ",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ServiceCategoryListResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Cán bộ (staff), tài khoản bị khóa hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Chỉ super admin. Mã không phân biệt hoa thường, không trùng nhóm chưa xóa.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Service Category"
+                ],
+                "summary": "Tạo nhóm dịch vụ",
+                "parameters": [
+                    {
+                        "description": "Mã, tên, mô tả, thứ tự hiển thị",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.ServiceCategoryRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ServiceCategoryResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Không phải super admin, tài khoản bị khóa hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "Mã đã dùng",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Dữ liệu không hợp lệ theo từng trường",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/service-categories/{id}": {
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Chỉ super admin. Thay toàn bộ; bắt buộc gửi updated_at đã đọc: nhóm bị sửa ở nơi khác sau lúc đọc → 409.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Service Category"
+                ],
+                "summary": "Sửa nhóm dịch vụ",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID nhóm dịch vụ",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Mã, tên, mô tả, thứ tự hiển thị, updated_at đã đọc",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.UpdateServiceCategoryRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ServiceCategoryResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Không phải super admin, tài khoản bị khóa hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Không có nhóm dịch vụ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "Nhóm vừa được sửa ở nơi khác hoặc mã đã dùng",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Dữ liệu không hợp lệ theo từng trường (kể cả thiếu updated_at)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Chỉ super admin, xóa mềm. Còn dịch vụ chưa xóa (kể cả đang tắt) → 409.",
+                "tags": [
+                    "Admin Service Category"
+                ],
+                "summary": "Xóa nhóm dịch vụ",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID nhóm dịch vụ",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Không phải super admin, tài khoản bị khóa hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Không có nhóm dịch vụ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "Nhóm còn dịch vụ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/service-types": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Xếp theo mã. Super admin thấy mọi dịch vụ; manager chỉ thấy dịch vụ phòng mình (lọc phòng khác hoặc chưa thuộc phòng nào thì rỗng).",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Service Type"
+                ],
+                "summary": "Danh sách dịch vụ",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Trang, mặc định 1",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Số dòng mỗi trang, mặc định 20, tối đa 100",
+                        "name": "size",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Mã hoặc tên chứa chuỗi này (không phân biệt hoa thường)",
+                        "name": "q",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Lọc theo nhóm dịch vụ",
+                        "name": "category_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Lọc theo phòng ban tiếp nhận",
+                        "name": "department_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "true = đang nhận hồ sơ, false = đang tắt",
+                        "name": "is_active",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ServiceTypeListResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Cán bộ (staff), tài khoản bị khóa hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Tham số lọc / phân trang không hợp lệ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Chỉ super admin. form_fields: tối đa 20 trường {key, label, type, required, active, help, options, max_length, min, max, multiple}; key snake_case không trùng; ràng buộc phải hợp với loại (options chỉ select, max_length chỉ text / textarea, min / max chỉ number, multiple chỉ file). Lỗi trả theo \"form_fields[i].\u003cthuộc tính\u003e\".",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Service Type"
+                ],
+                "summary": "Tạo dịch vụ",
+                "parameters": [
+                    {
+                        "description": "Thông tin dịch vụ và định nghĩa form",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.ServiceTypeRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ServiceTypeResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Không phải super admin, tài khoản bị khóa hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "Mã đã dùng",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Dữ liệu không hợp lệ theo từng trường, nhóm / phòng ban không tồn tại",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/service-types/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Kèm mô tả, ghi chú hồ sơ và định nghĩa form (form_fields). Manager chỉ xem được dịch vụ phòng mình; phòng khác hoặc đã xóa trả 404.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Service Type"
+                ],
+                "summary": "Chi tiết dịch vụ",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID dịch vụ",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ServiceTypeResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Cán bộ (staff), tài khoản bị khóa hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Không có dịch vụ (hoặc không thuộc phòng của manager)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Chỉ super admin. Thay toàn bộ, kể cả form_fields (quy tắc như khi tạo). Bắt buộc gửi updated_at đã đọc: dịch vụ bị sửa ở nơi khác sau lúc đọc → 409. Đổi phòng ban thì mọi cán bộ phụ trách cũ bị bỏ; hồ sơ đã nộp vẫn do phòng cũ xử lý.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Service Type"
+                ],
+                "summary": "Sửa dịch vụ",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID dịch vụ",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Thông tin dịch vụ, định nghĩa form, updated_at đã đọc",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.UpdateServiceTypeRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ServiceTypeResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Không phải super admin, tài khoản bị khóa hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Không có dịch vụ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "Dịch vụ vừa được sửa ở nơi khác hoặc mã đã dùng",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Dữ liệu không hợp lệ theo từng trường (kể cả thiếu updated_at)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Chỉ super admin, xóa mềm. Còn hồ sơ chưa trả kết quả → 409 (tắt dịch vụ để không nhận hồ sơ mới). Xóa được thì mọi cán bộ phụ trách bị bỏ; mã dùng lại được.",
+                "tags": [
+                    "Admin Service Type"
+                ],
+                "summary": "Xóa dịch vụ",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID dịch vụ",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Không phải super admin, tài khoản bị khóa hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Không có dịch vụ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "Còn hồ sơ chưa trả kết quả",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/service-types/{id}/assignees": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Hồ sơ mới của dịch vụ sẽ được giao cho những người này (phase 12). Manager chỉ xem dịch vụ phòng mình.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Service Type"
+                ],
+                "summary": "Cán bộ phụ trách dịch vụ",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID dịch vụ",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ServiceAssigneeListResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Cán bộ (staff), tài khoản bị khóa hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Không có dịch vụ (hoặc không thuộc phòng của manager)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Super admin, hoặc manager với dịch vụ phòng mình. Người được gán phải là staff / manager đang hoạt động thuộc phòng ban tiếp nhận dịch vụ (sai → 422); đã phụ trách → 409.",
+                "consumes": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Service Type"
+                ],
+                "summary": "Gán cán bộ phụ trách dịch vụ",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID dịch vụ",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Cán bộ được gán",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.AddServiceAssigneeRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Cán bộ (staff), tài khoản bị khóa hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Không có dịch vụ (hoặc không thuộc phòng của manager)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "Đã phụ trách, phòng ban đã xóa hoặc dịch vụ vừa đổi phòng",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Cán bộ không hợp lệ (không tồn tại, bị khóa, khác phòng, super admin)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/service-types/{id}/assignees/{staffAccountId}": {
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Super admin, hoặc manager với dịch vụ phòng mình. Cán bộ không phụ trách dịch vụ này → 404.",
+                "tags": [
+                    "Admin Service Type"
+                ],
+                "summary": "Bỏ cán bộ phụ trách dịch vụ",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID dịch vụ",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "ID cán bộ",
+                        "name": "staffAccountId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Cán bộ (staff), tài khoản bị khóa hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Không có dịch vụ hoặc cán bộ không phụ trách dịch vụ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/auth/login": {
             "post": {
                 "description": "Trả token (Bearer) hạn 7 ngày. Sai CCCD hay sai mật khẩu đều báo cùng một lỗi.",
@@ -1384,6 +2099,28 @@
                 }
             }
         },
+        "dto.AddServiceAssigneeRequest": {
+            "type": "object",
+            "properties": {
+                "staff_account_id": {
+                    "type": "integer",
+                    "example": 5
+                }
+            }
+        },
+        "dto.CategoryRef": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "name": {
+                    "type": "string",
+                    "example": "Đăng ký và quản lý cư trú"
+                }
+            }
+        },
         "dto.ChangePasswordRequest": {
             "type": "object",
             "properties": {
@@ -1691,6 +2428,277 @@
                 }
             }
         },
+        "dto.ServiceAssigneeListResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.ServiceAssigneeResponse"
+                    }
+                }
+            }
+        },
+        "dto.ServiceAssigneeResponse": {
+            "type": "object",
+            "properties": {
+                "email": {
+                    "type": "string",
+                    "example": "staff.tuphap1@dvc.local"
+                },
+                "full_name": {
+                    "type": "string",
+                    "example": "Trần Văn Nam"
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 5
+                },
+                "role": {
+                    "type": "string",
+                    "enum": [
+                        "staff",
+                        "manager"
+                    ],
+                    "example": "staff"
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "active",
+                        "locked"
+                    ],
+                    "example": "active"
+                }
+            }
+        },
+        "dto.ServiceCategoryListResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.ServiceCategoryResponse"
+                    }
+                }
+            }
+        },
+        "dto.ServiceCategoryRequest": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string",
+                    "example": "CT"
+                },
+                "description": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "example": "Thường trú, tạm trú, lưu trú, tạm vắng"
+                },
+                "name": {
+                    "type": "string",
+                    "example": "Đăng ký và quản lý cư trú"
+                },
+                "sort_order": {
+                    "type": "integer",
+                    "example": 1
+                }
+            }
+        },
+        "dto.ServiceCategoryResponse": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string",
+                    "example": "CT"
+                },
+                "description": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "example": "Thường trú, tạm trú, lưu trú, tạm vắng"
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "name": {
+                    "type": "string",
+                    "example": "Đăng ký và quản lý cư trú"
+                },
+                "service_count": {
+                    "type": "integer",
+                    "example": 6
+                },
+                "sort_order": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.ServiceTypeListResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.ServiceTypeSummary"
+                    }
+                },
+                "meta": {
+                    "$ref": "#/definitions/pagination.Meta"
+                }
+            }
+        },
+        "dto.ServiceTypeRequest": {
+            "type": "object",
+            "properties": {
+                "category_id": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "code": {
+                    "type": "string",
+                    "example": "CT-TT"
+                },
+                "department_id": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "description": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "example": "Đăng ký thường trú tại nơi ở hợp pháp"
+                },
+                "fee": {
+                    "type": "integer",
+                    "example": 20000
+                },
+                "form_fields": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/formschema.Field"
+                    }
+                },
+                "is_active": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "name": {
+                    "type": "string",
+                    "example": "Đăng ký thường trú"
+                },
+                "processing_time_days": {
+                    "type": "integer",
+                    "example": 7
+                },
+                "requirements": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "example": "Xuất trình bản gốc giấy tờ khi nhận kết quả"
+                }
+            }
+        },
+        "dto.ServiceTypeResponse": {
+            "type": "object",
+            "properties": {
+                "assignee_count": {
+                    "type": "integer",
+                    "example": 2
+                },
+                "category": {
+                    "$ref": "#/definitions/dto.CategoryRef"
+                },
+                "code": {
+                    "type": "string",
+                    "example": "CT-TT"
+                },
+                "department": {
+                    "$ref": "#/definitions/dto.DepartmentRef"
+                },
+                "description": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "fee": {
+                    "type": "integer",
+                    "example": 20000
+                },
+                "form_fields": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/formschema.Field"
+                    }
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "is_active": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "name": {
+                    "type": "string",
+                    "example": "Đăng ký thường trú"
+                },
+                "processing_time_days": {
+                    "type": "integer",
+                    "example": 7
+                },
+                "requirements": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.ServiceTypeSummary": {
+            "type": "object",
+            "properties": {
+                "assignee_count": {
+                    "type": "integer",
+                    "example": 2
+                },
+                "category": {
+                    "$ref": "#/definitions/dto.CategoryRef"
+                },
+                "code": {
+                    "type": "string",
+                    "example": "CT-TT"
+                },
+                "department": {
+                    "$ref": "#/definitions/dto.DepartmentRef"
+                },
+                "fee": {
+                    "type": "integer",
+                    "example": 20000
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "is_active": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "name": {
+                    "type": "string",
+                    "example": "Đăng ký thường trú"
+                },
+                "processing_time_days": {
+                    "type": "integer",
+                    "example": 7
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
         "dto.StaffCandidateListResponse": {
             "type": "object",
             "properties": {
@@ -1844,6 +2852,145 @@
                 "updated_at": {
                     "type": "string",
                     "example": "2026-10-29T09:30:00.123456+07:00"
+                }
+            }
+        },
+        "dto.UpdateServiceCategoryRequest": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string",
+                    "example": "CT"
+                },
+                "description": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "example": "Thường trú, tạm trú, lưu trú, tạm vắng"
+                },
+                "name": {
+                    "type": "string",
+                    "example": "Đăng ký và quản lý cư trú"
+                },
+                "sort_order": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "updated_at": {
+                    "type": "string",
+                    "example": "2026-10-29T09:30:00.123456+07:00"
+                }
+            }
+        },
+        "dto.UpdateServiceTypeRequest": {
+            "type": "object",
+            "properties": {
+                "category_id": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "code": {
+                    "type": "string",
+                    "example": "CT-TT"
+                },
+                "department_id": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "description": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "example": "Đăng ký thường trú tại nơi ở hợp pháp"
+                },
+                "fee": {
+                    "type": "integer",
+                    "example": 20000
+                },
+                "form_fields": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/formschema.Field"
+                    }
+                },
+                "is_active": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "name": {
+                    "type": "string",
+                    "example": "Đăng ký thường trú"
+                },
+                "processing_time_days": {
+                    "type": "integer",
+                    "example": 7
+                },
+                "requirements": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "example": "Xuất trình bản gốc giấy tờ khi nhận kết quả"
+                },
+                "updated_at": {
+                    "type": "string",
+                    "example": "2026-10-29T09:30:00.123456+07:00"
+                }
+            }
+        },
+        "formschema.Field": {
+            "type": "object",
+            "properties": {
+                "active": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "help": {
+                    "type": "string",
+                    "example": "Ghi đúng như trên sổ hộ khẩu"
+                },
+                "key": {
+                    "type": "string",
+                    "example": "household_head"
+                },
+                "label": {
+                    "type": "string",
+                    "example": "Họ tên chủ hộ"
+                },
+                "max": {
+                    "type": "number"
+                },
+                "max_length": {
+                    "type": "integer",
+                    "example": 255
+                },
+                "min": {
+                    "type": "number"
+                },
+                "multiple": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "options": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "required": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "type": {
+                    "type": "string",
+                    "enum": [
+                        "text",
+                        "textarea",
+                        "number",
+                        "date",
+                        "select",
+                        "checkbox",
+                        "email",
+                        "phone",
+                        "file"
+                    ],
+                    "example": "text"
                 }
             }
         },

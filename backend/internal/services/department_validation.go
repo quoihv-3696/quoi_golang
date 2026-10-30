@@ -17,8 +17,8 @@ const (
 	maxDepartmentAddressLen = 500
 )
 
-// departmentCodePattern: mã phòng ban do người nhập / import CSV, chỉ chữ không dấu, số, "-" và "_" (≤ 50 ký tự).
-var departmentCodePattern = regexp.MustCompile(`^[A-Za-z0-9_-]{1,50}$`)
+// codePattern: mã phòng ban / nhóm / dịch vụ do người nhập / import CSV, chỉ chữ không dấu, số, "-" và "_" (≤ 50 ký tự).
+var codePattern = regexp.MustCompile(`^[A-Za-z0-9_-]{1,50}$`)
 
 // normalizeDepartment bỏ khoảng trắng thừa; địa chỉ rỗng lưu NULL.
 func normalizeDepartment(req *dto.DepartmentRequest) {
@@ -33,7 +33,7 @@ func validateDepartment(req dto.DepartmentRequest) error {
 	switch {
 	case req.Code == "":
 		fields["code"] = "Mã phòng ban không được để trống"
-	case !departmentCodePattern.MatchString(req.Code):
+	case !codePattern.MatchString(req.Code):
 		fields["code"] = "Mã phòng ban tối đa 50 ký tự, chỉ gồm chữ không dấu, số, \"-\" và \"_\""
 	}
 	switch {

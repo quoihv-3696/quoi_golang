@@ -1,11 +1,12 @@
 # Thiết kế cơ sở dữ liệu — Public Service Management System
 
-> v4 · 2026-10-29 · PostgreSQL 17 · migration SQL có version (golang-migrate, `backend/migrations`) · 12 bảng
+> v5 · 2026-10-29 · PostgreSQL 17 · migration SQL có version (golang-migrate, `backend/migrations`) · 12 bảng
 > v2: tách tài khoản công dân (`citizens`, đăng nhập bằng CCCD) và tài khoản cán bộ (`staff_accounts`, đăng nhập bằng email, do super admin cấp).
 > v3: chốt với mentor — trưởng phòng là tài khoản manager (`departments.leader_id`); luồng xử lý theo chuyển tiếp (forward) + bước trả kết quả.
 > v4: phòng ban xóa mềm (`departments.deleted_at`, migration 000006); mã phòng ban và trưởng phòng chỉ phải duy nhất trong các phòng chưa xóa.
+> v5: lĩnh vực (`service_categories`) thêm `sort_order`, `description`, xóa mềm (migration 000007); `service_types.form_fields` có định dạng và giới hạn cố định (mục 4); quản lý dịch vụ / phụ trách dịch vụ (D27–D29).
 
-**Sơ đồ quan hệ:** [Xem trên mermaid.live](https://mermaid.live/view#pako:eNrlWU-L3DYU_yrCpwZmN5v0ttBTllIIKYHQQMuC0FiyrawtOZK86WR3T6GE0tNSeuihlG0oJSkh6Z_TDKWHWfZ7-Jv0ybJ37LHsnYSUFDqHxbb0np7e-_2e3tMeBaGkLNgNmNrjJFYk2xcIfpTlRJmMCaPRsdzakkdIGxJFmIShLOzXXbQfJES7z_uBE1ubU0ked5RZsZQRqhuRzkrHbiWmDnnIsJnlzEkoFjJ-yMaESJ6nPCSGS-FkciVDpvVKqFELk1gsFWcjC8ZKFrke2lZXimjNY7HaHhcoTIiKGZLR-tpuhSsUJETQlFE0nTXiITf8MRPDm9XFNONGj8XBI8U1cmuzK23tyVYfwMhIqkawNQeDBabQI_JhoRTsGLmJ4yp65uOEa-NCaHVFSmboOjLSo8ZnAaYyLFb-JsaQMGGbe29NvshTCYhGiukcFmSbWtHdhFEkPHgDG7rSJDRvLduwy8byEVF0CHVCGh51grjOy-6O5YAUmcrCWJG1ZY7cu_1NecwBHJyiu7dXXw-JssxqJDCnWBTZlCn02W3Qe-vWrT104ybS5eJ0gszyhUDnp-dPRIxEUs5f5hN0kCz_hFeY8JI0NrcV50CHR1JRDJktaVkjJeQsgbJCGwwTRcxwM7WKXMFANUeEZkB-U87P5HWe5VIZ3yJRkaZYkIythiikpOoPlhGecmWSvljMBIWd7gcZSRk6RhGrH6RJmPLuhqmMCIApJpQCODUIn5-Wi28IJKhy8TUyycXrcvEDeMSo5dynYkAw5da58PjUu24iBYOQ9EfAZJ66YFUhAWe5iEyXZ7KtqvF4JYC7ENoPKItIkRpkHe8zwGUOxwqAJ_goleEBo-25hmcM5mW5eYxSAnFNJUAOE-OfcokMF34KE2unfMdRBlsxgIBy_rxAaTn_BU6AAkDIhxYMFYNg08HVipyOjlOWMtMYoWVk6i_NeifeRLAxv1ph6rPoX-CNLgCqNXvCcv5zfh1AxzYlTwd2gxDuDygwzrrPOgkgAlQhMZhx7MzBlTlvi67av6s6BXIV-rjCPWwAfQQ8unhNAP0Ak-9DMH35u2UBEf83iLYruc3zP9Ss3vziB0YPAbV2W4dCoJvIGGWz4Y8QhzocH9SQuPa-adwvXN-Nq2wtfv5cJOiwXPwWvqtdnvjKyHcdW8O-tN7SoeK5PRbWRhR7WHDFHK6goi4X3yJ9cTaBxcvFk8LS4dfC5hrggQAK5h7y1u6eOYBswu3w4gw9LCDhGV7O_85dwuxQ2grWjQkXMbZuxJTM-tiMmI3O_U_3JmgH0kUGZn8lLDBfttU90FJMbdmW4YizlF4e1BBTESfnz0k1iJQ9r2PfAcs1dmnsP4HwdifUR0znOMMVfia-yLSR55s2tsGTkT7kaACtd2-vSmE6acV3gra3t31HSE0-kSyf1WCBdHMfYvzUrKNFQxWJIatDiecLXsQFSYdMf3PagVGf3Nv6HH537uztbe3s7Ny4-aGPG5cV-CYB2JA9wNJTyMrLeTjIyaZdXR2ncVXCcqhR4NBDMfjwFWroPnJ6t01qsQjQTGyBabWkNh4FnNFMtinWSZMu12goRm2RynojD1hYYQhQpjtJqgVB17uPsyjkdGRcMVMo0dDMqHL-DB0AqAxkI3iegHOWf4B3fH55D2z3d9JXQrWBQEt6AH7reaJTeFX9Bl3-VDVqzzjg7YW3zDvggjY3K4A6KVxlmKfVqQIv6-1-p0zlKRsoU23nTapC2NflZfZEsLzp7woIh6czw_RbZ7JV2_8enJ0QCT35WehhNeROnvNOldzQum4TP6ivJuwtD9QqwHPQtsoU17y9a0W9y8sx2zLXSo6r-gA8hzsB7bzAzpWsqnvH4urB0gw7vsO7u_fBozhQMsOelNOMG-kbrZKHzSeWzdATWSe8ErD3dPkXonJT-tYI6HbPm0Z-PMP3cFHHnExTrx8soluHZMfZuC7W6Mrr9NLt3bbqUh036XqynUo6G0qPZDhnVb3uSE4bopUtmriZ2Z7sDY5ZEJMK196oXWyd0b5Eb7u5ms5tHqqvriAWwZDauqqoWvaKG17O9ehxSNvh3HZs8UlArOyOvdmpHuN0kxK9Uchz3OvNrvB9MAkye63FabAbVG6HDSeAo_1gd3UzZK0_gamkMPLeTITBrr1rmARKFnES7EYk1fDmjrP6_x7NlJyIL6SsX0_-AZegquM) · [Mở bản chỉnh sửa](https://mermaid.live/edit#pako:eNrlWU-L3DYU_yrCpwZmN5v0ttBTllIIKYHQQMuC0FiyrawtOZK86WR3T6GE0tNSeuihlG0oJSkh6Z_TDKWHWfZ7-Jv0ybJ37LHsnYSUFDqHxbb0np7e-_2e3tMeBaGkLNgNmNrjJFYk2xcIfpTlRJmMCaPRsdzakkdIGxJFmIShLOzXXbQfJES7z_uBE1ubU0ked5RZsZQRqhuRzkrHbiWmDnnIsJnlzEkoFjJ-yMaESJ6nPCSGS-FkciVDpvVKqFELk1gsFWcjC8ZKFrke2lZXimjNY7HaHhcoTIiKGZLR-tpuhSsUJETQlFE0nTXiITf8MRPDm9XFNONGj8XBI8U1cmuzK23tyVYfwMhIqkawNQeDBabQI_JhoRTsGLmJ4yp65uOEa-NCaHVFSmboOjLSo8ZnAaYyLFb-JsaQMGGbe29NvshTCYhGiukcFmSbWtHdhFEkPHgDG7rSJDRvLduwy8byEVF0CHVCGh51grjOy-6O5YAUmcrCWJG1ZY7cu_1NecwBHJyiu7dXXw-JssxqJDCnWBTZlCn02W3Qe-vWrT104ybS5eJ0gszyhUDnp-dPRIxEUs5f5hN0kCz_hFeY8JI0NrcV50CHR1JRDJktaVkjJeQsgbJCGwwTRcxwM7WKXMFANUeEZkB-U87P5HWe5VIZ3yJRkaZYkIythiikpOoPlhGecmWSvljMBIWd7gcZSRk6RhGrH6RJmPLuhqmMCIApJpQCODUIn5-Wi28IJKhy8TUyycXrcvEDeMSo5dynYkAw5da58PjUu24iBYOQ9EfAZJ66YFUhAWe5iEyXZ7KtqvF4JYC7ENoPKItIkRpkHe8zwGUOxwqAJ_goleEBo-25hmcM5mW5eYxSAnFNJUAOE-OfcokMF34KE2unfMdRBlsxgIBy_rxAaTn_BU6AAkDIhxYMFYNg08HVipyOjlOWMtMYoWVk6i_NeifeRLAxv1ph6rPoX-CNLgCqNXvCcv5zfh1AxzYlTwd2gxDuDygwzrrPOgkgAlQhMZhx7MzBlTlvi67av6s6BXIV-rjCPWwAfQQ8unhNAP0Ak-9DMH35u2UBEf83iLYruc3zP9Ss3vziB0YPAbV2W4dCoJvIGGWz4Y8QhzocH9SQuPa-adwvXN-Nq2wtfv5cJOiwXPwWvqtdnvjKyHcdW8O-tN7SoeK5PRbWRhR7WHDFHK6goi4X3yJ9cTaBxcvFk8LS4dfC5hrggQAK5h7y1u6eOYBswu3w4gw9LCDhGV7O_85dwuxQ2grWjQkXMbZuxJTM-tiMmI3O_U_3JmgH0kUGZn8lLDBfttU90FJMbdmW4YizlF4e1BBTESfnz0k1iJQ9r2PfAcs1dmnsP4HwdifUR0znOMMVfia-yLSR55s2tsGTkT7kaACtd2-vSmE6acV3gra3t31HSE0-kSyf1WCBdHMfYvzUrKNFQxWJIatDiecLXsQFSYdMf3PagVGf3Nv6HH537uztbe3s7Ny4-aGPG5cV-CYB2JA9wNJTyMrLeTjIyaZdXR2ncVXCcqhR4NBDMfjwFWroPnJ6t01qsQjQTGyBabWkNh4FnNFMtinWSZMu12goRm2RynojD1hYYQhQpjtJqgVB17uPsyjkdGRcMVMo0dDMqHL-DB0AqAxkI3iegHOWf4B3fH55D2z3d9JXQrWBQEt6AH7reaJTeFX9Bl3-VDVqzzjg7YW3zDvggjY3K4A6KVxlmKfVqQIv6-1-p0zlKRsoU23nTapC2NflZfZEsLzp7woIh6czw_RbZ7JV2_8enJ0QCT35WehhNeROnvNOldzQum4TP6ivJuwtD9QqwHPQtsoU17y9a0W9y8sx2zLXSo6r-gA8hzsB7bzAzpWsqnvH4urB0gw7vsO7u_fBozhQMsOelNOMG-kbrZKHzSeWzdATWSe8ErD3dPkXonJT-tYI6HbPm0Z-PMP3cFHHnExTrx8soluHZMfZuC7W6Mrr9NLt3bbqUh036XqynUo6G0qPZDhnVb3uSE4bopUtmriZ2Z7sDY5ZEJMK196oXWyd0b5Eb7u5ms5tHqqvriAWwZDauqqoWvaKG17O9ehxSNvh3HZs8UlArOyOvdmpHuN0kxK9Uchz3OvNrvB9MAkye63FabAbVG6HDSeAo_1gd3UzZK0_gamkMPLeTITBrr1rmARKFnES7EYk1fDmjrP6_x7NlJyIL6SsX0_-AZegquM) · [Ảnh PNG](./images/database-erd.png)
+**Sơ đồ quan hệ:** [Xem trên mermaid.live](https://mermaid.live/view#pako:eNrlWc-L3DYU_leETwnM_kh6W-gpSymElEBooGVBaCzZVtaWHEnedLK7p1BC6WkJPfRQyjaUsikhSdvTDKWHWfb_8H_SJ_9Y22PZOwkpCXQOi23pSU_vfd-nJ-2h50vKvB2PqV1OQkWSPYHgR1lKlEmYMBodyY0NeYi0IUGAie_LzH7dQXteRHT5ec8rzVb6FJZHncGsWcwI1bVJZ6ajciamDrjPsJmlrLRQzGf8gI0ZkTSNuU8Ml6K0SZX0mdaNUT0sdGKhVJyNTBgqmaV6aFldK6I1D0WzPC6QHxEVMiSD1bnLGa4YICKCxoyi6aw297nhj5kYXqzOpgk3eiwPDiuuUTk3u9LXnm3xAZwMpKoNW30weGAyPWLvZ0rBilHZcXyInvs44tqUKbRjBUomaAsZ6RjG5QGm0s-aeBNjiB-x9aO3Yp-lsQREI8V0ChOydb3oLsIo4u-_hQ9da-Kbd7at2WVz-YgoOoQ6IQ0POklc5WV3xXLAikxlZqzJyjSH5bv9TXnIARycoru3m68HRFlm1RaYUyyyZMoU-vI2jHvr1q1ddOMm0vniZILM8oVA5yfnT0SIRJTPX6YTtB8t_4JX6PCS1D63B06BDo-kohiULWp5IyVolkBJpg2GjiJkuO5aZC5jMDRHhCZAfpPPT-UWT1KpjGuSIItjLEjCmiYKklT8wTLAU65M1DcLmaCw0j0vITFDRyhg1YM0EVPO1TCVEAEwxYRSAKcG4_OTfPE9AYHKF98hE128zhc_QUSMWs5dQwwYxtwGFx6fOueNpGCQkn4LuMzjMllFSiBYZUamy1PZHqqOeGGAuxDa8ygLSBYbZAPvcqBUjpIVAE-IUSz9fUbbfQ1PGPRLUvMYxQTyGkuAHCbG3eUSGWX6KXSsgvIDRwksxQAC8vlZhuJ8_hvsABmAkA9N6CsGyaaDs2UpHW2nLGamdkLLwFRf6vmOnUKwNr9aaeqz6D_gjc4AqhV7_Hz-a7oFoGPrkqcDu0EI9xsUOGfDZ4MEEAGqkBDcOCrdwYU774quKr5NnQJahT4rcA8LQJ8Cjy5eE0A_wORHH1xf_mFZQMT_DaLtSm59_Yea1akvbmD0EFCNbutQSHSdGaOsGv4MeajSca2CxPUPTeN-4fp-QmVr8fMzEaGDfPHG76ySfWOd0b7iqVXdpsXOpWFnw4C0YjsysA2cwaa3eIMini-eWE2HreIjiVlZxL5vZA2Hp2hR7GHGFStRDfV8vniG9MXpBCaHAGWWjL9nVumAhQIEIHVIR5XsWQnPdZTFvzhFDzOQW8Pz-T9pKdcdQbGG1bGIixDbsGJKZn1mBMxi4_4XuxO0DWKVgNvfCkuLl-3hHmgpprZoTHDAWUwvywRAlAij8zNSNCJlq4XQtb1zjUsR_Siw0j6H9RHT2UxxgZ-JKzNt5Lm6jS3weOQUdDiA1ru3m0KcTlr5naDNzU3XBlZRX0TL5xVYQOzuQ46fmlW0NEx3Ji_ggsRDrr897cCpz-9tfAW_O3d2dze2t7dv3PzExY3L-n-dBKzJHmDpCewJy7k_yMn6sNxs5mFRQHOokGDLRSHE8BWq6T5SO7RdarEI0ExseWtHiW0-MtBSJtsU64k07GxQCtsSmfVaHjC_wBCgTHdEqgXB8uZgnEU-pyPtiplMiZpmRuXz52gfQGVAjeB5AsFZ_gnRccXlA7DdfY6_Eqo1BFrWA_Bb1YlO2Vecdujyl-KY-JwD3l44i8x9Lmh9rwOok6KsS9O42FXgZfWyoVMk85gNFMn23E-KMtx1xkzsjmB5018VEA5PZ4bpd1ay5tLhAwQ7IhKZ5anvYDVoJ095p0avaV0dUq9VFyP2jsnWOSGH0RqluO48ORfUu7yaswf2apCjoj6AyOFOQjsvsHIli7NFyeLiwdIMl3yH9_LWCY_iQMkEOySnbjfS1VqIh9UTy2Y4kdkgvBKw9nj5N6JyXfpWCOie3dfN_LjC93BR5ZxMY2ccLKJbm2Qn2Lgq1mgTdXoZ9u6h7nI4buJVsZ1KOhuSRzKsWcVJe0TThmhliyZuZvZE-BbbLJhJhatoVCG2wWhf4bfDXHTnVoeqizPIhTc0bFVVFBcGBTecnOvR44C207lZssVlAbmyK3aqU9XG6Tolej0gT3HvZHhF7L2Jl9hLNU69Ha8Iuz3_AI72vJ3mXsp6fwxdSWbkvZnwvR170zHxlMzCyNsJSKzhrdzOqv-61F1SIr6Wsno9_hegAtiP) · [Mở bản chỉnh sửa](https://mermaid.live/edit#pako:eNrlWU-L3DYU_yrCpwZmN5v0ttBTllIIKYHQQMuC0FiyrawtOZK86WR3T6GE0tNSeuihlG0oJSkh6Z_TDKWHWfZ7-Jv0ybJ37LHsnYSUFDqHxbb0np7e-_2e3tMeBaGkLNgNmNrjJFYk2xcIfpTlRJmMCaPRsdzakkdIGxJFmIShLOzXXbQfJES7z_uBE1ubU0ked5RZsZQRqhuRzkrHbiWmDnnIsJnlzEkoFjJ-yMaESJ6nPCSGS-FkciVDpvVKqFELk1gsFWcjC8ZKFrke2lZXimjNY7HaHhcoTIiKGZLR-tpuhSsUJETQlFE0nTXiITf8MRPDm9XFNONGj8XBI8U1cmuzK23tyVYfwMhIqkawNQeDBabQI_JhoRTsGLmJ4yp65uOEa-NCaHVFSmboOjLSo8ZnAaYyLFb-JsaQMGGbe29NvshTCYhGiukcFmSbWtHdhFEkPHgDG7rSJDRvLduwy8byEVF0CHVCGh51grjOy-6O5YAUmcrCWJG1ZY7cu_1NecwBHJyiu7dXXw-JssxqJDCnWBTZlCn02W3Qe-vWrT104ybS5eJ0gszyhUDnp-dPRIxEUs5f5hN0kCz_hFeY8JI0NrcV50CHR1JRDJktaVkjJeQsgbJCGwwTRcxwM7WKXMFANUeEZkB-U87P5HWe5VIZ3yJRkaZYkIythiikpOoPlhGecmWSvljMBIWd7gcZSRk6RhGrH6RJmPLuhqmMCIApJpQCODUIn5-Wi28IJKhy8TUyycXrcvEDeMSo5dynYkAw5da58PjUu24iBYOQ9EfAZJ66YFUhAWe5iEyXZ7KtqvF4JYC7ENoPKItIkRpkHe8zwGUOxwqAJ_goleEBo-25hmcM5mW5eYxSAnFNJUAOE-OfcokMF34KE2unfMdRBlsxgIBy_rxAaTn_BU6AAkDIhxYMFYNg08HVipyOjlOWMtMYoWVk6i_NeifeRLAxv1ph6rPoX-CNLgCqNXvCcv5zfh1AxzYlTwd2gxDuDygwzrrPOgkgAlQhMZhx7MzBlTlvi67av6s6BXIV-rjCPWwAfQQ8unhNAP0Ak-9DMH35u2UBEf83iLYruc3zP9Ss3vziB0YPAbV2W4dCoJvIGGWz4Y8QhzocH9SQuPa-adwvXN-Nq2wtfv5cJOiwXPwWvqtdnvjKyHcdW8O-tN7SoeK5PRbWRhR7WHDFHK6goi4X3yJ9cTaBxcvFk8LS4dfC5hrggQAK5h7y1u6eOYBswu3w4gw9LCDhGV7O_85dwuxQ2grWjQkXMbZuxJTM-tiMmI3O_U_3JmgH0kUGZn8lLDBfttU90FJMbdmW4YizlF4e1BBTESfnz0k1iJQ9r2PfAcs1dmnsP4HwdifUR0znOMMVfia-yLSR55s2tsGTkT7kaACtd2-vSmE6acV3gra3t31HSE0-kSyf1WCBdHMfYvzUrKNFQxWJIatDiecLXsQFSYdMf3PagVGf3Nv6HH537uztbe3s7Ny4-aGPG5cV-CYB2JA9wNJTyMrLeTjIyaZdXR2ncVXCcqhR4NBDMfjwFWroPnJ6t01qsQjQTGyBabWkNh4FnNFMtinWSZMu12goRm2RynojD1hYYQhQpjtJqgVB17uPsyjkdGRcMVMo0dDMqHL-DB0AqAxkI3iegHOWf4B3fH55D2z3d9JXQrWBQEt6AH7reaJTeFX9Bl3-VDVqzzjg7YW3zDvggjY3K4A6KVxlmKfVqQIv6-1-p0zlKRsoU23nTapC2NflZfZEsLzp7woIh6czw_RbZ7JV2_8enJ0QCT35WehhNeROnvNOldzQum4TP6ivJuwtD9QqwHPQtsoU17y9a0W9y8sx2zLXSo6r-gA8hzsB7bzAzpWsqnvH4urB0gw7vsO7u_fBozhQMsOelNOMG-kbrZKHzSeWzdATWSe8ErD3dPkXonJT-tYI6HbPm0Z-PMP3cFHHnExTrx8soluHZMfZuC7W6Mrr9NLt3bbqUh036XqynUo6G0qPZDhnVb3uSE4bopUtmriZ2Z7sDY5ZEJMK196oXWyd0b5Eb7u5ms5tHqqvriAWwZDauqqoWvaKG17O9ehxSNvh3HZs8UlArOyOvdmpHuN0kxK9Uchz3OvNrvB9MAkye63FabAbVG6HDSeAo_1gd3UzZK0_gamkMPLeTITBrr1rmARKFnES7EYk1fDmjrP6_x7NlJyIL6SsX0_-AZegquM) · [Ảnh PNG](./images/database-erd.png)
 
 ## 1. Phân tích yêu cầu
 
@@ -57,7 +58,7 @@ Một người có thể có **cả hai** tài khoản (cán bộ vẫn là côn
 | BR5 | Mỗi dịch vụ có bộ thông tin riêng | `service_types.form_fields` (định nghĩa) + `applications.form_data` (dữ liệu), kiểu JSONB |
 | BR6 | Luồng: received → processing → (supplement_required ⇄ processing) → approved / rejected → trả kết quả (xem mục 4) | `applications.status` FK `application_statuses`; `applications.returned_at`; mỗi thao tác ghi 1 dòng `application_histories` |
 | BR7 | Staff thao tác trên hồ sơ đang giữ, xem lại hồ sơ đã từng xử lý; Manager thấy hồ sơ của phòng ban hoặc đang nằm ở cán bộ trong phòng ban; Super Admin thấy tất cả | `applications.assignee_id`, `applications.department_id`, `staff_accounts.department_id`, `application_histories.staff_account_id` |
-| BR8 | Không xóa dịch vụ khi còn hồ sơ đang xử lý; không xóa phòng ban khi còn hồ sơ chưa trả kết quả (còn cán bộ / dịch vụ thì service gỡ và tắt trong cùng transaction, D24) | FK `RESTRICT` + kiểm tra ở service |
+| BR8 | Không xóa dịch vụ khi còn hồ sơ chưa trả kết quả (D27); không xóa lĩnh vực khi còn dịch vụ chưa xóa, kể cả đang tắt; không xóa phòng ban khi còn hồ sơ chưa trả kết quả (còn cán bộ / dịch vụ thì service gỡ và tắt trong cùng transaction, D24) | FK `RESTRICT` + kiểm tra ở service |
 | BR9 | Từ chối phải có lý do | CHECK `status <> 'rejected' OR rejection_reason IS NOT NULL` |
 | BR10 | Công dân bật/tắt email thông báo | `citizens.email_notifications` |
 | BR11 | Ghi lại mọi thao tác quan trọng của cả công dân và cán bộ; cho phép xóa log cũ | `activity_logs` (độc lập, xóa theo `created_at`) |
@@ -67,6 +68,8 @@ Một người có thể có **cả hai** tài khoản (cán bộ vẫn là côn
 | BR15 | Hồ sơ mới tự giao cho staff phụ trách dịch vụ có ít hồ sơ đang mở nhất; không có → trưởng phòng | `service_assignments`, `departments.leader_id` |
 | BR16 | Sau khi duyệt / từ chối, người đang giữ trả kết quả (hồ sơ giấy) → hồ sơ đóng | `applications.returned_at` |
 | BR17 | Cán bộ (staff / manager) thuộc tối đa 1 phòng ban; thêm người đang ở phòng khác = chuyển phòng; không gỡ / chuyển người còn giữ hồ sơ chưa trả kết quả hoặc đang là trưởng phòng cũ (D25) | `staff_accounts.department_id`; kiểm ở service, khóa `departments` rồi `staff_accounts` (`FOR UPDATE`) |
+| BR18 | Cán bộ phụ trách dịch vụ phải là staff / manager đang hoạt động của đúng phòng tiếp nhận dịch vụ; xóa dịch vụ hoặc chuyển dịch vụ sang phòng khác thì bỏ hết phụ trách (D28) | `service_assignments`; kiểm ở service, khóa theo thứ tự lĩnh vực / phòng ban (`FOR SHARE`) → cán bộ → dịch vụ (`FOR UPDATE`) (D29) |
+| BR19 | Định nghĩa form của dịch vụ có định dạng cố định, kiểm khi tạo / sửa dịch vụ; hồ sơ giữ phòng ban lúc nộp nên đổi phòng của dịch vụ không làm lệch hồ sơ cũ | `service_types.form_fields` (mục 4); `applications.department_id` (D8) |
 
 ## 2. Sơ đồ quan hệ (ERD)
 
@@ -150,8 +153,11 @@ erDiagram
         bigint id PK
         varchar code UK
         varchar name "lĩnh vực"
+        text description
+        int sort_order "thứ tự hiển thị"
         timestamptz created_at
         timestamptz updated_at
+        timestamptz deleted_at "soft delete"
     }
     service_types {
         bigint id PK
@@ -305,9 +311,12 @@ Quy ước: mọi `id` là `bigserial` (bigint + sequence); thời gian dùng `t
 | Cột | Kiểu | Null | Ràng buộc / mô tả |
 |---|---|---|---|
 | id | bigint | | PK |
-| code | varchar(50) | | UNIQUE theo `lower(code)` |
+| code | varchar(50) | | UNIQUE theo `lower(code)` trong các bản chưa xóa |
 | name | varchar(255) | | |
-| created_at, updated_at | timestamptz | | |
+| description | text | ✓ | mô tả lĩnh vực |
+| sort_order | integer | | mặc định 0, CHECK ≥ 0 (`chk_service_categories_sort_order`); danh sách xếp theo `sort_order` rồi tên |
+| created_at, updated_at | timestamptz | | `updated_at` dùng làm khóa lạc quan khi sửa (như phòng ban, D26) |
+| deleted_at | timestamptz | ✓ | soft delete |
 
 ### service_types — loại dịch vụ công
 | Cột | Kiểu | Null | Ràng buộc / mô tả |
@@ -316,12 +325,12 @@ Quy ước: mọi `id` là `bigserial` (bigint + sequence); thời gian dùng `t
 | code | varchar(50) | | UNIQUE theo `lower(code)` trong các bản chưa xóa |
 | name | varchar(255) | | |
 | description | text | ✓ | mô tả dịch vụ |
-| requirements | text | ✓ | yêu cầu hồ sơ, biểu mẫu cần nộp |
+| requirements | text | ✓ | ghi chú tự do cho công dân (giấy tờ, biểu mẫu cần chuẩn bị); không dùng để kiểm hồ sơ, tài liệu bắt buộc khai bằng trường `file` trong `form_fields` |
 | category_id | bigint | | FK service_categories (RESTRICT) |
 | department_id | bigint | | FK departments (RESTRICT), cơ quan tiếp nhận |
 | processing_time_days | bigint | | CHECK > 0, thời hạn xử lý (ngày) |
 | fee | bigint | | CHECK ≥ 0, lệ phí VND, 0 = miễn phí |
-| form_fields | jsonb | | mặc định `[]`, xem mục 4 |
+| form_fields | jsonb | | mặc định `[]`; mảng ≤ 20 trường, định dạng và ràng buộc ở mục 4; `key` từng trường là `application_documents.field_key` với trường `file` |
 | is_active | boolean | | app đặt true khi tạo |
 | created_at, updated_at | timestamptz | | |
 | deleted_at | timestamptz | ✓ | soft delete |
@@ -406,8 +415,8 @@ Quy ước: mọi `id` là `bigserial` (bigint + sequence); thời gian dùng `t
 | actor_type | varchar(20) | ✓ | CHECK in (citizen, staff); null = hệ thống hoặc đăng nhập sai (chưa xác định được tài khoản) |
 | actor_id | bigint | ✓ | id trong `citizens` hoặc `staff_accounts` theo `actor_type`; không FK |
 | actor_name | varchar(255) | ✓ | tên tại thời điểm thao tác |
-| action | varchar(50) | | dạng `entity.verb`; hiện có `auth.login`, `auth.login_failed`, `auth.logout`, `auth.password_change`, `activity_log.purge`, `department.create`, `department.update`, `department.delete`, `staff.assign`, `staff.unassign`; các phase sau thêm vd `application.status_change` |
-| entity_type | varchar(50) | ✓ | vd `application`, `staff_account`; với hành động đăng nhập là chính tài khoản đăng nhập |
+| action | varchar(50) | | dạng `entity.verb`; hiện có `auth.login`, `auth.login_failed`, `auth.logout`, `auth.password_change`, `activity_log.purge`, `department.create`, `department.update`, `department.delete`, `staff.assign`, `staff.unassign`, `service_category.create` / `update` / `delete`, `service_type.create` / `update` / `delete`, `service.assign`, `service.unassign`; các phase sau thêm vd `application.status_change` |
+| entity_type | varchar(50) | ✓ | vd `application`, `staff_account`, `service_category`, `service_type` (cả `service.assign` / `unassign` ghi `service_type`); với hành động đăng nhập là chính tài khoản đăng nhập |
 | entity_id | bigint | ✓ | |
 | description | text | | mô tả dễ đọc; không chứa mật khẩu, token, số CCCD đầy đủ, chuỗi đăng nhập người dùng gõ |
 | ip_address | varchar(45) | ✓ | IPv4 / IPv6 |
@@ -415,7 +424,7 @@ Quy ước: mọi `id` là `bigserial` (bigint + sequence); thời gian dùng `t
 
 ### Xóa mềm và tham chiếu
 
-`staff_accounts`, `citizens`, `service_types`, `applications`, `departments` chỉ bị xóa mềm (GORM `Delete` = `UPDATE ... SET deleted_at`), nên DB không chạy `ON DELETE` nào. Mọi khóa ngoại trỏ tới 5 bảng này là `RESTRICT` (migration 000003): `DELETE` thô nhầm bị chặn thay vì âm thầm xóa / gỡ dữ liệu. Việc dọn tham chiếu là trách nhiệm của service, làm trong cùng transaction với thao tác xóa:
+`staff_accounts`, `citizens`, `service_types`, `service_categories`, `applications`, `departments` chỉ bị xóa mềm (GORM `Delete` = `UPDATE ... SET deleted_at`), nên DB không chạy `ON DELETE` nào. Mọi khóa ngoại trỏ tới 6 bảng này là `RESTRICT` (migration 000003): `DELETE` thô nhầm bị chặn thay vì âm thầm xóa / gỡ dữ liệu. Việc dọn tham chiếu là trách nhiệm của service, làm trong cùng transaction với thao tác xóa:
 
 | Xóa mềm | Service phải làm | Phase |
 |---|---|---|
@@ -423,7 +432,8 @@ Quy ước: mọi `id` là `bigserial` (bigint + sequence); thời gian dùng `t
 | Gỡ cán bộ khỏi phòng ban (không xóa tài khoản) | Chặn 409 nếu còn giữ hồ sơ chưa đóng; xóa `service_assignments` của cán bộ; nếu là trưởng phòng thì set `departments.leader_id = NULL` | 07 |
 | Phòng ban (`departments`) | Chặn 409 nếu còn hồ sơ chưa trả kết quả (`applications.department_id`, `returned_at IS NULL`, gồm cả đã duyệt chưa trả và chưa giao); gỡ mọi cán bộ (`department_id = NULL`, xóa `service_assignments` của họ); `leader_id = NULL`; tắt (`is_active = false`, không xóa) dịch vụ của phòng; giữ hồ sơ, dịch vụ, lịch sử trỏ tới phòng đã xóa | 07 |
 | Công dân (`citizens`) | Chặn 409 nếu còn hồ sơ chưa đóng; giữ hồ sơ đã đóng và thông báo (ẩn theo tài khoản) | 10 |
-| Dịch vụ (`service_types`) | Chặn 409 nếu còn hồ sơ `received` / `processing` / `supplement_required`; xóa `service_assignments` của dịch vụ | 08 |
+| Dịch vụ (`service_types`) | Chặn 409 nếu còn hồ sơ chưa trả kết quả (`applications.service_type_id`, `returned_at IS NULL`); xóa `service_assignments` của dịch vụ, ghi một log `service.unassign` cho mỗi cán bộ bị bỏ (D27) | 08 |
+| Lĩnh vực (`service_categories`) | Chặn 409 nếu còn dịch vụ chưa xóa, kể cả đang tắt (`is_active = false`); dịch vụ đã xóa mềm vẫn trỏ tới lĩnh vực nên lĩnh vực không xóa cứng | 08 |
 | Hồ sơ (`applications`) | Chỉ xóa hồ sơ đã trả kết quả; giữ tài liệu, lịch sử, thông báo (ẩn theo hồ sơ) và tệp trên ổ đĩa | 15 |
 
 Truy vấn qua GORM tự loại bản đã xóa; truy vấn SQL viết tay phải thêm `deleted_at IS NULL`. Test `TestSchema_SoftDeleteLeavesReferencesForServiceToClean` khóa lại việc DB không tự dọn, mỗi phase xóa phải có test cho phần dọn của mình.
@@ -502,6 +512,23 @@ Timeline chi tiết hồ sơ (cả công dân lẫn cán bộ) đọc thẳng `a
 {"child_name": "Nguyễn Văn An", "birth_date": "2026-10-01", "gender": "Nam"}
 ```
 
+**Định dạng `form_fields`** (kiểm bởi `backend/internal/formschema`, trả 422 theo ô dạng `form_fields[2].options`; dùng lại ở phase 12 để kiểm dữ liệu công dân nộp):
+
+| Thuộc tính | Bắt buộc | Mô tả |
+|---|---|---|
+| `key` | ✓ | snake_case, `^[a-z][a-z0-9_]{0,49}$`, duy nhất trong dịch vụ; là khóa trong `applications.form_data` và `application_documents.field_key` (varchar 50) |
+| `label` | ✓ | nhãn hiển thị, ≤ 200 ký tự |
+| `type` | ✓ | một trong 9 loại: `text`, `textarea`, `number`, `date`, `select`, `checkbox`, `email`, `phone`, `file` |
+| `required` | ✓ | bắt buộc nhập |
+| `active` | | `false` = ẩn khỏi form nộp mới nhưng giữ định nghĩa để bật lại; thiếu = `true`, lưu luôn có giá trị |
+| `help` | | hướng dẫn, ≤ 500 ký tự; rỗng thì bỏ |
+| `options` | chỉ `select` | 1–50 lựa chọn, mỗi lựa chọn ≤ 200 ký tự, không trùng (không phân biệt hoa thường) |
+| `max_length` | chỉ `text`, `textarea` | 1–5000 |
+| `min`, `max` | chỉ `number` | `min` ≤ `max` |
+| `multiple` | chỉ `file` | cho nộp nhiều tệp |
+
+Ràng buộc đặt sai loại → 422 đúng thuộc tính. Tối đa 20 trường (`MaxFields`). Thuộc tính lạ (vd. gõ nhầm `maxLength`) bị từ chối, không âm thầm bỏ qua. Nhãn, hướng dẫn, lựa chọn một dòng, không ký tự điều khiển. Tài liệu hồ sơ yêu cầu khai bằng trường `file`; `service_types.requirements` chỉ là ghi chú tự do.
+
 ## 5. Index
 
 | Bảng | Index | Phục vụ |
@@ -509,7 +536,7 @@ Timeline chi tiết hồ sơ (cả công dân lẫn cán bộ) đọc thẳng `a
 | citizens | UNIQUE(citizen_id_number), UNIQUE(lower(email)), UNIQUE(phone), cùng WHERE deleted_at IS NULL | đăng nhập công dân; mỗi người một CCCD, một email, một SĐT |
 | staff_accounts | UNIQUE(lower(email)) WHERE deleted_at IS NULL; (role); (department_id) | đăng nhập cán bộ, lọc role, cán bộ theo phòng ban |
 | departments | UNIQUE(lower(code)) WHERE deleted_at IS NULL (`idx_departments_code_active`); UNIQUE(leader_id) WHERE deleted_at IS NULL (`idx_departments_leader_id_active`) | mã phòng ban không trùng kể cả khác hoa thường, tạo lại được mã phòng đã xóa; mỗi manager làm trưởng tối đa 1 phòng chưa xóa |
-| service_categories | UNIQUE(lower(code)) | mã lĩnh vực không trùng kể cả khác hoa thường |
+| service_categories | UNIQUE(lower(code)) WHERE deleted_at IS NULL (`idx_service_categories_code_active`) | mã lĩnh vực không trùng kể cả khác hoa thường, tạo lại được mã lĩnh vực đã xóa |
 | service_types | UNIQUE(lower(code)) WHERE deleted_at IS NULL; (category_id); (department_id) | catalog lọc theo lĩnh vực |
 | service_assignments | (service_type_id) | tìm cán bộ phụ trách khi tự giao |
 | applications | (citizen_id, submitted_at DESC); (assignee_id, status); (department_id, status); (service_type_id) | "hồ sơ của tôi", scope Staff/Manager, chặn xóa dịch vụ |
@@ -548,6 +575,9 @@ Timeline chi tiết hồ sơ (cả công dân lẫn cán bộ) đọc thẳng `a
 | D24 | Phòng ban xóa mềm (migration 000006): `deleted_at`, unique `code` / `leader_id` thành partial index `WHERE deleted_at IS NULL`. Xóa bị 409 khi còn hồ sơ chưa trả kết quả; ngược lại cùng transaction gỡ mọi cán bộ (xóa phân công dịch vụ), bỏ trưởng phòng, tắt dịch vụ của phòng rồi xóa mềm; ghi log `department.delete` sau commit kèm một `staff.unassign` cho mỗi cán bộ bị gỡ | Hồ sơ, dịch vụ, lịch sử vẫn trỏ tới phòng (FK RESTRICT) nên không xóa cứng; mã và trưởng phòng của phòng đã xóa phải dùng lại được; hồ sơ chưa trả kết quả mà mất phòng thì không còn ai xử lý; tắt (không xóa) dịch vụ để không nhận hồ sơ mới mà vẫn giữ dữ liệu cũ | Chặn xóa khi còn cán bộ / dịch vụ (BR8 bản đầu) → super admin phải gỡ từng người; xóa khi còn hồ sơ đang mở → hồ sơ mồ côi; unique toàn bảng → mã / trưởng phòng của phòng đã xóa bị giữ mãi |
 | D25 | Cán bộ thuộc tối đa 1 phòng; thêm người từ phòng khác = chuyển trong 1 transaction, 409 nếu còn giữ hồ sơ chưa trả kết quả hoặc đang là trưởng phòng cũ; phân công dịch vụ cũ bị xóa. Gỡ thành viên: 409 nếu còn giữ hồ sơ chưa trả, là trưởng phòng thì `leader_id = NULL`. Trưởng phòng phải là manager chưa xóa (422), 409 nếu đang lãnh đạo phòng khác; manager phòng khác được chuyển sang; `leader_id = null` chỉ bỏ trưởng phòng, vẫn là thành viên. Khóa luôn theo thứ tự phòng ban rồi cán bộ (`SELECT ... FOR UPDATE`) | Hồ sơ đang giữ và phân công dịch vụ gắn với phòng cũ; chuyển ngầm sẽ để lại hồ sơ / phân công mồ côi. Thứ tự khóa cố định tránh deadlock khi hai thao tác chạm cùng phòng và cùng cán bộ | Cho chuyển phòng kèm hồ sơ → phải chọn người nhận thay; tự gỡ trưởng phòng cũ khi chuyển → mất trưởng phòng mà không ai hay |
 | D26 | Sửa phòng ban dùng khóa lạc quan: `updated_at` trong `DepartmentResponse` phải gửi lại ở `PUT` (thiếu → 422 ô `updated_at`; khác bản đang lưu → 409); mọi body JSON sai UTF-8 → 400, ký tự NUL trong ô văn bản → 422 ô đó | `PUT` thay toàn bộ (kể cả trưởng phòng), hai super admin sửa song song sẽ ghi đè nhau mà không biết; `encoding/json` âm thầm đổi byte lỗi thành U+FFFD, PostgreSQL từ chối NUL | Last-write-wins (bản đầu) → mất thay đổi của người kia; ETag / `If-Match` → thêm header, frontend vẫn phải đọc `updated_at` để hiển thị |
+| D27 | Lĩnh vực xóa mềm (migration 000007: `deleted_at`, `sort_order`, `description`; unique `code` thành partial index). Xóa lĩnh vực 409 khi còn dịch vụ chưa xóa (kể cả tắt). Xóa dịch vụ 409 khi còn hồ sơ chưa trả kết quả (`returned_at IS NULL`), không chỉ 3 trạng thái đang xử lý; muốn ngừng nhận hồ sơ mới thì tắt dịch vụ | Dịch vụ đã xóa mềm vẫn trỏ tới lĩnh vực (FK RESTRICT) nên không xóa cứng; hồ sơ đã duyệt nhưng chưa trả kết quả vẫn cần dịch vụ để hiển thị và xử lý; mã lĩnh vực đã xóa phải dùng lại được | Xóa cứng lĩnh vực → vướng FK từ dịch vụ đã xóa; chặn xóa dịch vụ theo trạng thái → bỏ sót hồ sơ đã duyệt chưa trả; tự chuyển / xóa dịch vụ khi xóa lĩnh vực → mất dữ liệu ngoài ý muốn |
+| D28 | Cán bộ phụ trách dịch vụ phải là staff / manager đang hoạt động, thuộc đúng phòng tiếp nhận (422 ô `staff_account_id`); manager chỉ xem / gán dịch vụ phòng mình (dịch vụ phòng khác → 404). Xóa dịch vụ hoặc đổi phòng của dịch vụ: cùng transaction xóa hết `service_assignments`, ghi một `service.unassign` cho mỗi người. Hồ sơ đã nộp giữ phòng ban lúc nộp (D8) nên phòng cũ xử lý tiếp. Dịch vụ của phòng đã xóa: xóa được, sửa phải chuyển sang phòng còn hoạt động (422 `department_id`) | Phân công chỉ có nghĩa trong phòng tiếp nhận; giữ phụ trách cũ sau khi đổi phòng là gán cho người ngoài phòng; một log mỗi người để tra lịch sử phụ trách từng dịch vụ | Giữ phụ trách khi đổi phòng → người ngoài phòng nhận hồ sơ tự giao; chỉ ghi một log tổng → không biết ai bị bỏ; cho sửa dịch vụ của phòng đã xóa → bật lại dịch vụ của phòng không còn tồn tại |
+| D29 | Thứ tự khóa khi ghi dịch vụ: lĩnh vực / phòng ban (`FOR SHARE`) → cán bộ (`FOR UPDATE`) → dịch vụ (`FOR UPDATE`). Sửa / xóa dịch vụ đọc dịch vụ trước để biết phòng hiện tại, khóa chia sẻ phòng đó rồi mới khóa dòng dịch vụ và kiểm lại phòng chưa đổi (đổi → 409). Xóa lĩnh vực khóa `FOR UPDATE` dòng lĩnh vực, còn thêm / chuyển dịch vụ giữ `FOR SHARE` | Xóa phòng ban khóa phòng ban rồi mới tới dịch vụ; khóa dịch vụ trước phòng ban ở đường khác gây deadlock (`40P01`, 500) tìm ra ở review; khóa chia sẻ trên lĩnh vực / phòng ban chặn xóa chúng giữa lúc kiểm và lúc ghi mà các thao tác dịch vụ không chặn nhau | Khóa dịch vụ trước phòng ban → deadlock với xóa phòng ban; không khóa tham chiếu → dịch vụ trỏ tới lĩnh vực / phòng vừa bị xóa; khóa `FOR UPDATE` cả lĩnh vực / phòng ban → mọi thao tác dịch vụ cùng phòng xếp hàng |
 
 **Thay đổi schema:** tạo file mới bằng `make migrate-new NAME=...`, không sửa file đã merge. Thêm giá trị enum (vd. `HistoryAction` mới) phải kèm migration sửa CHECK tương ứng, nếu quên thì `TestSchema_EnumChecksMatchGoConstants` báo đỏ.
 

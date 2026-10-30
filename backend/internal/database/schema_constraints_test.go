@@ -166,7 +166,7 @@ func TestSchema_NotificationAndLogConstraints(t *testing.T) {
 func TestSchema_CodesUniqueIgnoringCase(t *testing.T) {
 	f := newSchemaFixture(t)
 	f.wantViolation(t, "idx_departments_code_active", `INSERT INTO departments (code, name) VALUES ('d1', 'Trùng mã')`)
-	f.wantViolation(t, "idx_service_categories_code", `INSERT INTO service_categories (code, name) VALUES ('c1', 'Trùng mã')`)
+	f.wantViolation(t, "idx_service_categories_code_active", `INSERT INTO service_categories (code, name) VALUES ('c1', 'Trùng mã')`)
 	f.wantViolation(t, "idx_service_types_code_active", `INSERT INTO service_types (code, name, category_id, department_id,
 		processing_time_days, fee, is_active) VALUES ('s1', 'Trùng mã', (SELECT id FROM service_categories WHERE code = 'C1'), $1, 3, 0, true)`,
 		f.department)
@@ -179,4 +179,13 @@ func TestSchema_DeletedDepartmentFreesCodeAndLeader(t *testing.T) {
 	f.wantViolation(t, "idx_departments_code_active", `INSERT INTO departments (code, name) VALUES ('d1', 'Trùng mã')`)
 	f.exec(t, `UPDATE departments SET deleted_at = now() WHERE id = $1`, f.department)
 	f.insert(t, `INSERT INTO departments (code, name, leader_id) VALUES ('d1', 'Lập lại mã', $1) RETURNING id`, f.staff)
+}
+
+// Nhóm dịch vụ xóa mềm (000007): mã chỉ không trùng trong các nhóm chưa xóa; thứ tự hiển thị không âm.
+func TestSchema_DeletedServiceCategoryFreesCode(t *testing.T) {
+	f := newSchemaFixture(t)
+	f.wantViolation(t, "chk_service_categories_sort_order",
+		`INSERT INTO service_categories (code, name, sort_order) VALUES ('C9', 'Thứ tự âm', -1)`)
+	f.exec(t, `UPDATE service_categories SET deleted_at = now() WHERE code = 'C1'`)
+	f.insert(t, `INSERT INTO service_categories (code, name) VALUES ('c1', 'Lập lại mã') RETURNING id`)
 }
