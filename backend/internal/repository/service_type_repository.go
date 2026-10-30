@@ -21,12 +21,13 @@ func NewServiceTypeRepository(db *gorm.DB) *ServiceTypeRepository {
 	return &ServiceTypeRepository{db: db}
 }
 
-// ServiceTypeRow là dịch vụ kèm tên nhóm, tên phòng ban (kể cả phòng đã xóa: dịch vụ của phòng đã xóa vẫn còn, đang
-// tắt) và số cán bộ phụ trách.
+// ServiceTypeRow là dịch vụ kèm tên nhóm, tên / địa chỉ phòng ban (kể cả phòng đã xóa: dịch vụ của phòng đã xóa vẫn
+// còn, đang tắt) và số cán bộ phụ trách.
 type ServiceTypeRow struct {
 	models.ServiceType `gorm:"embedded"`
 	CategoryName       string
 	DepartmentName     string
+	DepartmentAddress  *string
 	AssigneeCount      int64
 }
 
@@ -36,6 +37,8 @@ type ServiceTypeFilter struct {
 	CategoryID   uint
 	DepartmentID uint
 	IsActive     *bool
+	// OrderByName xếp theo tên (danh mục công khai); mặc định xếp theo mã (admin).
+	OrderByName bool
 }
 
 func (r *ServiceTypeRepository) List(ctx context.Context, f ServiceTypeFilter, p pagination.Page) ([]ServiceTypeRow, int64, error) {
@@ -44,7 +47,11 @@ func (r *ServiceTypeRepository) List(ctx context.Context, f ServiceTypeFilter, p
 		return nil, 0, err
 	}
 	var rows []ServiceTypeRow
-	err := pagination.Apply(r.withDetails(r.filtered(ctx, f)), p).Order("service_types.code").Scan(&rows).Error
+	order := "service_types.code"
+	if f.OrderByName {
+		order = "service_types.name, service_types.id"
+	}
+	err := pagination.Apply(r.withDetails(r.filtered(ctx, f)), p).Order(order).Scan(&rows).Error
 	return rows, total, err
 }
 
@@ -74,13 +81,15 @@ func (r *ServiceTypeRepository) filtered(ctx context.Context, f ServiceTypeFilte
 	}
 	if f.Q != "" {
 		pattern := containsPattern(f.Q)
-		q = q.Where("service_types.code ILIKE ? OR service_types.name ILIKE ?", pattern, pattern)
+		// Không dấu, không phân biệt hoa thường: "dang ky" khớp "Đăng ký" (extension unaccent, migration 000008).
+		q = q.Where("unaccent(service_types.code) ILIKE unaccent(?) OR unaccent(service_types.name) ILIKE unaccent(?)",
+			pattern, pattern)
 	}
 	return q
 }
 
 func (r *ServiceTypeRepository) withDetails(q *gorm.DB) *gorm.DB {
-	return q.Select(`service_types.*, c.name AS category_name, d.name AS department_name,
+	return q.Select(`service_types.*, c.name AS category_name, d.name AS department_name, d.address AS department_address,
 		(SELECT count(*) FROM service_assignments a WHERE a.service_type_id = service_types.id) AS assignee_count`).
 		Joins("JOIN service_categories c ON c.id = service_types.category_id").
 		Joins("JOIN departments d ON d.id = service_types.department_id")

@@ -8,7 +8,8 @@ import (
 	"github.com/awesome-academy/quoi_golang/backend/internal/services"
 )
 
-// registerClientRoutes đăng ký API cho công dân: /api/auth/* (đăng ký, đăng nhập, đăng xuất) và /api/me/*.
+// registerClientRoutes đăng ký API cho công dân: /api/auth/* (đăng ký, đăng nhập, đăng xuất), /api/me/* và danh mục
+// dịch vụ công khai.
 func registerClientRoutes(api *echo.Group, deps Deps, activity *services.ActivityLogService) {
 	citizens := repository.NewCitizenRepository(deps.DB)
 	h := handlers.NewCitizenAuthHandler(
@@ -25,6 +26,12 @@ func registerClientRoutes(api *echo.Group, deps Deps, activity *services.Activit
 	me := api.Group("/me", citizen)
 	me.GET("", h.Me)
 	me.PUT("/password", h.ChangePassword)
+
+	// Danh mục dịch vụ công khai, không cần đăng nhập.
+	catalog := handlers.NewServiceCatalogHandler(services.NewServiceCatalogService(repository.NewServiceTypeStore(deps.DB)))
+	api.GET("/service-categories", catalog.Categories)
+	api.GET("/services", catalog.List)
+	api.GET("/services/:id", catalog.Get)
 
 	// Chức năng công dân làm ở phase 11–14: khai báo trước để tài khoản chưa đổi mật khẩu bị chặn ngay từ bây giờ.
 	notImplemented(me.Group("", requirePasswordChanged), "/profile", "/applications", "/notifications", "/notification-settings")

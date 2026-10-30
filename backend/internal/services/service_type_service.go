@@ -33,8 +33,8 @@ func NewServiceTypeService(store *repository.ServiceTypeStore, activity Activity
 // List trả dịch vụ theo bộ lọc; manager luôn bị giới hạn trong phòng mình (lọc phòng khác hoặc chưa thuộc phòng → rỗng).
 func (s *ServiceTypeService) List(ctx context.Context, viewer *models.StaffAccount, q ServiceTypeQuery,
 	p pagination.Page) ([]repository.ServiceTypeRow, int64, error) {
-	if !validText(q.Q) || len([]rune(q.Q)) > maxServiceNameLen {
-		return nil, 0, apperr.Invalid("q", "Từ khóa không hợp lệ (tối đa 255 ký tự)")
+	if err := validateKeyword(q.Q); err != nil {
+		return nil, 0, err
 	}
 	f := repository.ServiceTypeFilter{Q: q.Q, CategoryID: q.CategoryID, DepartmentID: q.DepartmentID, IsActive: q.IsActive}
 	if viewer.Role != models.RoleSuperAdmin {
