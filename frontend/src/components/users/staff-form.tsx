@@ -3,6 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
@@ -28,7 +29,7 @@ const ROLE_OPTIONS: SelectOption[] = STAFF_ROLES.map((value) => ({ value, label:
 const FIELDS: readonly StaffField[] = ["email", "full_name", "role", "department_id", "phone", "address", "password"];
 
 type StaffFormProps = {
-  // Có staff = sửa (email không đổi được, gửi kèm updated_at đã đọc); không có = tạo mới.
+  // Có staff = sửa (email không đổi được, gửi kèm updated_at lúc form được dựng); không có = tạo mới.
   staff?: AdminStaff;
   // Tài khoản đang sửa là chính admin đang đăng nhập: không đổi được vai trò của mình.
   isSelf?: boolean;
@@ -36,12 +37,14 @@ type StaffFormProps = {
   onRebuild?: () => void;
 };
 
-// Form cán bộ. Super admin không thuộc phòng ban nào nên chọn vai trò này thì ô phòng ban ẩn và bị xóa. Form giữ nguyên khi
-// khóa / mở khóa / cấp lại mật khẩu (updated_at mới vẫn được dùng cho lần lưu sau); chỉ dựng lại qua onRebuild.
+// Form cán bộ. Super admin không thuộc phòng ban nào nên chọn vai trò này thì ô phòng ban ẩn và giá trị của nó bị
+// bỏ qua khi gửi. updated_at được ghim lúc dựng form: khóa / mở khóa / cấp lại mật khẩu tải lại dữ liệu nhưng không dựng lại
+// form và không đổi updated_at, nên lần lưu vẫn so với bản người dùng đang nhìn; form chỉ dựng lại qua onRebuild.
 export function StaffForm({ staff, isSelf = false, onRebuild }: StaffFormProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const editing = Boolean(staff?.id);
+  const [loadedUpdatedAt] = useState(() => staff?.updated_at ?? "");
   const departments = useQuery({
     queryKey: [...DEPARTMENTS_QUERY_KEY, "all"],
     queryFn: fetchAllDepartments,
@@ -81,7 +84,7 @@ export function StaffForm({ staff, isSelf = false, onRebuild }: StaffFormProps) 
     };
     try {
       if (staff?.id) {
-        await updateAdminStaff(staff.id, { ...profile, updated_at: staff.updated_at ?? "" });
+        await updateAdminStaff(staff.id, { ...profile, updated_at: loadedUpdatedAt });
         toast.success("Đã lưu tài khoản cán bộ.");
         await queryClient.invalidateQueries({ queryKey: STAFF_ADMIN_QUERY_KEY });
         onRebuild?.();

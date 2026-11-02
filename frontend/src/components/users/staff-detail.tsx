@@ -14,7 +14,8 @@ import { InfoList } from "@/components/users/info-list";
 import { StaffForm } from "@/components/users/staff-form";
 import { UserBreadcrumb } from "@/components/users/user-breadcrumb";
 import { STAFF_HOME } from "@/components/users/user-paths";
-import { useCurrentAdmin } from "@/hooks/use-current-admin";
+import { CURRENT_ADMIN_QUERY_KEY, useCurrentAdmin } from "@/hooks/use-current-admin";
+import { UNLOCK_DESCRIPTION } from "@/lib/account-status";
 import { formatDateTime } from "@/lib/activity-logs";
 import {
   deleteAdminStaff,
@@ -37,7 +38,8 @@ export function StaffDetail({ id }: { id: number }) {
     retry: false,
   });
   const data = staff.data;
-  // Tăng khi cần dựng lại form từ dữ liệu mới (sau khi lưu / 409); khóa, mở khóa, cấp lại mật khẩu giữ nguyên chỗ đang sửa.
+  // Tăng khi cần dựng lại form từ dữ liệu mới (sau khi lưu / 409); khóa, mở khóa, cấp lại mật khẩu giữ nguyên chỗ đang
+  // sửa (form ghim updated_at lúc dựng).
   const [formVersion, setFormVersion] = useState(0);
 
   // Chờ biết admin hiện tại để không thoáng hiện nút khóa / xóa trên chính tài khoản của mình.
@@ -73,12 +75,17 @@ export function StaffDetail({ id }: { id: number }) {
           deleteDescription="Chỉ xóa được khi cán bộ không còn giữ hồ sơ chưa trả kết quả và không phải super admin cuối cùng. Không thể hoàn tác."
           onToggleLock={async () => {
             await setStaffLocked(id, !locked);
-            toast.success(locked ? "Đã mở khóa tài khoản." : "Đã khóa tài khoản.");
+            toast.success(locked ? "Đã mở khóa tài khoản." : "Đã khóa tài khoản.", {
+              description: locked ? UNLOCK_DESCRIPTION : undefined,
+            });
             await refresh();
           }}
           onResetPassword={async (password) => {
             await resetStaffPassword(id, password);
-            await refresh();
+            // Tự cấp lại mật khẩu cho mình: phiên hiện tại bị thu hồi. Hỏi lại /admin/me để 401 đưa về trang đăng nhập
+            // (DashboardShell), thay vì ở lại trang với phiên đã chết.
+            if (isSelf) await queryClient.invalidateQueries({ queryKey: CURRENT_ADMIN_QUERY_KEY });
+            else await refresh();
           }}
           onDelete={async () => {
             await deleteAdminStaff(id);

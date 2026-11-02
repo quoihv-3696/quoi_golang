@@ -3,6 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
@@ -41,12 +42,15 @@ const FIELDS: readonly CitizenField[] = [
   "password",
 ];
 
-// Form công dân: có citizen = sửa hồ sơ (không có CCCD và mật khẩu: CCCD chỉ xem ở thông tin, gửi kèm updated_at đã đọc); không có = tạo mới.
-// Form giữ nguyên khi khóa / mở khóa / cấp lại mật khẩu (updated_at mới vẫn dùng cho lần lưu sau); chỉ dựng lại qua onRebuild.
+// Form công dân: có citizen = sửa hồ sơ (không có CCCD và mật khẩu: CCCD chỉ xem ở thông tin); không có = tạo mới.
+// updated_at (phiên bản hồ sơ cho khóa lạc quan) được ghim lúc dựng form: khóa / mở khóa / cấp lại mật khẩu tải lại dữ
+// liệu nhưng không dựng lại form và không đổi updated_at, nên lần lưu vẫn so với bản người dùng đang nhìn (ai khác sửa
+// trong lúc đó → 409 stale_update); form chỉ dựng lại (đọc updated_at mới) qua onRebuild.
 export function CitizenForm({ citizen, onRebuild }: { citizen?: AdminCitizenDetail; onRebuild?: () => void }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const editing = Boolean(citizen?.id);
+  const [loadedUpdatedAt] = useState(() => citizen?.updated_at ?? "");
   const form = useForm<CitizenValues>({
     resolver: zodResolver(editing ? editCitizenSchema : createCitizenSchema),
     defaultValues: {
@@ -74,14 +78,24 @@ export function CitizenForm({ citizen, onRebuild }: { citizen?: AdminCitizenDeta
           email: v.email,
           permanent_address: v.permanent_address,
           address: v.address || null,
-          updated_at: citizen.updated_at ?? "",
+          updated_at: loadedUpdatedAt,
         });
         toast.success("Đã lưu hồ sơ công dân.");
         await queryClient.invalidateQueries({ queryKey: CITIZEN_ADMIN_QUERY_KEY });
         onRebuild?.();
         return;
       }
-      const created = await createAdminCitizen({ ...v, address: v.address || undefined });
+      const created = await createAdminCitizen({
+        citizen_id_number: v.citizen_id_number,
+        password: v.password,
+        full_name: v.full_name,
+        date_of_birth: v.date_of_birth,
+        gender: v.gender,
+        permanent_address: v.permanent_address,
+        phone: v.phone,
+        email: v.email,
+        address: v.address || undefined,
+      });
       await queryClient.invalidateQueries({ queryKey: CITIZEN_ADMIN_QUERY_KEY });
       toast.success("Đã tạo tài khoản công dân.", { description: "Tài khoản phải đổi mật khẩu ở lần đăng nhập đầu." });
       if (created.id) router.push(citizenPath(created.id));

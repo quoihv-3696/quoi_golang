@@ -14,6 +14,7 @@ import { CitizenForm } from "@/components/users/citizen-form";
 import { InfoList } from "@/components/users/info-list";
 import { UserBreadcrumb } from "@/components/users/user-breadcrumb";
 import { CITIZENS_HOME } from "@/components/users/user-paths";
+import { UNLOCK_DESCRIPTION } from "@/lib/account-status";
 import { formatDateTime } from "@/lib/activity-logs";
 import {
   CITIZEN_ADMIN_QUERY_KEY,
@@ -34,7 +35,8 @@ export function CitizenDetail({ id }: { id: number }) {
     retry: false,
   });
   const data = citizen.data;
-  // Tăng khi cần dựng lại form từ dữ liệu mới (sau khi lưu / 409); khóa, mở khóa, cấp lại mật khẩu giữ nguyên chỗ đang sửa.
+  // Tăng khi cần dựng lại form từ dữ liệu mới (sau khi lưu / 409); khóa, mở khóa, cấp lại mật khẩu giữ nguyên chỗ đang
+  // sửa (form ghim updated_at lúc dựng).
   const [formVersion, setFormVersion] = useState(0);
 
   if (citizen.isLoading) return <Skeleton className="h-40 w-full" />;
@@ -71,7 +73,9 @@ export function CitizenDetail({ id }: { id: number }) {
           deleteDescription="Chỉ xóa được khi công dân không còn hồ sơ chưa trả kết quả. Không thể hoàn tác."
           onToggleLock={async () => {
             await setCitizenLocked(id, !locked);
-            toast.success(locked ? "Đã mở khóa tài khoản." : "Đã khóa tài khoản.");
+            toast.success(locked ? "Đã mở khóa tài khoản." : "Đã khóa tài khoản.", {
+              description: locked ? UNLOCK_DESCRIPTION : undefined,
+            });
             await refresh();
           }}
           onResetPassword={async (password) => {

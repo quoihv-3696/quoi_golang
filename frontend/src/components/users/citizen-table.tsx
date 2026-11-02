@@ -18,12 +18,14 @@ import { CITIZEN_ADMIN_QUERY_KEY, fetchAdminCitizens } from "@/lib/citizen-admin
 
 const STATUS_OPTIONS = Object.entries(ACCOUNT_STATUS_LABELS).map(([value, label]) => ({ value, label }));
 
+const FILTER_PARAMS = ["q", "status"];
+
 // Danh sách công dân: tìm theo họ tên / CCCD / email / SĐT, lọc trạng thái; trạng thái bảng nằm trên URL.
 export function CitizenTable() {
   const router = useRouter();
-  const { params } = useTableSearchParams();
+  const { params, get } = useTableSearchParams();
   // Đang tìm / lọc mà rỗng thì báo theo bộ lọc, không báo "chưa có công dân".
-  const filtered = Object.entries(params).some(([key, value]) => key !== "page" && key !== "size" && Boolean(value));
+  const filtered = FILTER_PARAMS.some((key) => Boolean(get(key)));
   const citizens = useQuery({
     queryKey: [...CITIZEN_ADMIN_QUERY_KEY, "list", params],
     queryFn: () => fetchAdminCitizens(params),
@@ -41,6 +43,7 @@ export function CitizenTable() {
             label="Lọc theo trạng thái"
             allLabel="Mọi trạng thái"
             options={STATUS_OPTIONS}
+            ignoreUnknown
           />
         </div>
         <Link href={NEW_CITIZEN_PATH} className={buttonVariants()}>

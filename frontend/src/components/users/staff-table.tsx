@@ -21,12 +21,14 @@ import { fetchAdminStaffList, STAFF_ADMIN_QUERY_KEY } from "@/lib/staff-admin";
 const ROLE_OPTIONS = STAFF_ROLES.map((value) => ({ value, label: STAFF_ROLE_LABELS[value] }));
 const STATUS_OPTIONS = Object.entries(ACCOUNT_STATUS_LABELS).map(([value, label]) => ({ value, label }));
 
+const FILTER_PARAMS = ["q", "role", "status", "department_id"];
+
 // Danh sách cán bộ: tìm theo họ tên / email, lọc vai trò, trạng thái, phòng ban; trạng thái bảng nằm trên URL.
 export function StaffTable() {
   const router = useRouter();
-  const { params } = useTableSearchParams();
+  const { params, get } = useTableSearchParams();
   // Đang tìm / lọc mà rỗng thì báo theo bộ lọc, không báo "chưa có cán bộ".
-  const filtered = Object.entries(params).some(([key, value]) => key !== "page" && key !== "size" && Boolean(value));
+  const filtered = FILTER_PARAMS.some((key) => Boolean(get(key)));
   const staff = useQuery({
     queryKey: [...STAFF_ADMIN_QUERY_KEY, "list", params],
     queryFn: () => fetchAdminStaffList(params),
@@ -43,12 +45,19 @@ export function StaffTable() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-1 flex-wrap items-center gap-2">
           <DataTableSearch placeholder="Tìm theo tên hoặc email…" />
-          <DataTableFilterSelect param="role" label="Lọc theo vai trò" allLabel="Mọi vai trò" options={ROLE_OPTIONS} />
+          <DataTableFilterSelect
+            param="role"
+            label="Lọc theo vai trò"
+            allLabel="Mọi vai trò"
+            options={ROLE_OPTIONS}
+            ignoreUnknown
+          />
           <DataTableFilterSelect
             param="status"
             label="Lọc theo trạng thái"
             allLabel="Mọi trạng thái"
             options={STATUS_OPTIONS}
+            ignoreUnknown
           />
           <DataTableFilterSelect
             param="department_id"
