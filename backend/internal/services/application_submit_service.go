@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 	"time"
 
@@ -19,6 +20,11 @@ const (
 	msgServiceNotAccepting = "Dịch vụ không có hoặc không nhận hồ sơ"
 	msgServiceUpdated      = "Dịch vụ vừa được cập nhật, vui lòng tải lại form rồi nộp lại"
 	msgSessionInvalid      = "Phiên đăng nhập không hợp lệ hoặc đã hết hạn"
+	msgSubmitBusy          = "Hệ thống đang bận nên hồ sơ chưa được nộp, vui lòng thử lại sau ít phút"
+
+	// submitTxTimeout là hạn của transaction nộp hồ sơ: chờ khóa quá lâu (vd. admin đang giữ dòng dịch vụ) thì trả 503
+	// thay vì giữ kết nối DB mãi.
+	submitTxTimeout = 15 * time.Second
 )
 
 // SubmitResult là hồ sơ vừa nộp.
@@ -33,22 +39,25 @@ type SubmitResult struct {
 // ApplicationSubmitService để công dân nộp hồ sơ dịch vụ: kiểm form động, lưu tệp, tạo hồ sơ + tài liệu + lịch sử +
 // thông báo trong một transaction, rồi gửi email xác nhận sau commit.
 type ApplicationSubmitService struct {
-	store    *repository.ApplicationStore
-	storage  storage.Storage
-	activity ActivityRecorder
-	emails   *NotificationEmailer
-	now      func() time.Time
+	store     *repository.ApplicationStore
+	storage   storage.Storage
+	activity  ActivityRecorder
+	emails    *NotificationEmailer
+	now       func() time.Time
+	txTimeout time.Duration
 }
 
 func NewApplicationSubmitService(store *repository.ApplicationStore, files storage.Storage, activity ActivityRecorder,
 	emails *NotificationEmailer) *ApplicationSubmitService {
-	return &ApplicationSubmitService{store: store, storage: files, activity: activity, emails: emails, now: time.Now}
+	return &ApplicationSubmitService{store: store, storage: files, activity: activity, emails: emails, now: time.Now,
+		txTimeout: submitTxTimeout}
 }
 
 // Submit nộp hồ sơ của citizen (công dân đang đăng nhập) cho dịch vụ serviceID. rawFormData là chuỗi JSON của form,
 // serviceVersion (tùy chọn, RFC 3339) là updated_at của dịch vụ lúc công dân tải form: khác bản đang lưu → 409
-// stale_update, bỏ trống thì không kiểm. parts là các ô tệp đã nhận. Thứ tự: kiểm form (422) → lưu tệp (sai loại 422, quá lớn 413) → transaction. Lỗi ở bước nào
-// sau khi đã lưu tệp thì xóa mọi tệp đã lưu, không để rác.
+// stale_update, bỏ trống thì không kiểm. parts là các ô tệp đã nhận. Thứ tự: kiểm form (422) → lưu tệp (sai loại 422,
+// quá lớn 413) → transaction (quá hạn txTimeout 503). Lỗi ở bước nào sau khi đã lưu tệp thì xóa mọi tệp đã lưu, không
+// để rác.
 func (s *ApplicationSubmitService) Submit(ctx context.Context, citizen *models.Citizen, serviceID uint, rawFormData, serviceVersion string,
 	parts []SubmitPart) (*SubmitResult, error) {
 	row, err := s.store.Services.Find(ctx, serviceID)
@@ -89,8 +98,16 @@ func (s *ApplicationSubmitService) Submit(ctx context.Context, citizen *models.C
 			s.deleteFiles(saved)
 		}
 	}()
-	// Transaction không hủy theo client: ngắt kết nối giữa lúc COMMIT không được để lại hồ sơ đã commit mà tệp đã bị xóa.
-	result, notice, citizenNow, err := s.create(context.WithoutCancel(ctx), citizen.ID, svc, sub, saved)
+	// Transaction không hủy theo client (ngắt kết nối giữa lúc COMMIT không được để lại hồ sơ đã commit mà tệp đã bị xóa)
+	// nhưng có hạn riêng txTimeout, như ActivityLogService.Log.
+	txCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), s.txTimeout)
+	defer cancel()
+	result, notice, citizenNow, err := s.create(txCtx, citizen.ID, svc, sub, saved)
+	if errors.Is(err, context.DeadlineExceeded) {
+		slog.WarnContext(ctx, "transaction nộp hồ sơ quá hạn", slog.Uint64("service_type_id", uint64(svc.ID)),
+			slog.Any("error", err))
+		return nil, apperr.Unavailable(msgSubmitBusy)
+	}
 	if err != nil {
 		return nil, err
 	}

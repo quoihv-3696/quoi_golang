@@ -11,7 +11,8 @@ import (
 )
 
 // PickAssignee chọn cán bộ nhận hồ sơ mới của dịch vụ và giữ khóa chia sẻ trên dòng cán bộ đó tới hết transaction (khóa
-// / xóa / chuyển phòng cán bộ phải chờ lần nộp này). Gọi sau khi đã khóa phòng ban và dịch vụ.
+// / xóa / chuyển phòng cán bộ phải chờ lần nộp này). Gọi sau khi đã khóa phòng ban và TRƯỚC khi khóa dịch vụ: thứ tự
+// phòng ban → cán bộ → dịch vụ như các thao tác quản trị, ngược lại sẽ tạo vòng chờ (deadlock).
 // Ưu tiên cán bộ phụ trách dịch vụ, đang hoạt động, chưa xóa, thuộc phòng của dịch vụ, ít hồ sơ chưa trả nhất (hòa thì id
 // nhỏ hơn); không có ai thì trưởng phòng nếu đang hoạt động; không có nữa thì nil (hồ sơ chưa giao).
 // Hai lần nộp cùng lúc có thể cùng chọn một người: chỉ là cân tải gần đúng.

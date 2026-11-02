@@ -48,9 +48,9 @@ func NewApplicationSubmitHandler(svc *services.ApplicationSubmitService) *Applic
 //	@Failure		403				{object}	apperr.Response	"Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu trước (password_change_required)"
 //	@Failure		404				{object}	apperr.Response	"Dịch vụ không có hoặc không nhận hồ sơ"
 //	@Failure		409				{object}	apperr.Response	"Dịch vụ vừa được sửa sau lúc tải form (stale_update) hoặc vừa chuyển phòng ban (conflict)"
-//	@Failure		413				{object}	apperr.Response	"Tệp vượt MAX_UPLOAD_MB hoặc request quá lớn"
+//	@Failure		413				{object}	apperr.Response	"Tệp vượt MAX_UPLOAD_MB, form_data quá 1MB hoặc request quá lớn"
 //	@Failure		422				{object}	apperr.Response	"Dữ liệu không hợp lệ: fields theo key trường của form, form_data, service_type_id hoặc file_N"
-//	@Failure		503				{object}	apperr.Response	"Không kiểm tra được phiên đăng nhập (Redis)"
+//	@Failure		503				{object}	apperr.Response	"Không kiểm tra được phiên đăng nhập (Redis), hoặc hệ thống bận nên chưa ghi được hồ sơ"
 //	@Router			/applications [post]
 func (h *ApplicationSubmitHandler) Submit(c *echo.Context) error {
 	citizen, ok := auth.CitizenFrom(c)

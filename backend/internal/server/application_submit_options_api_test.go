@@ -62,6 +62,19 @@ func TestApplicationSubmitAPI_SanitizesOriginalFileNames(t *testing.T) {
 	}
 }
 
+// form_data quá 1MB bị chặn trước khi đọc JSON (multipart vẫn nhận phần chữ tới ~18MB): 413, không tạo gì.
+func TestApplicationSubmitAPI_FormDataOverLimitIsPayloadTooLarge(t *testing.T) {
+	a := newSubmitAPI(t, 1<<20)
+	values := a.values(`{"full_name":"` + strings.Repeat("a", 1<<20) + `"}`)
+	res := a.post(t, values, twoFiles()...)
+	if res.Status != http.StatusRequestEntityTooLarge || errorCode(res) != "payload_too_large" {
+		t.Errorf("%d %.200s; muốn 413 payload_too_large", res.Status, res.Body)
+	}
+	if n := a.applications(t); n != 0 || a.storedFiles(t) != 0 {
+		t.Errorf("còn %d hồ sơ, %d tệp", n, a.storedFiles(t))
+	}
+}
+
 // Phần chữ của multipart vượt giới hạn bộ nhớ của form (multipart.ErrMessageTooLarge) là 413, không phải 400.
 func TestApplicationSubmitAPI_OversizedFormFieldIsPayloadTooLarge(t *testing.T) {
 	a := newSubmitAPI(t, 4<<20) // giới hạn body = 10 × 4MB + 1MB, đủ chứa form_data khổng lồ

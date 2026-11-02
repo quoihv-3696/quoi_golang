@@ -101,3 +101,27 @@ func TestApplicationSubmit_ServiceChangedBeforeTransactionDeletesSavedFiles(t *t
 		})
 	}
 }
+
+// Transaction nộp hồ sơ có hạn: transaction khác giữ khóa dòng dịch vụ quá lâu thì lần nộp trả 503 chứ không giữ kết nối
+// DB chờ mãi, và tệp đã lưu bị xóa.
+func TestApplicationSubmit_LockWaitPastTimeoutIsUnavailableAndDeletesFiles(t *testing.T) {
+	f := newSubmitFixture(t, oneMiB)
+	services.SetSubmitTxTimeout(f.svc, 300*time.Millisecond)
+	tx := f.db.Begin()
+	t.Cleanup(func() { tx.Rollback() })
+	if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Take(&models.ServiceType{}, f.service.ID).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	start := time.Now()
+	_, err := f.submit(validFormData, validParts())
+	appErr := wantAppErr(t, err, 503)
+	if appErr.Code != apperr.CodeUnavailable {
+		t.Errorf("code = %q, muốn %q", appErr.Code, apperr.CodeUnavailable)
+	}
+	if waited := time.Since(start); waited > 5*time.Second {
+		t.Errorf("chờ %v mới trả lỗi, muốn dừng ở hạn transaction", waited)
+	}
+	tx.Rollback()
+	f.wantNothingCreated(t)
+}

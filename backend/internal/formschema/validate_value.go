@@ -32,6 +32,9 @@ func checkValue(f Field, raw any) (any, string) {
 			}
 			return nil, f.Label + " không được để trống"
 		}
+		if f.Type == TypeCheckbox {
+			return false, "" // không gửi = không tích: lưu false như khi gửi false, không để hai cách lưu cùng một ý
+		}
 		return nil, ""
 	}
 	switch f.Type {
@@ -90,14 +93,15 @@ func checkTextValue(f Field, raw any) (any, string) {
 	return s, ""
 }
 
-// cleanText: UTF-8 hợp lệ và không có ký tự điều khiển (kể cả NUL, PostgreSQL không lưu được); textarea cho xuống dòng / tab.
+// cleanText: UTF-8 hợp lệ, không có ký tự điều khiển (kể cả NUL, PostgreSQL không lưu được) và ký tự điều khiển hướng
+// chữ (vd. U+202E đảo chiều làm cán bộ đọc sai nội dung); textarea cho xuống dòng / tab.
 func cleanText(s string, multiline bool) bool {
 	if !utf8.ValidString(s) {
 		return false
 	}
 	for _, r := range s {
 		allowedWhitespace := multiline && (r == '\n' || r == '\r' || r == '\t')
-		if unicode.IsControl(r) && !allowedWhitespace {
+		if (unicode.IsControl(r) && !allowedWhitespace) || unicode.Is(unicode.Bidi_Control, r) {
 			return false
 		}
 	}
@@ -121,7 +125,6 @@ func checkNumber(f Field, raw any) (any, string) {
 	case f.Max != nil && v > *f.Max:
 		return nil, fmt.Sprintf("%s phải từ %s trở xuống", f.Label, formatFloat(*f.Max))
 	}
-	// Số lưu dạng float64: số nguyên lớn hơn 2^53 không giữ nguyên độ chính xác.
 	// Số lưu dạng float64: số nguyên lớn hơn 2^53 không giữ nguyên độ chính xác.
 	return v, ""
 }

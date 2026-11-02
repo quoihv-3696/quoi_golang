@@ -3,6 +3,7 @@ package formschema
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"io"
 	"unicode/utf8"
 )
@@ -12,7 +13,8 @@ const formDataField = "form_data"
 
 // Submission là dữ liệu công dân nộp sau khi kiểm và chuẩn hóa theo form của dịch vụ.
 type Submission struct {
-	// Values chỉ gồm trường không phải file có nhập, đã chuẩn hóa (lưu vào applications.form_data).
+	// Values gồm trường không phải file có nhập, đã chuẩn hóa (lưu vào applications.form_data); checkbox luôn có giá
+	// trị (không gửi = false).
 	Values map[string]any
 	// Files: key trường file → tên các ô tệp (part) trường dùng, theo thứ tự công dân gửi.
 	Files map[string][]string
@@ -37,6 +39,14 @@ func ValidateData(fields []Field, rawFormData string, partNames []string) (Submi
 	data, reason := parseFormData(rawFormData)
 	if reason != "" {
 		errs[formDataField] = reason
+		return sub, errs
+	}
+
+	// Form hợp lệ không có nhiều key hơn số trường của dịch vụ (≤ MaxFields): quá số đó thì báo một lỗi chung thay vì
+	// một lỗi cho mỗi key lạ, để form_data nhồi rất nhiều key không làm phình bộ nhớ và response theo số key.
+	if len(data) > max(len(fields), MaxFields) {
+		errs[formDataField] = fmt.Sprintf("form_data có quá nhiều key (%d), biểu mẫu của dịch vụ chỉ có %d trường",
+			len(data), len(sub.Fields))
 		return sub, errs
 	}
 

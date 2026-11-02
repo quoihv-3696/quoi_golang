@@ -2803,7 +2803,7 @@ const docTemplate = `{
                         }
                     },
                     "413": {
-                        "description": "Tệp vượt MAX_UPLOAD_MB hoặc request quá lớn",
+                        "description": "Tệp vượt MAX_UPLOAD_MB, form_data quá 1MB hoặc request quá lớn",
                         "schema": {
                             "$ref": "#/definitions/apperr.Response"
                         }
@@ -2815,7 +2815,7 @@ const docTemplate = `{
                         }
                     },
                     "503": {
-                        "description": "Không kiểm tra được phiên đăng nhập (Redis)",
+                        "description": "Không kiểm tra được phiên đăng nhập (Redis), hoặc hệ thống bận nên chưa ghi được hồ sơ",
                         "schema": {
                             "$ref": "#/definitions/apperr.Response"
                         }

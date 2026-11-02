@@ -19,8 +19,14 @@ import (
 	"github.com/awesome-academy/quoi_golang/backend/internal/services"
 )
 
-// submitFormMemory là phần multipart giữ trong RAM; tệp lớn hơn được ghi ra thư mục tạm (xóa bằng submitForm.close).
-const submitFormMemory = 8 << 20
+const (
+	// submitFormMemory là phần multipart giữ trong RAM; tệp lớn hơn được ghi ra thư mục tạm (xóa bằng submitForm.close).
+	submitFormMemory = 8 << 20
+	// maxFormDataBytes giới hạn form_data: form có tối đa formschema.MaxFields trường, chuỗi dài nhất 5000 ký tự, nên
+	// dữ liệu thật chỉ vài trăm KB. mime/multipart vẫn nhận phần chữ tới submitFormMemory + 10MB, và đọc JSON cỡ đó
+	// (nhồi nhiều key) tốn cả GB bộ nhớ, nên chặn trước khi đọc.
+	maxFormDataBytes = 1 << 20
+)
 
 // partNamePattern: chỉ nhận ô tệp file_1..file_10 (khớp dto.MaxApplicationFiles và swagger).
 var partNamePattern = regexp.MustCompile(`^file_([1-9]|10)$`)
@@ -44,7 +50,8 @@ func (f *submitForm) close() {
 }
 
 // parseSubmitForm đọc multipart của POST /applications: service_type_id, form_data và các ô tệp file_N. Body không phải
-// multipart → 400; sai service_type_id / thiếu form_data / ô tệp lạ, nhiều tệp trong một ô, quá số tệp → 422 theo ô.
+// multipart → 400; form_data quá maxFormDataBytes → 413; sai service_type_id / thiếu form_data / ô tệp lạ, nhiều tệp
+// trong một ô, quá số tệp → 422 theo ô.
 func parseSubmitForm(r *http.Request) (*submitForm, error) {
 	if err := r.ParseMultipartForm(submitFormMemory); err != nil {
 		return nil, multipartError(err)
@@ -59,6 +66,10 @@ func parseSubmitForm(r *http.Request) (*submitForm, error) {
 	form.serviceID = uint(id)
 	form.serviceVersion = firstValue(r.MultipartForm, "service_version")
 	form.formData = firstValue(r.MultipartForm, "form_data")
+	if len(form.formData) > maxFormDataBytes {
+		form.close()
+		return nil, apperr.TooLarge(fmt.Sprintf("form_data tối đa %dMB", maxFormDataBytes>>20))
+	}
 	if strings.TrimSpace(form.formData) == "" {
 		fields["form_data"] = "form_data không được để trống"
 	}

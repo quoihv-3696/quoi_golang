@@ -1,6 +1,7 @@
 package formschema_test
 
 import (
+	"fmt"
 	"reflect"
 	"strings"
 	"testing"
@@ -40,6 +41,9 @@ func TestValidateData_FieldValues(t *testing.T) {
 		{"textarea cho xuống dòng và tab", field("t", formschema.TypeTextarea), `{"t":"a\r\nb\tc"}`, "a\r\nb\tc", ""},
 		{"textarea chặn NUL", field("t", formschema.TypeTextarea), `{"t":"a\u0000"}`, nil, "ký tự không hợp lệ"},
 		{"textarea chặn ký tự điều khiển khác", field("t", formschema.TypeTextarea), `{"t":"a\u0007"}`, nil, "ký tự không hợp lệ"},
+		{"text chặn ký tự đảo chiều chữ", field("t", formschema.TypeText), `{"t":"abc\u202edef"}`, nil, "ký tự không hợp lệ"},
+		{"textarea chặn ký tự cô lập hướng chữ", field("t", formschema.TypeTextarea), `{"t":"a\u2066b\u2069"}`, nil, "ký tự không hợp lệ"},
+		{"text giữ zero-width joiner của emoji", field("t", formschema.TypeText), `{"t":"👨\u200d👩"}`, "👨\u200d👩", ""},
 		{"textarea mặc định 2000 ký tự", field("t", formschema.TypeTextarea), `{"t":"` + strings.Repeat("a", 2001) + `"}`, nil, "tối đa 2000"},
 		{"textarea đúng 2000 ký tự", field("t", formschema.TypeTextarea), `{"t":"` + strings.Repeat("ạ", 2000) + `"}`, strings.Repeat("ạ", 2000), ""},
 		{"number hợp lệ", number, `{"n":2.5}`, 2.5, ""},
@@ -62,6 +66,8 @@ func TestValidateData_FieldValues(t *testing.T) {
 		{"checkbox required mà false", field("c", formschema.TypeCheckbox), `{"c":false}`, nil, "phải được tích"},
 		{"checkbox required mà thiếu", field("c", formschema.TypeCheckbox), `{}`, nil, "phải được tích"},
 		{"checkbox tùy chọn false", optional("c", formschema.TypeCheckbox), `{"c":false}`, false, ""},
+		{"checkbox tùy chọn không gửi lưu false", optional("c", formschema.TypeCheckbox), `{}`, false, ""},
+		{"checkbox tùy chọn null lưu false", optional("c", formschema.TypeCheckbox), `{"c":null}`, false, ""},
 		{"checkbox không phải bool", field("c", formschema.TypeCheckbox), `{"c":"true"}`, nil, "true hoặc false"},
 		{"email chữ hoa lưu chữ thường", field("e", formschema.TypeEmail), `{"e":" An.Nguyen@Example.COM "}`, "an.nguyen@example.com", ""},
 		{"email sai", field("e", formschema.TypeEmail), `{"e":"khong-phai-email"}`, nil, "email hợp lệ"},
@@ -133,6 +139,28 @@ func TestValidateData_KeysAndActiveFields(t *testing.T) {
 	}
 	if !reflect.DeepEqual(keys, []string{"name", "note"}) {
 		t.Errorf("bản chụp = %v, muốn chỉ các trường đang bật theo thứ tự", keys)
+	}
+}
+
+// form_data nhồi rất nhiều key lạ: một lỗi chung ở form_data, không phải một lỗi cho mỗi key (response và bộ nhớ không
+// phình theo số key client gửi).
+func TestValidateData_TooManyKeysIsOneError(t *testing.T) {
+	fields := []formschema.Field{field("name", formschema.TypeText)}
+	var b strings.Builder
+	b.WriteString(`{"name":"An"`)
+	for i := range formschema.MaxFields {
+		fmt.Fprintf(&b, `,"k%d":1`, i)
+	}
+	b.WriteString("}")
+	_, errs := formschema.ValidateData(fields, b.String(), nil)
+	if len(errs) != 1 || !strings.Contains(errs["form_data"], "quá nhiều") {
+		t.Fatalf("có %d lỗi (%.200v), muốn đúng một lỗi ở form_data", len(errs), errs)
+	}
+
+	// Không quá MaxFields key thì vẫn báo lỗi theo từng key lạ.
+	_, errs = formschema.ValidateData(fields, `{"name":"An","stray":1}`, nil)
+	if len(errs) != 1 || errs["stray"] == "" {
+		t.Errorf("lỗi = %v, muốn lỗi theo key stray", errs)
 	}
 }
 
