@@ -10,6 +10,7 @@ import (
 	"github.com/awesome-academy/quoi_golang/backend/internal/apperr"
 	"github.com/awesome-academy/quoi_golang/backend/internal/dto"
 	"github.com/awesome-academy/quoi_golang/backend/internal/models"
+	"github.com/awesome-academy/quoi_golang/backend/internal/phone"
 )
 
 // Giới hạn theo cột của bảng staff_accounts.
@@ -34,11 +35,11 @@ func validStaffRole(role models.StaffRole) bool {
 
 // checkStaffProfile chuẩn hóa (bỏ khoảng trắng thừa, SĐT một dạng) rồi kiểm từng trường, trả lỗi theo trường (rỗng =
 // hợp lệ). staff / manager bắt buộc có phòng ban, super admin không thuộc phòng nào.
-func checkStaffProfile(fullName, role string, phone, address *string, departmentID *uint) (staffProfile, map[string]string) {
+func checkStaffProfile(fullName, role string, phoneNumber, address *string, departmentID *uint) (staffProfile, map[string]string) {
 	p := staffProfile{FullName: strings.TrimSpace(fullName), Role: models.StaffRole(role),
-		Phone: trimOptional(phone), Address: trimOptional(address), DepartmentID: departmentID}
+		Phone: trimOptional(phoneNumber), Address: trimOptional(address), DepartmentID: departmentID}
 	if p.Phone != nil {
-		normalized := normalizePhone(*p.Phone)
+		normalized := phone.Normalize(*p.Phone)
 		p.Phone = &normalized
 	}
 	fields := map[string]string{}
@@ -48,7 +49,7 @@ func checkStaffProfile(fullName, role string, phone, address *string, department
 	if reason := checkOptionalText(p.Address, "Địa chỉ", maxStaffAddressLen); reason != "" {
 		fields["address"] = reason
 	}
-	if p.Phone != nil && !phonePattern.MatchString(*p.Phone) {
+	if p.Phone != nil && !phone.Valid(*p.Phone) {
 		fields["phone"] = "Số điện thoại không hợp lệ (bắt đầu bằng 0, hoặc + và mã quốc gia)"
 	}
 	switch {
