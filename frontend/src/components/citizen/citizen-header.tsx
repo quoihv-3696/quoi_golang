@@ -8,15 +8,14 @@ import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useCurrentCitizen } from "@/hooks/use-current-citizen";
 import { logoutCitizen } from "@/lib/citizen-auth";
-
-const AUTH_PAGES = ["/login", "/register"];
+import { CITIZEN_AUTH_PAGES, CITIZEN_LOGIN, CITIZEN_REGISTER } from "@/lib/citizen-paths";
 
 // Header trang công dân: khách thấy Đăng nhập / Đăng ký (kèm ?next= để quay lại trang đang xem), công dân đã đăng nhập
 // thấy tên và Đăng xuất (phiên nằm ở cookie, xác nhận qua /api/me).
 export function CitizenHeader() {
   const pathname = usePathname();
   const { signedIn, citizen, isLoading, error, refetch } = useCurrentCitizen();
-  const next = AUTH_PAGES.includes(pathname) || pathname === "/" ? "" : `?next=${encodeURIComponent(pathname)}`;
+  const next = CITIZEN_AUTH_PAGES.includes(pathname) || pathname === "/" ? "" : `?next=${encodeURIComponent(pathname)}`;
 
   async function logout() {
     if (await logoutCitizen()) toast.success("Đã đăng xuất.");
@@ -63,10 +62,10 @@ export function CitizenHeader() {
             </>
           ) : (
             <>
-              <Link href={`/login${next}`} className={buttonVariants({ variant: "ghost", size: "sm" })}>
+              <Link href={`${CITIZEN_LOGIN}${next}`} className={buttonVariants({ variant: "ghost", size: "sm" })}>
                 Đăng nhập
               </Link>
-              <Link href={`/register${next}`} className={buttonVariants({ size: "sm" })}>
+              <Link href={`${CITIZEN_REGISTER}${next}`} className={buttonVariants({ size: "sm" })}>
                 Đăng ký
               </Link>
             </>

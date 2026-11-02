@@ -7,9 +7,9 @@ import { useEffect, useRef } from "react";
 import { ADMIN_LOGIN } from "@/lib/admin-paths";
 import { subscribeAdminLocked } from "@/lib/admin-session";
 import { api } from "@/lib/api-client";
+import { CITIZEN_LOGIN } from "@/lib/citizen-paths";
 import { citizenApi, emitCitizenSession, subscribeCitizenSession } from "@/lib/citizen-session";
 
-const CITIZEN_LOGIN = "/login";
 const SETTLE_MS = 3000;
 
 // Tài khoản đang đăng nhập bị khóa giữa chừng (API trả 403 account_locked ở bất kỳ lời gọi nào): đăng xuất rồi đưa về

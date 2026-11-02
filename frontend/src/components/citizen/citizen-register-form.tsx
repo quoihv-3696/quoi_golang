@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
 import { useSignedInRedirect } from "@/hooks/use-signed-in-redirect";
 import { registerCitizen } from "@/lib/citizen-auth";
+import { CITIZEN_LOGIN } from "@/lib/citizen-paths";
 
 const GENDER_OPTIONS = [
   { value: "male", label: "Nam" },
@@ -94,7 +95,7 @@ export function CitizenRegisterForm() {
     }
     if (result.registered) {
       toast.success("Đăng ký thành công. Vui lòng đăng nhập.");
-      router.push(`/login${nextQuery}`);
+      router.push(`${CITIZEN_LOGIN}${nextQuery}`);
       return;
     }
     // 422 / 409: gắn lỗi vào đúng ô (vd. CCCD, email, SĐT đã được dùng); lỗi khác báo chung.
@@ -129,7 +130,7 @@ export function CitizenRegisterForm() {
         </Button>
         <p className="text-muted-foreground text-center text-sm">
           Đã có tài khoản?{" "}
-          <Link href={`/login${nextQuery}`} className="text-foreground underline underline-offset-4">
+          <Link href={`${CITIZEN_LOGIN}${nextQuery}`} className="text-foreground underline underline-offset-4">
             Đăng nhập
           </Link>
         </p>
