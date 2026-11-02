@@ -3,3 +3,6 @@ export const CITIZEN_LOGIN = "/login";
 export const CITIZEN_REGISTER = "/register";
 // Trang đăng nhập / đăng ký: không giữ ?next= trỏ về chính chúng.
 export const CITIZEN_AUTH_PAGES: readonly string[] = [CITIZEN_LOGIN, CITIZEN_REGISTER];
+// Hồ sơ cá nhân và đổi mật khẩu của công dân đã đăng nhập.
+export const CITIZEN_PROFILE = "/profile";
+export const CITIZEN_PASSWORD = "/profile/password";

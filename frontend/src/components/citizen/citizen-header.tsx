@@ -8,7 +8,13 @@ import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useCurrentCitizen } from "@/hooks/use-current-citizen";
 import { logoutCitizen } from "@/lib/citizen-auth";
-import { CITIZEN_AUTH_PAGES, CITIZEN_LOGIN, CITIZEN_REGISTER } from "@/lib/citizen-paths";
+import {
+  CITIZEN_AUTH_PAGES,
+  CITIZEN_LOGIN,
+  CITIZEN_PASSWORD,
+  CITIZEN_PROFILE,
+  CITIZEN_REGISTER,
+} from "@/lib/citizen-paths";
 
 // Header trang công dân: khách thấy Đăng nhập / Đăng ký (kèm ?next= để quay lại trang đang xem), công dân đã đăng nhập
 // thấy tên và Đăng xuất (phiên nằm ở cookie, xác nhận qua /api/me).
@@ -25,17 +31,18 @@ export function CitizenHeader() {
 
   return (
     <header className="bg-background/95 sticky top-0 z-20 border-b backdrop-blur">
-      <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-6 px-4">
-        <Link href="/" className="flex items-center gap-2 font-semibold">
+      <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-3 px-4 sm:gap-6">
+        {/* Màn hẹp chỉ hiện biểu tượng để tên công dân và nút đăng xuất đủ chỗ trên một dòng. */}
+        <Link href="/" aria-label="Dịch vụ công trực tuyến" className="flex shrink-0 items-center gap-2 font-semibold">
           <Landmark className="text-primary size-5" />
-          Dịch vụ công trực tuyến
+          <span className="hidden sm:inline">Dịch vụ công trực tuyến</span>
         </Link>
         <nav className="text-muted-foreground hidden text-sm sm:block">
           <Link href="/" className="hover:text-foreground">
             Danh mục dịch vụ
           </Link>
         </nav>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex min-w-0 items-center gap-2">
           {isLoading ? (
             // Chờ GET /api/me xác nhận cookie phiên, tránh nháy nút Đăng nhập với người đã đăng nhập.
             <span className="bg-muted h-8 w-32 animate-pulse rounded-md" aria-hidden />
@@ -50,10 +57,12 @@ export function CitizenHeader() {
                   </Button>
                 </span>
               ) : (
-                <span className="flex items-center gap-1.5 text-sm">
-                  <UserRound className="text-muted-foreground size-4" />
-                  {citizen?.full_name}
-                </span>
+                <Link href={CITIZEN_PROFILE} className="hover:text-primary flex min-w-0 items-center gap-1.5 text-sm">
+                  <UserRound className="text-muted-foreground size-4 shrink-0" />
+                  <span className="max-w-32 truncate sm:max-w-60" title={citizen?.full_name}>
+                    {citizen?.full_name}
+                  </span>
+                </Link>
               )}
               <Button variant="ghost" size="sm" onClick={logout}>
                 <LogOut />
@@ -75,6 +84,11 @@ export function CitizenHeader() {
       {citizen?.must_change_password && (
         <p className="border-t bg-amber-50 px-4 py-2 text-center text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
           Tài khoản của bạn cần đổi mật khẩu trước khi sử dụng các dịch vụ trực tuyến.
+          {pathname !== CITIZEN_PASSWORD && (
+            <Link href={CITIZEN_PASSWORD} className="ml-2 font-medium underline underline-offset-4">
+              Đổi mật khẩu ngay
+            </Link>
+          )}
         </p>
       )}
     </header>
