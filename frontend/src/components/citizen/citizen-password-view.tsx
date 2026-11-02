@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { ChangePasswordForm, type ChangePasswordValues } from "@/components/change-password-form";
+import { LoadError } from "@/components/citizen/load-error";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -15,12 +16,13 @@ import { type CurrentCitizen, logoutCitizen } from "@/lib/citizen-auth";
 import { CITIZEN_PASSWORD, CITIZEN_PROFILE } from "@/lib/citizen-paths";
 import { changeCitizenPassword } from "@/lib/citizen-profile";
 import { emitCitizenSession } from "@/lib/citizen-session";
+import { safeNextPath } from "@/lib/safe-next-path";
 
 // Trang đổi mật khẩu công dân; tài khoản mới cấp / vừa được cán bộ cấp lại mật khẩu bị dẫn tới đây (must_change_password).
 export function CitizenPasswordView() {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { citizen, guest } = useRequireCitizen(CITIZEN_PASSWORD);
+  const { citizen, guest, error, refetch } = useRequireCitizen(CITIZEN_PASSWORD);
 
   async function submit(values: ChangePasswordValues) {
     const result = await changeCitizenPassword({
@@ -39,10 +41,18 @@ export function CitizenPasswordView() {
     );
     emitCitizenSession("signed-in");
     toast.success("Đã đổi mật khẩu. Các phiên đăng nhập khác đã bị đăng xuất.");
-    router.replace(CITIZEN_PROFILE);
+    // Đổi xong tới trang định vào lúc đăng nhập (?next=, xem useSignedInRedirect), mặc định trang hồ sơ.
+    const next = new URLSearchParams(window.location.search).get("next");
+    const target = safeNextPath(next, window.location.origin, CITIZEN_PROFILE);
+    router.replace(target.startsWith(CITIZEN_PASSWORD) ? CITIZEN_PROFILE : target);
   }
 
-  if (!citizen) return guest ? null : <Skeleton className="mx-auto h-72 w-full max-w-sm" />;
+  if (!citizen) {
+    if (guest) return null;
+    // /api/me lỗi mạng / 5xx (chưa rõ có phiên): báo lỗi kèm thử lại thay vì skeleton mãi.
+    if (error) return <LoadError message={error.message} onRetry={() => void refetch()} />;
+    return <Skeleton className="mx-auto h-72 w-full max-w-sm" />;
+  }
 
   return (
     <div className="flex flex-1 items-start justify-center sm:items-center">

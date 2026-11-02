@@ -15,8 +15,8 @@ import {
   GENDER_OPTIONS,
   today,
 } from "@/components/users/citizen-schema";
-import { applyFieldErrors, staleDescription } from "@/components/users/form-errors";
-import { isStaleUpdate } from "@/lib/api-client";
+import { applyFieldErrors } from "@/components/users/form-errors";
+import { type ApiError, isStaleUpdate } from "@/lib/api-client";
 import { type CitizenProfile, updateCitizenProfile } from "@/lib/citizen-profile";
 
 type InputProps = Pick<React.ComponentProps<"input">, "type" | "autoComplete" | "inputMode" | "max">;
@@ -34,8 +34,8 @@ type ProfileFormProps = {
   profile: CitizenProfile;
   onSaved: (profile: CitizenProfile) => void;
   onCancel: () => void;
-  // 409 stale_update: hồ sơ đã sửa ở nơi khác; nơi gọi tải lại rồi dựng lại form từ bản mới.
-  onStale: () => void;
+  // 409 stale_update: hồ sơ đã sửa ở nơi khác; nơi gọi tải lại rồi dựng lại form từ bản mới và báo cho người dùng.
+  onStale: (err: ApiError) => Promise<void>;
 };
 
 // Form sửa hồ sơ trên trang công dân (không có CCCD và mật khẩu). updated_at được ghim lúc dựng form để khóa lạc quan so
@@ -73,15 +73,14 @@ export function ProfileForm({ profile, onSaved, onCancel, onStale }: ProfileForm
       toast.success("Đã lưu thông tin cá nhân.");
       onSaved(saved);
     } catch (err) {
+      // Nơi gọi tải lại rồi tự báo (form dựng lại hay giữ nguyên tùy tải lại được không); chờ xong mới mở lại nút Lưu.
+      if (isStaleUpdate(err)) return onStale(err as ApiError);
       // 422 / 409 trùng email, SĐT: giữ nguyên nội dung đã nhập, gắn lỗi vào đúng ô.
       if (applyFieldErrors(form, err, FIELDS)) {
         toast.error("Vui lòng kiểm tra lại các ô báo lỗi.");
         return;
       }
-      toast.error(err instanceof Error ? err.message : "Chưa lưu được thông tin cá nhân.", {
-        description: staleDescription(err),
-      });
-      if (isStaleUpdate(err)) onStale();
+      toast.error(err instanceof Error ? err.message : "Chưa lưu được thông tin cá nhân.");
     }
   }
 
