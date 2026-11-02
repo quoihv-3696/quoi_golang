@@ -45,7 +45,8 @@ func (r *StaffAccountRepository) filtered(ctx context.Context, f StaffAccountFil
 	}
 	if f.Q != "" {
 		pattern := containsPattern(f.Q)
-		q = q.Where("unaccent(staff_accounts.full_name) ILIKE unaccent(?) OR staff_accounts.email ILIKE ?", pattern, pattern)
+		// f_unaccent (không phải unaccent) để khớp index GIN trigram của migration 000009.
+		q = q.Where("f_unaccent(staff_accounts.full_name) ILIKE f_unaccent(?) OR staff_accounts.email ILIKE ?", pattern, pattern)
 	}
 	return q
 }

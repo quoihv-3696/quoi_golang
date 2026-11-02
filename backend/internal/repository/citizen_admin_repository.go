@@ -30,7 +30,8 @@ func (r *CitizenRepository) List(ctx context.Context, f CitizenFilter, p paginat
 		}
 		if f.Q != "" {
 			pattern := containsPattern(f.Q)
-			q = q.Where("unaccent(full_name) ILIKE unaccent(?) OR citizen_id_number ILIKE ? OR email ILIKE ? OR phone ILIKE ?",
+			// f_unaccent (không phải unaccent) để khớp index GIN trigram của migration 000009.
+			q = q.Where("f_unaccent(full_name) ILIKE f_unaccent(?) OR citizen_id_number ILIKE ? OR email ILIKE ? OR phone ILIKE ?",
 				pattern, pattern, pattern, pattern)
 		}
 		return q
