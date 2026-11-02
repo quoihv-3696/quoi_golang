@@ -55,6 +55,17 @@ func (r *CitizenRepository) Lock(ctx context.Context, id uint) (*models.Citizen,
 	return &c, err
 }
 
+// LockShared đọc công dân chưa xóa và giữ khóa chia sẻ tới hết transaction: xóa / khóa tài khoản (FOR UPDATE) phải chờ
+// lần nộp hồ sơ đang chạy, và ngược lại nộp hồ sơ chờ lần xóa xong rồi thấy tài khoản đã mất; không có thì ErrNotFound.
+func (r *CitizenRepository) LockShared(ctx context.Context, id uint) (*models.Citizen, error) {
+	var c models.Citizen
+	err := r.db.WithContext(ctx).Clauses(clause.Locking{Strength: "SHARE"}).Where("id = ?", id).Take(&c).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, ErrNotFound
+	}
+	return &c, err
+}
+
 // UpdateProfile ghi các trường super admin được sửa (không có CCCD, mật khẩu, trạng thái); trùng email / SĐT với
 // tài khoản chưa xóa khác thì ErrDuplicate.
 func (r *CitizenRepository) UpdateProfile(ctx context.Context, c *models.Citizen) error {

@@ -2,7 +2,9 @@ package database_test
 
 import (
 	"context"
+	"encoding/json"
 	"regexp"
+	"slices"
 	"testing"
 	"time"
 
@@ -10,6 +12,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/awesome-academy/quoi_golang/backend/internal/database"
+	"github.com/awesome-academy/quoi_golang/backend/internal/formschema"
 	"github.com/awesome-academy/quoi_golang/backend/internal/models"
 	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
 )
@@ -140,6 +143,19 @@ func TestSeed_DemoDataFollowsBusinessRules(t *testing.T) {
 		db.Where("application_id = ? AND recipient_id IS NOT NULL", a.ID).Order("created_at DESC").First(&last)
 		if a.AssigneeID != nil && (last.RecipientID == nil || *last.RecipientID != *a.AssigneeID) {
 			t.Errorf("hồ sơ %s: người đang giữ %v khác người nhận cuối trong lịch sử %v", a.Code, a.AssigneeID, last.RecipientID)
+		}
+		// form_fields là bản chụp trường đang bật của dịch vụ lúc nộp (dịch vụ demo đều có form).
+		var svc models.ServiceType
+		db.First(&svc, a.ServiceTypeID)
+		var snapshot, current []formschema.Field
+		if err := json.Unmarshal(a.FormFields, &snapshot); err != nil || len(snapshot) == 0 {
+			t.Errorf("hồ sơ %s: form_fields = %s, muốn bản chụp trường đang bật", a.Code, a.FormFields)
+		}
+		_ = json.Unmarshal(svc.FormFields, &current)
+		for _, f := range current {
+			if f.IsActive() != slices.ContainsFunc(snapshot, func(x formschema.Field) bool { return x.Key == f.Key }) {
+				t.Errorf("hồ sơ %s: trường %s (bật = %v) không khớp bản chụp", a.Code, f.Key, f.IsActive())
+			}
 		}
 		if (a.Status == models.StatusApproved || a.Status == models.StatusRejected) && a.DecidedAt == nil {
 			t.Errorf("hồ sơ %s đã %s nhưng thiếu decided_at", a.Code, a.Status)

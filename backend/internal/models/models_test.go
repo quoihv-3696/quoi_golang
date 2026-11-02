@@ -15,6 +15,14 @@ func TestFormatApplicationCode(t *testing.T) {
 	}
 }
 
+// Ngày trong mã theo giờ Việt Nam: 18:00 UTC ngày 1/11 đã là 01:00 ngày 2/11 ở Việt Nam.
+func TestFormatApplicationCode_UsesVietnamDate(t *testing.T) {
+	at := time.Date(2026, 11, 1, 18, 0, 0, 0, time.UTC)
+	if got := models.FormatApplicationCode(at, 7); got != "HS-20261102-000007" {
+		t.Errorf("FormatApplicationCode = %q, muốn HS-20261102-000007", got)
+	}
+}
+
 func TestJSON_ValueAndScan(t *testing.T) {
 	j := models.MustJSON(map[string]any{"a": 1})
 	v, err := j.Value()

@@ -21,6 +21,10 @@ export type ServiceFormField = {
   help?: string;
   options?: string[];
   multiple: boolean;
+  // Giới hạn do cán bộ cấu hình: độ dài tối đa (text / textarea), khoảng giá trị (number).
+  max_length?: number;
+  min?: number;
+  max?: number;
 };
 
 export type ServiceSummary = {
@@ -38,6 +42,8 @@ export type ServiceDetail = ServiceSummary & {
   description: string | null;
   // Ghi chú tự do của cán bộ (không còn là danh sách giấy tờ).
   requirements: string | null;
+  // Phiên bản biểu mẫu lúc tải (gửi kèm khi nộp để server phát hiện biểu mẫu đã đổi).
+  updated_at: string;
   // Chỉ các trường đang dùng; trường kiểu "file" là giấy tờ cần nộp.
   form_fields: ServiceFormField[];
 };
@@ -67,6 +73,9 @@ function toField(f: RawField): ServiceFormField {
     help: f.help || undefined,
     options: f.options?.length ? f.options : undefined,
     multiple: f.multiple ?? false,
+    max_length: f.max_length || undefined,
+    min: f.min,
+    max: f.max,
   };
 }
 
@@ -75,6 +84,7 @@ function toDetail(d: RawDetail): ServiceDetail {
     ...toSummary(d),
     description: d.description ?? null,
     requirements: d.requirements?.trim() || null,
+    updated_at: d.updated_at ?? "",
     form_fields: (d.form_fields ?? []).map(toField),
   };
 }

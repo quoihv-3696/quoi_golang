@@ -10,14 +10,13 @@ import (
 	"github.com/awesome-academy/quoi_golang/backend/internal/auth"
 	"github.com/awesome-academy/quoi_golang/backend/internal/dto"
 	"github.com/awesome-academy/quoi_golang/backend/internal/models"
+	"github.com/awesome-academy/quoi_golang/backend/internal/phone"
 )
 
 var (
 	// CCCD 12 chữ số (BR1); không nhận CMND 9 số đã hết hiệu lực từ 01/01/2025.
 	cccdPattern = regexp.MustCompile(`^[0-9]{12}$`)
-	// SĐT sau normalizePhone, 8–15 chữ số: số Việt Nam 0xxx (sau số 0 đầu không còn 0) hoặc số nước ngoài +<mã nước>.
-	phonePattern = regexp.MustCompile(`^(0[1-9][0-9]{6,13}|\+[1-9][0-9]{7,14})$`)
-	earliestDOB  = time.Date(1900, 1, 1, 0, 0, 0, 0, time.UTC)
+	earliestDOB = time.Date(1900, 1, 1, 0, 0, 0, 0, time.UTC)
 )
 
 // normalizeRegister bỏ khoảng trắng thừa; email lưu chữ thường, SĐT lưu một dạng để so trùng / gửi thư nhất quán.
@@ -29,22 +28,7 @@ func normalizeRegister(req *dto.RegisterCitizenRequest) {
 	req.PermanentAddress = strings.TrimSpace(req.PermanentAddress)
 	req.Email = strings.ToLower(strings.TrimSpace(req.Email))
 	req.Address = trimOptional(req.Address)
-	req.Phone = normalizePhone(req.Phone)
-}
-
-// normalizePhone đưa các cách viết của một số Việt Nam về một dạng để unique index nhận ra trùng:
-// 0912 345 678, +84 912 345 678, +84 0912 345 678 và 0084 912 345 678 đều thành 0912345678;
-// số nước ngoài giữ dạng +<mã nước> (00 đổi thành +), không xử lý số 0 đầu vùng của nước khác. Chuỗi chữ số không bắt đầu bằng 0 hay + (vd. 84912345678)
-// không biết là số nào nên để nguyên cho validate từ chối.
-func normalizePhone(s string) string {
-	s = strings.NewReplacer(" ", "", ".", "", "-", "").Replace(s)
-	if intl, ok := strings.CutPrefix(s, "00"); ok { // 00 là tiền tố gọi quốc tế, như +
-		s = "+" + intl
-	}
-	if local, ok := strings.CutPrefix(s, "+84"); ok {
-		s = "0" + strings.TrimPrefix(local, "0")
-	}
-	return s
+	req.Phone = phone.Normalize(req.Phone)
 }
 
 // validateRegister trả lỗi theo từng trường (rỗng = hợp lệ) và ngày sinh đã parse.
@@ -75,7 +59,7 @@ func validateCitizenProfile(req dto.RegisterCitizenRequest, now time.Time) (map[
 	switch {
 	case req.Phone == "":
 		fields["phone"] = "Số điện thoại không được để trống"
-	case !phonePattern.MatchString(req.Phone):
+	case !phone.Valid(req.Phone):
 		fields["phone"] = "Số điện thoại không hợp lệ (bắt đầu bằng 0, hoặc + và mã quốc gia)"
 	}
 	if addr, err := mail.ParseAddress(req.Email); err != nil || addr.Address != req.Email || len(req.Email) > 255 || !validText(req.Email) {

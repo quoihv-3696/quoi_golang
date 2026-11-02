@@ -82,7 +82,7 @@ func (s *LocalStorage) Save(ctx context.Context, fileName string, r io.Reader) (
 	if err := os.Rename(tmp.Name(), dst); err != nil {
 		return Stored{}, err
 	}
-	return Stored{Path: rel, FileName: baseName(fileName), MimeType: mimeType, Size: n}, nil
+	return Stored{Path: rel, FileName: sanitizeFileName(fileName, ext), MimeType: mimeType, Size: n}, nil
 }
 
 func (s *LocalStorage) Open(path string) (io.ReadCloser, error) {
@@ -115,11 +115,6 @@ func (s *LocalStorage) resolve(path string) (string, error) {
 		return "", ErrInvalidPath
 	}
 	return filepath.Join(s.root, clean), nil
-}
-
-// baseName bỏ phần thư mục của tên tệp gốc, kể cả đường dẫn kiểu Windows ("C:\\a\\b.pdf" → "b.pdf").
-func baseName(name string) string {
-	return filepath.Base(strings.ReplaceAll(name, `\`, "/"))
 }
 
 func randomID() (string, error) {

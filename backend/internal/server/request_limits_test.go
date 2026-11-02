@@ -15,6 +15,7 @@ import (
 	"github.com/labstack/echo/v5"
 
 	"github.com/awesome-academy/quoi_golang/backend/internal/apperr"
+	"github.com/awesome-academy/quoi_golang/backend/internal/dto"
 	"github.com/awesome-academy/quoi_golang/backend/internal/server"
 	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
 )
@@ -55,12 +56,12 @@ func TestServer_DefaultBodyLimitIsSmall(t *testing.T) {
 	}
 }
 
-// Route upload đặt dưới /api vẫn nâng được giới hạn: MaxFilesPerRequest tệp cộng phần form, vượt thì 413.
+// Route upload đặt dưới /api vẫn nâng được giới hạn: dto.MaxApplicationFiles tệp cộng phần form, vượt thì 413.
 func TestUploadLimits_RaisesLimitUnderAPI(t *testing.T) {
 	const perFile = 1 << 20
 	e := server.New(server.Deps{DB: testutil.DB(t), MaxUploadBytes: perFile})
 	e.Group("/api/uploads", server.UploadLimits(perFile)).POST("", readBody)
-	limit := perFile*server.MaxFilesPerRequest + 1<<20
+	limit := perFile*dto.MaxApplicationFiles + 1<<20
 
 	res := testutil.Do(t, e, http.MethodPost, "/api/uploads", testutil.WithJSON(strings.Repeat("x", limit)))
 	if res.Status != http.StatusOK || res.Body != strconv.Itoa(limit) {

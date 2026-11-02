@@ -108,6 +108,20 @@ func (r *ServiceTypeRepository) Lock(ctx context.Context, id uint) (*models.Serv
 	return &s, nil
 }
 
+// LockShared đọc dịch vụ chưa xóa và giữ khóa chia sẻ tới hết transaction: sửa / tắt / xóa dịch vụ (FOR UPDATE) phải
+// chờ lần nộp hồ sơ đang chạy; không có thì ErrNotFound.
+func (r *ServiceTypeRepository) LockShared(ctx context.Context, id uint) (*models.ServiceType, error) {
+	var s models.ServiceType
+	err := r.db.WithContext(ctx).Clauses(clause.Locking{Strength: "SHARE"}).Where("id = ?", id).Take(&s).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &s, nil
+}
+
 // CodeTaken cho biết mã đã thuộc dịch vụ chưa xóa khác (không phân biệt hoa thường, như unique index).
 func (r *ServiceTypeRepository) CodeTaken(ctx context.Context, code string, exceptID uint) (bool, error) {
 	var n int64

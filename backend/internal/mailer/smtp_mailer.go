@@ -42,6 +42,15 @@ func (s *SMTPMailer) Send(ctx context.Context, m Message) error {
 	if err != nil {
 		return err
 	}
+	// RCPT TO chỉ nhận địa chỉ thuần: "Tên <email>" phải rút về email (build đã kiểm nên parse không lỗi).
+	rcpts := make([]string, len(m.To))
+	for i, addr := range m.To {
+		parsed, err := mail.ParseAddress(addr)
+		if err != nil {
+			return fmt.Errorf("địa chỉ người nhận không hợp lệ: %q", addr)
+		}
+		rcpts[i] = parsed.Address
+	}
 	// Không có deadline thì SMTP server treo (lúc dial hoặc giữa hội thoại) sẽ giữ Send mãi: đặt hạn mặc định.
 	if _, ok := ctx.Deadline(); !ok {
 		var cancel context.CancelFunc
@@ -60,7 +69,7 @@ func (s *SMTPMailer) Send(ctx context.Context, m Message) error {
 	stop := context.AfterFunc(ctx, func() { _ = conn.Close() })
 	defer stop()
 
-	if err := s.session(conn, m.To, data); err != nil {
+	if err := s.session(conn, rcpts, data); err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return fmt.Errorf("gửi email bị dừng: %w (%v)", ctxErr, err)
 		}

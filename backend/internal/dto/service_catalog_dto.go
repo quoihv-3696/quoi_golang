@@ -3,6 +3,7 @@ package dto
 import (
 	"encoding/json"
 	"fmt"
+	"time"
 
 	"github.com/awesome-academy/quoi_golang/backend/internal/formschema"
 	"github.com/awesome-academy/quoi_golang/backend/internal/models"
@@ -65,12 +66,14 @@ func newPublicFormField(f formschema.Field) PublicFormField {
 }
 
 // PublicServiceDetail là chi tiết dịch vụ: form_fields chỉ gồm trường đang bật; giấy tờ cần nộp là các trường type
-// file, requirements là ghi chú tự do.
+// file, requirements là ghi chú tự do. updated_at là phiên bản form: gửi lại làm service_version khi nộp hồ sơ để biết
+// dịch vụ có bị sửa trong lúc công dân điền hay không.
 type PublicServiceDetail struct {
 	PublicServiceSummary
 	Description  *string           `json:"description" extensions:"x-nullable"`
 	Requirements *string           `json:"requirements" extensions:"x-nullable"`
 	FormFields   []PublicFormField `json:"form_fields"`
+	UpdatedAt    time.Time         `json:"updated_at" example:"2026-11-02T09:30:00.123456+07:00"`
 }
 
 type PublicServiceListResponse struct {
@@ -99,5 +102,5 @@ func NewPublicServiceDetail(row repository.ServiceTypeRow) (PublicServiceDetail,
 		}
 	}
 	return PublicServiceDetail{PublicServiceSummary: NewPublicServiceSummary(row), Description: row.Description,
-		Requirements: row.Requirements, FormFields: active}, nil
+		Requirements: row.Requirements, FormFields: active, UpdatedAt: row.UpdatedAt}, nil
 }
