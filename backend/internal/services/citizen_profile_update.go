@@ -56,7 +56,13 @@ func updateCitizen(ctx context.Context, store *repository.CitizenStore, u citize
 		}
 		citizen.FullName, citizen.DateOfBirth, citizen.Gender = in.FullName, dob, models.Gender(in.Gender)
 		citizen.PermanentAddress, citizen.Address, citizen.Phone, citizen.Email = in.PermanentAddress, in.Address, in.Phone, in.Email
-		return tx.Citizens.UpdateProfile(ctx, citizen)
+		if err := tx.Citizens.UpdateProfile(ctx, citizen); err != nil {
+			return err
+		}
+		// Đọc lại trong transaction: trả đúng bản DB lưu (updated_at micro giây, client gửi lại khi sửa tiếp); đọc lỗi
+		// thì rollback, không có lỗi nào xảy ra sau khi đã lưu.
+		citizen, err = tx.Citizens.FindByID(ctx, u.id)
+		return err
 	})
 	if errors.Is(err, repository.ErrDuplicate) {
 		// Request khác vừa dùng email / SĐT này sau lúc kiểm: unique index đã chặn, transaction đã rollback (không
@@ -66,8 +72,11 @@ func updateCitizen(ctx context.Context, store *repository.CitizenStore, u citize
 	return citizen, err
 }
 
-// recheckTakenContacts trả 409 theo ô email / SĐT đang thuộc tài khoản khác; không còn ai giữ (bên kia đã rollback)
-// thì 409 chung để người dùng gửi lại.
+// msgContactJustTaken: unique index chặn nhưng lúc kiểm lại không còn ai giữ email / SĐT đó (bên kia vừa đổi / xóa).
+const msgContactJustTaken = "Email hoặc số điện thoại vừa được dùng cho tài khoản khác, vui lòng thử lại"
+
+// recheckTakenContacts trả 409 theo ô email / SĐT đang thuộc tài khoản khác; không còn ai giữ thì 409 chung để người
+// dùng gửi lại.
 func recheckTakenContacts(ctx context.Context, store *repository.CitizenStore, email, phone string, id uint) error {
 	taken, err := store.Citizens.TakenContactsByOthers(ctx, email, phone, id)
 	if err != nil {
@@ -76,7 +85,7 @@ func recheckTakenContacts(ctx context.Context, store *repository.CitizenStore, e
 	if err := takenContactsError(taken); err != nil {
 		return err
 	}
-	return apperr.Conflict(msgContactTaken)
+	return apperr.Conflict(msgContactJustTaken)
 }
 
 func lockCitizen(ctx context.Context, tx *repository.CitizenStore, id uint) (*models.Citizen, error) {

@@ -87,7 +87,7 @@ func (s *CitizenAdminService) Update(ctx context.Context, id uint, req dto.Updat
 		return nil, err
 	}
 	s.log(ctx, models.ActionCitizenUpdate, citizen, "Sửa tài khoản công dân %s (CCCD %s)")
-	return s.find(ctx, s.store, id)
+	return citizen, nil
 }
 
 func (s *CitizenAdminService) find(ctx context.Context, store *repository.CitizenStore, id uint) (*models.Citizen, error) {

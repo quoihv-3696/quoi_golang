@@ -37,7 +37,7 @@ func (h *CitizenProfileHandler) Get(c *echo.Context) error {
 	if !ok {
 		return apperr.Unauthorized("Chưa đăng nhập")
 	}
-	profile, err := h.svc.Get(c.Request().Context(), citizen.ID)
+	profile, err := h.svc.Get(c.Request().Context(), citizen)
 	if err != nil {
 		return err
 	}
@@ -47,7 +47,7 @@ func (h *CitizenProfileHandler) Get(c *echo.Context) error {
 // Update godoc
 //
 //	@Summary		Công dân sửa hồ sơ của mình
-//	@Description	Thay toàn bộ thông tin cá nhân (không đổi được CCCD, mật khẩu đổi ở /me/password). Bắt buộc gửi updated_at đã đọc từ GET: hồ sơ bị sửa ở nơi khác sau lúc đọc → 409 stale_update. Gửi citizen_id_number khác số đang lưu → 422. Trả về hồ sơ như GET.
+//	@Description	Thay toàn bộ thông tin cá nhân (không đổi được CCCD, mật khẩu đổi ở /me/password). Bắt buộc gửi updated_at đã đọc từ GET: hồ sơ bị sửa ở nơi khác sau lúc đọc → 409 stale_update. Gửi citizen_id_number khác số đang lưu → 422 (rỗng / null / không gửi thì bỏ qua). Trả về hồ sơ như GET.
 //	@Tags			Citizen
 //	@Accept			json
 //	@Produce		json

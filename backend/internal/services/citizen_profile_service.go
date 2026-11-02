@@ -36,28 +36,33 @@ func NewCitizenProfileService(store *repository.CitizenStore, activity ActivityR
 	return &CitizenProfileService{store: store, activity: activity, now: time.Now}
 }
 
-func (s *CitizenProfileService) Get(ctx context.Context, citizenID uint) (*Profile, error) {
-	citizen, err := s.store.Citizens.FindByID(ctx, citizenID)
-	if err != nil {
-		return nil, notFoundAs(err, msgCitizenNotFound)
-	}
-	count, err := s.store.Applications.CountByCitizen(ctx, citizenID)
+// Get trả hồ sơ của current (công dân middleware vừa đọc lại trong request này) kèm các hồ sơ đã nộp.
+func (s *CitizenProfileService) Get(ctx context.Context, current *models.Citizen) (*Profile, error) {
+	count, err := s.store.Applications.CountByCitizen(ctx, current.ID)
 	if err != nil {
 		return nil, err
 	}
-	recent, err := s.store.Applications.RecentByCitizen(ctx, citizenID, recentApplicationsLimit)
+	recent, err := s.store.Applications.RecentByCitizen(ctx, current.ID, recentApplicationsLimit)
 	if err != nil {
 		return nil, err
 	}
-	return &Profile{Citizen: citizen, ApplicationsCount: count, RecentApplications: recent}, nil
+	return &Profile{Citizen: current, ApplicationsCount: count, RecentApplications: recent}, nil
 }
 
 // Update sửa thông tin cá nhân của current như admin sửa công dân (PUT thay toàn bộ, bắt buộc updated_at). Gửi
-// citizen_id_number khác số đang lưu → 422; gửi đúng số cũ thì bỏ qua.
+// citizen_id_number khác số đang lưu → 422; gửi đúng số cũ, chuỗi rỗng hoặc null thì bỏ qua.
 func (s *CitizenProfileService) Update(ctx context.Context, current *models.Citizen, req dto.UpdateProfileRequest) (*Profile, error) {
 	var rejected map[string]string
-	if req.CitizenIDNumber != nil && strings.TrimSpace(*req.CitizenIDNumber) != current.CitizenIDNumber {
-		rejected = map[string]string{"citizen_id_number": msgCitizenIDReadOnly}
+	if req.CitizenIDNumber != nil {
+		if n := strings.TrimSpace(*req.CitizenIDNumber); n != "" && n != current.CitizenIDNumber {
+			rejected = map[string]string{"citizen_id_number": msgCitizenIDReadOnly}
+		}
+	}
+	// Đọc hồ sơ đã nộp trước khi lưu (sửa thông tin không đổi chúng): lưu xong không còn bước nào lỗi được, client
+	// không nhận 500 cho lần sửa đã lưu rồi gửi lại thành 409 stale_update.
+	profile, err := s.Get(ctx, current)
+	if err != nil {
+		return nil, err
 	}
 	citizen, err := updateCitizen(ctx, s.store, citizenUpdate{id: current.ID, req: req.UpdateCitizenRequest,
 		rejected: rejected, staleMsg: msgProfileChanged}, s.now())
@@ -65,5 +70,6 @@ func (s *CitizenProfileService) Update(ctx context.Context, current *models.Citi
 		return nil, err
 	}
 	logCitizen(ctx, s.activity, models.ActionCitizenUpdate, citizen, "Công dân tự sửa hồ sơ %s (CCCD %s)")
-	return s.Get(ctx, current.ID)
+	profile.Citizen = citizen
+	return profile, nil
 }

@@ -8,7 +8,8 @@ import (
 )
 
 // UpdateProfileRequest là dữ liệu công dân tự sửa hồ sơ: như admin sửa công dân (PUT thay toàn bộ, bắt buộc
-// updated_at). citizen_id_number không bắt buộc, chỉ để báo lỗi rõ khi client cố đổi CCCD (khác số đang lưu → 422).
+// updated_at). citizen_id_number không bắt buộc, chỉ để báo lỗi rõ khi client cố đổi CCCD (khác số đang lưu → 422;
+// rỗng / null thì bỏ qua).
 type UpdateProfileRequest struct {
 	UpdateCitizenRequest
 	CitizenIDNumber *string `json:"citizen_id_number,omitempty" example:"001090000123"`

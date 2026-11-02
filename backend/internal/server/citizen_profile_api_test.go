@@ -51,20 +51,27 @@ func TestCitizenProfileAPI_GetAndUpdateOwnProfile(t *testing.T) {
 	if err := s.db.Create(&other).Error; err != nil {
 		t.Fatal(err)
 	}
-	takenPhone := strings.Replace(profileBody("Tên khác", res.JSON["updated_at"].(string), ""), "0912345678", "0987 654 321", 1)
+	// Các lần sửa dưới dùng updated_at của bản PUT trả về: trùng SĐT / email phải ra 409 conflict, không phải stale_update.
+	savedAt := res.JSON["updated_at"].(string)
+	takenPhone := strings.Replace(profileBody("Tên khác", savedAt, ""), "0912345678", "0987 654 321", 1)
+	takenEmail := strings.Replace(profileBody("Tên khác", savedAt, ""), "an.moi@example.com", "BINH@example.com", 1)
+	// JSON \u0000 thành byte NUL mà PostgreSQL không lưu được: phải là 422 theo ô, không phải 500.
+	nulName := strings.Replace(profileBody("Tên khác", savedAt, ""), "Tên khác", `Tên\u0000khác`, 1)
 
 	cases := []struct {
 		name, body, code string
 		status           int
 		field            string
 	}{
-		{"đổi CCCD", profileBody("Tên khác", res.JSON["updated_at"].(string), `,"citizen_id_number":"001090000999"`),
+		{"đổi CCCD", profileBody("Tên khác", savedAt, `,"citizen_id_number":"001090000999"`),
 			"validation_failed", http.StatusUnprocessableEntity, "citizen_id_number"},
+		{"NUL trong họ tên", nulName, "validation_failed", http.StatusUnprocessableEntity, "full_name"},
 		{"updated_at cũ", profileBody("Tên khác", readAt, ""), "stale_update", http.StatusConflict, ""},
 		{"thiếu updated_at", `{"full_name":"Tên khác","date_of_birth":"1990-05-20","gender":"male","permanent_address":"Hà Nội",
 			"phone":"0912345678","email":"an@example.com"}`, "validation_failed", http.StatusUnprocessableEntity, "updated_at"},
 		{"JSON hỏng", `{"full_name":`, "bad_request", http.StatusBadRequest, ""},
 		{"trùng SĐT", takenPhone, "conflict", http.StatusConflict, "phone"},
+		{"trùng email", takenEmail, "conflict", http.StatusConflict, "email"},
 	}
 	for _, tc := range cases {
 		res := testutil.Do(t, s.e, http.MethodPut, "/api/me/profile", testutil.WithBearer(token), testutil.WithJSON(tc.body))

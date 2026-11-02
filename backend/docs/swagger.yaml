@@ -3320,7 +3320,7 @@ paths:
       description: 'Thay toàn bộ thông tin cá nhân (không đổi được CCCD, mật khẩu
         đổi ở /me/password). Bắt buộc gửi updated_at đã đọc từ GET: hồ sơ bị sửa ở
         nơi khác sau lúc đọc → 409 stale_update. Gửi citizen_id_number khác số đang
-        lưu → 422. Trả về hồ sơ như GET.'
+        lưu → 422 (rỗng / null / không gửi thì bỏ qua). Trả về hồ sơ như GET.'
       parameters:
       - description: Thông tin cá nhân và updated_at đã đọc
         in: body

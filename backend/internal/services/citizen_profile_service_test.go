@@ -2,8 +2,11 @@ package services_test
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
+
+	"gorm.io/gorm"
 
 	"github.com/awesome-academy/quoi_golang/backend/internal/auth"
 	"github.com/awesome-academy/quoi_golang/backend/internal/dto"
@@ -58,7 +61,7 @@ func TestCitizenProfileGet_CountsAndRecentApplications(t *testing.T) {
 	f.db.Model(deleted).Update("citizen_id", an.ID)
 	f.db.Delete(deleted)
 
-	p, err := profiles.Get(context.Background(), an.ID)
+	p, err := profiles.Get(context.Background(), an)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -66,11 +69,9 @@ func TestCitizenProfileGet_CountsAndRecentApplications(t *testing.T) {
 		t.Errorf("hồ sơ: id %d, %d hồ sơ, %d gần đây; muốn %d, 6, 5", p.Citizen.ID, p.ApplicationsCount,
 			len(p.RecentApplications), an.ID)
 	}
-	if p, err := profiles.Get(context.Background(), binh.ID); err != nil || p.ApplicationsCount != 0 || len(p.RecentApplications) != 0 {
+	if p, err := profiles.Get(context.Background(), binh); err != nil || p.ApplicationsCount != 0 || len(p.RecentApplications) != 0 {
 		t.Errorf("công dân chưa nộp hồ sơ: %+v, %v", p, err)
 	}
-	_, err = profiles.Get(context.Background(), 9999)
-	wantAppErr(t, err, 404)
 }
 
 func TestCitizenProfileUpdate_SavesOwnProfileAndLogsCitizenAsActor(t *testing.T) {
@@ -98,6 +99,38 @@ func TestCitizenProfileUpdate_SavesOwnProfileAndLogsCitizenAsActor(t *testing.T)
 		t.Fatalf("log citizen.update phải có người thực hiện là chính công dân: %+v", logs)
 	}
 	noPasswordInLogs(t, f.db, an.CitizenIDNumber) // log chỉ có CCCD đã che
+
+	// CCCD rỗng (client gửi cả ô trống) coi như không gửi.
+	blankID := profileUpdate(t, f, an.ID, func(r *dto.UpdateProfileRequest) { r.CitizenIDNumber = ptr(" ") })
+	if _, err := profiles.Update(asCitizen(an), an, blankID); err != nil {
+		t.Errorf("CCCD rỗng: %v; muốn bỏ qua", err)
+	}
+}
+
+// Lỗi đọc hồ sơ đã nộp (phần đi kèm bản trả về) phải xảy ra trước khi lưu: lưu rồi mới lỗi thì client nhận 500 cho
+// lần sửa đã lưu, gửi lại với updated_at cũ thành 409 stale_update.
+func TestCitizenProfileUpdate_ReadFailureSavesNothing(t *testing.T) {
+	f, profiles, an, _ := newProfileFixture(t)
+	boom := errors.New("không đọc được hồ sơ đã nộp")
+	err := f.db.Callback().Query().Before("gorm:query").Register("test:fail_applications", func(db *gorm.DB) {
+		if db.Statement.Table == "applications" {
+			_ = db.AddError(boom)
+		}
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	req := profileUpdate(t, f, an.ID, func(r *dto.UpdateProfileRequest) { r.FullName = "Tên mới" })
+	if _, err := profiles.Update(asCitizen(an), an, req); !errors.Is(err, boom) {
+		t.Fatalf("err = %v; muốn lỗi đọc hồ sơ đã nộp", err)
+	}
+	if got := reloadCitizen(t, f.db, an.ID); got.FullName == "Tên mới" {
+		t.Error("báo lỗi nhưng vẫn lưu họ tên mới")
+	}
+	if n := logCount(t, f.db, models.ActionCitizenUpdate, an.ID); n != 0 {
+		t.Errorf("báo lỗi nhưng vẫn ghi citizen.update %d lần", n)
+	}
 }
 
 func TestCitizenProfileUpdate_RejectsCitizenIDChangeStaleAndDuplicates(t *testing.T) {
