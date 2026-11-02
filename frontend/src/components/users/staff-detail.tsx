@@ -14,8 +14,9 @@ import { InfoList } from "@/components/users/info-list";
 import { StaffForm } from "@/components/users/staff-form";
 import { UserBreadcrumb } from "@/components/users/user-breadcrumb";
 import { STAFF_HOME } from "@/components/users/user-paths";
-import { CURRENT_ADMIN_QUERY_KEY, useCurrentAdmin } from "@/hooks/use-current-admin";
+import { useCurrentAdmin } from "@/hooks/use-current-admin";
 import { UNLOCK_DESCRIPTION } from "@/lib/account-status";
+import { ADMIN_CHANGE_PASSWORD } from "@/lib/admin-paths";
 import { formatDateTime } from "@/lib/activity-logs";
 import {
   deleteAdminStaff,
@@ -26,7 +27,7 @@ import {
 } from "@/lib/staff-admin";
 
 // Chi tiết cán bộ: thông tin + phòng ban / số hồ sơ đang giữ, khóa / mở khóa, cấp lại mật khẩu, xóa và form sửa.
-// Với chính admin đang đăng nhập, khóa / xóa / đổi vai trò bị ẩn (API cũng chặn bằng 422).
+// Với chính admin đang đăng nhập, khóa / cấp lại mật khẩu / xóa / đổi vai trò bị ẩn (API cũng chặn bằng 422).
 export function StaffDetail({ id }: { id: number }) {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -71,7 +72,7 @@ export function StaffDetail({ id }: { id: number }) {
         <AccountActions
           name={name}
           locked={locked}
-          canLockOrDelete={!isSelf}
+          isSelf={isSelf}
           deleteDescription="Chỉ xóa được khi cán bộ không còn giữ hồ sơ chưa trả kết quả và không phải super admin cuối cùng. Không thể hoàn tác."
           onToggleLock={async () => {
             await setStaffLocked(id, !locked);
@@ -82,10 +83,7 @@ export function StaffDetail({ id }: { id: number }) {
           }}
           onResetPassword={async (password) => {
             await resetStaffPassword(id, password);
-            // Tự cấp lại mật khẩu cho mình: phiên hiện tại bị thu hồi. Hỏi lại /admin/me để 401 đưa về trang đăng nhập
-            // (DashboardShell), thay vì ở lại trang với phiên đã chết.
-            if (isSelf) await queryClient.invalidateQueries({ queryKey: CURRENT_ADMIN_QUERY_KEY });
-            else await refresh();
+            await refresh();
           }}
           onDelete={async () => {
             await deleteAdminStaff(id);
@@ -98,7 +96,13 @@ export function StaffDetail({ id }: { id: number }) {
         />
       </div>
       {isSelf && (
-        <p className="text-muted-foreground text-sm">Đây là tài khoản của bạn nên không thể tự khóa hoặc xóa.</p>
+        <p className="text-muted-foreground text-sm">
+          Đây là tài khoản của bạn nên không thể tự khóa, cấp lại mật khẩu hoặc xóa. Đổi mật khẩu ở trang{" "}
+          <Link href={ADMIN_CHANGE_PASSWORD} className="text-foreground underline underline-offset-4">
+            Đổi mật khẩu
+          </Link>
+          .
+        </p>
       )}
       <InfoList
         items={[

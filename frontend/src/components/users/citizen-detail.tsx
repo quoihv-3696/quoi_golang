@@ -69,7 +69,6 @@ export function CitizenDetail({ id }: { id: number }) {
         <AccountActions
           name={name}
           locked={locked}
-          canLockOrDelete
           deleteDescription="Chỉ xóa được khi công dân không còn hồ sơ chưa trả kết quả. Không thể hoàn tác."
           onToggleLock={async () => {
             await setCitizenLocked(id, !locked);
