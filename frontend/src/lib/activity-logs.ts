@@ -25,8 +25,23 @@ export function vietnamDate(offsetDays = 0): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: VIETNAM_TIME_ZONE }).format(Date.now() + offsetDays * DAY_MS);
 }
 
+// dd/MM/yyyy HH:mm theo giờ Việt Nam (không có giây), vd. ngày nộp hồ sơ.
+const dateTimeMinuteFormat = new Intl.DateTimeFormat("en-GB", {
+  timeZone: VIETNAM_TIME_ZONE,
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+
 export function formatDateTime(iso: string | undefined): string {
   return iso ? dateTimeFormat.format(new Date(iso)) : "";
+}
+
+export function formatDateTimeMinute(iso: string | undefined): string {
+  return iso ? dateTimeMinuteFormat.format(new Date(iso)).replace(",", "") : "";
 }
 
 // formatDate đổi YYYY-MM-DD sang dd/mm/yyyy để hiển thị.
