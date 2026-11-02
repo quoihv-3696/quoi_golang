@@ -18,11 +18,11 @@ const (
 	DefaultBodyLimit = 1 << 20
 	// DefaultReadTimeout là thời gian tối đa để client gửi xong body của API thường.
 	DefaultReadTimeout = 30 * time.Second
-	// UploadReadTimeout cho route nhận tệp: 5 tệp × 10MB ≈ 51MB qua đường truyền ~1 Mbps mất khoảng 7 phút.
+	// UploadReadTimeout cho route nhận tệp: 10 tệp × 10MB ≈ 101MB qua đường truyền ~1.5 Mbps mất khoảng 9 phút.
 	UploadReadTimeout = 10 * time.Minute
 
 	// MaxFilesPerRequest là số tệp tối đa trong một lần nộp / bổ sung hồ sơ.
-	MaxFilesPerRequest = 5
+	MaxFilesPerRequest = 10
 	// formOverheadBytes chừa chỗ cho các trường form đi kèm tệp trong cùng request.
 	formOverheadBytes = 1 << 20
 )

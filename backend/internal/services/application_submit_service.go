@@ -1,0 +1,119 @@
+package services
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/awesome-academy/quoi_golang/backend/internal/apperr"
+	"github.com/awesome-academy/quoi_golang/backend/internal/formschema"
+	"github.com/awesome-academy/quoi_golang/backend/internal/models"
+	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
+	"github.com/awesome-academy/quoi_golang/backend/internal/storage"
+)
+
+const (
+	msgServiceNotAccepting = "Dịch vụ không có hoặc không nhận hồ sơ"
+	msgServiceUpdated      = "Dịch vụ vừa được cập nhật, vui lòng tải lại form rồi nộp lại"
+	msgSessionInvalid      = "Phiên đăng nhập không hợp lệ hoặc đã hết hạn"
+)
+
+// SubmitResult là hồ sơ vừa nộp.
+type SubmitResult struct {
+	ID          uint
+	Code        string
+	Status      models.StatusCode
+	StatusName  string
+	SubmittedAt time.Time
+}
+
+// ApplicationSubmitService để công dân nộp hồ sơ dịch vụ: kiểm form động, lưu tệp, tạo hồ sơ + tài liệu + lịch sử +
+// thông báo trong một transaction, rồi gửi email xác nhận sau commit.
+type ApplicationSubmitService struct {
+	store    *repository.ApplicationStore
+	storage  storage.Storage
+	activity ActivityRecorder
+	emails   *NotificationEmailer
+	now      func() time.Time
+}
+
+func NewApplicationSubmitService(store *repository.ApplicationStore, files storage.Storage, activity ActivityRecorder,
+	emails *NotificationEmailer) *ApplicationSubmitService {
+	return &ApplicationSubmitService{store: store, storage: files, activity: activity, emails: emails, now: time.Now}
+}
+
+// Submit nộp hồ sơ của citizen (công dân đang đăng nhập) cho dịch vụ serviceID. rawFormData là chuỗi JSON của form,
+// serviceVersion (tùy chọn, RFC 3339) là updated_at của dịch vụ lúc công dân tải form: khác bản đang lưu → 409
+// stale_update, bỏ trống thì không kiểm. parts là các ô tệp đã nhận. Thứ tự: kiểm form (422) → lưu tệp (sai loại 422, quá lớn 413) → transaction. Lỗi ở bước nào
+// sau khi đã lưu tệp thì xóa mọi tệp đã lưu, không để rác.
+func (s *ApplicationSubmitService) Submit(ctx context.Context, citizen *models.Citizen, serviceID uint, rawFormData, serviceVersion string,
+	parts []SubmitPart) (*SubmitResult, error) {
+	row, err := s.store.Services.Find(ctx, serviceID)
+	if errors.Is(err, repository.ErrNotFound) || (err == nil && !row.IsActive) {
+		return nil, apperr.NotFound(msgServiceNotAccepting)
+	}
+	if err != nil {
+		return nil, err
+	}
+	svc := &row.ServiceType
+	if err := checkServiceVersion(serviceVersion, svc.UpdatedAt); err != nil {
+		return nil, err
+	}
+
+	var fields []formschema.Field
+	if len(svc.FormFields) > 0 {
+		if err := json.Unmarshal(svc.FormFields, &fields); err != nil {
+			return nil, fmt.Errorf("form_fields của dịch vụ %d: %w", svc.ID, err)
+		}
+	}
+	names := make([]string, len(parts))
+	for i, p := range parts {
+		names[i] = p.Name
+	}
+	sub, invalid := formschema.ValidateData(fields, rawFormData, names)
+	if len(invalid) > 0 {
+		return nil, apperr.Validation(invalid)
+	}
+
+	saved, err := s.saveFiles(ctx, sub, parts)
+	if err != nil {
+		return nil, err
+	}
+	// Chưa commit (lỗi hoặc panic) thì mọi tệp đã lưu bị xóa.
+	committed := false
+	defer func() {
+		if !committed {
+			s.deleteFiles(saved)
+		}
+	}()
+	// Transaction không hủy theo client: ngắt kết nối giữa lúc COMMIT không được để lại hồ sơ đã commit mà tệp đã bị xóa.
+	result, notice, citizenNow, err := s.create(context.WithoutCancel(ctx), citizen.ID, svc, sub, saved)
+	if err != nil {
+		return nil, err
+	}
+	committed = true
+
+	s.activity.Log(ctx, ActivityEntry{Action: models.ActionApplicationSubmit, EntityType: models.EntityApplication,
+		EntityID: result.ID, Description: fmt.Sprintf("Nộp hồ sơ %s (%s)", result.Code, svc.Name)})
+	s.emails.SendAfterCommit(citizenNow, notice)
+	return result, nil
+}
+
+// checkServiceVersion so service_version công dân gửi với updated_at của dịch vụ đang lưu.
+func checkServiceVersion(raw string, current time.Time) error {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return nil
+	}
+	version, err := time.Parse(time.RFC3339Nano, raw)
+	if err != nil {
+		return apperr.Invalid("service_version", "service_version phải là thời điểm RFC 3339, vd. 2026-11-02T09:00:00.123456Z")
+	}
+	if !sameInstant(version, current) {
+		return apperr.Stale(msgServiceUpdated)
+	}
+	return nil
+}

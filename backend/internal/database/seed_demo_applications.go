@@ -1,10 +1,12 @@
 package database
 
 import (
+	"encoding/json"
 	"time"
 
 	"gorm.io/gorm"
 
+	"github.com/awesome-academy/quoi_golang/backend/internal/formschema"
 	m "github.com/awesome-academy/quoi_golang/backend/internal/models"
 )
 
@@ -64,6 +66,21 @@ var demoNotifications = map[m.StatusCode]struct {
 	m.StatusRejected:           {m.NotificationRejected, "Hồ sơ bị từ chối"},
 }
 
+// activeFormFields là bản chụp trường đang bật của dịch vụ, giống bản chụp lúc công dân nộp qua API.
+func activeFormFields(raw m.JSON) (m.JSON, error) {
+	var fields []formschema.Field
+	if err := json.Unmarshal(raw, &fields); err != nil {
+		return nil, err
+	}
+	active := []formschema.Field{}
+	for _, f := range fields {
+		if f.IsActive() {
+			active = append(active, f)
+		}
+	}
+	return m.MustJSON(active), nil
+}
+
 func seedDemoApplications(tx *gorm.DB, org *demoOrganization) error {
 	base := time.Date(2026, 10, 20, 1, 0, 0, 0, time.UTC) // 08:00 giờ Việt Nam
 	for i, d := range demoApplications {
@@ -74,9 +91,14 @@ func seedDemoApplications(tx *gorm.DB, org *demoOrganization) error {
 		if err := tx.Raw("SELECT nextval('" + ApplicationCodeSequence + "')").Scan(&seq).Error; err != nil {
 			return err
 		}
+		snapshot, err := activeFormFields(svc.FormFields)
+		if err != nil {
+			return err
+		}
 		app := m.Application{
 			Code: m.FormatApplicationCode(at, seq), CitizenID: citizen.ID, ServiceTypeID: svc.ID,
-			DepartmentID: svc.DepartmentID, Status: m.StatusReceived, FormData: m.MustJSON(d.formData), SubmittedAt: at,
+			DepartmentID: svc.DepartmentID, Status: m.StatusReceived, FormData: m.MustJSON(d.formData),
+			FormFields: snapshot, SubmittedAt: at,
 		}
 		if keys := org.assignees[d.service]; len(keys) > 0 {
 			app.AssigneeID = &org.staff[keys[0]].ID

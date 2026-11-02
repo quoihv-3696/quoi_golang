@@ -1,0 +1,33 @@
+package repository
+
+import (
+	"context"
+
+	"gorm.io/gorm"
+)
+
+// ApplicationStore gom các repository mà nộp hồ sơ cần, cùng dùng một kết nối hoặc cùng một transaction.
+type ApplicationStore struct {
+	db          *gorm.DB
+	Citizens    *CitizenRepository
+	Departments *DepartmentRepository
+	Services    *ServiceTypeRepository
+	Submissions *ApplicationSubmissionRepository
+}
+
+func NewApplicationStore(db *gorm.DB) *ApplicationStore {
+	return &ApplicationStore{
+		db:          db,
+		Citizens:    NewCitizenRepository(db),
+		Departments: NewDepartmentRepository(db),
+		Services:    NewServiceTypeRepository(db),
+		Submissions: NewApplicationSubmissionRepository(db),
+	}
+}
+
+// Transaction chạy fn với một ApplicationStore gắn vào transaction: fn trả lỗi thì rollback toàn bộ.
+func (s *ApplicationStore) Transaction(ctx context.Context, fn func(tx *ApplicationStore) error) error {
+	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		return fn(NewApplicationStore(tx))
+	})
+}

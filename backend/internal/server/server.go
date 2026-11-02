@@ -12,12 +12,17 @@ import (
 	"github.com/awesome-academy/quoi_golang/backend/internal/handlers"
 	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
 	"github.com/awesome-academy/quoi_golang/backend/internal/services"
+	"github.com/awesome-academy/quoi_golang/backend/internal/storage"
 )
 
 type Deps struct {
 	DB *gorm.DB
 	// MaxUploadBytes là giới hạn một tệp; route upload dùng UploadLimits(MaxUploadBytes).
 	MaxUploadBytes int64
+	// Storage lưu tệp đính kèm hồ sơ; nil thì route nộp hồ sơ trả 503 (test không cần tệp có thể bỏ trống).
+	Storage storage.Storage
+	// Emails gửi email thông báo sau commit; nil thì không gửi. Bên tạo giữ lại để Wait() khi tắt server.
+	Emails *services.NotificationEmailer
 	// JWT ký / kiểm token đăng nhập; Blacklist giữ token đã đăng xuất (Redis).
 	JWT       *auth.JWT
 	Blacklist auth.TokenBlacklist

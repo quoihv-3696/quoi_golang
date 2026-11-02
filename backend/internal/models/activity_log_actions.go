@@ -33,6 +33,7 @@ const (
 	ActionStaffAccountUnlock    = "staff_account.unlock"
 	ActionStaffAccountReset     = "staff_account.password_reset"
 	ActionStaffAccountDelete    = "staff_account.delete"
+	ActionApplicationSubmit     = "application.submit"
 )
 
 // Loại đối tượng (entity_type) của activity log: tên bảng ở số ít.
@@ -42,6 +43,7 @@ const (
 	EntityDepartment      = "department"
 	EntityServiceCategory = "service_category"
 	EntityServiceType     = "service_type"
+	EntityApplication     = "application"
 )
 
 // ActivityAction là một action kèm nhãn tiếng Việt hiển thị trên UI.
@@ -83,5 +85,6 @@ func ActivityActions() []ActivityAction {
 		{ActionStaffAccountUnlock, "Mở khóa tài khoản cán bộ"},
 		{ActionStaffAccountReset, "Cấp lại mật khẩu cán bộ"},
 		{ActionStaffAccountDelete, "Xóa tài khoản cán bộ"},
+		{ActionApplicationSubmit, "Nộp hồ sơ"},
 	}
 }

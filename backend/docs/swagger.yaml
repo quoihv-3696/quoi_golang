@@ -629,6 +629,9 @@ definitions:
       requirements:
         type: string
         x-nullable: true
+      updated_at:
+        example: "2026-11-02T09:30:00.123456+07:00"
+        type: string
     type: object
   dto.PublicServiceListResponse:
     properties:
@@ -1007,6 +1010,23 @@ definitions:
         - manager
         - super_admin
         example: super_admin
+        type: string
+    type: object
+  dto.SubmitApplicationResponse:
+    properties:
+      code:
+        example: HS-20261102-000042
+        type: string
+      id:
+        example: 42
+        type: integer
+      status:
+        example: received
+        type: string
+      status_name:
+        example: Đã tiếp nhận
+        type: string
+      submitted_at:
         type: string
     type: object
   dto.TokenResponse:
@@ -3090,6 +3110,121 @@ paths:
       summary: Mở khóa tài khoản cán bộ
       tags:
       - Admin Staff Account
+  /applications:
+    post:
+      consumes:
+      - multipart/form-data
+      description: 'multipart/form-data. form_data là JSON các trường của dịch vụ
+        (xem GET /services/{id}); trường loại file ghi tên ô tệp đã gửi: "file_1",
+        hoặc mảng ["file_2","file_3"] khi trường cho nhiều tệp. Tối đa 10 tệp mỗi
+        hồ sơ, mỗi tệp ≤ MAX_UPLOAD_MB (mặc định 10MB), chỉ pdf / jpg / png (kiểm
+        theo nội dung tệp). Checkbox bắt buộc phải là true. Ví dụ form_data: {"household_head":"Nguyễn
+        Văn An","ct01_form":"file_1","residence_proof":["file_2","file_3"]}. Hồ sơ
+        được tự giao cho cán bộ phụ trách ít việc nhất (không có thì trưởng phòng);
+        email xác nhận gửi tới email tài khoản nếu bật nhận email.'
+      parameters:
+      - description: ID dịch vụ
+        in: formData
+        name: service_type_id
+        required: true
+        type: integer
+      - description: JSON dữ liệu form kèm ánh xạ trường file → ô tệp
+        in: formData
+        name: form_data
+        required: true
+        type: string
+      - description: updated_at của dịch vụ lúc tải form (GET /services/{id}); khác
+          bản đang lưu → 409 stale_update. Bỏ trống thì không kiểm
+        in: formData
+        name: service_version
+        type: string
+      - description: Tệp 1
+        in: formData
+        name: file_1
+        type: file
+      - description: Tệp 2
+        in: formData
+        name: file_2
+        type: file
+      - description: Tệp 3
+        in: formData
+        name: file_3
+        type: file
+      - description: Tệp 4
+        in: formData
+        name: file_4
+        type: file
+      - description: Tệp 5
+        in: formData
+        name: file_5
+        type: file
+      - description: Tệp 6
+        in: formData
+        name: file_6
+        type: file
+      - description: Tệp 7
+        in: formData
+        name: file_7
+        type: file
+      - description: Tệp 8
+        in: formData
+        name: file_8
+        type: file
+      - description: Tệp 9
+        in: formData
+        name: file_9
+        type: file
+      - description: Tệp 10
+        in: formData
+        name: file_10
+        type: file
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/dto.SubmitApplicationResponse'
+        "400":
+          description: Body không phải multipart/form-data hợp lệ
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "401":
+          description: Chưa đăng nhập, token không còn hiệu lực, hoặc token cán bộ
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu trước
+            (password_change_required)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "404":
+          description: Dịch vụ không có hoặc không nhận hồ sơ
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "409":
+          description: Dịch vụ vừa được sửa sau lúc tải form (stale_update) hoặc vừa
+            chuyển phòng ban (conflict)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "413":
+          description: Tệp vượt MAX_UPLOAD_MB hoặc request quá lớn
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "422":
+          description: 'Dữ liệu không hợp lệ: fields theo key trường của form, form_data,
+            service_type_id hoặc file_N'
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "503":
+          description: Không kiểm tra được phiên đăng nhập (Redis)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Công dân nộp hồ sơ dịch vụ
+      tags:
+      - Citizen Applications
   /auth/login:
     post:
       consumes:

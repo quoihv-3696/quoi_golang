@@ -1,8 +1,10 @@
 package testutil
 
 import (
+	"bytes"
 	"encoding/json"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -48,6 +50,42 @@ func WithHeader(name, value string) Option {
 func WithRemoteAddr(addr string) Option {
 	return func(r *http.Request) *http.Request {
 		r.RemoteAddr = addr
+		return r
+	}
+}
+
+// MultipartFile là một tệp trong form của WithMultipart; cùng Field hai lần là hai tệp trong một ô.
+type MultipartFile struct {
+	Field, FileName string
+	Content         []byte
+}
+
+// WithMultipart dựng body multipart/form-data gồm các trường chữ và các tệp.
+func WithMultipart(t *testing.T, values map[string]string, files ...MultipartFile) Option {
+	t.Helper()
+	var body bytes.Buffer
+	w := multipart.NewWriter(&body)
+	for name, value := range values {
+		if err := w.WriteField(name, value); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, f := range files {
+		part, err := w.CreateFormFile(f.Field, f.FileName)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := part.Write(f.Content); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := w.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return func(r *http.Request) *http.Request {
+		r.Body = io.NopCloser(&body)
+		r.ContentLength = int64(body.Len())
+		r.Header.Set("Content-Type", w.FormDataContentType())
 		return r
 	}
 }

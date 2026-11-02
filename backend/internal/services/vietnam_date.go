@@ -4,11 +4,12 @@ import (
 	"time"
 
 	"github.com/awesome-academy/quoi_golang/backend/internal/dto"
+	"github.com/awesome-academy/quoi_golang/backend/internal/models"
 )
 
-// vietnamTime là giờ Việt Nam (UTC+7, không đổi giờ theo mùa). Ngày người dùng nhập (YYYY-MM-DD) để lọc / xóa được
-// hiểu theo múi giờ này, nên kết quả không phụ thuộc TZ của máy chủ hay CI (chạy UTC).
-var vietnamTime = time.FixedZone("UTC+7", 7*60*60)
+// vietnamTime là giờ Việt Nam (UTC+7). Ngày người dùng nhập (YYYY-MM-DD) để lọc / xóa được hiểu theo múi giờ này, nên
+// kết quả không phụ thuộc TZ của máy chủ hay CI (chạy UTC).
+var vietnamTime = models.VietnamTime
 
 // displayDateLayout là định dạng ngày trong mô tả hiển thị cho người dùng.
 const displayDateLayout = "02/01/2006"

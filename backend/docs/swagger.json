@@ -2658,6 +2658,164 @@
                 }
             }
         },
+        "/applications": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "multipart/form-data. form_data là JSON các trường của dịch vụ (xem GET /services/{id}); trường loại file ghi tên ô tệp đã gửi: \"file_1\", hoặc mảng [\"file_2\",\"file_3\"] khi trường cho nhiều tệp. Tối đa 10 tệp mỗi hồ sơ, mỗi tệp ≤ MAX_UPLOAD_MB (mặc định 10MB), chỉ pdf / jpg / png (kiểm theo nội dung tệp). Checkbox bắt buộc phải là true. Ví dụ form_data: {\"household_head\":\"Nguyễn Văn An\",\"ct01_form\":\"file_1\",\"residence_proof\":[\"file_2\",\"file_3\"]}. Hồ sơ được tự giao cho cán bộ phụ trách ít việc nhất (không có thì trưởng phòng); email xác nhận gửi tới email tài khoản nếu bật nhận email.",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Citizen Applications"
+                ],
+                "summary": "Công dân nộp hồ sơ dịch vụ",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID dịch vụ",
+                        "name": "service_type_id",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "JSON dữ liệu form kèm ánh xạ trường file → ô tệp",
+                        "name": "form_data",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "updated_at của dịch vụ lúc tải form (GET /services/{id}); khác bản đang lưu → 409 stale_update. Bỏ trống thì không kiểm",
+                        "name": "service_version",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Tệp 1",
+                        "name": "file_1",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Tệp 2",
+                        "name": "file_2",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Tệp 3",
+                        "name": "file_3",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Tệp 4",
+                        "name": "file_4",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Tệp 5",
+                        "name": "file_5",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Tệp 6",
+                        "name": "file_6",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Tệp 7",
+                        "name": "file_7",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Tệp 8",
+                        "name": "file_8",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Tệp 9",
+                        "name": "file_9",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Tệp 10",
+                        "name": "file_10",
+                        "in": "formData"
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SubmitApplicationResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Body không phải multipart/form-data hợp lệ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập, token không còn hiệu lực, hoặc token cán bộ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu trước (password_change_required)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Dịch vụ không có hoặc không nhận hồ sơ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "Dịch vụ vừa được sửa sau lúc tải form (stale_update) hoặc vừa chuyển phòng ban (conflict)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "413": {
+                        "description": "Tệp vượt MAX_UPLOAD_MB hoặc request quá lớn",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Dữ liệu không hợp lệ: fields theo key trường của form, form_data, service_type_id hoặc file_N",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "503": {
+                        "description": "Không kiểm tra được phiên đăng nhập (Redis)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/auth/login": {
             "post": {
                 "description": "Set cookie citizen_token (HttpOnly, SameSite=Strict) cho trang công dân và trả token (Bearer) cho Swagger, hạn 7 ngày. Sai CCCD hay sai mật khẩu đều báo cùng một lỗi.",
@@ -4051,6 +4209,10 @@
                 "requirements": {
                     "type": "string",
                     "x-nullable": true
+                },
+                "updated_at": {
+                    "type": "string",
+                    "example": "2026-11-02T09:30:00.123456+07:00"
                 }
             }
         },
@@ -4586,6 +4748,30 @@
                         "super_admin"
                     ],
                     "example": "super_admin"
+                }
+            }
+        },
+        "dto.SubmitApplicationResponse": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string",
+                    "example": "HS-20261102-000042"
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 42
+                },
+                "status": {
+                    "type": "string",
+                    "example": "received"
+                },
+                "status_name": {
+                    "type": "string",
+                    "example": "Đã tiếp nhận"
+                },
+                "submitted_at": {
+                    "type": "string"
                 }
             }
         },
