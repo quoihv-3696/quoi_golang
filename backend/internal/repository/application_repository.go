@@ -41,3 +41,15 @@ func (r *ApplicationRepository) countUnreturned(ctx context.Context, query strin
 		Where("returned_at IS NULL").Count(&n).Error
 	return n, err
 }
+
+// CountUnreturnedByCitizen đếm hồ sơ chưa đóng của công dân (chặn xóa tài khoản công dân).
+func (r *ApplicationRepository) CountUnreturnedByCitizen(ctx context.Context, citizenID uint) (int64, error) {
+	return r.countUnreturned(ctx, "citizen_id = ?", citizenID)
+}
+
+// CountByCitizen đếm mọi hồ sơ công dân đã nộp.
+func (r *ApplicationRepository) CountByCitizen(ctx context.Context, citizenID uint) (int64, error) {
+	var n int64
+	err := r.db.WithContext(ctx).Model(&models.Application{}).Where("citizen_id = ?", citizenID).Count(&n).Error
+	return n, err
+}

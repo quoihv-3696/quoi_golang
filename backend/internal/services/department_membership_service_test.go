@@ -48,7 +48,7 @@ func TestMembershipAdd_MovesFromOtherDepartmentWithGuards(t *testing.T) {
 	if err := f.members.Add(ctx, tp.ID, busy.ID); !strings.Contains(wantAppErr(t, err, 409).Message, "1 hồ sơ chưa trả") {
 		t.Errorf("còn hồ sơ: %v", err)
 	}
-	if err := f.members.Add(ctx, tp.ID, leader.ID); !strings.Contains(wantAppErr(t, err, 409).Message, "trưởng phòng") {
+	if err := f.members.Add(ctx, tp.ID, leader.ID); !strings.Contains(wantConflict(t, err).Message, "trưởng phòng") {
 		t.Errorf("đang làm trưởng phòng cũ: %v", err)
 	}
 	reload(t, f.db, busy, busy.ID)

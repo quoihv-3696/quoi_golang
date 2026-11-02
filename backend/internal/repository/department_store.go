@@ -12,6 +12,8 @@ type DepartmentStore struct {
 	Departments  *DepartmentRepository
 	Members      *DepartmentMembershipRepository
 	Applications *ApplicationRepository
+	// Staff cho quản lý tài khoản cán bộ (đổi phòng ban cùng transaction với luật chuyển phòng).
+	Staff *StaffAccountRepository
 }
 
 func NewDepartmentStore(db *gorm.DB) *DepartmentStore {
@@ -20,6 +22,7 @@ func NewDepartmentStore(db *gorm.DB) *DepartmentStore {
 		Departments:  NewDepartmentRepository(db),
 		Members:      NewDepartmentMembershipRepository(db),
 		Applications: NewApplicationRepository(db),
+		Staff:        NewStaffAccountRepository(db),
 	}
 }
 

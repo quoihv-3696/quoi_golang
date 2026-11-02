@@ -77,10 +77,20 @@ func (s *CitizenAuthService) Register(ctx context.Context, req dto.RegisterCitiz
 
 // rejectTakenContacts trả 409 kèm từng trường đã thuộc tài khoản khác, nil nếu không trùng.
 func (s *CitizenAuthService) rejectTakenContacts(ctx context.Context, req dto.RegisterCitizenRequest) error {
-	taken, err := s.citizens.FindTakenContacts(ctx, req.CitizenIDNumber, req.Email, req.Phone)
+	return rejectTakenCitizenContacts(ctx, s.citizens, req)
+}
+
+// rejectTakenCitizenContacts dùng chung cho tự đăng ký và super admin tạo hộ.
+func rejectTakenCitizenContacts(ctx context.Context, citizens *repository.CitizenRepository, req dto.RegisterCitizenRequest) error {
+	taken, err := citizens.FindTakenContacts(ctx, req.CitizenIDNumber, req.Email, req.Phone)
 	if err != nil {
 		return err
 	}
+	return takenContactsError(taken)
+}
+
+// takenContactsError đổi kết quả kiểm trùng thành 409 theo từng ô, nil nếu không trùng.
+func takenContactsError(taken repository.TakenContacts) error {
 	fields := map[string]string{}
 	if taken.CitizenIDNumber {
 		fields["citizen_id_number"] = "Số CCCD đã được đăng ký"
@@ -133,7 +143,7 @@ func (s *CitizenAuthService) Login(ctx context.Context, req dto.LoginCitizenRequ
 	// Chỉ báo bị khóa khi đã đúng mật khẩu, để không lộ trạng thái tài khoản cho người không biết mật khẩu.
 	if citizen.Status == models.AccountLocked {
 		s.activity.Log(ctx, loginFailedEntry(models.EntityCitizen, citizen.ID, loginFailedLocked))
-		return nil, apperr.Forbidden("Tài khoản đã bị khóa")
+		return nil, apperr.AccountLocked()
 	}
 	if err := resetAttempts(ctx, s.throttle, key); err != nil {
 		return nil, err

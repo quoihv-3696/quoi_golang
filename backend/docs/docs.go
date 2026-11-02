@@ -261,7 +261,7 @@ const docTemplate = `{
                         }
                     },
                     "403": {
-                        "description": "Tài khoản đã bị khóa",
+                        "description": "Tài khoản đã bị khóa (error.code = account_locked)",
                         "schema": {
                             "$ref": "#/definitions/apperr.Response"
                         }
@@ -311,6 +311,472 @@ const docTemplate = `{
                     },
                     "503": {
                         "description": "Không lưu được trạng thái đăng xuất (Redis)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/citizens": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Chỉ super admin, mới tạo trước. q tìm theo họ tên (không dấu, không phân biệt hoa thường), CCCD, email hoặc SĐT.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Citizen"
+                ],
+                "summary": "Danh sách công dân",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Trang, mặc định 1",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Số dòng mỗi trang, mặc định 20, tối đa 100",
+                        "name": "size",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "active",
+                            "locked"
+                        ],
+                        "type": "string",
+                        "description": "Lọc theo trạng thái",
+                        "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Họ tên, CCCD, email hoặc SĐT chứa chuỗi này",
+                        "name": "q",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.AdminCitizenListResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Không phải super admin, tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Tham số lọc / phân trang không hợp lệ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Chỉ super admin. Kiểm như tự đăng ký (CCCD 12 số, mật khẩu 8–72 byte...). Tài khoản bị bắt đổi mật khẩu ở lần đăng nhập đầu (must_change_password = true).",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Citizen"
+                ],
+                "summary": "Tạo công dân",
+                "parameters": [
+                    {
+                        "description": "Thông tin công dân và mật khẩu tạm",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.RegisterCitizenRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/dto.AdminCitizenResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Không phải super admin, tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "CCCD, email hoặc SĐT đã dùng (fields cho biết ô nào)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Dữ liệu không hợp lệ theo từng trường",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/citizens/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Kèm số hồ sơ đã nộp và số hồ sơ chưa trả kết quả.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Citizen"
+                ],
+                "summary": "Chi tiết công dân",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID công dân",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.AdminCitizenDetailResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Không phải super admin, tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Không có công dân (hoặc đã xóa)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Chỉ super admin. Thay toàn bộ thông tin (không có CCCD, mật khẩu, trạng thái). Bắt buộc gửi updated_at đã đọc: công dân bị sửa ở nơi khác sau lúc đọc → 409.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Citizen"
+                ],
+                "summary": "Sửa công dân",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID công dân",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Thông tin công dân và updated_at đã đọc",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.UpdateCitizenRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.AdminCitizenResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Không phải super admin, tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Không có công dân",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "Vừa được sửa ở nơi khác, hoặc email / SĐT đã dùng (fields cho biết ô nào) (409 stale_update khi bị sửa ở nơi khác; 409 conflict cho vi phạm luật)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Dữ liệu không hợp lệ theo từng trường (kể cả thiếu updated_at)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Chỉ super admin, xóa mềm (CCCD / email / SĐT dùng lại được). Còn hồ sơ chưa trả kết quả → 409. Hồ sơ đã đóng và thông báo được giữ lại.",
+                "tags": [
+                    "Admin Citizen"
+                ],
+                "summary": "Xóa công dân",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID công dân",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Không phải super admin, tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Không có công dân",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "Còn hồ sơ chưa trả kết quả",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/citizens/{id}/lock": {
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Chỉ super admin. Công dân bị khóa nhận 403 mã account_locked ở mọi request (kể cả đăng nhập) tới khi được mở khóa. Không đổi updated_at (form sửa đang mở vẫn lưu được). Đã khóa thì không làm gì thêm.",
+                "tags": [
+                    "Admin Citizen"
+                ],
+                "summary": "Khóa tài khoản công dân",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID công dân",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Không phải super admin, tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Không có công dân",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/citizens/{id}/password": {
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Chỉ super admin. Mật khẩu 8–72 byte do super admin nhập; công dân bị bắt đổi ở lần đăng nhập sau và mọi phiên cũ hết hiệu lực. Không đổi updated_at.",
+                "consumes": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Citizen"
+                ],
+                "summary": "Cấp lại mật khẩu công dân",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID công dân",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Mật khẩu tạm",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.ResetPasswordRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Không phải super admin, tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Không có công dân",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Mật khẩu không hợp lệ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/citizens/{id}/unlock": {
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Chỉ super admin. Mọi phiên cấp trước đó hết hiệu lực (kể cả token giữ từ trước lúc khóa): công dân phải đăng nhập lại. Không đổi updated_at. Đang hoạt động thì không làm gì thêm.",
+                "tags": [
+                    "Admin Citizen"
+                ],
+                "summary": "Mở khóa tài khoản công dân",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID công dân",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Không phải super admin, tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Không có công dân",
                         "schema": {
                             "$ref": "#/definitions/apperr.Response"
                         }
@@ -554,7 +1020,7 @@ const docTemplate = `{
                         }
                     },
                     "409": {
-                        "description": "Phòng ban vừa được sửa ở nơi khác, mã đã dùng, hoặc trưởng phòng không đặt được",
+                        "description": "Phòng ban vừa được sửa ở nơi khác, mã đã dùng, hoặc trưởng phòng không đặt được (409 stale_update khi bị sửa ở nơi khác; 409 conflict cho vi phạm luật)",
                         "schema": {
                             "$ref": "#/definitions/apperr.Response"
                         }
@@ -900,7 +1366,7 @@ const docTemplate = `{
                         }
                     },
                     "403": {
-                        "description": "Tài khoản đã bị khóa",
+                        "description": "Tài khoản đã bị khóa (error.code = account_locked)",
                         "schema": {
                             "$ref": "#/definitions/apperr.Response"
                         }
@@ -957,7 +1423,7 @@ const docTemplate = `{
                         }
                     },
                     "403": {
-                        "description": "Tài khoản đã bị khóa",
+                        "description": "Tài khoản đã bị khóa (error.code = account_locked)",
                         "schema": {
                             "$ref": "#/definitions/apperr.Response"
                         }
@@ -1143,7 +1609,7 @@ const docTemplate = `{
                         }
                     },
                     "409": {
-                        "description": "Nhóm vừa được sửa ở nơi khác hoặc mã đã dùng",
+                        "description": "Nhóm vừa được sửa ở nơi khác hoặc mã đã dùng (409 stale_update khi bị sửa ở nơi khác; 409 conflict cho vi phạm luật)",
                         "schema": {
                             "$ref": "#/definitions/apperr.Response"
                         }
@@ -1461,7 +1927,7 @@ const docTemplate = `{
                         }
                     },
                     "409": {
-                        "description": "Dịch vụ vừa được sửa ở nơi khác hoặc mã đã dùng",
+                        "description": "Dịch vụ vừa được sửa ở nơi khác hoặc mã đã dùng (409 stale_update khi bị sửa ở nơi khác; 409 conflict cho vi phạm luật)",
                         "schema": {
                             "$ref": "#/definitions/apperr.Response"
                         }
@@ -1698,6 +2164,507 @@ const docTemplate = `{
                 }
             }
         },
+        "/admin/staff-accounts": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Chỉ super admin, theo họ tên. q tìm theo họ tên (không dấu, không phân biệt hoa thường) hoặc email.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Staff Account"
+                ],
+                "summary": "Danh sách cán bộ",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Trang, mặc định 1",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Số dòng mỗi trang, mặc định 20, tối đa 100",
+                        "name": "size",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "staff",
+                            "manager",
+                            "super_admin"
+                        ],
+                        "type": "string",
+                        "description": "Lọc theo vai trò",
+                        "name": "role",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "active",
+                            "locked"
+                        ],
+                        "type": "string",
+                        "description": "Lọc theo trạng thái",
+                        "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Lọc theo phòng ban",
+                        "name": "department_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Họ tên hoặc email chứa chuỗi này",
+                        "name": "q",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.AdminStaffAccountListResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Không phải super admin, tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Tham số lọc / phân trang không hợp lệ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Chỉ super admin. Email lưu chữ thường. department_id bắt buộc với staff / manager (phòng ban phải tồn tại, chưa xóa), phải null với super_admin. Tài khoản bị bắt đổi mật khẩu ở lần đăng nhập đầu (must_change_password = true).",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Staff Account"
+                ],
+                "summary": "Tạo cán bộ",
+                "parameters": [
+                    {
+                        "description": "Thông tin cán bộ và mật khẩu tạm",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.CreateStaffAccountRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/dto.AdminStaffAccountResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Không phải super admin, tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "Email đã dùng (fields.email)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Dữ liệu không hợp lệ theo từng trường (kể cả phòng ban sai)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/staff-accounts/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Kèm phòng ban, có phải trưởng phòng không (is_leader) và số hồ sơ chưa trả kết quả đang giữ (open_applications).",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Staff Account"
+                ],
+                "summary": "Chi tiết cán bộ",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID cán bộ",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.AdminStaffAccountResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Không phải super admin, tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Không có cán bộ (hoặc đã xóa)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Chỉ super admin. Thay toàn bộ thông tin, vai trò và phòng ban (email không đổi). Đổi phòng ban theo luật chuyển phòng: còn giữ hồ sơ chưa trả kết quả hoặc đang là trưởng phòng cũ → 409; phân công dịch vụ cũ bị bỏ. Trưởng phòng không đổi được thành staff / super_admin (409). Không tự đổi vai trò của mình (422). Không hạ vai trò super admin cuối cùng đang hoạt động (409). Bắt buộc gửi updated_at đã đọc.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Staff Account"
+                ],
+                "summary": "Sửa cán bộ",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID cán bộ",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Thông tin, vai trò, phòng ban và updated_at đã đọc",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.UpdateStaffAccountRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.AdminStaffAccountResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Không phải super admin, tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Không có cán bộ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "Vừa được sửa ở nơi khác, còn hồ sơ chưa trả, đang là trưởng phòng, hoặc là super admin cuối cùng (409 stale_update khi bị sửa ở nơi khác; 409 conflict cho vi phạm luật)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Dữ liệu không hợp lệ theo từng trường (kể cả thiếu updated_at, tự đổi vai trò)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Chỉ super admin, xóa mềm (email dùng lại được). Không tự xóa mình (422); còn giữ hồ sơ chưa trả kết quả hoặc là super admin hoạt động cuối cùng → 409. Xóa được thì bỏ trống trưởng phòng (nếu là trưởng phòng), xóa phân công dịch vụ và bỏ phòng ban; lịch sử hồ sơ được giữ.",
+                "tags": [
+                    "Admin Staff Account"
+                ],
+                "summary": "Xóa cán bộ",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID cán bộ",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Không phải super admin, tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Không có cán bộ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "Còn hồ sơ chưa trả kết quả, hoặc là super admin hoạt động cuối cùng",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Tự xóa chính mình",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/staff-accounts/{id}/lock": {
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Chỉ super admin. Cán bộ bị khóa nhận 403 mã account_locked ở mọi request (kể cả đăng nhập) tới khi được mở khóa. Không tự khóa mình (422); không khóa super admin hoạt động cuối cùng (409). Không đổi updated_at. Đã khóa thì không làm gì thêm.",
+                "tags": [
+                    "Admin Staff Account"
+                ],
+                "summary": "Khóa tài khoản cán bộ",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID cán bộ",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Không phải super admin, tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Không có cán bộ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "Là super admin hoạt động cuối cùng",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Tự khóa chính mình",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/staff-accounts/{id}/password": {
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Chỉ super admin. Mật khẩu 8–72 byte do super admin nhập; cán bộ bị bắt đổi ở lần đăng nhập sau và mọi phiên cũ hết hiệu lực. Không đổi updated_at. Không tự cấp lại cho mình (422 ô id): tự đổi qua PUT /admin/me/password.",
+                "consumes": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Staff Account"
+                ],
+                "summary": "Cấp lại mật khẩu cán bộ",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID cán bộ",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Mật khẩu tạm",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.ResetPasswordRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Không phải super admin, tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Không có cán bộ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Mật khẩu không hợp lệ hoặc tự cấp lại cho mình",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/staff-accounts/{id}/unlock": {
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Chỉ super admin. Mọi phiên cấp trước đó hết hiệu lực (kể cả token giữ từ trước lúc khóa): cán bộ phải đăng nhập lại. Không đổi updated_at. Đang hoạt động thì không làm gì thêm.",
+                "tags": [
+                    "Admin Staff Account"
+                ],
+                "summary": "Mở khóa tài khoản cán bộ",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID cán bộ",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Không phải super admin, tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Không có cán bộ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/auth/login": {
             "post": {
                 "description": "Set cookie citizen_token (HttpOnly, SameSite=Strict) cho trang công dân và trả token (Bearer) cho Swagger, hạn 7 ngày. Sai CCCD hay sai mật khẩu đều báo cùng một lỗi.",
@@ -1736,7 +2703,7 @@ const docTemplate = `{
                         }
                     },
                     "403": {
-                        "description": "Tài khoản đã bị khóa",
+                        "description": "Tài khoản đã bị khóa (error.code = account_locked)",
                         "schema": {
                             "$ref": "#/definitions/apperr.Response"
                         }
@@ -1899,7 +2866,7 @@ const docTemplate = `{
                         }
                     },
                     "403": {
-                        "description": "Tài khoản đã bị khóa",
+                        "description": "Tài khoản đã bị khóa (error.code = account_locked)",
                         "schema": {
                             "$ref": "#/definitions/apperr.Response"
                         }
@@ -1956,7 +2923,7 @@ const docTemplate = `{
                         }
                     },
                     "403": {
-                        "description": "Tài khoản đã bị khóa",
+                        "description": "Tài khoản đã bị khóa (error.code = account_locked)",
                         "schema": {
                             "$ref": "#/definitions/apperr.Response"
                         }
@@ -2222,6 +3189,240 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.AdminCitizenDetailResponse": {
+            "type": "object",
+            "properties": {
+                "address": {
+                    "type": "string",
+                    "example": "45 Nguyễn Trãi, Thanh Xuân, Hà Nội"
+                },
+                "application_count": {
+                    "type": "integer",
+                    "example": 4
+                },
+                "citizen_id_number": {
+                    "type": "string",
+                    "example": "001090000123"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "date_of_birth": {
+                    "type": "string",
+                    "example": "1990-05-20"
+                },
+                "email": {
+                    "type": "string",
+                    "example": "an.nguyen@example.com"
+                },
+                "email_notifications": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "full_name": {
+                    "type": "string",
+                    "example": "Nguyễn Văn An"
+                },
+                "gender": {
+                    "type": "string",
+                    "example": "male"
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "last_login_at": {
+                    "type": "string"
+                },
+                "must_change_password": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "open_applications": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "permanent_address": {
+                    "type": "string",
+                    "example": "12 Lý Thường Kiệt, Hoàn Kiếm, Hà Nội"
+                },
+                "phone": {
+                    "type": "string",
+                    "example": "0912345678"
+                },
+                "status": {
+                    "type": "string",
+                    "example": "active"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.AdminCitizenListResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.AdminCitizenResponse"
+                    }
+                },
+                "meta": {
+                    "$ref": "#/definitions/pagination.Meta"
+                }
+            }
+        },
+        "dto.AdminCitizenResponse": {
+            "type": "object",
+            "properties": {
+                "address": {
+                    "type": "string",
+                    "example": "45 Nguyễn Trãi, Thanh Xuân, Hà Nội"
+                },
+                "citizen_id_number": {
+                    "type": "string",
+                    "example": "001090000123"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "date_of_birth": {
+                    "type": "string",
+                    "example": "1990-05-20"
+                },
+                "email": {
+                    "type": "string",
+                    "example": "an.nguyen@example.com"
+                },
+                "email_notifications": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "full_name": {
+                    "type": "string",
+                    "example": "Nguyễn Văn An"
+                },
+                "gender": {
+                    "type": "string",
+                    "example": "male"
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "last_login_at": {
+                    "type": "string"
+                },
+                "must_change_password": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "permanent_address": {
+                    "type": "string",
+                    "example": "12 Lý Thường Kiệt, Hoàn Kiếm, Hà Nội"
+                },
+                "phone": {
+                    "type": "string",
+                    "example": "0912345678"
+                },
+                "status": {
+                    "type": "string",
+                    "example": "active"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.AdminStaffAccountListResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.AdminStaffAccountResponse"
+                    }
+                },
+                "meta": {
+                    "$ref": "#/definitions/pagination.Meta"
+                }
+            }
+        },
+        "dto.AdminStaffAccountResponse": {
+            "type": "object",
+            "properties": {
+                "address": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "example": "12 Lê Lợi, Hà Nội"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "department": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.DepartmentRef"
+                        }
+                    ],
+                    "x-nullable": true
+                },
+                "email": {
+                    "type": "string",
+                    "example": "staff.tuphap1@dvc.local"
+                },
+                "full_name": {
+                    "type": "string",
+                    "example": "Trần Văn Nam"
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 5
+                },
+                "is_leader": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "last_login_at": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "must_change_password": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "open_applications": {
+                    "type": "integer",
+                    "example": 2
+                },
+                "phone": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "example": "0912345678"
+                },
+                "role": {
+                    "type": "string",
+                    "enum": [
+                        "staff",
+                        "manager",
+                        "super_admin"
+                    ],
+                    "example": "staff"
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "active",
+                        "locked"
+                    ],
+                    "example": "active"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
         "dto.CategoryRef": {
             "type": "object",
             "properties": {
@@ -2319,6 +3520,47 @@ const docTemplate = `{
                 "status": {
                     "type": "string",
                     "example": "active"
+                }
+            }
+        },
+        "dto.CreateStaffAccountRequest": {
+            "type": "object",
+            "properties": {
+                "address": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "example": "12 Lê Lợi, Hà Nội"
+                },
+                "department_id": {
+                    "type": "integer",
+                    "x-nullable": true,
+                    "example": 1
+                },
+                "email": {
+                    "type": "string",
+                    "example": "staff.tuphap3@dvc.local"
+                },
+                "full_name": {
+                    "type": "string",
+                    "example": "Lê Thị Mai"
+                },
+                "password": {
+                    "type": "string",
+                    "example": "mat-khau-tam-thoi"
+                },
+                "phone": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "example": "0912345678"
+                },
+                "role": {
+                    "type": "string",
+                    "enum": [
+                        "staff",
+                        "manager",
+                        "super_admin"
+                    ],
+                    "example": "staff"
                 }
             }
         },
@@ -2731,6 +3973,15 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.ResetPasswordRequest": {
+            "type": "object",
+            "properties": {
+                "password": {
+                    "type": "string",
+                    "example": "mat-khau-tam-thoi"
+                }
+            }
+        },
         "dto.ServiceAssigneeListResponse": {
             "type": "object",
             "properties": {
@@ -3131,6 +4382,49 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.UpdateCitizenRequest": {
+            "type": "object",
+            "properties": {
+                "address": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "example": "45 Nguyễn Trãi, Thanh Xuân, Hà Nội"
+                },
+                "date_of_birth": {
+                    "type": "string",
+                    "example": "1990-05-20"
+                },
+                "email": {
+                    "type": "string",
+                    "example": "an.nguyen@example.com"
+                },
+                "full_name": {
+                    "type": "string",
+                    "example": "Nguyễn Văn An"
+                },
+                "gender": {
+                    "type": "string",
+                    "enum": [
+                        "male",
+                        "female",
+                        "other"
+                    ],
+                    "example": "male"
+                },
+                "permanent_address": {
+                    "type": "string",
+                    "example": "12 Lý Thường Kiệt, Hoàn Kiếm, Hà Nội"
+                },
+                "phone": {
+                    "type": "string",
+                    "example": "0912345678"
+                },
+                "updated_at": {
+                    "type": "string",
+                    "example": "2026-10-29T09:30:00.123456+07:00"
+                }
+            }
+        },
         "dto.UpdateDepartmentRequest": {
             "type": "object",
             "properties": {
@@ -3230,6 +4524,43 @@ const docTemplate = `{
                     "type": "string",
                     "x-nullable": true,
                     "example": "Xuất trình bản gốc giấy tờ khi nhận kết quả"
+                },
+                "updated_at": {
+                    "type": "string",
+                    "example": "2026-10-29T09:30:00.123456+07:00"
+                }
+            }
+        },
+        "dto.UpdateStaffAccountRequest": {
+            "type": "object",
+            "properties": {
+                "address": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "example": "12 Lê Lợi, Hà Nội"
+                },
+                "department_id": {
+                    "type": "integer",
+                    "x-nullable": true,
+                    "example": 1
+                },
+                "full_name": {
+                    "type": "string",
+                    "example": "Lê Thị Mai"
+                },
+                "phone": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "example": "0912345678"
+                },
+                "role": {
+                    "type": "string",
+                    "enum": [
+                        "staff",
+                        "manager",
+                        "super_admin"
+                    ],
+                    "example": "manager"
                 },
                 "updated_at": {
                     "type": "string",

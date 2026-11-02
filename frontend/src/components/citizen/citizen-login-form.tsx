@@ -6,11 +6,13 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
+import { LockedNotice } from "@/components/locked-notice";
 import { FormInputField } from "@/components/form-fields";
 import { Button } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
 import { useSignedInRedirect } from "@/hooks/use-signed-in-redirect";
 import { loginCitizen } from "@/lib/citizen-auth";
+import { CITIZEN_REGISTER } from "@/lib/citizen-paths";
 
 const loginSchema = z.object({
   citizen_id_number: z
@@ -39,6 +41,7 @@ export function CitizenLoginForm() {
 
   return (
     <form onSubmit={form.handleSubmit(submit)} noValidate>
+      <LockedNotice />
       <FieldGroup>
         <FormInputField
           control={form.control}
@@ -59,7 +62,7 @@ export function CitizenLoginForm() {
         </Button>
         <p className="text-muted-foreground text-center text-sm">
           Chưa có tài khoản?{" "}
-          <Link href={`/register${nextQuery}`} className="text-foreground underline underline-offset-4">
+          <Link href={`${CITIZEN_REGISTER}${nextQuery}`} className="text-foreground underline underline-offset-4">
             Đăng ký
           </Link>
         </p>

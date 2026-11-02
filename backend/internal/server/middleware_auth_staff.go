@@ -47,7 +47,7 @@ func requireStaff(jwt *auth.JWT, blacklist auth.TokenBlacklist, staffAccounts *r
 				return err
 			}
 			if staff.Status == models.AccountLocked {
-				return apperr.Forbidden("Tài khoản đã bị khóa")
+				return apperr.AccountLocked()
 			}
 			auth.SetActor(c, auth.Actor{Type: models.ActorStaff, ID: staff.ID, Name: staff.FullName, Role: staff.Role,
 				MustChangePassword: staff.MustChangePassword, Claims: claims})

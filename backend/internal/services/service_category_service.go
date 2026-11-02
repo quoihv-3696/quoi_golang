@@ -73,7 +73,7 @@ func (s *ServiceCategoryService) Update(ctx context.Context, id uint, full dto.U
 			return err
 		}
 		if !sameInstant(category.UpdatedAt, *full.UpdatedAt) {
-			return apperr.Conflict(msgCategoryChanged)
+			return apperr.Stale(msgCategoryChanged)
 		}
 		if err := rejectTakenCategoryCode(ctx, tx, req.Code, id); err != nil {
 			return err

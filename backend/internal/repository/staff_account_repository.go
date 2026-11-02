@@ -34,8 +34,9 @@ func (r *StaffAccountRepository) NameByID(ctx context.Context, id uint) (string,
 	return nameByID(r.db.WithContext(ctx).Model(&models.StaffAccount{}), id)
 }
 
+// UpdateLastLogin ghi lần đăng nhập gần nhất, không đổi updated_at (đăng nhập không phải sửa hồ sơ, xem setStatus).
 func (r *StaffAccountRepository) UpdateLastLogin(ctx context.Context, id uint, at time.Time) error {
-	return r.db.WithContext(ctx).Model(&models.StaffAccount{}).Where("id = ?", id).Update("last_login_at", at).Error
+	return r.db.WithContext(ctx).Model(&models.StaffAccount{}).Where("id = ?", id).UpdateColumn("last_login_at", at).Error
 }
 
 // UpdatePassword lưu mật khẩu mới, bỏ cờ bắt đổi mật khẩu và ghi lúc đổi để thu hồi token cũ. Chỉ ghi khi hash hiện

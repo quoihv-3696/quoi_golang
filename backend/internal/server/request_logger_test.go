@@ -2,10 +2,13 @@ package server_test
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -75,5 +78,24 @@ func TestServer_LogsEachRequestOnceWithLevelByStatus(t *testing.T) {
 	testutil.Do(t, e, http.MethodGet, "/late")
 	if !strings.Contains(buf.String(), "ghi audit thất bại") {
 		t.Errorf("lỗi sau khi đã trả response phải có trong log: %s", buf.String())
+	}
+}
+
+// Client hủy request giữa chừng: log 499 ở mức INFO (không phải ERROR), kèm lỗi gốc.
+func TestServer_ClientCanceledIsLoggedAsInfo499(t *testing.T) {
+	e := server.New(server.Deps{DB: testutil.DB(t), MaxUploadBytes: 1 << 20})
+	var buf bytes.Buffer
+	e.Logger = slog.New(slog.NewJSONHandler(&buf, nil))
+	e.GET("/slow", func(*echo.Context) error { return fmt.Errorf("query: %w", context.Canceled) })
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	rec := httptest.NewRecorder()
+	e.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/slow", nil).WithContext(ctx))
+
+	lines := logLines(t, &buf)
+	if rec.Code != 499 || len(lines) != 1 || lines[0]["level"] != "INFO" || lines[0]["status"] != float64(499) ||
+		lines[0]["msg"] != "client đã hủy request" {
+		t.Errorf("status %d, log %s; muốn 499 và một dòng INFO", rec.Code, buf.String())
 	}
 }

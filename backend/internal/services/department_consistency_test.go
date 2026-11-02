@@ -22,7 +22,7 @@ func TestDepartmentUpdate_OptimisticLock(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, err := f.svc.Update(ctx, tp.ID, stale)
-	if appErr := wantAppErr(t, err, 409); !strings.Contains(appErr.Message, "vừa được sửa ở nơi khác") {
+	if appErr := wantStale(t, err); !strings.Contains(appErr.Message, "vừa được sửa ở nơi khác") {
 		t.Errorf("thông báo = %q", appErr.Message)
 	}
 
@@ -31,7 +31,7 @@ func TestDepartmentUpdate_OptimisticLock(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, err = f.svc.Update(ctx, tp.ID, beforeRemove)
-	wantAppErr(t, err, 409)
+	wantStale(t, err)
 	reload(t, f.db, tp, tp.ID)
 	if tp.Name != "Tên mới" || tp.LeaderID != nil {
 		t.Errorf("form cũ không được ghi đè: name %q, leader %v", tp.Name, tp.LeaderID)

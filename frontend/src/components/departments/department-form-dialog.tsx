@@ -19,7 +19,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { FieldGroup } from "@/components/ui/field";
-import { ApiError } from "@/lib/api-client";
+import { ApiError, isStaleUpdate } from "@/lib/api-client";
 import { createDepartment, type Department, DEPARTMENTS_QUERY_KEY, updateDepartment } from "@/lib/departments";
 
 // Khớp validateDepartment ở backend; backend vẫn kiểm lại (và báo trùng mã 409 ở ô code).
@@ -83,9 +83,16 @@ export function DepartmentFormDialog({ trigger, department, onSaved }: Departmen
       const known = FIELDS.filter((name) => fields[name]);
       for (const name of known) form.setError(name, { message: fields[name] });
       if (known.length === 0) {
-        // Gồm 409 "vừa được sửa ở nơi khác": tải lại dữ liệu để lần mở sau là bản mới nhất.
-        toast.error(err instanceof Error ? err.message : "Chưa lưu được phòng ban.");
-        await queryClient.invalidateQueries({ queryKey: DEPARTMENTS_QUERY_KEY });
+        const stale = isStaleUpdate(err);
+        toast.error(err instanceof Error ? err.message : "Chưa lưu được phòng ban.", {
+          description: stale ? "Đã tải lại dữ liệu mới nhất; vui lòng mở lại để sửa." : undefined,
+        });
+        // Chỉ 409 stale_update ("vừa được sửa ở nơi khác") mới tải lại và đóng dialog: mở lại thì form nạp bản mới nhất,
+        // không lưu tiếp bản đang gõ đè lên thay đổi của người khác. Lỗi khác giữ dialog và nội dung đã nhập.
+        if (stale) {
+          setOpen(false);
+          await queryClient.invalidateQueries({ queryKey: DEPARTMENTS_QUERY_KEY });
+        }
       }
     }
   }

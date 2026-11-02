@@ -2,39 +2,10 @@
 
 import { useQuery } from "@tanstack/react-query";
 
+import { DataTableFilterSelect } from "@/components/data-table/data-table-filter-select";
 import { type SelectOption } from "@/components/form-fields";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useTableSearchParams } from "@/hooks/use-table-search-params";
 import { DEPARTMENTS_QUERY_KEY, fetchDepartments } from "@/lib/departments";
 import { fetchServiceCategories, SERVICE_CATEGORIES_QUERY_KEY } from "@/lib/service-categories";
-
-const ALL = "all";
-
-type FilterSelectProps = { param: string; label: string; allLabel: string; options: readonly SelectOption[] };
-
-// Bộ lọc ghi vào URL (?param=) như ô tìm kiếm; "Tất cả" xóa tham số.
-function FilterSelect({ param, label, allLabel, options }: FilterSelectProps) {
-  const { get, setParams } = useTableSearchParams();
-  const items = [{ value: ALL, label: allLabel }, ...options];
-  return (
-    <Select
-      items={items}
-      value={get(param) || ALL}
-      onValueChange={(value) => setParams({ [param]: value === ALL ? null : value })}
-    >
-      <SelectTrigger className="w-44" aria-label={label}>
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {items.map((item) => (
-          <SelectItem key={item.value} value={item.value}>
-            {item.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
-}
 
 const STATUS_OPTIONS: SelectOption[] = [
   { value: "true", label: "Đang nhận" },
@@ -63,7 +34,7 @@ export function ServiceTypeFilters({
   return (
     <>
       {showCategory && (
-        <FilterSelect
+        <DataTableFilterSelect
           param="category_id"
           label="Lọc theo nhóm dịch vụ"
           allLabel="Mọi nhóm"
@@ -71,14 +42,19 @@ export function ServiceTypeFilters({
         />
       )}
       {showDepartment && (
-        <FilterSelect
+        <DataTableFilterSelect
           param="department_id"
           label="Lọc theo phòng ban"
           allLabel="Mọi phòng ban"
           options={(departments.data?.rows ?? []).map((d) => ({ value: String(d.id), label: d.name ?? "" }))}
         />
       )}
-      <FilterSelect param="is_active" label="Lọc theo trạng thái" allLabel="Mọi trạng thái" options={STATUS_OPTIONS} />
+      <DataTableFilterSelect
+        param="is_active"
+        label="Lọc theo trạng thái"
+        allLabel="Mọi trạng thái"
+        options={STATUS_OPTIONS}
+      />
     </>
   );
 }

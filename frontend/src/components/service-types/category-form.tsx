@@ -9,7 +9,7 @@ import { FormInputField } from "@/components/form-fields";
 import { FormTextareaField } from "@/components/service-types/form-controls";
 import { Button } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
-import { ApiError } from "@/lib/api-client";
+import { ApiError, isStaleUpdate } from "@/lib/api-client";
 import {
   createServiceCategory,
   type ServiceCategory,
@@ -69,13 +69,14 @@ export function CategoryForm({ category, onDone, onCancel }: CategoryFormProps) 
       const known = FIELDS.filter((name) => fields[name]);
       for (const name of known) form.setError(name, { message: fields[name] });
       if (known.length === 0) {
-        const stale = err instanceof ApiError && err.status === 409;
+        const stale = isStaleUpdate(err);
         toast.error(err instanceof Error ? err.message : "Chưa lưu được nhóm dịch vụ.", {
           description: stale
             ? "Đã tải lại dữ liệu mới nhất; các thay đổi chưa lưu của bạn bị bỏ, vui lòng sửa lại."
             : undefined,
         });
-        onDone(false);
+        // Chỉ tải lại khi bản ghi bị sửa ở nơi khác; lỗi khác giữ nguyên form để người dùng sửa tiếp.
+        if (stale) onDone(false);
       }
     }
   }

@@ -90,6 +90,173 @@ definitions:
         example: 5
         type: integer
     type: object
+  dto.AdminCitizenDetailResponse:
+    properties:
+      address:
+        example: 45 Nguyễn Trãi, Thanh Xuân, Hà Nội
+        type: string
+      application_count:
+        example: 4
+        type: integer
+      citizen_id_number:
+        example: "001090000123"
+        type: string
+      created_at:
+        type: string
+      date_of_birth:
+        example: "1990-05-20"
+        type: string
+      email:
+        example: an.nguyen@example.com
+        type: string
+      email_notifications:
+        example: true
+        type: boolean
+      full_name:
+        example: Nguyễn Văn An
+        type: string
+      gender:
+        example: male
+        type: string
+      id:
+        example: 1
+        type: integer
+      last_login_at:
+        type: string
+      must_change_password:
+        example: false
+        type: boolean
+      open_applications:
+        example: 1
+        type: integer
+      permanent_address:
+        example: 12 Lý Thường Kiệt, Hoàn Kiếm, Hà Nội
+        type: string
+      phone:
+        example: "0912345678"
+        type: string
+      status:
+        example: active
+        type: string
+      updated_at:
+        type: string
+    type: object
+  dto.AdminCitizenListResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/dto.AdminCitizenResponse'
+        type: array
+      meta:
+        $ref: '#/definitions/pagination.Meta'
+    type: object
+  dto.AdminCitizenResponse:
+    properties:
+      address:
+        example: 45 Nguyễn Trãi, Thanh Xuân, Hà Nội
+        type: string
+      citizen_id_number:
+        example: "001090000123"
+        type: string
+      created_at:
+        type: string
+      date_of_birth:
+        example: "1990-05-20"
+        type: string
+      email:
+        example: an.nguyen@example.com
+        type: string
+      email_notifications:
+        example: true
+        type: boolean
+      full_name:
+        example: Nguyễn Văn An
+        type: string
+      gender:
+        example: male
+        type: string
+      id:
+        example: 1
+        type: integer
+      last_login_at:
+        type: string
+      must_change_password:
+        example: false
+        type: boolean
+      permanent_address:
+        example: 12 Lý Thường Kiệt, Hoàn Kiếm, Hà Nội
+        type: string
+      phone:
+        example: "0912345678"
+        type: string
+      status:
+        example: active
+        type: string
+      updated_at:
+        type: string
+    type: object
+  dto.AdminStaffAccountListResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/dto.AdminStaffAccountResponse'
+        type: array
+      meta:
+        $ref: '#/definitions/pagination.Meta'
+    type: object
+  dto.AdminStaffAccountResponse:
+    properties:
+      address:
+        example: 12 Lê Lợi, Hà Nội
+        type: string
+        x-nullable: true
+      created_at:
+        type: string
+      department:
+        allOf:
+        - $ref: '#/definitions/dto.DepartmentRef'
+        x-nullable: true
+      email:
+        example: staff.tuphap1@dvc.local
+        type: string
+      full_name:
+        example: Trần Văn Nam
+        type: string
+      id:
+        example: 5
+        type: integer
+      is_leader:
+        example: false
+        type: boolean
+      last_login_at:
+        type: string
+        x-nullable: true
+      must_change_password:
+        example: false
+        type: boolean
+      open_applications:
+        example: 2
+        type: integer
+      phone:
+        example: "0912345678"
+        type: string
+        x-nullable: true
+      role:
+        enum:
+        - staff
+        - manager
+        - super_admin
+        example: staff
+        type: string
+      status:
+        enum:
+        - active
+        - locked
+        example: active
+        type: string
+      updated_at:
+        type: string
+    type: object
   dto.CategoryRef:
     properties:
       id:
@@ -159,6 +326,37 @@ definitions:
         type: string
       status:
         example: active
+        type: string
+    type: object
+  dto.CreateStaffAccountRequest:
+    properties:
+      address:
+        example: 12 Lê Lợi, Hà Nội
+        type: string
+        x-nullable: true
+      department_id:
+        example: 1
+        type: integer
+        x-nullable: true
+      email:
+        example: staff.tuphap3@dvc.local
+        type: string
+      full_name:
+        example: Lê Thị Mai
+        type: string
+      password:
+        example: mat-khau-tam-thoi
+        type: string
+      phone:
+        example: "0912345678"
+        type: string
+        x-nullable: true
+      role:
+        enum:
+        - staff
+        - manager
+        - super_admin
+        example: staff
         type: string
     type: object
   dto.DepartmentListResponse:
@@ -451,6 +649,12 @@ definitions:
         example: "0912345678"
         type: string
     type: object
+  dto.ResetPasswordRequest:
+    properties:
+      password:
+        example: mat-khau-tam-thoi
+        type: string
+    type: object
   dto.ServiceAssigneeListResponse:
     properties:
       data:
@@ -733,6 +937,38 @@ definitions:
         example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
         type: string
     type: object
+  dto.UpdateCitizenRequest:
+    properties:
+      address:
+        example: 45 Nguyễn Trãi, Thanh Xuân, Hà Nội
+        type: string
+        x-nullable: true
+      date_of_birth:
+        example: "1990-05-20"
+        type: string
+      email:
+        example: an.nguyen@example.com
+        type: string
+      full_name:
+        example: Nguyễn Văn An
+        type: string
+      gender:
+        enum:
+        - male
+        - female
+        - other
+        example: male
+        type: string
+      permanent_address:
+        example: 12 Lý Thường Kiệt, Hoàn Kiếm, Hà Nội
+        type: string
+      phone:
+        example: "0912345678"
+        type: string
+      updated_at:
+        example: "2026-10-29T09:30:00.123456+07:00"
+        type: string
+    type: object
   dto.UpdateDepartmentRequest:
     properties:
       address:
@@ -807,6 +1043,34 @@ definitions:
         example: Xuất trình bản gốc giấy tờ khi nhận kết quả
         type: string
         x-nullable: true
+      updated_at:
+        example: "2026-10-29T09:30:00.123456+07:00"
+        type: string
+    type: object
+  dto.UpdateStaffAccountRequest:
+    properties:
+      address:
+        example: 12 Lê Lợi, Hà Nội
+        type: string
+        x-nullable: true
+      department_id:
+        example: 1
+        type: integer
+        x-nullable: true
+      full_name:
+        example: Lê Thị Mai
+        type: string
+      phone:
+        example: "0912345678"
+        type: string
+        x-nullable: true
+      role:
+        enum:
+        - staff
+        - manager
+        - super_admin
+        example: manager
+        type: string
       updated_at:
         example: "2026-10-29T09:30:00.123456+07:00"
         type: string
@@ -1054,7 +1318,7 @@ paths:
           schema:
             $ref: '#/definitions/apperr.Response'
         "403":
-          description: Tài khoản đã bị khóa
+          description: Tài khoản đã bị khóa (error.code = account_locked)
           schema:
             $ref: '#/definitions/apperr.Response'
         "422":
@@ -1093,6 +1357,325 @@ paths:
       summary: Cán bộ đăng xuất
       tags:
       - Admin Auth
+  /admin/citizens:
+    get:
+      description: Chỉ super admin, mới tạo trước. q tìm theo họ tên (không dấu, không
+        phân biệt hoa thường), CCCD, email hoặc SĐT.
+      parameters:
+      - description: Trang, mặc định 1
+        in: query
+        name: page
+        type: integer
+      - description: Số dòng mỗi trang, mặc định 20, tối đa 100
+        in: query
+        name: size
+        type: integer
+      - description: Lọc theo trạng thái
+        enum:
+        - active
+        - locked
+        in: query
+        name: status
+        type: string
+      - description: Họ tên, CCCD, email hoặc SĐT chứa chuỗi này
+        in: query
+        name: q
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.AdminCitizenListResponse'
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Không phải super admin, tài khoản bị khóa (account_locked)
+            hoặc phải đổi mật khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "422":
+          description: Tham số lọc / phân trang không hợp lệ
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Danh sách công dân
+      tags:
+      - Admin Citizen
+    post:
+      consumes:
+      - application/json
+      description: Chỉ super admin. Kiểm như tự đăng ký (CCCD 12 số, mật khẩu 8–72
+        byte...). Tài khoản bị bắt đổi mật khẩu ở lần đăng nhập đầu (must_change_password
+        = true).
+      parameters:
+      - description: Thông tin công dân và mật khẩu tạm
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.RegisterCitizenRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/dto.AdminCitizenResponse'
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Không phải super admin, tài khoản bị khóa (account_locked)
+            hoặc phải đổi mật khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "409":
+          description: CCCD, email hoặc SĐT đã dùng (fields cho biết ô nào)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "422":
+          description: Dữ liệu không hợp lệ theo từng trường
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Tạo công dân
+      tags:
+      - Admin Citizen
+  /admin/citizens/{id}:
+    delete:
+      description: Chỉ super admin, xóa mềm (CCCD / email / SĐT dùng lại được). Còn
+        hồ sơ chưa trả kết quả → 409. Hồ sơ đã đóng và thông báo được giữ lại.
+      parameters:
+      - description: ID công dân
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Không phải super admin, tài khoản bị khóa (account_locked)
+            hoặc phải đổi mật khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "404":
+          description: Không có công dân
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "409":
+          description: Còn hồ sơ chưa trả kết quả
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Xóa công dân
+      tags:
+      - Admin Citizen
+    get:
+      description: Kèm số hồ sơ đã nộp và số hồ sơ chưa trả kết quả.
+      parameters:
+      - description: ID công dân
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.AdminCitizenDetailResponse'
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Không phải super admin, tài khoản bị khóa (account_locked)
+            hoặc phải đổi mật khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "404":
+          description: Không có công dân (hoặc đã xóa)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Chi tiết công dân
+      tags:
+      - Admin Citizen
+    put:
+      consumes:
+      - application/json
+      description: 'Chỉ super admin. Thay toàn bộ thông tin (không có CCCD, mật khẩu,
+        trạng thái). Bắt buộc gửi updated_at đã đọc: công dân bị sửa ở nơi khác sau
+        lúc đọc → 409.'
+      parameters:
+      - description: ID công dân
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Thông tin công dân và updated_at đã đọc
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateCitizenRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.AdminCitizenResponse'
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Không phải super admin, tài khoản bị khóa (account_locked)
+            hoặc phải đổi mật khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "404":
+          description: Không có công dân
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "409":
+          description: Vừa được sửa ở nơi khác, hoặc email / SĐT đã dùng (fields cho
+            biết ô nào) (409 stale_update khi bị sửa ở nơi khác; 409 conflict cho
+            vi phạm luật)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "422":
+          description: Dữ liệu không hợp lệ theo từng trường (kể cả thiếu updated_at)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Sửa công dân
+      tags:
+      - Admin Citizen
+  /admin/citizens/{id}/lock:
+    patch:
+      description: Chỉ super admin. Công dân bị khóa nhận 403 mã account_locked ở
+        mọi request (kể cả đăng nhập) tới khi được mở khóa. Không đổi updated_at (form
+        sửa đang mở vẫn lưu được). Đã khóa thì không làm gì thêm.
+      parameters:
+      - description: ID công dân
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Không phải super admin, tài khoản bị khóa (account_locked)
+            hoặc phải đổi mật khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "404":
+          description: Không có công dân
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Khóa tài khoản công dân
+      tags:
+      - Admin Citizen
+  /admin/citizens/{id}/password:
+    patch:
+      consumes:
+      - application/json
+      description: Chỉ super admin. Mật khẩu 8–72 byte do super admin nhập; công dân
+        bị bắt đổi ở lần đăng nhập sau và mọi phiên cũ hết hiệu lực. Không đổi updated_at.
+      parameters:
+      - description: ID công dân
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Mật khẩu tạm
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.ResetPasswordRequest'
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Không phải super admin, tài khoản bị khóa (account_locked)
+            hoặc phải đổi mật khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "404":
+          description: Không có công dân
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "422":
+          description: Mật khẩu không hợp lệ
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Cấp lại mật khẩu công dân
+      tags:
+      - Admin Citizen
+  /admin/citizens/{id}/unlock:
+    patch:
+      description: 'Chỉ super admin. Mọi phiên cấp trước đó hết hiệu lực (kể cả token
+        giữ từ trước lúc khóa): công dân phải đăng nhập lại. Không đổi updated_at.
+        Đang hoạt động thì không làm gì thêm.'
+      parameters:
+      - description: ID công dân
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Không phải super admin, tài khoản bị khóa (account_locked)
+            hoặc phải đổi mật khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "404":
+          description: Không có công dân
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Mở khóa tài khoản công dân
+      tags:
+      - Admin Citizen
   /admin/departments:
     get:
       description: Xếp theo mã. Super admin thấy mọi phòng ban; manager chỉ thấy phòng
@@ -1285,7 +1868,8 @@ paths:
             $ref: '#/definitions/apperr.Response'
         "409":
           description: Phòng ban vừa được sửa ở nơi khác, mã đã dùng, hoặc trưởng
-            phòng không đặt được
+            phòng không đặt được (409 stale_update khi bị sửa ở nơi khác; 409 conflict
+            cho vi phạm luật)
           schema:
             $ref: '#/definitions/apperr.Response'
         "422":
@@ -1489,7 +2073,7 @@ paths:
           schema:
             $ref: '#/definitions/apperr.Response'
         "403":
-          description: Tài khoản đã bị khóa
+          description: Tài khoản đã bị khóa (error.code = account_locked)
           schema:
             $ref: '#/definitions/apperr.Response'
         "503":
@@ -1528,7 +2112,7 @@ paths:
           schema:
             $ref: '#/definitions/apperr.Response'
         "403":
-          description: Tài khoản đã bị khóa
+          description: Tài khoản đã bị khóa (error.code = account_locked)
           schema:
             $ref: '#/definitions/apperr.Response'
         "422":
@@ -1688,7 +2272,8 @@ paths:
           schema:
             $ref: '#/definitions/apperr.Response'
         "409":
-          description: Nhóm vừa được sửa ở nơi khác hoặc mã đã dùng
+          description: Nhóm vừa được sửa ở nơi khác hoặc mã đã dùng (409 stale_update
+            khi bị sửa ở nơi khác; 409 conflict cho vi phạm luật)
           schema:
             $ref: '#/definitions/apperr.Response'
         "422":
@@ -1907,7 +2492,8 @@ paths:
           schema:
             $ref: '#/definitions/apperr.Response'
         "409":
-          description: Dịch vụ vừa được sửa ở nơi khác hoặc mã đã dùng
+          description: Dịch vụ vừa được sửa ở nơi khác hoặc mã đã dùng (409 stale_update
+            khi bị sửa ở nơi khác; 409 conflict cho vi phạm luật)
           schema:
             $ref: '#/definitions/apperr.Response'
         "422":
@@ -2035,6 +2621,360 @@ paths:
       summary: Bỏ cán bộ phụ trách dịch vụ
       tags:
       - Admin Service Type
+  /admin/staff-accounts:
+    get:
+      description: Chỉ super admin, theo họ tên. q tìm theo họ tên (không dấu, không
+        phân biệt hoa thường) hoặc email.
+      parameters:
+      - description: Trang, mặc định 1
+        in: query
+        name: page
+        type: integer
+      - description: Số dòng mỗi trang, mặc định 20, tối đa 100
+        in: query
+        name: size
+        type: integer
+      - description: Lọc theo vai trò
+        enum:
+        - staff
+        - manager
+        - super_admin
+        in: query
+        name: role
+        type: string
+      - description: Lọc theo trạng thái
+        enum:
+        - active
+        - locked
+        in: query
+        name: status
+        type: string
+      - description: Lọc theo phòng ban
+        in: query
+        name: department_id
+        type: integer
+      - description: Họ tên hoặc email chứa chuỗi này
+        in: query
+        name: q
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.AdminStaffAccountListResponse'
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Không phải super admin, tài khoản bị khóa (account_locked)
+            hoặc phải đổi mật khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "422":
+          description: Tham số lọc / phân trang không hợp lệ
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Danh sách cán bộ
+      tags:
+      - Admin Staff Account
+    post:
+      consumes:
+      - application/json
+      description: Chỉ super admin. Email lưu chữ thường. department_id bắt buộc với
+        staff / manager (phòng ban phải tồn tại, chưa xóa), phải null với super_admin.
+        Tài khoản bị bắt đổi mật khẩu ở lần đăng nhập đầu (must_change_password =
+        true).
+      parameters:
+      - description: Thông tin cán bộ và mật khẩu tạm
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateStaffAccountRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/dto.AdminStaffAccountResponse'
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Không phải super admin, tài khoản bị khóa (account_locked)
+            hoặc phải đổi mật khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "409":
+          description: Email đã dùng (fields.email)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "422":
+          description: Dữ liệu không hợp lệ theo từng trường (kể cả phòng ban sai)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Tạo cán bộ
+      tags:
+      - Admin Staff Account
+  /admin/staff-accounts/{id}:
+    delete:
+      description: Chỉ super admin, xóa mềm (email dùng lại được). Không tự xóa mình
+        (422); còn giữ hồ sơ chưa trả kết quả hoặc là super admin hoạt động cuối cùng
+        → 409. Xóa được thì bỏ trống trưởng phòng (nếu là trưởng phòng), xóa phân
+        công dịch vụ và bỏ phòng ban; lịch sử hồ sơ được giữ.
+      parameters:
+      - description: ID cán bộ
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Không phải super admin, tài khoản bị khóa (account_locked)
+            hoặc phải đổi mật khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "404":
+          description: Không có cán bộ
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "409":
+          description: Còn hồ sơ chưa trả kết quả, hoặc là super admin hoạt động cuối
+            cùng
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "422":
+          description: Tự xóa chính mình
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Xóa cán bộ
+      tags:
+      - Admin Staff Account
+    get:
+      description: Kèm phòng ban, có phải trưởng phòng không (is_leader) và số hồ
+        sơ chưa trả kết quả đang giữ (open_applications).
+      parameters:
+      - description: ID cán bộ
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.AdminStaffAccountResponse'
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Không phải super admin, tài khoản bị khóa (account_locked)
+            hoặc phải đổi mật khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "404":
+          description: Không có cán bộ (hoặc đã xóa)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Chi tiết cán bộ
+      tags:
+      - Admin Staff Account
+    put:
+      consumes:
+      - application/json
+      description: 'Chỉ super admin. Thay toàn bộ thông tin, vai trò và phòng ban
+        (email không đổi). Đổi phòng ban theo luật chuyển phòng: còn giữ hồ sơ chưa
+        trả kết quả hoặc đang là trưởng phòng cũ → 409; phân công dịch vụ cũ bị bỏ.
+        Trưởng phòng không đổi được thành staff / super_admin (409). Không tự đổi
+        vai trò của mình (422). Không hạ vai trò super admin cuối cùng đang hoạt động
+        (409). Bắt buộc gửi updated_at đã đọc.'
+      parameters:
+      - description: ID cán bộ
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Thông tin, vai trò, phòng ban và updated_at đã đọc
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateStaffAccountRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.AdminStaffAccountResponse'
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Không phải super admin, tài khoản bị khóa (account_locked)
+            hoặc phải đổi mật khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "404":
+          description: Không có cán bộ
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "409":
+          description: Vừa được sửa ở nơi khác, còn hồ sơ chưa trả, đang là trưởng
+            phòng, hoặc là super admin cuối cùng (409 stale_update khi bị sửa ở nơi
+            khác; 409 conflict cho vi phạm luật)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "422":
+          description: Dữ liệu không hợp lệ theo từng trường (kể cả thiếu updated_at,
+            tự đổi vai trò)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Sửa cán bộ
+      tags:
+      - Admin Staff Account
+  /admin/staff-accounts/{id}/lock:
+    patch:
+      description: Chỉ super admin. Cán bộ bị khóa nhận 403 mã account_locked ở mọi
+        request (kể cả đăng nhập) tới khi được mở khóa. Không tự khóa mình (422);
+        không khóa super admin hoạt động cuối cùng (409). Không đổi updated_at. Đã
+        khóa thì không làm gì thêm.
+      parameters:
+      - description: ID cán bộ
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Không phải super admin, tài khoản bị khóa (account_locked)
+            hoặc phải đổi mật khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "404":
+          description: Không có cán bộ
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "409":
+          description: Là super admin hoạt động cuối cùng
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "422":
+          description: Tự khóa chính mình
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Khóa tài khoản cán bộ
+      tags:
+      - Admin Staff Account
+  /admin/staff-accounts/{id}/password:
+    patch:
+      consumes:
+      - application/json
+      description: 'Chỉ super admin. Mật khẩu 8–72 byte do super admin nhập; cán bộ
+        bị bắt đổi ở lần đăng nhập sau và mọi phiên cũ hết hiệu lực. Không đổi updated_at.
+        Không tự cấp lại cho mình (422 ô id): tự đổi qua PUT /admin/me/password.'
+      parameters:
+      - description: ID cán bộ
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Mật khẩu tạm
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.ResetPasswordRequest'
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Không phải super admin, tài khoản bị khóa (account_locked)
+            hoặc phải đổi mật khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "404":
+          description: Không có cán bộ
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "422":
+          description: Mật khẩu không hợp lệ hoặc tự cấp lại cho mình
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Cấp lại mật khẩu cán bộ
+      tags:
+      - Admin Staff Account
+  /admin/staff-accounts/{id}/unlock:
+    patch:
+      description: 'Chỉ super admin. Mọi phiên cấp trước đó hết hiệu lực (kể cả token
+        giữ từ trước lúc khóa): cán bộ phải đăng nhập lại. Không đổi updated_at. Đang
+        hoạt động thì không làm gì thêm.'
+      parameters:
+      - description: ID cán bộ
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Không phải super admin, tài khoản bị khóa (account_locked)
+            hoặc phải đổi mật khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "404":
+          description: Không có cán bộ
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Mở khóa tài khoản cán bộ
+      tags:
+      - Admin Staff Account
   /auth/login:
     post:
       consumes:
@@ -2061,7 +3001,7 @@ paths:
           schema:
             $ref: '#/definitions/apperr.Response'
         "403":
-          description: Tài khoản đã bị khóa
+          description: Tài khoản đã bị khóa (error.code = account_locked)
           schema:
             $ref: '#/definitions/apperr.Response'
         "422":
@@ -2169,7 +3109,7 @@ paths:
           schema:
             $ref: '#/definitions/apperr.Response'
         "403":
-          description: Tài khoản đã bị khóa
+          description: Tài khoản đã bị khóa (error.code = account_locked)
           schema:
             $ref: '#/definitions/apperr.Response'
         "503":
@@ -2208,7 +3148,7 @@ paths:
           schema:
             $ref: '#/definitions/apperr.Response'
         "403":
-          description: Tài khoản đã bị khóa
+          description: Tài khoản đã bị khóa (error.code = account_locked)
           schema:
             $ref: '#/definitions/apperr.Response'
         "422":

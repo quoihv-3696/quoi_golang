@@ -61,8 +61,9 @@ func (r *CitizenRepository) NameByID(ctx context.Context, id uint) (string, erro
 	return nameByID(r.db.WithContext(ctx).Model(&models.Citizen{}), id)
 }
 
+// UpdateLastLogin ghi lần đăng nhập gần nhất, không đổi updated_at (đăng nhập không phải sửa hồ sơ, xem setStatus).
 func (r *CitizenRepository) UpdateLastLogin(ctx context.Context, id uint, at time.Time) error {
-	return r.db.WithContext(ctx).Model(&models.Citizen{}).Where("id = ?", id).Update("last_login_at", at).Error
+	return r.db.WithContext(ctx).Model(&models.Citizen{}).Where("id = ?", id).UpdateColumn("last_login_at", at).Error
 }
 
 // UpdatePassword lưu mật khẩu mới, bỏ cờ bắt đổi mật khẩu và ghi lúc đổi để thu hồi token cũ. Chỉ ghi khi hash hiện

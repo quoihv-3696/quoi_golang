@@ -1,6 +1,7 @@
 package apperr
 
 import (
+	"context"
 	"errors"
 	"math"
 	"net/http"
@@ -33,10 +34,25 @@ var codeByStatus = map[int]Body{
 	http.StatusServiceUnavailable:    {Code: CodeUnavailable, Message: "Dịch vụ tạm thời không sẵn sàng"},
 }
 
+// StatusClientClosedRequest là mã 499 (quy ước của nginx) cho request mà client đã hủy trước khi server trả lời.
+const StatusClientClosedRequest = 499
+
+// clientCanceled: lỗi (kể cả bọc trong apperr, vd. 503 khi kiểm blacklist) do context.Canceled VÀ chính context của
+// request đã bị hủy. Context bị hủy mà không phải của request (vd. tác vụ nền tự hủy) vẫn là sự cố phía server.
+func clientCanceled(c *echo.Context, err error) bool {
+	return errors.Is(err, context.Canceled) && errors.Is(c.Request().Context().Err(), context.Canceled)
+}
+
 // Handler là HTTPErrorHandler của Echo. Lỗi không lường trước được ghi log và chỉ trả mã 500 chung,
 // không lộ chi tiết nội bộ ra client.
 func Handler(c *echo.Context, err error) {
 	if r, _ := echo.UnwrapResponse(c.Response()); r != nil && r.Committed {
+		return
+	}
+
+	if clientCanceled(c, err) {
+		// Client đã ngắt kết nối giữa chừng: không có ai đọc response, chỉ ghi nhận bằng mã 499 để log không báo sự cố.
+		_ = c.NoContent(StatusClientClosedRequest)
 		return
 	}
 

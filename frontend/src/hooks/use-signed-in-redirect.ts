@@ -4,9 +4,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 
 import { useCurrentCitizen } from "@/hooks/use-current-citizen";
+import { CITIZEN_AUTH_PAGES } from "@/lib/citizen-paths";
 import { safeNextPath } from "@/lib/safe-next-path";
-
-const AUTH_PAGES = ["/login", "/register"];
 
 // useSignedInRedirect dùng ở trang đăng nhập / đăng ký: khi đã có phiên hợp lệ (vừa đăng nhập xong, hoặc mở lại trang
 // khi đang đăng nhập) thì chuyển về ?next= cùng origin, mặc định trang chủ công dân. Chờ GET /api/me xác nhận chứ không
@@ -22,7 +21,7 @@ export function useSignedInRedirect(): string {
     if (!citizen) return;
     const target = safeNextPath(next, window.location.origin, "/");
     // ?next= trỏ về chính trang đăng nhập / đăng ký thì về trang chủ, kẻo đứng yên ở form khi đã đăng nhập.
-    router.replace(AUTH_PAGES.some((page) => target === page || target.startsWith(page + "?")) ? "/" : target);
+    router.replace(CITIZEN_AUTH_PAGES.some((page) => target === page || target.startsWith(page + "?")) ? "/" : target);
   }, [citizen, next, router]);
 
   return next ? `?next=${encodeURIComponent(next)}` : "";

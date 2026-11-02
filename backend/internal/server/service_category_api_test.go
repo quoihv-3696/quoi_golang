@@ -32,7 +32,7 @@ func TestServiceCategoryAPI_UpdateAndDelete(t *testing.T) {
 	if res.Status != http.StatusOK || res.JSON["name"] != "Đăng ký và quản lý cư trú" || res.JSON["sort_order"] != float64(2) {
 		t.Errorf("sửa nhóm: %d %s", res.Status, res.Body)
 	}
-	if res := do(http.MethodPut, base, body); res.Status != http.StatusConflict {
+	if res := do(http.MethodPut, base, body); res.Status != http.StatusConflict || errorCode(res) != "stale_update" {
 		t.Errorf("sửa bằng updated_at cũ: %d; muốn 409", res.Status)
 	}
 	if res := do(http.MethodPut, "/api/admin/service-categories/999999", body); res.Status != http.StatusNotFound {
@@ -41,7 +41,7 @@ func TestServiceCategoryAPI_UpdateAndDelete(t *testing.T) {
 
 	service := testutil.ServiceType(t, s.db, "CT-TT", testutil.Department(t, s.db, "CAP").ID)
 	s.db.Model(service).Update("category_id", uint(created.JSON["id"].(float64)))
-	if res := do(http.MethodDelete, base, ""); res.Status != http.StatusConflict {
+	if res := do(http.MethodDelete, base, ""); res.Status != http.StatusConflict || errorCode(res) != "conflict" {
 		t.Errorf("xóa nhóm còn dịch vụ: %d; muốn 409", res.Status)
 	}
 	list := do(http.MethodGet, "/api/admin/service-categories", "")

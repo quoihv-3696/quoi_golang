@@ -111,7 +111,7 @@ func TestServiceTypeUpdate_RequiresFreshUpdatedAt(t *testing.T) {
 	// Lệch hẳn 1 giây: API so tới micro giây, trừ 1ns trên mốc nano giây (Linux) vẫn có thể bằng bản đang lưu.
 	stale := row.UpdatedAt.Add(-time.Second)
 	_, err = f.svc.Update(ctx, row.ID, dto.UpdateServiceTypeRequest{ServiceTypeRequest: req, UpdatedAt: &stale})
-	wantAppErr(t, err, 409)
+	wantStale(t, err)
 	updated, err := f.svc.Update(ctx, row.ID, freshService(t, f.db, row.ID, req))
 	if err != nil {
 		t.Fatal(err)

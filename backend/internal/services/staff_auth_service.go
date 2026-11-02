@@ -68,7 +68,7 @@ func (s *StaffAuthService) Login(ctx context.Context, req dto.LoginStaffRequest,
 	}
 	if staff.Status == models.AccountLocked {
 		s.activity.Log(ctx, loginFailedEntry(models.EntityStaffAccount, staff.ID, loginFailedLocked))
-		return nil, apperr.Forbidden("Tài khoản đã bị khóa")
+		return nil, apperr.AccountLocked()
 	}
 	if err := resetAttempts(ctx, s.throttle, key); err != nil {
 		return nil, err

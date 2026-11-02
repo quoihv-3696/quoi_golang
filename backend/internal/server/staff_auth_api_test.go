@@ -118,8 +118,8 @@ func TestStaffAuthAPI_LogoutLockedAndDeleted(t *testing.T) {
 
 	token = s.staffToken(t, "can.bo@dvc.local")
 	s.db.Model(staff).Update("status", models.AccountLocked)
-	if res := testutil.Do(t, s.e, http.MethodGet, "/api/admin/me", testutil.WithBearer(token)); res.Status != http.StatusForbidden {
-		t.Errorf("bị khóa: %d; muốn 403", res.Status)
+	if res := testutil.Do(t, s.e, http.MethodGet, "/api/admin/me", testutil.WithBearer(token)); res.Status != http.StatusForbidden || errorCode(res) != "account_locked" {
+		t.Errorf("bị khóa: %d %s; muốn 403 account_locked", res.Status, res.Body)
 	}
 	s.db.Delete(&models.StaffAccount{ID: staff.ID})
 	if res := testutil.Do(t, s.e, http.MethodGet, "/api/admin/me", testutil.WithBearer(token)); res.Status != http.StatusUnauthorized {

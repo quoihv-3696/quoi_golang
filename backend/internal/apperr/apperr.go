@@ -24,6 +24,11 @@ const (
 	CodeNotImplemented   = "not_implemented"
 	// CodePasswordChangeRequired: tài khoản phải đổi mật khẩu trước khi dùng chức năng khác.
 	CodePasswordChangeRequired = "password_change_required"
+	// CodeAccountLocked: tài khoản bị super admin khóa; client đăng xuất người dùng và báo lý do ở trang đăng nhập.
+	CodeAccountLocked = "account_locked"
+	// CodeStaleUpdate: 409 do khóa lạc quan (updated_at gửi lên đã cũ); khác 409 conflict của vi phạm luật nghiệp vụ.
+	// Client nên tải lại bản mới rồi mới sửa lại, không xóa chỉnh sửa của người dùng như khi gặp conflict.
+	CodeStaleUpdate = "stale_update"
 )
 
 // ErrBodyReadTimeout đánh dấu lỗi client gửi body quá hạn đọc (server.RequestLimits gắn vào), trả 408.
@@ -76,6 +81,11 @@ func Conflict(message string) *Error {
 	return New(http.StatusConflict, CodeConflict, message)
 }
 
+// Stale là 409 mã stale_update: dữ liệu đã bị sửa ở nơi khác sau lúc client đọc (kiểm updated_at).
+func Stale(message string) *Error {
+	return New(http.StatusConflict, CodeStaleUpdate, message)
+}
+
 // ConflictFields là 409 chỉ rõ trường nào trùng (fields: tên trường → lý do) để form đánh dấu đúng ô.
 func ConflictFields(message string, fields map[string]string) *Error {
 	e := Conflict(message)
@@ -97,6 +107,11 @@ func TooManyRequests(message string, retryAfter time.Duration) *Error {
 // PasswordChangeRequired là 403 riêng để client biết phải dẫn người dùng tới trang đổi mật khẩu.
 func PasswordChangeRequired() *Error {
 	return New(http.StatusForbidden, CodePasswordChangeRequired, "Vui lòng đổi mật khẩu trước khi tiếp tục")
+}
+
+// AccountLocked là 403 riêng cho tài khoản bị khóa (đăng nhập và mọi request sau đó) để client biết đường đăng xuất.
+func AccountLocked() *Error {
+	return New(http.StatusForbidden, CodeAccountLocked, "Tài khoản đã bị khóa")
 }
 
 // NotImplemented dùng cho route đã khai báo quyền nhưng chức năng chưa làm (làm ở phase sau).

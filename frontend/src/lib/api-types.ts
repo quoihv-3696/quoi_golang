@@ -271,7 +271,7 @@ export interface paths {
                         "application/json": components["schemas"]["apperr.Response"];
                     };
                 };
-                /** @description Tài khoản đã bị khóa */
+                /** @description Tài khoản đã bị khóa (error.code = account_locked) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -368,6 +368,560 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/admin/citizens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Danh sách công dân
+         * @description Chỉ super admin, mới tạo trước. q tìm theo họ tên (không dấu, không phân biệt hoa thường), CCCD, email hoặc SĐT.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Trang, mặc định 1 */
+                    page?: number;
+                    /** @description Số dòng mỗi trang, mặc định 20, tối đa 100 */
+                    size?: number;
+                    /** @description Lọc theo trạng thái */
+                    status?: "active" | "locked";
+                    /** @description Họ tên, CCCD, email hoặc SĐT chứa chuỗi này */
+                    q?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.AdminCitizenListResponse"];
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không phải super admin, tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tham số lọc / phân trang không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Tạo công dân
+         * @description Chỉ super admin. Kiểm như tự đăng ký (CCCD 12 số, mật khẩu 8–72 byte...). Tài khoản bị bắt đổi mật khẩu ở lần đăng nhập đầu (must_change_password = true).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            /** @description Thông tin công dân và mật khẩu tạm */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["dto.RegisterCitizenRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.AdminCitizenResponse"];
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không phải super admin, tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description CCCD, email hoặc SĐT đã dùng (fields cho biết ô nào) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ theo từng trường */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/citizens/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Chi tiết công dân
+         * @description Kèm số hồ sơ đã nộp và số hồ sơ chưa trả kết quả.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description ID công dân */
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.AdminCitizenDetailResponse"];
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không phải super admin, tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không có công dân (hoặc đã xóa) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        /**
+         * Sửa công dân
+         * @description Chỉ super admin. Thay toàn bộ thông tin (không có CCCD, mật khẩu, trạng thái). Bắt buộc gửi updated_at đã đọc: công dân bị sửa ở nơi khác sau lúc đọc → 409.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description ID công dân */
+                    id: number;
+                };
+                cookie?: never;
+            };
+            /** @description Thông tin công dân và updated_at đã đọc */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["dto.UpdateCitizenRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.AdminCitizenResponse"];
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không phải super admin, tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không có công dân */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Vừa được sửa ở nơi khác, hoặc email / SĐT đã dùng (fields cho biết ô nào) (409 stale_update khi bị sửa ở nơi khác; 409 conflict cho vi phạm luật) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ theo từng trường (kể cả thiếu updated_at) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /**
+         * Xóa công dân
+         * @description Chỉ super admin, xóa mềm (CCCD / email / SĐT dùng lại được). Còn hồ sơ chưa trả kết quả → 409. Hồ sơ đã đóng và thông báo được giữ lại.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description ID công dân */
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không phải super admin, tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không có công dân */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Còn hồ sơ chưa trả kết quả */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/citizens/{id}/lock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Khóa tài khoản công dân
+         * @description Chỉ super admin. Công dân bị khóa nhận 403 mã account_locked ở mọi request (kể cả đăng nhập) tới khi được mở khóa. Không đổi updated_at (form sửa đang mở vẫn lưu được). Đã khóa thì không làm gì thêm.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description ID công dân */
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không phải super admin, tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không có công dân */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/admin/citizens/{id}/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Cấp lại mật khẩu công dân
+         * @description Chỉ super admin. Mật khẩu 8–72 byte do super admin nhập; công dân bị bắt đổi ở lần đăng nhập sau và mọi phiên cũ hết hiệu lực. Không đổi updated_at.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description ID công dân */
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: components["requestBodies"]["dto.ResetPasswordRequest"];
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không phải super admin, tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không có công dân */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Mật khẩu không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/admin/citizens/{id}/unlock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Mở khóa tài khoản công dân
+         * @description Chỉ super admin. Mọi phiên cấp trước đó hết hiệu lực (kể cả token giữ từ trước lúc khóa): công dân phải đăng nhập lại. Không đổi updated_at. Đang hoạt động thì không làm gì thêm.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description ID công dân */
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không phải super admin, tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không có công dân */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
         trace?: never;
     };
     "/admin/departments": {
@@ -625,7 +1179,7 @@ export interface paths {
                         "application/json": components["schemas"]["apperr.Response"];
                     };
                 };
-                /** @description Phòng ban vừa được sửa ở nơi khác, mã đã dùng, hoặc trưởng phòng không đặt được */
+                /** @description Phòng ban vừa được sửa ở nơi khác, mã đã dùng, hoặc trưởng phòng không đặt được (409 stale_update khi bị sửa ở nơi khác; 409 conflict cho vi phạm luật) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -1054,7 +1608,7 @@ export interface paths {
                         "application/json": components["schemas"]["apperr.Response"];
                     };
                 };
-                /** @description Tài khoản đã bị khóa */
+                /** @description Tài khoản đã bị khóa (error.code = account_locked) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -1121,7 +1675,7 @@ export interface paths {
                         "application/json": components["schemas"]["apperr.Response"];
                     };
                 };
-                /** @description Tài khoản đã bị khóa */
+                /** @description Tài khoản đã bị khóa (error.code = account_locked) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -1352,7 +1906,7 @@ export interface paths {
                         "application/json": components["schemas"]["apperr.Response"];
                     };
                 };
-                /** @description Nhóm vừa được sửa ở nơi khác hoặc mã đã dùng */
+                /** @description Nhóm vừa được sửa ở nơi khác hoặc mã đã dùng (409 stale_update khi bị sửa ở nơi khác; 409 conflict cho vi phạm luật) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -1700,7 +2254,7 @@ export interface paths {
                         "application/json": components["schemas"]["apperr.Response"];
                     };
                 };
-                /** @description Dịch vụ vừa được sửa ở nơi khác hoặc mã đã dùng */
+                /** @description Dịch vụ vừa được sửa ở nơi khác hoặc mã đã dùng (409 stale_update khi bị sửa ở nơi khác; 409 conflict cho vi phạm luật) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -1999,6 +2553,591 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/staff-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Danh sách cán bộ
+         * @description Chỉ super admin, theo họ tên. q tìm theo họ tên (không dấu, không phân biệt hoa thường) hoặc email.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Trang, mặc định 1 */
+                    page?: number;
+                    /** @description Số dòng mỗi trang, mặc định 20, tối đa 100 */
+                    size?: number;
+                    /** @description Lọc theo vai trò */
+                    role?: "staff" | "manager" | "super_admin";
+                    /** @description Lọc theo trạng thái */
+                    status?: "active" | "locked";
+                    /** @description Lọc theo phòng ban */
+                    department_id?: number;
+                    /** @description Họ tên hoặc email chứa chuỗi này */
+                    q?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.AdminStaffAccountListResponse"];
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không phải super admin, tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tham số lọc / phân trang không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Tạo cán bộ
+         * @description Chỉ super admin. Email lưu chữ thường. department_id bắt buộc với staff / manager (phòng ban phải tồn tại, chưa xóa), phải null với super_admin. Tài khoản bị bắt đổi mật khẩu ở lần đăng nhập đầu (must_change_password = true).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            /** @description Thông tin cán bộ và mật khẩu tạm */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["dto.CreateStaffAccountRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.AdminStaffAccountResponse"];
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không phải super admin, tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Email đã dùng (fields.email) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ theo từng trường (kể cả phòng ban sai) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/staff-accounts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Chi tiết cán bộ
+         * @description Kèm phòng ban, có phải trưởng phòng không (is_leader) và số hồ sơ chưa trả kết quả đang giữ (open_applications).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description ID cán bộ */
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.AdminStaffAccountResponse"];
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không phải super admin, tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không có cán bộ (hoặc đã xóa) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        /**
+         * Sửa cán bộ
+         * @description Chỉ super admin. Thay toàn bộ thông tin, vai trò và phòng ban (email không đổi). Đổi phòng ban theo luật chuyển phòng: còn giữ hồ sơ chưa trả kết quả hoặc đang là trưởng phòng cũ → 409; phân công dịch vụ cũ bị bỏ. Trưởng phòng không đổi được thành staff / super_admin (409). Không tự đổi vai trò của mình (422). Không hạ vai trò super admin cuối cùng đang hoạt động (409). Bắt buộc gửi updated_at đã đọc.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description ID cán bộ */
+                    id: number;
+                };
+                cookie?: never;
+            };
+            /** @description Thông tin, vai trò, phòng ban và updated_at đã đọc */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["dto.UpdateStaffAccountRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.AdminStaffAccountResponse"];
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không phải super admin, tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không có cán bộ */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Vừa được sửa ở nơi khác, còn hồ sơ chưa trả, đang là trưởng phòng, hoặc là super admin cuối cùng (409 stale_update khi bị sửa ở nơi khác; 409 conflict cho vi phạm luật) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ theo từng trường (kể cả thiếu updated_at, tự đổi vai trò) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /**
+         * Xóa cán bộ
+         * @description Chỉ super admin, xóa mềm (email dùng lại được). Không tự xóa mình (422); còn giữ hồ sơ chưa trả kết quả hoặc là super admin hoạt động cuối cùng → 409. Xóa được thì bỏ trống trưởng phòng (nếu là trưởng phòng), xóa phân công dịch vụ và bỏ phòng ban; lịch sử hồ sơ được giữ.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description ID cán bộ */
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không phải super admin, tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không có cán bộ */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Còn hồ sơ chưa trả kết quả, hoặc là super admin hoạt động cuối cùng */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tự xóa chính mình */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/staff-accounts/{id}/lock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Khóa tài khoản cán bộ
+         * @description Chỉ super admin. Cán bộ bị khóa nhận 403 mã account_locked ở mọi request (kể cả đăng nhập) tới khi được mở khóa. Không tự khóa mình (422); không khóa super admin hoạt động cuối cùng (409). Không đổi updated_at. Đã khóa thì không làm gì thêm.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description ID cán bộ */
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không phải super admin, tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không có cán bộ */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Là super admin hoạt động cuối cùng */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tự khóa chính mình */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/admin/staff-accounts/{id}/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Cấp lại mật khẩu cán bộ
+         * @description Chỉ super admin. Mật khẩu 8–72 byte do super admin nhập; cán bộ bị bắt đổi ở lần đăng nhập sau và mọi phiên cũ hết hiệu lực. Không đổi updated_at. Không tự cấp lại cho mình (422 ô id): tự đổi qua PUT /admin/me/password.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description ID cán bộ */
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: components["requestBodies"]["dto.ResetPasswordRequest"];
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không phải super admin, tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không có cán bộ */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Mật khẩu không hợp lệ hoặc tự cấp lại cho mình */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/admin/staff-accounts/{id}/unlock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Mở khóa tài khoản cán bộ
+         * @description Chỉ super admin. Mọi phiên cấp trước đó hết hiệu lực (kể cả token giữ từ trước lúc khóa): cán bộ phải đăng nhập lại. Không đổi updated_at. Đang hoạt động thì không làm gì thêm.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description ID cán bộ */
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không phải super admin, tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không có cán bộ */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
     "/auth/login": {
         parameters: {
             query?: never;
@@ -2044,7 +3183,7 @@ export interface paths {
                         "application/json": components["schemas"]["apperr.Response"];
                     };
                 };
-                /** @description Tài khoản đã bị khóa */
+                /** @description Tài khoản đã bị khóa (error.code = account_locked) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -2297,7 +3436,7 @@ export interface paths {
                         "application/json": components["schemas"]["apperr.Response"];
                     };
                 };
-                /** @description Tài khoản đã bị khóa */
+                /** @description Tài khoản đã bị khóa (error.code = account_locked) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -2364,7 +3503,7 @@ export interface paths {
                         "application/json": components["schemas"]["apperr.Response"];
                     };
                 };
-                /** @description Tài khoản đã bị khóa */
+                /** @description Tài khoản đã bị khóa (error.code = account_locked) */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -2617,6 +3756,108 @@ export interface components {
             /** @example 5 */
             staff_account_id?: number;
         };
+        "dto.AdminCitizenDetailResponse": {
+            /** @example 45 Nguyễn Trãi, Thanh Xuân, Hà Nội */
+            address?: string;
+            /** @example 4 */
+            application_count?: number;
+            /** @example 001090000123 */
+            citizen_id_number?: string;
+            created_at?: string;
+            /** @example 1990-05-20 */
+            date_of_birth?: string;
+            /** @example an.nguyen@example.com */
+            email?: string;
+            /** @example true */
+            email_notifications?: boolean;
+            /** @example Nguyễn Văn An */
+            full_name?: string;
+            /** @example male */
+            gender?: string;
+            /** @example 1 */
+            id?: number;
+            last_login_at?: string;
+            /** @example false */
+            must_change_password?: boolean;
+            /** @example 1 */
+            open_applications?: number;
+            /** @example 12 Lý Thường Kiệt, Hoàn Kiếm, Hà Nội */
+            permanent_address?: string;
+            /** @example 0912345678 */
+            phone?: string;
+            /** @example active */
+            status?: string;
+            updated_at?: string;
+        };
+        "dto.AdminCitizenListResponse": {
+            data?: components["schemas"]["dto.AdminCitizenResponse"][];
+            meta?: components["schemas"]["pagination.Meta"];
+        };
+        "dto.AdminCitizenResponse": {
+            /** @example 45 Nguyễn Trãi, Thanh Xuân, Hà Nội */
+            address?: string;
+            /** @example 001090000123 */
+            citizen_id_number?: string;
+            created_at?: string;
+            /** @example 1990-05-20 */
+            date_of_birth?: string;
+            /** @example an.nguyen@example.com */
+            email?: string;
+            /** @example true */
+            email_notifications?: boolean;
+            /** @example Nguyễn Văn An */
+            full_name?: string;
+            /** @example male */
+            gender?: string;
+            /** @example 1 */
+            id?: number;
+            last_login_at?: string;
+            /** @example false */
+            must_change_password?: boolean;
+            /** @example 12 Lý Thường Kiệt, Hoàn Kiếm, Hà Nội */
+            permanent_address?: string;
+            /** @example 0912345678 */
+            phone?: string;
+            /** @example active */
+            status?: string;
+            updated_at?: string;
+        };
+        "dto.AdminStaffAccountListResponse": {
+            data?: components["schemas"]["dto.AdminStaffAccountResponse"][];
+            meta?: components["schemas"]["pagination.Meta"];
+        };
+        "dto.AdminStaffAccountResponse": {
+            /** @example 12 Lê Lợi, Hà Nội */
+            address?: string | null;
+            created_at?: string;
+            department?: components["schemas"]["dto.DepartmentRef"] | null;
+            /** @example staff.tuphap1@dvc.local */
+            email?: string;
+            /** @example Trần Văn Nam */
+            full_name?: string;
+            /** @example 5 */
+            id?: number;
+            /** @example false */
+            is_leader?: boolean;
+            last_login_at?: string | null;
+            /** @example false */
+            must_change_password?: boolean;
+            /** @example 2 */
+            open_applications?: number;
+            /** @example 0912345678 */
+            phone?: string | null;
+            /**
+             * @example staff
+             * @enum {string}
+             */
+            role?: "staff" | "manager" | "super_admin";
+            /**
+             * @example active
+             * @enum {string}
+             */
+            status?: "active" | "locked";
+            updated_at?: string;
+        };
         "dto.CategoryRef": {
             /** @example 1 */
             id?: number;
@@ -2662,6 +3903,25 @@ export interface components {
             phone?: string;
             /** @example active */
             status?: string;
+        };
+        "dto.CreateStaffAccountRequest": {
+            /** @example 12 Lê Lợi, Hà Nội */
+            address?: string | null;
+            /** @example 1 */
+            department_id?: number | null;
+            /** @example staff.tuphap3@dvc.local */
+            email?: string;
+            /** @example Lê Thị Mai */
+            full_name?: string;
+            /** @example mat-khau-tam-thoi */
+            password?: string;
+            /** @example 0912345678 */
+            phone?: string | null;
+            /**
+             * @example staff
+             * @enum {string}
+             */
+            role?: "staff" | "manager" | "super_admin";
         };
         "dto.DepartmentListResponse": {
             data?: components["schemas"]["dto.DepartmentResponse"][];
@@ -2835,6 +4095,10 @@ export interface components {
             /** @example 0912345678 */
             phone?: string;
         };
+        "dto.ResetPasswordRequest": {
+            /** @example mat-khau-tam-thoi */
+            password?: string;
+        };
         "dto.ServiceAssigneeListResponse": {
             data?: components["schemas"]["dto.ServiceAssigneeResponse"][];
         };
@@ -3007,6 +4271,27 @@ export interface components {
             /** @example eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9... */
             token?: string;
         };
+        "dto.UpdateCitizenRequest": {
+            /** @example 45 Nguyễn Trãi, Thanh Xuân, Hà Nội */
+            address?: string | null;
+            /** @example 1990-05-20 */
+            date_of_birth?: string;
+            /** @example an.nguyen@example.com */
+            email?: string;
+            /** @example Nguyễn Văn An */
+            full_name?: string;
+            /**
+             * @example male
+             * @enum {string}
+             */
+            gender?: "male" | "female" | "other";
+            /** @example 12 Lý Thường Kiệt, Hoàn Kiếm, Hà Nội */
+            permanent_address?: string;
+            /** @example 0912345678 */
+            phone?: string;
+            /** @example 2026-10-29T09:30:00.123456+07:00 */
+            updated_at?: string;
+        };
         "dto.UpdateDepartmentRequest": {
             /** @example Tầng 1, UBND quận, 12 Lê Lợi */
             address?: string | null;
@@ -3054,6 +4339,23 @@ export interface components {
             /** @example 2026-10-29T09:30:00.123456+07:00 */
             updated_at?: string;
         };
+        "dto.UpdateStaffAccountRequest": {
+            /** @example 12 Lê Lợi, Hà Nội */
+            address?: string | null;
+            /** @example 1 */
+            department_id?: number | null;
+            /** @example Lê Thị Mai */
+            full_name?: string;
+            /** @example 0912345678 */
+            phone?: string | null;
+            /**
+             * @example manager
+             * @enum {string}
+             */
+            role?: "staff" | "manager" | "super_admin";
+            /** @example 2026-10-29T09:30:00.123456+07:00 */
+            updated_at?: string;
+        };
         "formschema.Field": {
             /** @example true */
             active?: boolean;
@@ -3096,6 +4398,12 @@ export interface components {
     responses: never;
     parameters: never;
     requestBodies: {
+        /** @description Mật khẩu tạm */
+        "dto.ResetPasswordRequest": {
+            content: {
+                "application/json": components["schemas"]["dto.ResetPasswordRequest"];
+            };
+        };
         /** @description Mật khẩu hiện tại và mật khẩu mới */
         "dto.ChangePasswordRequest": {
             content: {

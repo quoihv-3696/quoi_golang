@@ -61,6 +61,26 @@ func wantAppErr(t *testing.T, err error, status int) apperr.Error {
 	return *appErr
 }
 
+// wantStale đòi err là 409 stale_update (khóa lạc quan: dữ liệu đã bị sửa ở nơi khác).
+func wantStale(t *testing.T, err error) apperr.Error {
+	t.Helper()
+	appErr := wantAppErr(t, err, 409)
+	if appErr.Code != apperr.CodeStaleUpdate {
+		t.Errorf("code = %q; muốn %q", appErr.Code, apperr.CodeStaleUpdate)
+	}
+	return appErr
+}
+
+// wantConflict đòi err là 409 conflict (vi phạm luật nghiệp vụ), khác stale_update để client không xóa chỉnh sửa.
+func wantConflict(t *testing.T, err error) apperr.Error {
+	t.Helper()
+	appErr := wantAppErr(t, err, 409)
+	if appErr.Code != apperr.CodeConflict {
+		t.Errorf("code = %q; muốn %q", appErr.Code, apperr.CodeConflict)
+	}
+	return appErr
+}
+
 func TestRegister_NormalizesAndHashes(t *testing.T) {
 	f := newFixture(t)
 	c, err := f.svc.Register(context.Background(), validRegister())
@@ -177,7 +197,9 @@ func TestLogin_CredentialsLockAndLastLogin(t *testing.T) {
 
 	f.db.Model(&models.Citizen{}).Where("id = ?", c.ID).Update("status", models.AccountLocked)
 	_, err = f.svc.Login(ctx, dto.LoginCitizenRequest{CitizenIDNumber: "001090000123", Password: "mat-khau-manh"}, testIP)
-	wantAppErr(t, err, 403)
+	if e := wantAppErr(t, err, 403); e.Code != "account_locked" {
+		t.Errorf("code = %s; muốn account_locked", e.Code)
+	}
 	_, err = f.svc.Login(ctx, dto.LoginCitizenRequest{CitizenIDNumber: "001090000123", Password: "sai-mat-khau"}, testIP)
 	wantAppErr(t, err, 401) // sai mật khẩu thì không lộ là tài khoản đang bị khóa
 }

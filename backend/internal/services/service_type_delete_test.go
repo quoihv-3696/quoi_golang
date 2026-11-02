@@ -21,7 +21,7 @@ func TestServiceTypeDelete_BlockedByUnreturnedApplicationsThenDropsAssignees(t *
 	app := testutil.Application(t, f.db, &row.ServiceType, nil, false)
 
 	err = f.svc.Delete(ctx, row.ID)
-	if appErr := wantAppErr(t, err, 409); !strings.Contains(appErr.Message, "1 hồ sơ") {
+	if appErr := wantConflict(t, err); !strings.Contains(appErr.Message, "1 hồ sơ") {
 		t.Errorf("thông báo %q phải nêu số hồ sơ", appErr.Message)
 	}
 	f.db.Model(app).Updates(map[string]any{"status": models.StatusApproved, "decided_at": app.SubmittedAt})
