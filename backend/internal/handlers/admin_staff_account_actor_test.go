@@ -12,11 +12,11 @@ import (
 	"github.com/awesome-academy/quoi_golang/backend/internal/handlers"
 )
 
-// Handler cần người thao tác (tự khóa / xóa / đổi vai trò) mà middleware chưa đặt cán bộ vào context thì 401, không
+// Handler cần người thao tác (tự khóa / xóa / đổi vai trò / cấp lại mật khẩu) mà middleware chưa đặt cán bộ vào context thì 401, không
 // chạm tới service.
 func TestAdminStaffAccountHandler_RequiresActor(t *testing.T) {
 	h := handlers.NewAdminStaffAccountHandler(nil)
-	for name, handle := range map[string]echo.HandlerFunc{"Update": h.Update, "Lock": h.Lock, "Delete": h.Delete} {
+	for name, handle := range map[string]echo.HandlerFunc{"Update": h.Update, "Lock": h.Lock, "Delete": h.Delete, "ResetPassword": h.ResetPassword} {
 		c := echo.NewContext(httptest.NewRequest(http.MethodPatch, "/", nil), httptest.NewRecorder())
 		var appErr *apperr.Error
 		err := handle(c)

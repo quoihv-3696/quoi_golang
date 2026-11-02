@@ -61,7 +61,7 @@ func (h *AdminStaffAccountHandler) changeStatus(c *echo.Context, change func(ctx
 // ResetPassword godoc
 //
 //	@Summary		Cấp lại mật khẩu cán bộ
-//	@Description	Chỉ super admin. Mật khẩu 8–72 byte do super admin nhập; cán bộ bị bắt đổi ở lần đăng nhập sau và mọi phiên cũ hết hiệu lực. Không đổi updated_at.
+//	@Description	Chỉ super admin. Mật khẩu 8–72 byte do super admin nhập; cán bộ bị bắt đổi ở lần đăng nhập sau và mọi phiên cũ hết hiệu lực. Không đổi updated_at. Không tự cấp lại cho mình (422 ô id): tự đổi qua PUT /admin/me/password.
 //	@Tags			Admin Staff Account
 //	@Accept			json
 //	@Security		BearerAuth
@@ -71,9 +71,13 @@ func (h *AdminStaffAccountHandler) changeStatus(c *echo.Context, change func(ctx
 //	@Failure		401	{object}	apperr.Response	"Chưa đăng nhập hoặc token không còn hiệu lực"
 //	@Failure		403	{object}	apperr.Response	"Không phải super admin, tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu"
 //	@Failure		404	{object}	apperr.Response	"Không có cán bộ"
-//	@Failure		422	{object}	apperr.Response	"Mật khẩu không hợp lệ"
+//	@Failure		422	{object}	apperr.Response	"Mật khẩu không hợp lệ hoặc tự cấp lại cho mình"
 //	@Router			/admin/staff-accounts/{id}/password [patch]
 func (h *AdminStaffAccountHandler) ResetPassword(c *echo.Context) error {
+	actor, err := currentStaff(c)
+	if err != nil {
+		return err
+	}
 	id, err := pathID(c, "id", msgStaffNotFound)
 	if err != nil {
 		return err
@@ -82,7 +86,7 @@ func (h *AdminStaffAccountHandler) ResetPassword(c *echo.Context) error {
 	if err := c.Bind(&req); err != nil {
 		return err
 	}
-	if err := h.svc.ResetPassword(c.Request().Context(), id, req); err != nil {
+	if err := h.svc.ResetPassword(c.Request().Context(), actor.ID, id, req); err != nil {
 		return err
 	}
 	return c.NoContent(http.StatusNoContent)

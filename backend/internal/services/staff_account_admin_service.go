@@ -129,8 +129,12 @@ func (s *StaffAccountAdminService) setStatus(ctx context.Context, id uint, statu
 }
 
 // ResetPassword đặt mật khẩu do super admin nhập: tài khoản bị bắt đổi ở lần đăng nhập sau, mọi phiên cũ hết hiệu lực
-// (password_changed_at). Mật khẩu không vào log.
-func (s *StaffAccountAdminService) ResetPassword(ctx context.Context, id uint, req dto.ResetPasswordRequest) error {
+// (password_changed_at). Mật khẩu không vào log. Không tự cấp lại cho mình (422 như tự khóa / xóa): tự đổi qua đổi mật
+// khẩu, có kiểm mật khẩu hiện tại nên phiên bị chiếm không đặt được mật khẩu mới.
+func (s *StaffAccountAdminService) ResetPassword(ctx context.Context, actorID, id uint, req dto.ResetPasswordRequest) error {
+	if id == actorID {
+		return apperr.Invalid("id", msgSelfResetPassword)
+	}
 	hash, err := hashAdminPassword(req.Password)
 	if err != nil {
 		return err

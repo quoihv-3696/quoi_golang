@@ -12,7 +12,7 @@ import (
 
 func TestStaffAccountAdminAPI_SuperAdminFlow(t *testing.T) {
 	s := newAuthServer(t, nil)
-	adminAccount := createStaff(t, s.db, "admin@dvc.local", models.RoleSuperAdmin, nil)
+	createStaff(t, s.db, "admin@dvc.local", models.RoleSuperAdmin, nil)
 	admin := testutil.WithBearer(s.staffToken(t, "admin@dvc.local"))
 	dept := testutil.Department(t, s.db, "TPHT")
 	do := func(method, path, body string) testutil.Response {
@@ -75,14 +75,6 @@ func TestStaffAccountAdminAPI_SuperAdminFlow(t *testing.T) {
 	}
 	if res := do(http.MethodPut, base, `{"full_name":"A","role":"manager","department_id":1}`); res.Status != http.StatusUnprocessableEntity {
 		t.Errorf("thiếu updated_at: %d; muốn 422", res.Status)
-	}
-
-	// Không tự khóa / xóa / đổi vai trò; không đụng super admin cuối cùng.
-	self := fmt.Sprintf("/api/admin/staff-accounts/%d", adminAccount.ID)
-	for method, path := range map[string]string{http.MethodPatch: self + "/lock", http.MethodDelete: self} {
-		if res := do(method, path, ""); res.Status != http.StatusUnprocessableEntity {
-			t.Errorf("tự %s %s: %d; muốn 422", method, path, res.Status)
-		}
 	}
 
 	// Khóa: cán bộ bị 403 account_locked ở mọi request, kể cả đăng nhập; mở khóa thì phải đăng nhập lại.

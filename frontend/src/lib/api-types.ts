@@ -3010,7 +3010,7 @@ export interface paths {
         head?: never;
         /**
          * Cấp lại mật khẩu cán bộ
-         * @description Chỉ super admin. Mật khẩu 8–72 byte do super admin nhập; cán bộ bị bắt đổi ở lần đăng nhập sau và mọi phiên cũ hết hiệu lực. Không đổi updated_at.
+         * @description Chỉ super admin. Mật khẩu 8–72 byte do super admin nhập; cán bộ bị bắt đổi ở lần đăng nhập sau và mọi phiên cũ hết hiệu lực. Không đổi updated_at. Không tự cấp lại cho mình (422 ô id): tự đổi qua PUT /admin/me/password.
          */
         patch: {
             parameters: {
@@ -3058,7 +3058,7 @@ export interface paths {
                         "*/*": components["schemas"]["apperr.Response"];
                     };
                 };
-                /** @description Mật khẩu không hợp lệ */
+                /** @description Mật khẩu không hợp lệ hoặc tự cấp lại cho mình */
                 422: {
                     headers: {
                         [name: string]: unknown;

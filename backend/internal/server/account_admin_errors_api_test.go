@@ -34,3 +34,28 @@ func TestAccountAdminAPI_MalformedBodyAndServiceErrors(t *testing.T) {
 		}
 	}
 }
+
+// Super admin không tự khóa, tự cấp lại mật khẩu (đổi qua PUT /api/admin/me/password, có kiểm mật khẩu hiện tại) hay tự
+// xóa mình: 422 ở ô id, tài khoản giữ nguyên và phiên vẫn dùng được.
+func TestStaffAccountAdminAPI_SelfActionsRejected(t *testing.T) {
+	s := newAuthServer(t, nil)
+	self := createStaff(t, s.db, "admin@dvc.local", models.RoleSuperAdmin, nil)
+	admin := testutil.WithBearer(s.staffToken(t, "admin@dvc.local"))
+	base := fmt.Sprintf("/api/admin/staff-accounts/%d", self.ID)
+
+	for _, r := range []struct{ method, path, body string }{
+		{http.MethodPatch, base + "/lock", ""},
+		{http.MethodPatch, base + "/password", `{"password":"mat-khau-moi-1"}`},
+		{http.MethodDelete, base, ""},
+	} {
+		res := testutil.Do(t, s.e, r.method, r.path, admin, testutil.WithJSON(r.body))
+		errBody, _ := res.JSON["error"].(map[string]any)
+		fields, _ := errBody["fields"].(map[string]any)
+		if res.Status != http.StatusUnprocessableEntity || fields["id"] == nil {
+			t.Errorf("tự %s %s: %d %s; muốn 422 ở ô id", r.method, r.path, res.Status, res.Body)
+		}
+	}
+	if res := testutil.Do(t, s.e, http.MethodGet, "/api/admin/me", admin); res.Status != http.StatusOK || res.JSON["must_change_password"] != false {
+		t.Errorf("sau các thao tác bị chặn, phiên của admin: %d %s; muốn 200 và không bị bắt đổi mật khẩu", res.Status, res.Body)
+	}
+}

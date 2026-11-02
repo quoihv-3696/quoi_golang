@@ -129,8 +129,8 @@ func TestStaffAdminResetPassword(t *testing.T) {
 	f.db.Model(&models.StaffAccount{}).Where("id = ?", row.ID).Update("must_change_password", false)
 	before := reloadStaff(t, f.db, row.ID)
 
-	wantFields(t, "mật khẩu yếu", wantAppErr(t, f.staff.ResetPassword(ctx, row.ID, dto.ResetPasswordRequest{Password: "123"}), 422).Fields, "password")
-	if err := f.staff.ResetPassword(ctx, row.ID, dto.ResetPasswordRequest{Password: "mat-khau-moi-1"}); err != nil {
+	wantFields(t, "mật khẩu yếu", wantAppErr(t, f.staff.ResetPassword(ctx, f.admin.ID, row.ID, dto.ResetPasswordRequest{Password: "123"}), 422).Fields, "password")
+	if err := f.staff.ResetPassword(ctx, f.admin.ID, row.ID, dto.ResetPasswordRequest{Password: "mat-khau-moi-1"}); err != nil {
 		t.Fatal(err)
 	}
 	after := reloadStaff(t, f.db, row.ID)
@@ -141,5 +141,11 @@ func TestStaffAdminResetPassword(t *testing.T) {
 		t.Error("cấp lại mật khẩu phải ghi staff_account.password_reset")
 	}
 	noPasswordInLogs(t, f.db, "mat-khau-moi-1")
-	wantAppErr(t, f.staff.ResetPassword(ctx, 9999, dto.ResetPasswordRequest{Password: "mat-khau-moi-1"}), 404)
+	wantAppErr(t, f.staff.ResetPassword(ctx, f.admin.ID, 9999, dto.ResetPasswordRequest{Password: "mat-khau-moi-1"}), 404)
+	// Không tự cấp lại cho mình (tự đổi qua đổi mật khẩu): 422 ô id, mật khẩu và phiên giữ nguyên.
+	self := reloadStaff(t, f.db, f.admin.ID)
+	wantFields(t, "tự cấp lại", wantAppErr(t, f.staff.ResetPassword(ctx, f.admin.ID, f.admin.ID, dto.ResetPasswordRequest{Password: "mat-khau-moi-1"}), 422).Fields, "id")
+	if after := reloadStaff(t, f.db, f.admin.ID); after.PasswordHash != self.PasswordHash || after.PasswordChangedAt != nil {
+		t.Errorf("tự cấp lại bị chặn mà tài khoản vẫn đổi: %+v", after)
+	}
 }

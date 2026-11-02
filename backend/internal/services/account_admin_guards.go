@@ -20,6 +20,7 @@ const (
 	msgSelfLock            = "Không thể tự khóa tài khoản của mình"
 	msgSelfDelete          = "Không thể tự xóa tài khoản của mình"
 	msgSelfChangeRole      = "Không thể tự đổi vai trò của mình"
+	msgSelfResetPassword   = "Không thể tự cấp lại mật khẩu cho mình: hãy đổi ở trang Đổi mật khẩu"
 	msgLastSuperAdmin      = "Phải còn ít nhất một super admin đang hoạt động: không khóa, xóa hoặc hạ vai trò super admin cuối cùng"
 	msgStaffMovedMeanwhile = "Cán bộ vừa được đổi phòng ban ở nơi khác, vui lòng thử lại"
 )
