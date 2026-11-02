@@ -6,3 +6,5 @@ export const CITIZEN_AUTH_PAGES: readonly string[] = [CITIZEN_LOGIN, CITIZEN_REG
 // Hồ sơ cá nhân và đổi mật khẩu của công dân đã đăng nhập.
 export const CITIZEN_PROFILE = "/profile";
 export const CITIZEN_PASSWORD = "/profile/password";
+// Trang nộp hồ sơ của một dịch vụ.
+export const serviceApplyPath = (serviceId: number) => `/services/${serviceId}/apply`;

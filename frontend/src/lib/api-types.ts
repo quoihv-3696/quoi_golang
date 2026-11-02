@@ -3138,6 +3138,178 @@ export interface paths {
         };
         trace?: never;
     };
+    "/applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Công dân nộp hồ sơ dịch vụ
+         * @description multipart/form-data. form_data là JSON các trường của dịch vụ (xem GET /services/{id}); trường loại file ghi tên ô tệp đã gửi: "file_1", hoặc mảng ["file_2","file_3"] khi trường cho nhiều tệp. Tối đa 10 tệp mỗi hồ sơ, mỗi tệp ≤ MAX_UPLOAD_MB (mặc định 10MB), chỉ pdf / jpg / png (kiểm theo nội dung tệp). Checkbox bắt buộc phải là true. Ví dụ form_data: {"household_head":"Nguyễn Văn An","ct01_form":"file_1","residence_proof":["file_2","file_3"]}. Hồ sơ được tự giao cho cán bộ phụ trách ít việc nhất (không có thì trưởng phòng); email xác nhận gửi tới email tài khoản nếu bật nhận email.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /** @description ID dịch vụ */
+                        service_type_id: number;
+                        /** @description JSON dữ liệu form kèm ánh xạ trường file → ô tệp */
+                        form_data: string;
+                        /** @description updated_at của dịch vụ lúc tải form (GET /services/{id}); khác bản đang lưu → 409 stale_update. Bỏ trống thì không kiểm */
+                        service_version?: string;
+                        /**
+                         * Format: binary
+                         * @description Tệp 1
+                         */
+                        file_1?: string;
+                        /**
+                         * Format: binary
+                         * @description Tệp 2
+                         */
+                        file_2?: string;
+                        /**
+                         * Format: binary
+                         * @description Tệp 3
+                         */
+                        file_3?: string;
+                        /**
+                         * Format: binary
+                         * @description Tệp 4
+                         */
+                        file_4?: string;
+                        /**
+                         * Format: binary
+                         * @description Tệp 5
+                         */
+                        file_5?: string;
+                        /**
+                         * Format: binary
+                         * @description Tệp 6
+                         */
+                        file_6?: string;
+                        /**
+                         * Format: binary
+                         * @description Tệp 7
+                         */
+                        file_7?: string;
+                        /**
+                         * Format: binary
+                         * @description Tệp 8
+                         */
+                        file_8?: string;
+                        /**
+                         * Format: binary
+                         * @description Tệp 9
+                         */
+                        file_9?: string;
+                        /**
+                         * Format: binary
+                         * @description Tệp 10
+                         */
+                        file_10?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.SubmitApplicationResponse"];
+                    };
+                };
+                /** @description Body không phải multipart/form-data hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Chưa đăng nhập, token không còn hiệu lực, hoặc token cán bộ */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu trước (password_change_required) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Dịch vụ không có hoặc không nhận hồ sơ */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Dịch vụ vừa được sửa sau lúc tải form (stale_update) hoặc vừa chuyển phòng ban (conflict) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tệp vượt MAX_UPLOAD_MB hoặc request quá lớn */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ: fields theo key trường của form, form_data, service_type_id hoặc file_N */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không kiểm tra được phiên đăng nhập (Redis) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/login": {
         parameters: {
             query?: never;
@@ -4229,6 +4401,8 @@ export interface components {
             /** @example 1 */
             processing_time_days?: number;
             requirements?: string | null;
+            /** @example 2026-11-02T09:30:00.123456+07:00 */
+            updated_at?: string;
         };
         "dto.PublicServiceListResponse": {
             data?: components["schemas"]["dto.PublicServiceSummary"][];
@@ -4462,6 +4636,17 @@ export interface components {
              * @enum {string}
              */
             role?: "staff" | "manager" | "super_admin";
+        };
+        "dto.SubmitApplicationResponse": {
+            /** @example HS-20261102-000042 */
+            code?: string;
+            /** @example 42 */
+            id?: number;
+            /** @example received */
+            status?: string;
+            /** @example Đã tiếp nhận */
+            status_name?: string;
+            submitted_at?: string;
         };
         "dto.TokenResponse": {
             expires_at?: string;

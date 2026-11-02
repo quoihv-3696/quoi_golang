@@ -6,9 +6,11 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useCurrentCitizen } from "@/hooks/use-current-citizen";
+import { serviceApplyPath } from "@/lib/citizen-paths";
 import {
   fetchService,
   fieldTypeLabel,
@@ -27,6 +29,7 @@ function documentNote(field: ServiceFormField): string {
 export function ServiceDetailView() {
   const { id } = useParams<{ id: string }>();
   const serviceId = Number(id);
+  const { signedIn } = useCurrentCitizen();
   const service = useQuery({
     queryKey: [...SERVICE_CATALOG_QUERY_KEY, "service", serviceId],
     queryFn: () => fetchService(serviceId),
@@ -138,8 +141,12 @@ export function ServiceDetailView() {
       )}
 
       <div className="flex flex-wrap items-center gap-3">
-        <Button disabled>Nộp hồ sơ trực tuyến</Button>
-        <span className="text-muted-foreground text-sm">Chức năng nộp hồ sơ trực tuyến sắp có.</span>
+        <Link href={serviceApplyPath(data.id)} className={buttonVariants()}>
+          Nộp hồ sơ trực tuyến
+        </Link>
+        {!signedIn && (
+          <span className="text-muted-foreground text-sm">Bạn cần đăng nhập tài khoản công dân để nộp hồ sơ.</span>
+        )}
       </div>
     </div>
   );

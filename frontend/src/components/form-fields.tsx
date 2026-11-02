@@ -13,10 +13,25 @@ type BaseFieldProps<T extends FieldValues> = {
   label: string;
   description?: string;
   disabled?: boolean;
+  // Hiện dấu * sau nhãn (việc kiểm tra bắt buộc do schema zod đảm nhiệm).
+  required?: boolean;
+  // id của ô nhập (mặc định theo tên field).
+  id?: string;
 };
 
+export function RequiredMark() {
+  return (
+    <span aria-hidden className="text-destructive">
+      *
+    </span>
+  );
+}
+
 type FormInputFieldProps<T extends FieldValues> = BaseFieldProps<T> &
-  Pick<React.ComponentProps<"input">, "type" | "placeholder" | "autoComplete" | "inputMode" | "max">;
+  Pick<
+    React.ComponentProps<"input">,
+    "type" | "placeholder" | "autoComplete" | "inputMode" | "min" | "max" | "maxLength" | "step"
+  >;
 
 export function FormInputField<T extends FieldValues>({
   control,
@@ -24,6 +39,8 @@ export function FormInputField<T extends FieldValues>({
   label,
   description,
   disabled,
+  required,
+  id,
   ...inputProps
 }: FormInputFieldProps<T>) {
   return (
@@ -33,11 +50,14 @@ export function FormInputField<T extends FieldValues>({
       disabled={disabled}
       render={({ field, fieldState }) => (
         <Field data-invalid={fieldState.invalid}>
-          <FieldLabel htmlFor={field.name}>{label}</FieldLabel>
+          <FieldLabel htmlFor={id ?? field.name}>
+            {label}
+            {required && <RequiredMark />}
+          </FieldLabel>
           <Input
             {...field}
             {...inputProps}
-            id={field.name}
+            id={id ?? field.name}
             value={field.value ?? ""}
             aria-invalid={fieldState.invalid}
           />
@@ -62,6 +82,8 @@ export function FormSelectField<T extends FieldValues>({
   label,
   description,
   disabled,
+  required,
+  id,
   options,
   placeholder = "Chọn…",
 }: FormSelectFieldProps<T>) {
@@ -72,7 +94,10 @@ export function FormSelectField<T extends FieldValues>({
       disabled={disabled}
       render={({ field, fieldState }) => (
         <Field data-invalid={fieldState.invalid}>
-          <FieldLabel htmlFor={field.name}>{label}</FieldLabel>
+          <FieldLabel htmlFor={id ?? field.name}>
+            {label}
+            {required && <RequiredMark />}
+          </FieldLabel>
           <Select
             items={options}
             name={field.name}
@@ -80,7 +105,12 @@ export function FormSelectField<T extends FieldValues>({
             onValueChange={(value) => field.onChange(value)}
             disabled={field.disabled}
           >
-            <SelectTrigger id={field.name} className="w-full" aria-invalid={fieldState.invalid} onBlur={field.onBlur}>
+            <SelectTrigger
+              id={id ?? field.name}
+              className="w-full"
+              aria-invalid={fieldState.invalid}
+              onBlur={field.onBlur}
+            >
               <SelectValue placeholder={placeholder} />
             </SelectTrigger>
             <SelectContent>
