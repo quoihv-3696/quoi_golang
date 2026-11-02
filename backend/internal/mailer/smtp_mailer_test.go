@@ -153,3 +153,21 @@ func TestFakeMailer(t *testing.T) {
 		t.Error("Err khác nil thì Send phải trả lỗi và không ghi nhận email")
 	}
 }
+
+// RCPT TO phải là địa chỉ thuần: người nhận dạng "Tên <email>" mà gửi nguyên chuỗi thì SMTP server từ chối.
+func TestSMTPMailer_RecipientWithDisplayNameUsesBareAddress(t *testing.T) {
+	stub := startSMTPStub(t)
+	m, err := NewSMTP(stub.addr, "no-reply@dvc.local")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := m.Send(ctx, Message{To: []string{"Nguyễn Văn An <an@example.com>"}, Subject: "x", Body: "y"}); err != nil {
+		t.Fatalf("Send: %v", err)
+	}
+	cmds := strings.Join(<-stub.commands, "\n")
+	if !strings.Contains(cmds, "RCPT TO:<an@example.com>") || strings.Contains(cmds, "Nguy") {
+		t.Errorf("RCPT TO phải dùng địa chỉ thuần, lệnh gửi:\n%s", cmds)
+	}
+}
