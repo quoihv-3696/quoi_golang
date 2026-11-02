@@ -3275,7 +3275,7 @@ export interface paths {
                         "application/json": components["schemas"]["apperr.Response"];
                     };
                 };
-                /** @description Tệp vượt MAX_UPLOAD_MB hoặc request quá lớn */
+                /** @description Tệp vượt MAX_UPLOAD_MB, form_data quá 1MB hoặc request quá lớn */
                 413: {
                     headers: {
                         [name: string]: unknown;
@@ -3293,7 +3293,7 @@ export interface paths {
                         "application/json": components["schemas"]["apperr.Response"];
                     };
                 };
-                /** @description Không kiểm tra được phiên đăng nhập (Redis) */
+                /** @description Không kiểm tra được phiên đăng nhập (Redis), hoặc hệ thống bận nên chưa ghi được hồ sơ */
                 503: {
                     headers: {
                         [name: string]: unknown;

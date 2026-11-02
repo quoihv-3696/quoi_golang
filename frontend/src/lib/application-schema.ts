@@ -14,15 +14,17 @@ const DEFAULT_TEXTAREA_MAX = 2000;
 export type ApplyValue = string | boolean | File[];
 export type ApplyValues = Record<string, ApplyValue>;
 
-// Chuẩn hóa SĐT như backend: bỏ khoảng trắng / dấu chấm / gạch ngang, "00" -> "+", "+84" -> "0" + phần còn lại.
+// Chuẩn hóa SĐT như backend (phone.Normalize): bỏ dấu cách / dấu chấm / gạch ngang, "00" -> "+", "+84" -> "0" +
+// phần còn lại (bỏ đúng một số 0 đầu như "+84 0912...", không bỏ hết).
 export function normalizePhone(v: string): string {
-  let p = v.replace(/[\s.-]/g, "");
+  let p = v.replace(/[ .-]/g, "");
   if (p.startsWith("00")) p = `+${p.slice(2)}`;
-  if (p.startsWith("+84")) p = `0${p.slice(3).replace(/^0+/, "")}`;
+  if (p.startsWith("+84")) p = `0${p.slice(3).replace(/^0/, "")}`;
   return p;
 }
 const PHONE = /^(0[1-9][0-9]{6,13}|\+[1-9][0-9]{7,14})$/;
-const NUMBER = /^-?\d+(\.\d+)?$/;
+// Số dạng ô type=number trả về (kể cả ".5", "1e3"); số quá lớn thành Infinity được chặn riêng bằng Number.isFinite.
+const NUMBER = /^-?(\d+(\.\d*)?|\.\d+)(e[-+]?\d+)?$/i;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 // id của ô nhập: có tiền tố để key trường không trùng id phần tử khác trên trang.
@@ -38,8 +40,9 @@ function isValidDate(v: string): boolean {
 function textError(f: ServiceFormField, v: string): string | null {
   switch (f.type) {
     case "number": {
-      if (!NUMBER.test(v)) return "Vui lòng nhập một số hợp lệ";
       const n = Number(v);
+      // Infinity bị JSON.stringify ghi thành null, server hiểu là ô trống: chặn ở đây thay vì để mất giá trị.
+      if (!NUMBER.test(v) || !Number.isFinite(n)) return "Vui lòng nhập một số hợp lệ";
       if (f.min !== undefined && n < f.min) return `Giá trị tối thiểu là ${f.min}`;
       if (f.max !== undefined && n > f.max) return `Giá trị tối đa là ${f.max}`;
       return null;
