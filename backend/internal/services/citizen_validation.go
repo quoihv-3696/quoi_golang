@@ -64,8 +64,13 @@ func validateCitizenProfile(req dto.RegisterCitizenRequest, now time.Time) (map[
 	fields := map[string]string{}
 	requireText(fields, "full_name", req.FullName, 255, "Họ tên")
 	requireText(fields, "permanent_address", req.PermanentAddress, 500, "Địa chỉ thường trú")
-	if req.Address != nil && utf8.RuneCountInString(*req.Address) > 500 {
-		fields["address"] = "Địa chỉ tối đa 500 ký tự"
+	if req.Address != nil {
+		switch {
+		case !validText(*req.Address):
+			fields["address"] = "Địa chỉ chứa ký tự không hợp lệ"
+		case utf8.RuneCountInString(*req.Address) > 500:
+			fields["address"] = "Địa chỉ tối đa 500 ký tự"
+		}
 	}
 	switch {
 	case req.Phone == "":
@@ -73,7 +78,7 @@ func validateCitizenProfile(req dto.RegisterCitizenRequest, now time.Time) (map[
 	case !phonePattern.MatchString(req.Phone):
 		fields["phone"] = "Số điện thoại không hợp lệ (bắt đầu bằng 0, hoặc + và mã quốc gia)"
 	}
-	if addr, err := mail.ParseAddress(req.Email); err != nil || addr.Address != req.Email || len(req.Email) > 255 {
+	if addr, err := mail.ParseAddress(req.Email); err != nil || addr.Address != req.Email || len(req.Email) > 255 || !validText(req.Email) {
 		fields["email"] = "Email không hợp lệ"
 	}
 	switch models.Gender(req.Gender) {
@@ -90,8 +95,12 @@ func validateCitizenProfile(req dto.RegisterCitizenRequest, now time.Time) (map[
 	return fields, dob
 }
 
+// requireText kiểm trường chữ bắt buộc; ký tự NUL / UTF-8 hỏng bị từ chối ở đây (422) vì PostgreSQL không lưu được
+// (lỗi 500 lúc INSERT / UPDATE).
 func requireText(fields map[string]string, key, value string, maxRunes int, label string) {
 	switch n := utf8.RuneCountInString(value); {
+	case !validText(value):
+		fields[key] = label + " chứa ký tự không hợp lệ"
 	case n == 0:
 		fields[key] = label + " không được để trống"
 	case n > maxRunes:
