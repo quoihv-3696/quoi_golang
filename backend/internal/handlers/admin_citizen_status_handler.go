@@ -12,7 +12,7 @@ import (
 // Lock godoc
 //
 //	@Summary		Khóa tài khoản công dân
-//	@Description	Chỉ super admin. Công dân bị khóa nhận 403 mã account_locked ở mọi request (kể cả đăng nhập) tới khi được mở khóa. Đã khóa thì không làm gì thêm.
+//	@Description	Chỉ super admin. Công dân bị khóa nhận 403 mã account_locked ở mọi request (kể cả đăng nhập) tới khi được mở khóa. Không đổi updated_at (form sửa đang mở vẫn lưu được). Đã khóa thì không làm gì thêm.
 //	@Tags			Admin Citizen
 //	@Security		BearerAuth
 //	@Param			id	path	int	true	"ID công dân"
@@ -28,7 +28,7 @@ func (h *AdminCitizenHandler) Lock(c *echo.Context) error {
 // Unlock godoc
 //
 //	@Summary		Mở khóa tài khoản công dân
-//	@Description	Chỉ super admin. Công dân đăng nhập lại để dùng tiếp.
+//	@Description	Chỉ super admin. Mọi phiên cấp trước đó hết hiệu lực (kể cả token giữ từ trước lúc khóa): công dân phải đăng nhập lại. Không đổi updated_at. Đang hoạt động thì không làm gì thêm.
 //	@Tags			Admin Citizen
 //	@Security		BearerAuth
 //	@Param			id	path	int	true	"ID công dân"
@@ -55,7 +55,7 @@ func (h *AdminCitizenHandler) changeStatus(c *echo.Context, change func(ctx cont
 // ResetPassword godoc
 //
 //	@Summary		Cấp lại mật khẩu công dân
-//	@Description	Chỉ super admin. Mật khẩu 8–72 byte do super admin nhập; công dân bị bắt đổi ở lần đăng nhập sau và mọi phiên cũ hết hiệu lực.
+//	@Description	Chỉ super admin. Mật khẩu 8–72 byte do super admin nhập; công dân bị bắt đổi ở lần đăng nhập sau và mọi phiên cũ hết hiệu lực. Không đổi updated_at.
 //	@Tags			Admin Citizen
 //	@Accept			json
 //	@Security		BearerAuth

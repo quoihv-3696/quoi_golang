@@ -2,6 +2,7 @@ package services
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/awesome-academy/quoi_golang/backend/internal/apperr"
 	"github.com/awesome-academy/quoi_golang/backend/internal/auth"
@@ -30,6 +31,17 @@ func validateAccountStatus(status string) error {
 		return nil
 	}
 	return apperr.Invalid("status", "Trạng thái phải là active hoặc locked")
+}
+
+// revokedAtFor trả mốc thu hồi token khi đổi trạng thái: mở khóa thu hồi mọi token cấp trước lúc khóa (người dùng đăng
+// nhập lại, kẻ giữ token lúc bị khóa vì nghi lộ không dùng lại được); khóa thì không cần vì middleware đã chặn tài
+// khoản bị khóa (403 account_locked) mà vẫn báo được lý do. Cắt về micro giây như timestamptz (claim pwv, D22).
+func revokedAtFor(status models.AccountStatus, now time.Time) *time.Time {
+	if status != models.AccountActive {
+		return nil
+	}
+	at := now.Truncate(time.Microsecond)
+	return &at
 }
 
 // hashAdminPassword kiểm mật khẩu do super admin nhập (422 ở ô password) rồi băm.

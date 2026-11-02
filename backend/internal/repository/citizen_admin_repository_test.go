@@ -96,11 +96,19 @@ func TestCitizenRepository_AdminWrites(t *testing.T) {
 		t.Errorf("UpdateProfile trùng email = %v; muốn ErrDuplicate", err)
 	}
 
-	if err := repo.SetStatus(ctx, a.ID, models.AccountLocked); err != nil {
+	orig, _ := repo.FindByID(ctx, a.ID)
+	if err := repo.SetStatus(ctx, a.ID, models.AccountLocked, nil); err != nil {
 		t.Fatal(err)
 	}
-	if got, _ := repo.FindByID(ctx, a.ID); got.Status != models.AccountLocked {
-		t.Errorf("status = %s; muốn locked", got.Status)
+	if got, _ := repo.FindByID(ctx, a.ID); got.Status != models.AccountLocked || got.PasswordChangedAt != nil {
+		t.Errorf("khóa: status = %s, password_changed_at = %v; muốn locked, nil", got.Status, got.PasswordChangedAt)
+	}
+	revoked := time.Now().Truncate(time.Microsecond)
+	if err := repo.SetStatus(ctx, a.ID, models.AccountActive, &revoked); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := repo.FindByID(ctx, a.ID); got.Status != models.AccountActive || got.PasswordChangedAt == nil || !got.PasswordChangedAt.Equal(revoked) {
+		t.Errorf("mở khóa: status = %s, password_changed_at = %v; muốn active, %v", got.Status, got.PasswordChangedAt, revoked)
 	}
 	at := time.Now().Truncate(time.Microsecond)
 	if err := repo.ResetPassword(ctx, a.ID, "hash-moi", at); err != nil {
@@ -110,6 +118,16 @@ func TestCitizenRepository_AdminWrites(t *testing.T) {
 	if got.PasswordHash != "hash-moi" || !got.MustChangePassword || got.PasswordChangedAt == nil || !got.PasswordChangedAt.Equal(at) {
 		t.Errorf("sau ResetPassword: %+v", got)
 	}
+	if err := repo.UpdatePassword(ctx, a.ID, "hash-moi", "hash-tu-doi", at.Add(time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	if err := repo.UpdateLastLogin(ctx, a.ID, at); err != nil {
+		t.Fatal(err)
+	}
+	// updated_at là phiên bản hồ sơ cho khóa lạc quan của PUT: khóa / mở khóa / mật khẩu / đăng nhập không được đổi nó.
+	if got, _ := repo.FindByID(ctx, a.ID); got.PasswordHash != "hash-tu-doi" || !got.UpdatedAt.Equal(orig.UpdatedAt) {
+		t.Errorf("hash = %s, updated_at đổi từ %v thành %v sau khóa / mở khóa / mật khẩu / đăng nhập", got.PasswordHash, orig.UpdatedAt, got.UpdatedAt)
+	}
 
 	if err := repo.SoftDelete(ctx, a.ID); err != nil {
 		t.Fatal(err)
@@ -118,7 +136,7 @@ func TestCitizenRepository_AdminWrites(t *testing.T) {
 		t.Errorf("đã xóa mà vẫn thấy: %v", err)
 	}
 	for name, err := range map[string]error{
-		"SetStatus":     repo.SetStatus(ctx, a.ID, models.AccountActive),
+		"SetStatus":     repo.SetStatus(ctx, a.ID, models.AccountActive, nil),
 		"ResetPassword": repo.ResetPassword(ctx, a.ID, "h", at),
 		"SoftDelete":    repo.SoftDelete(ctx, a.ID),
 	} {

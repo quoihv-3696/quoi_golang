@@ -729,7 +729,7 @@ export interface paths {
         head?: never;
         /**
          * Khóa tài khoản công dân
-         * @description Chỉ super admin. Công dân bị khóa nhận 403 mã account_locked ở mọi request (kể cả đăng nhập) tới khi được mở khóa. Đã khóa thì không làm gì thêm.
+         * @description Chỉ super admin. Công dân bị khóa nhận 403 mã account_locked ở mọi request (kể cả đăng nhập) tới khi được mở khóa. Không đổi updated_at (form sửa đang mở vẫn lưu được). Đã khóa thì không làm gì thêm.
          */
         patch: {
             parameters: {
@@ -796,7 +796,7 @@ export interface paths {
         head?: never;
         /**
          * Cấp lại mật khẩu công dân
-         * @description Chỉ super admin. Mật khẩu 8–72 byte do super admin nhập; công dân bị bắt đổi ở lần đăng nhập sau và mọi phiên cũ hết hiệu lực.
+         * @description Chỉ super admin. Mật khẩu 8–72 byte do super admin nhập; công dân bị bắt đổi ở lần đăng nhập sau và mọi phiên cũ hết hiệu lực. Không đổi updated_at.
          */
         patch: {
             parameters: {
@@ -872,7 +872,7 @@ export interface paths {
         head?: never;
         /**
          * Mở khóa tài khoản công dân
-         * @description Chỉ super admin. Công dân đăng nhập lại để dùng tiếp.
+         * @description Chỉ super admin. Mọi phiên cấp trước đó hết hiệu lực (kể cả token giữ từ trước lúc khóa): công dân phải đăng nhập lại. Không đổi updated_at. Đang hoạt động thì không làm gì thêm.
          */
         patch: {
             parameters: {
@@ -2925,7 +2925,7 @@ export interface paths {
         head?: never;
         /**
          * Khóa tài khoản cán bộ
-         * @description Chỉ super admin. Cán bộ bị khóa nhận 403 mã account_locked ở mọi request (kể cả đăng nhập) tới khi được mở khóa. Không tự khóa mình (422); không khóa super admin hoạt động cuối cùng (409). Đã khóa thì không làm gì thêm.
+         * @description Chỉ super admin. Cán bộ bị khóa nhận 403 mã account_locked ở mọi request (kể cả đăng nhập) tới khi được mở khóa. Không tự khóa mình (422); không khóa super admin hoạt động cuối cùng (409). Không đổi updated_at. Đã khóa thì không làm gì thêm.
          */
         patch: {
             parameters: {
@@ -3010,7 +3010,7 @@ export interface paths {
         head?: never;
         /**
          * Cấp lại mật khẩu cán bộ
-         * @description Chỉ super admin. Mật khẩu 8–72 byte do super admin nhập; cán bộ bị bắt đổi ở lần đăng nhập sau và mọi phiên cũ hết hiệu lực.
+         * @description Chỉ super admin. Mật khẩu 8–72 byte do super admin nhập; cán bộ bị bắt đổi ở lần đăng nhập sau và mọi phiên cũ hết hiệu lực. Không đổi updated_at.
          */
         patch: {
             parameters: {
@@ -3086,7 +3086,7 @@ export interface paths {
         head?: never;
         /**
          * Mở khóa tài khoản cán bộ
-         * @description Chỉ super admin. Cán bộ đăng nhập lại để dùng tiếp.
+         * @description Chỉ super admin. Mọi phiên cấp trước đó hết hiệu lực (kể cả token giữ từ trước lúc khóa): cán bộ phải đăng nhập lại. Không đổi updated_at. Đang hoạt động thì không làm gì thêm.
          */
         patch: {
             parameters: {

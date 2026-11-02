@@ -85,7 +85,7 @@ func TestStaffAccountAdminAPI_SuperAdminFlow(t *testing.T) {
 		}
 	}
 
-	// Khóa: cán bộ bị 403 account_locked ở mọi request, kể cả đăng nhập; mở khóa dùng lại được.
+	// Khóa: cán bộ bị 403 account_locked ở mọi request, kể cả đăng nhập; mở khóa thì phải đăng nhập lại.
 	if res := do(http.MethodPatch, base+"/lock", ""); res.Status != http.StatusNoContent {
 		t.Fatalf("khóa: %d %s", res.Status, res.Body)
 	}
@@ -98,9 +98,10 @@ func TestStaffAccountAdminAPI_SuperAdminFlow(t *testing.T) {
 	if res := do(http.MethodPatch, base+"/unlock", ""); res.Status != http.StatusNoContent {
 		t.Fatalf("mở khóa: %d", res.Status)
 	}
-	if res := testutil.Do(t, s.e, http.MethodGet, "/api/admin/me", testutil.WithBearer(token)); res.Status != http.StatusOK {
-		t.Errorf("sau mở khóa: %d; muốn 200", res.Status)
+	if res := testutil.Do(t, s.e, http.MethodGet, "/api/admin/me", testutil.WithBearer(token)); res.Status != http.StatusUnauthorized {
+		t.Errorf("token cấp trước lúc khóa, sau mở khóa: %d; muốn 401", res.Status)
 	}
+	token = s.loginStaff(t, "moi.can.bo@dvc.local", "mat-khau-tam").JSON["token"].(string)
 
 	// Cấp lại mật khẩu: phiên cũ chết, mật khẩu cũ hết dùng.
 	if res := do(http.MethodPatch, base+"/password", `{"password":"mat-khau-moi-1"}`); res.Status != http.StatusNoContent {
@@ -168,7 +169,7 @@ func TestStaffAccountAdminAPI_DepartmentMoveRoleAndDeleteRules(t *testing.T) {
 }
 
 // Khóa một super admin thì token của người đó chết ngay (403 account_locked), nên người cuối cùng không ai khóa lại được;
-// khi còn super admin hoạt động khác thì xóa một người vẫn được. Các guard 409 chi tiết nằm ở test service.
+// mở khóa thu hồi token cũ (D36); còn super admin hoạt động khác thì xóa một người vẫn được. Guard 409 ở test service.
 func TestStaffAccountAdminAPI_LastSuperAdmin(t *testing.T) {
 	s := newAuthServer(t, nil)
 	first := createStaff(t, s.db, "admin1@dvc.local", models.RoleSuperAdmin, nil)
@@ -186,6 +187,10 @@ func TestStaffAccountAdminAPI_LastSuperAdmin(t *testing.T) {
 	if res := testutil.Do(t, s.e, http.MethodPatch, path(second.ID)+"/unlock", token1); res.Status != http.StatusNoContent {
 		t.Fatalf("mở khóa: %d", res.Status)
 	}
+	if res := testutil.Do(t, s.e, http.MethodGet, "/api/admin/me", token2); res.Status != http.StatusUnauthorized {
+		t.Errorf("token cũ sau mở khóa: %d; muốn 401", res.Status)
+	}
+	token2 = testutil.WithBearer(s.staffToken(t, "admin2@dvc.local"))
 	if res := testutil.Do(t, s.e, http.MethodDelete, path(first.ID), token2); res.Status != http.StatusNoContent {
 		t.Fatalf("xóa super admin khi còn người khác: %d %s", res.Status, res.Body)
 	}

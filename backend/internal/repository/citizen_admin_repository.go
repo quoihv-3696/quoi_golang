@@ -75,9 +75,9 @@ func (r *CitizenRepository) TakenContactsByOthers(ctx context.Context, email, ph
 	return taken, err
 }
 
-// SetStatus đổi trạng thái khóa; công dân không còn (đã xóa) thì ErrNotFound.
-func (r *CitizenRepository) SetStatus(ctx context.Context, id uint, status models.AccountStatus) error {
-	return requireAffected(r.db.WithContext(ctx).Model(&models.Citizen{}).Where("id = ?", id).Update("status", status))
+// SetStatus đổi trạng thái khóa (xem setStatus); công dân không còn (đã xóa) thì ErrNotFound.
+func (r *CitizenRepository) SetStatus(ctx context.Context, id uint, status models.AccountStatus, revokedAt *time.Time) error {
+	return setStatus(r.db.WithContext(ctx).Model(&models.Citizen{}), id, status, revokedAt)
 }
 
 // ResetPassword đặt mật khẩu do super admin nhập: bắt đổi ở lần đăng nhập sau và ghi mốc đổi để token cũ hết hiệu lực.
@@ -90,9 +90,23 @@ func (r *CitizenRepository) SoftDelete(ctx context.Context, id uint) error {
 	return requireAffected(r.db.WithContext(ctx).Delete(&models.Citizen{}, id))
 }
 
+// Khóa / mở khóa / cấp lại mật khẩu ghi bằng UpdateColumns để không đổi updated_at: updated_at là phiên bản phần hồ sơ
+// mà PUT sửa (khóa lạc quan), các thao tác này không được làm form đang sửa ở nơi khác bị 409 giả, cũng không được
+// "làm mới" phiên bản để lần lưu sau ghi đè thay đổi của người khác.
+
+// setStatus dùng chung cho citizens / staff_accounts. revokedAt khác nil thì ghi luôn mốc password_changed_at để mọi
+// token cấp trước đó hết hiệu lực (D22) — dùng khi mở khóa.
+func setStatus(model *gorm.DB, id uint, status models.AccountStatus, revokedAt *time.Time) error {
+	columns := map[string]any{"status": status}
+	if revokedAt != nil {
+		columns["password_changed_at"] = *revokedAt
+	}
+	return requireAffected(model.Where("id = ?", id).UpdateColumns(columns))
+}
+
 // resetPassword dùng chung cho citizens / staff_accounts.
 func resetPassword(model *gorm.DB, id uint, hash string, changedAt time.Time) error {
-	return requireAffected(model.Where("id = ?", id).Updates(map[string]any{
+	return requireAffected(model.Where("id = ?", id).UpdateColumns(map[string]any{
 		"password_hash": hash, "must_change_password": true, "password_changed_at": changedAt,
 	}))
 }

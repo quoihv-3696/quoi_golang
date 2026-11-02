@@ -16,20 +16,29 @@ func (s *CitizenAdminService) Lock(ctx context.Context, id uint) error {
 	return s.setStatus(ctx, id, models.AccountLocked, models.ActionCitizenLock, "Khóa tài khoản công dân %s (CCCD %s)")
 }
 
+// Unlock mở khóa và thu hồi mọi token cấp trước đó: công dân phải đăng nhập lại. Đang hoạt động thì không làm gì.
 func (s *CitizenAdminService) Unlock(ctx context.Context, id uint) error {
 	return s.setStatus(ctx, id, models.AccountActive, models.ActionCitizenUnlock, "Mở khóa tài khoản công dân %s (CCCD %s)")
 }
 
+// setStatus đọc, so rồi ghi dưới khóa dòng: hai request khóa / mở khóa song song chạy tuần tự, request sau thấy trạng
+// thái mới nên không ghi lặp và activity log khớp trạng thái cuối.
 func (s *CitizenAdminService) setStatus(ctx context.Context, id uint, status models.AccountStatus, action, format string) error {
-	citizen, err := s.find(ctx, s.store, id)
-	if err != nil {
+	var citizen *models.Citizen
+	var changed bool
+	err := s.store.Transaction(ctx, func(tx *repository.CitizenStore) error {
+		var err error
+		if citizen, err = lockCitizen(ctx, tx, id); err != nil {
+			return err
+		}
+		if citizen.Status == status {
+			return nil
+		}
+		changed = true
+		return tx.Citizens.SetStatus(ctx, id, status, revokedAtFor(status, s.now()))
+	})
+	if err != nil || !changed {
 		return err
-	}
-	if citizen.Status == status {
-		return nil
-	}
-	if err := s.store.Citizens.SetStatus(ctx, id, status); err != nil {
-		return notFoundAs(err, msgCitizenNotFound)
 	}
 	s.log(ctx, action, citizen, format)
 	return nil

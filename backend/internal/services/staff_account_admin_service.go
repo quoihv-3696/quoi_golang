@@ -98,6 +98,7 @@ func (s *StaffAccountAdminService) Lock(ctx context.Context, actorID, id uint) e
 	return s.setStatus(ctx, id, models.AccountLocked, models.ActionStaffAccountLock, "Khóa tài khoản cán bộ %s (%s)")
 }
 
+// Unlock mở khóa và thu hồi mọi token cấp trước đó: người dùng phải đăng nhập lại. Đang hoạt động thì không làm gì.
 func (s *StaffAccountAdminService) Unlock(ctx context.Context, id uint) error {
 	return s.setStatus(ctx, id, models.AccountActive, models.ActionStaffAccountUnlock, "Mở khóa tài khoản cán bộ %s (%s)")
 }
@@ -118,7 +119,7 @@ func (s *StaffAccountAdminService) setStatus(ctx context.Context, id uint, statu
 			return apperr.Conflict(msgLastSuperAdmin)
 		}
 		changed = true
-		return tx.Staff.SetStatus(ctx, id, status)
+		return tx.Staff.SetStatus(ctx, id, status, revokedAtFor(status, s.now()))
 	})
 	if err != nil || !changed {
 		return err

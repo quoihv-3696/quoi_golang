@@ -121,9 +121,9 @@ func (r *StaffAccountRepository) UpdateProfile(ctx context.Context, s *models.St
 		Select("full_name", "phone", "address", "role", "updated_at").Updates(s).Error
 }
 
-// SetStatus đổi trạng thái khóa; cán bộ không còn (đã xóa) thì ErrNotFound.
-func (r *StaffAccountRepository) SetStatus(ctx context.Context, id uint, status models.AccountStatus) error {
-	return requireAffected(r.db.WithContext(ctx).Model(&models.StaffAccount{}).Where("id = ?", id).Update("status", status))
+// SetStatus đổi trạng thái khóa (xem setStatus); cán bộ không còn (đã xóa) thì ErrNotFound.
+func (r *StaffAccountRepository) SetStatus(ctx context.Context, id uint, status models.AccountStatus, revokedAt *time.Time) error {
+	return setStatus(r.db.WithContext(ctx).Model(&models.StaffAccount{}), id, status, revokedAt)
 }
 
 // ResetPassword đặt mật khẩu do super admin nhập: bắt đổi ở lần đăng nhập sau và ghi mốc đổi để token cũ hết hiệu lực.

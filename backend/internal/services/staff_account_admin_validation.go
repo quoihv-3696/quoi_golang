@@ -3,6 +3,7 @@ package services
 import (
 	"errors"
 	"maps"
+	"math"
 	"net/mail"
 	"strings"
 
@@ -57,6 +58,9 @@ func checkStaffProfile(fullName, role string, phone, address *string, department
 		fields["department_id"] = "Super admin không thuộc phòng ban nào"
 	case p.Role != models.RoleSuperAdmin && p.DepartmentID == nil:
 		fields["department_id"] = "Cán bộ và trưởng phòng phải thuộc một phòng ban"
+	case p.DepartmentID != nil && *p.DepartmentID > math.MaxInt64:
+		// id là bigint có dấu: số lớn hơn không thể có phòng ban nào, và pgx không mã hóa được (sẽ thành 500).
+		fields["department_id"] = msgDepartmentNotFound
 	}
 	return p, fields
 }

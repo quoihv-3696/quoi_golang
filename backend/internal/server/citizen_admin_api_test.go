@@ -72,7 +72,7 @@ func TestCitizenAdminAPI_SuperAdminFlow(t *testing.T) {
 		t.Errorf("sửa bằng updated_at cũ: %d; muốn 409", res.Status)
 	}
 
-	// Khóa: đăng nhập và mọi request của người đó là 403 account_locked; mở khóa thì dùng lại được.
+	// Khóa: đăng nhập và mọi request của người đó là 403 account_locked; mở khóa thì phải đăng nhập lại.
 	if res := do(http.MethodPatch, base+"/lock", ""); res.Status != http.StatusNoContent {
 		t.Fatalf("khóa: %d %s", res.Status, res.Body)
 	}
@@ -85,9 +85,10 @@ func TestCitizenAdminAPI_SuperAdminFlow(t *testing.T) {
 	if res := do(http.MethodPatch, base+"/unlock", ""); res.Status != http.StatusNoContent {
 		t.Fatalf("mở khóa: %d", res.Status)
 	}
-	if res := testutil.Do(t, s.e, http.MethodGet, "/api/me", testutil.WithBearer(oldToken)); res.Status != http.StatusOK {
-		t.Errorf("sau mở khóa: %d; muốn 200", res.Status)
+	if res := testutil.Do(t, s.e, http.MethodGet, "/api/me", testutil.WithBearer(oldToken)); res.Status != http.StatusUnauthorized {
+		t.Errorf("token cấp trước lúc khóa, sau mở khóa: %d; muốn 401", res.Status)
 	}
+	oldToken = login("mat-khau-tam").JSON["token"].(string)
 
 	// Cấp lại mật khẩu: phiên cũ chết (cả cookie), mật khẩu cũ hết dùng, đăng nhập bằng mật khẩu mới bị bắt đổi.
 	if res := do(http.MethodPatch, base+"/password", `{"password":"short"}`); res.Status != http.StatusUnprocessableEntity {

@@ -47,7 +47,7 @@ func lockDepartmentField(ctx context.Context, tx *repository.DepartmentStore, id
 	}
 	department, err := lock(ctx, id)
 	if errors.Is(err, repository.ErrNotFound) {
-		return nil, apperr.Invalid("department_id", "Không tìm thấy phòng ban")
+		return nil, apperr.Invalid("department_id", msgDepartmentNotFound)
 	}
 	return department, err
 }

@@ -109,6 +109,7 @@ func TestStaffAccountRepository_AdminWrites(t *testing.T) {
 		t.Error("EmailTaken phải không phân biệt hoa thường")
 	}
 
+	orig, _ := repo.FindByID(ctx, first.ID)
 	at := time.Now().Truncate(time.Microsecond)
 	if err := repo.ResetPassword(ctx, first.ID, "hash-moi", at); err != nil {
 		t.Fatal(err)
@@ -117,8 +118,23 @@ func TestStaffAccountRepository_AdminWrites(t *testing.T) {
 	if got.PasswordHash != "hash-moi" || !got.MustChangePassword || got.PasswordChangedAt == nil || !got.PasswordChangedAt.Equal(at) {
 		t.Errorf("sau ResetPassword: %+v", got)
 	}
-	if err := repo.SetStatus(ctx, first.ID, models.AccountLocked); err != nil {
+	if err := repo.SetStatus(ctx, first.ID, models.AccountLocked, nil); err != nil {
 		t.Fatal(err)
+	}
+	revoked := at.Add(time.Second)
+	if err := repo.SetStatus(ctx, first.ID, models.AccountActive, &revoked); err != nil {
+		t.Fatal(err)
+	}
+	if err := repo.UpdateLastLogin(ctx, first.ID, revoked); err != nil {
+		t.Fatal(err)
+	}
+	got, _ = repo.FindByID(ctx, first.ID)
+	if got.Status != models.AccountActive || got.PasswordChangedAt == nil || !got.PasswordChangedAt.Equal(revoked) {
+		t.Errorf("mở khóa: status = %s, password_changed_at = %v; muốn active, %v", got.Status, got.PasswordChangedAt, revoked)
+	}
+	// updated_at là phiên bản hồ sơ cho khóa lạc quan của PUT: cấp lại mật khẩu / khóa / mở khóa / đăng nhập không đổi nó.
+	if !got.UpdatedAt.Equal(orig.UpdatedAt) {
+		t.Errorf("updated_at đổi từ %v thành %v", orig.UpdatedAt, got.UpdatedAt)
 	}
 	if err := repo.SoftDelete(ctx, first.ID); err != nil {
 		t.Fatal(err)
@@ -126,7 +142,7 @@ func TestStaffAccountRepository_AdminWrites(t *testing.T) {
 	if taken, _ := repo.EmailTaken(ctx, "moi@dvc.local"); taken {
 		t.Error("email của cán bộ đã xóa phải dùng lại được")
 	}
-	if err := repo.SetStatus(ctx, first.ID, models.AccountActive); !errors.Is(err, repository.ErrNotFound) {
+	if err := repo.SetStatus(ctx, first.ID, models.AccountActive, nil); !errors.Is(err, repository.ErrNotFound) {
 		t.Errorf("SetStatus bản đã xóa = %v; muốn ErrNotFound", err)
 	}
 }

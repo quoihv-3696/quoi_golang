@@ -12,7 +12,7 @@ import (
 // Lock godoc
 //
 //	@Summary		Khóa tài khoản cán bộ
-//	@Description	Chỉ super admin. Cán bộ bị khóa nhận 403 mã account_locked ở mọi request (kể cả đăng nhập) tới khi được mở khóa. Không tự khóa mình (422); không khóa super admin hoạt động cuối cùng (409). Đã khóa thì không làm gì thêm.
+//	@Description	Chỉ super admin. Cán bộ bị khóa nhận 403 mã account_locked ở mọi request (kể cả đăng nhập) tới khi được mở khóa. Không tự khóa mình (422); không khóa super admin hoạt động cuối cùng (409). Không đổi updated_at. Đã khóa thì không làm gì thêm.
 //	@Tags			Admin Staff Account
 //	@Security		BearerAuth
 //	@Param			id	path	int	true	"ID cán bộ"
@@ -34,7 +34,7 @@ func (h *AdminStaffAccountHandler) Lock(c *echo.Context) error {
 // Unlock godoc
 //
 //	@Summary		Mở khóa tài khoản cán bộ
-//	@Description	Chỉ super admin. Cán bộ đăng nhập lại để dùng tiếp.
+//	@Description	Chỉ super admin. Mọi phiên cấp trước đó hết hiệu lực (kể cả token giữ từ trước lúc khóa): cán bộ phải đăng nhập lại. Không đổi updated_at. Đang hoạt động thì không làm gì thêm.
 //	@Tags			Admin Staff Account
 //	@Security		BearerAuth
 //	@Param			id	path	int	true	"ID cán bộ"
@@ -61,7 +61,7 @@ func (h *AdminStaffAccountHandler) changeStatus(c *echo.Context, change func(ctx
 // ResetPassword godoc
 //
 //	@Summary		Cấp lại mật khẩu cán bộ
-//	@Description	Chỉ super admin. Mật khẩu 8–72 byte do super admin nhập; cán bộ bị bắt đổi ở lần đăng nhập sau và mọi phiên cũ hết hiệu lực.
+//	@Description	Chỉ super admin. Mật khẩu 8–72 byte do super admin nhập; cán bộ bị bắt đổi ở lần đăng nhập sau và mọi phiên cũ hết hiệu lực. Không đổi updated_at.
 //	@Tags			Admin Staff Account
 //	@Accept			json
 //	@Security		BearerAuth
