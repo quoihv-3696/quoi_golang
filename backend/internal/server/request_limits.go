@@ -11,6 +11,7 @@ import (
 	"github.com/labstack/echo/v5"
 
 	"github.com/awesome-academy/quoi_golang/backend/internal/apperr"
+	"github.com/awesome-academy/quoi_golang/backend/internal/dto"
 )
 
 const (
@@ -21,8 +22,6 @@ const (
 	// UploadReadTimeout cho route nhận tệp: 10 tệp × 10MB ≈ 101MB qua đường truyền ~1.5 Mbps mất khoảng 9 phút.
 	UploadReadTimeout = 10 * time.Minute
 
-	// MaxFilesPerRequest là số tệp tối đa trong một lần nộp / bổ sung hồ sơ.
-	MaxFilesPerRequest = 10
 	// formOverheadBytes chừa chỗ cho các trường form đi kèm tệp trong cùng request.
 	formOverheadBytes = 1 << 20
 )
@@ -55,10 +54,11 @@ func RequestLimits(maxBodyBytes int64, readTimeout time.Duration) echo.Middlewar
 }
 
 // UploadLimits dành cho route nhận tệp (nộp / bổ sung hồ sơ, tải kết quả): nâng giới hạn của RequestLimits lên
-// MaxFilesPerRequest tệp × maxUploadBytes (MAX_UPLOAD_MB) cộng phần form, hạn đọc UploadReadTimeout.
+// dto.MaxApplicationFiles tệp × maxUploadBytes (MAX_UPLOAD_MB) cộng phần form, hạn đọc UploadReadTimeout. Số tệp
+// dùng chung hằng với handler (kiểm tên ô file_N) để giới hạn body và số ô được nhận không lệch nhau.
 // Gắn ở route hoặc group nào cũng được (kể cả dưới /api) vì nó sửa giới hạn đã có chứ không bọc thêm lớp mới.
 func UploadLimits(maxUploadBytes int64) echo.MiddlewareFunc {
-	limit := maxUploadBytes*MaxFilesPerRequest + formOverheadBytes
+	limit := maxUploadBytes*dto.MaxApplicationFiles + formOverheadBytes
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(c *echo.Context) error {
 			if body, ok := c.Request().Body.(*limitedBody); ok {

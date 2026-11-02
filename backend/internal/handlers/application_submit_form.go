@@ -7,7 +7,6 @@ import (
 	"io"
 	"mime/multipart"
 	"net/http"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -27,9 +26,6 @@ const (
 	// (nhồi nhiều key) tốn cả GB bộ nhớ, nên chặn trước khi đọc.
 	maxFormDataBytes = 1 << 20
 )
-
-// partNamePattern: chỉ nhận ô tệp file_1..file_10 (khớp dto.MaxApplicationFiles và swagger).
-var partNamePattern = regexp.MustCompile(`^file_([1-9]|10)$`)
 
 // submitForm là form nộp hồ sơ đã đọc và kiểm ở mức biên: mọi tệp đã mở sẵn để service lưu.
 type submitForm struct {
@@ -79,8 +75,9 @@ func parseSubmitForm(r *http.Request) (*submitForm, error) {
 	headers := map[string]*multipart.FileHeader{}
 	var badNames, multiNames []string
 	for name, hs := range r.MultipartForm.File {
+		_, valid := partNumber(name)
 		switch {
-		case !partNamePattern.MatchString(name):
+		case !valid:
 			badNames = append(badNames, strconv.Quote(name))
 		case len(hs) > 1:
 			multiNames = append(multiNames, name)
@@ -105,7 +102,11 @@ func parseSubmitForm(r *http.Request) (*submitForm, error) {
 	for name := range headers {
 		names = append(names, name)
 	}
-	slices.SortFunc(names, func(a, b string) int { return partNumber(a) - partNumber(b) })
+	slices.SortFunc(names, func(a, b string) int {
+		na, _ := partNumber(a) // tên trong headers đều đã hợp lệ
+		nb, _ := partNumber(b)
+		return na - nb
+	})
 	for _, name := range names {
 		file, err := headers[name].Open()
 		if err != nil {
@@ -125,9 +126,15 @@ func firstValue(f *multipart.Form, key string) string {
 	return ""
 }
 
-func partNumber(name string) int {
-	n, _ := strconv.Atoi(strings.TrimPrefix(name, "file_"))
-	return n
+// partNumber đọc N của ô tệp "file_N" và kiểm 1 ≤ N ≤ dto.MaxApplicationFiles (cùng hằng với giới hạn body của route).
+// Chỉ nhận số viết chuẩn: "file_01", "file_+1" là ô lạ, không phải file_1.
+func partNumber(name string) (int, bool) {
+	digits, ok := strings.CutPrefix(name, "file_")
+	n, err := strconv.Atoi(digits)
+	if !ok || err != nil || strconv.Itoa(n) != digits || n < 1 || n > dto.MaxApplicationFiles {
+		return 0, false
+	}
+	return n, true
 }
 
 // multipartError: body quá lớn, quá hạn đọc hoặc client hủy giữ nguyên để apperr.Handler trả 413 / 408 / 499; còn lại

@@ -1,13 +1,16 @@
 package server_test
 
 import (
+	"encoding/json"
 	"io/fs"
 	"net/http"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
 
+	"github.com/awesome-academy/quoi_golang/backend/internal/dto"
 	"github.com/awesome-academy/quoi_golang/backend/internal/formschema"
 	"github.com/awesome-academy/quoi_golang/backend/internal/mailer"
 	"github.com/awesome-academy/quoi_golang/backend/internal/models"
@@ -135,9 +138,10 @@ func TestApplicationSubmitAPI_RejectsInvalidSubmissions(t *testing.T) {
 		v["service_type_id"] = id
 		return v
 	}
-	elevenParts := []testutil.MultipartFile{}
-	for _, name := range []string{"file_1", "file_2", "file_3", "file_4", "file_5", "file_6", "file_7", "file_8", "file_9", "file_10", "file_11"} {
-		elevenParts = append(elevenParts, pdf(name))
+	// file_1..file_{Max+1}: tính theo hằng để test vẫn đúng khi đổi số tệp tối đa.
+	tooManyParts := []testutil.MultipartFile{}
+	for i := 1; i <= dto.MaxApplicationFiles+1; i++ {
+		tooManyParts = append(tooManyParts, pdf("file_"+strconv.Itoa(i)))
 	}
 	cases := []struct {
 		name   string
@@ -150,9 +154,11 @@ func TestApplicationSubmitAPI_RejectsInvalidSubmissions(t *testing.T) {
 			http.StatusUnprocessableEntity, "proof"},
 		{"tệp quá MaxUploadBytes", a.values(apiFormData), []testutil.MultipartFile{{Field: "file_1", FileName: "big.pdf", Content: testutil.PDF(2048)}, pdf("file_2")},
 			http.StatusRequestEntityTooLarge, ""},
-		{"11 ô tệp", a.values(apiFormData), elevenParts, http.StatusUnprocessableEntity, "files"},
+		{"quá số ô tệp tối đa", a.values(apiFormData), tooManyParts, http.StatusUnprocessableEntity, "files"},
 		{"ô tệp lạ", a.values(apiFormData), []testutil.MultipartFile{pdf("file_1"), pdf("file_2"), pdf("avatar")}, http.StatusUnprocessableEntity, "files"},
 		{"ô tệp file_0", a.values(apiFormData), []testutil.MultipartFile{pdf("file_1"), pdf("file_0")}, http.StatusUnprocessableEntity, "files"},
+		{"ô tệp số viết không chuẩn", a.values(apiFormData), []testutil.MultipartFile{pdf("file_1"), pdf("file_02")}, http.StatusUnprocessableEntity, "files"},
+		{"ô tệp số có dấu", a.values(apiFormData), []testutil.MultipartFile{pdf("file_1"), pdf("file_+2")}, http.StatusUnprocessableEntity, "files"},
 		{"hai tệp trong một ô", a.values(apiFormData), []testutil.MultipartFile{pdf("file_1"), pdf("file_2"), pdf("file_2")}, http.StatusUnprocessableEntity, "files"},
 		{"ô tệp không trường nào dùng", a.values(apiFormData), []testutil.MultipartFile{pdf("file_1"), pdf("file_2"), pdf("file_3")}, http.StatusUnprocessableEntity, "file_3"},
 		{"thiếu form_data", map[string]string{"service_type_id": itoa(a.service.ID)}, twoFiles(), http.StatusUnprocessableEntity, "form_data"},
@@ -177,5 +183,37 @@ func TestApplicationSubmitAPI_RejectsInvalidSubmissions(t *testing.T) {
 	}
 	if n := a.applications(t); n != 0 || a.storedFiles(t) != 0 {
 		t.Errorf("còn %d hồ sơ và %d tệp sau các lần nộp lỗi", n, a.storedFiles(t))
+	}
+}
+
+// Swagger 2.0 không khai báo được tên phần động nên Submit liệt kê sẵn các ô file_N: phải đúng file_1..file_N với N là
+// dto.MaxApplicationFiles, đổi hằng mà quên sửa @Param thì test này báo.
+func TestApplicationSubmitAPI_SwaggerListsOneFilePartPerAllowedFile(t *testing.T) {
+	e := server.New(server.Deps{DB: testutil.DB(t)})
+	res := testutil.Do(t, e, http.MethodGet, "/docs/swagger.json")
+	var spec struct {
+		Paths map[string]map[string]struct {
+			Parameters []struct {
+				Name string `json:"name"`
+				In   string `json:"in"`
+				Type string `json:"type"`
+			} `json:"parameters"`
+		} `json:"paths"`
+	}
+	if err := json.Unmarshal([]byte(res.Body), &spec); err != nil {
+		t.Fatalf("swagger.json: %d %v", res.Status, err)
+	}
+	var got []string
+	for _, p := range spec.Paths["/applications"]["post"].Parameters {
+		if p.In == "formData" && p.Type == "file" {
+			got = append(got, p.Name)
+		}
+	}
+	var want []string
+	for i := 1; i <= dto.MaxApplicationFiles; i++ {
+		want = append(want, "file_"+strconv.Itoa(i))
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("ô tệp trong swagger = %v, muốn %v (dto.MaxApplicationFiles = %d)", got, want, dto.MaxApplicationFiles)
 	}
 }

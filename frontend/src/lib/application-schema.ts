@@ -5,7 +5,7 @@ import type { ServiceFormField } from "@/lib/service-catalog";
 // Kiểm tra form nộp hồ sơ ở phía trình duyệt, dựng từ danh sách trường của dịch vụ. Khớp luật backend (backend vẫn kiểm
 // lại và là nơi quyết định): bắt buộc, độ dài, khoảng số, giá trị chọn, email, SĐT, ngày; tệp: số lượng theo trường.
 
-// Giới hạn tổng số tệp của một hồ sơ (server.MaxFilesPerRequest).
+// Giới hạn tổng số tệp của một hồ sơ (dto.MaxApplicationFiles).
 export const MAX_APPLICATION_FILES = 10;
 const DEFAULT_TEXT_MAX = 255;
 const DEFAULT_TEXTAREA_MAX = 2000;

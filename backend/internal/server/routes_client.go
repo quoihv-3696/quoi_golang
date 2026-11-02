@@ -33,7 +33,7 @@ func registerClientRoutes(api *echo.Group, deps Deps, activity *services.Activit
 	me.GET("/profile", profile.Get, requirePasswordChanged)
 	me.PUT("/profile", profile.Update, requirePasswordChanged)
 
-	// Nộp hồ sơ: nhận tối đa MaxFilesPerRequest tệp nên nâng giới hạn body / thời gian đọc của route này.
+	// Nộp hồ sơ: nhận tối đa dto.MaxApplicationFiles tệp nên nâng giới hạn body / thời gian đọc của route này.
 	var submitSvc *services.ApplicationSubmitService
 	if deps.Storage != nil {
 		submitSvc = services.NewApplicationSubmitService(repository.NewApplicationStore(deps.DB), deps.Storage, activity, deps.Emails)

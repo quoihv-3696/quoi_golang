@@ -6,7 +6,7 @@ import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-// Khớp giới hạn của backend: chỉ pdf/jpeg/png (storage), tối đa 10 tệp mỗi hồ sơ (server.MaxFilesPerRequest),
+// Khớp giới hạn của backend: chỉ pdf/jpeg/png (storage), tối đa 10 tệp mỗi hồ sơ (dto.MaxApplicationFiles),
 // mỗi tệp tối đa MAX_UPLOAD_MB (mặc định 10MB). Backend vẫn kiểm lại theo nội dung tệp.
 const ACCEPTED_TYPES = ["application/pdf", "image/jpeg", "image/png"];
 const DEFAULT_MAX_FILES = 10;
