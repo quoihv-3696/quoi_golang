@@ -2949,6 +2949,122 @@ const docTemplate = `{
                 }
             }
         },
+        "/me/profile": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Thông tin cá nhân, updated_at (gửi lại khi sửa), tổng số hồ sơ đã nộp và 5 hồ sơ nộp gần nhất (danh sách đầy đủ ở /me/applications).",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Citizen"
+                ],
+                "summary": "Hồ sơ của công dân đang đăng nhập",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ProfileResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập, token không còn hiệu lực, hoặc token cán bộ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu trước (password_change_required)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "503": {
+                        "description": "Không kiểm tra được phiên đăng nhập (Redis)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Thay toàn bộ thông tin cá nhân (không đổi được CCCD, mật khẩu đổi ở /me/password). Bắt buộc gửi updated_at đã đọc từ GET: hồ sơ bị sửa ở nơi khác sau lúc đọc → 409 stale_update. Gửi citizen_id_number khác số đang lưu → 422 (rỗng / null / không gửi thì bỏ qua). Trả về hồ sơ như GET.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Citizen"
+                ],
+                "summary": "Công dân sửa hồ sơ của mình",
+                "parameters": [
+                    {
+                        "description": "Thông tin cá nhân và updated_at đã đọc",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.UpdateProfileRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ProfileResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Body không phải JSON hợp lệ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập, token không còn hiệu lực, hoặc token cán bộ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu trước (password_change_required)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "Hồ sơ vừa được sửa ở nơi khác (stale_update), hoặc email / SĐT đã thuộc tài khoản khác (conflict, fields chỉ ra ô trùng)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Dữ liệu không hợp lệ theo từng trường (kể cả đổi CCCD, thiếu updated_at)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "503": {
+                        "description": "Không kiểm tra được phiên đăng nhập (Redis)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/service-categories": {
             "get": {
                 "description": "Công khai. Chỉ nhóm có ít nhất một dịch vụ đang nhận hồ sơ, xếp theo thứ tự hiển thị rồi tên.",
@@ -3729,6 +3845,78 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.ProfileResponse": {
+            "type": "object",
+            "properties": {
+                "address": {
+                    "type": "string",
+                    "example": "45 Nguyễn Trãi, Thanh Xuân, Hà Nội"
+                },
+                "applications_count": {
+                    "type": "integer",
+                    "example": 3
+                },
+                "citizen_id_number": {
+                    "type": "string",
+                    "example": "001090000123"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "date_of_birth": {
+                    "type": "string",
+                    "example": "1990-05-20"
+                },
+                "email": {
+                    "type": "string",
+                    "example": "an.nguyen@example.com"
+                },
+                "email_notifications": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "full_name": {
+                    "type": "string",
+                    "example": "Nguyễn Văn An"
+                },
+                "gender": {
+                    "type": "string",
+                    "example": "male"
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "last_login_at": {
+                    "type": "string"
+                },
+                "must_change_password": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "permanent_address": {
+                    "type": "string",
+                    "example": "12 Lý Thường Kiệt, Hoàn Kiếm, Hà Nội"
+                },
+                "phone": {
+                    "type": "string",
+                    "example": "0912345678"
+                },
+                "recent_applications": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.RecentApplicationResponse"
+                    }
+                },
+                "status": {
+                    "type": "string",
+                    "example": "active"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
         "dto.PublicCategoryListResponse": {
             "type": "object",
             "properties": {
@@ -3924,6 +4112,44 @@ const docTemplate = `{
                 "deleted": {
                     "type": "integer",
                     "example": 128
+                }
+            }
+        },
+        "dto.RecentApplicationResponse": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string",
+                    "example": "HS-20261101-000012"
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 12
+                },
+                "returned_at": {
+                    "type": "string"
+                },
+                "service_name": {
+                    "type": "string",
+                    "example": "Cấp bản sao trích lục khai sinh"
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "received",
+                        "processing",
+                        "supplement_required",
+                        "approved",
+                        "rejected"
+                    ],
+                    "example": "processing"
+                },
+                "status_name": {
+                    "type": "string",
+                    "example": "Đang xử lý"
+                },
+                "submitted_at": {
+                    "type": "string"
                 }
             }
         },
@@ -4445,6 +4671,53 @@ const docTemplate = `{
                 "name": {
                     "type": "string",
                     "example": "Phòng Tư pháp - Hộ tịch"
+                },
+                "updated_at": {
+                    "type": "string",
+                    "example": "2026-10-29T09:30:00.123456+07:00"
+                }
+            }
+        },
+        "dto.UpdateProfileRequest": {
+            "type": "object",
+            "properties": {
+                "address": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "example": "45 Nguyễn Trãi, Thanh Xuân, Hà Nội"
+                },
+                "citizen_id_number": {
+                    "type": "string",
+                    "example": "001090000123"
+                },
+                "date_of_birth": {
+                    "type": "string",
+                    "example": "1990-05-20"
+                },
+                "email": {
+                    "type": "string",
+                    "example": "an.nguyen@example.com"
+                },
+                "full_name": {
+                    "type": "string",
+                    "example": "Nguyễn Văn An"
+                },
+                "gender": {
+                    "type": "string",
+                    "enum": [
+                        "male",
+                        "female",
+                        "other"
+                    ],
+                    "example": "male"
+                },
+                "permanent_address": {
+                    "type": "string",
+                    "example": "12 Lý Thường Kiệt, Hoàn Kiếm, Hà Nội"
+                },
+                "phone": {
+                    "type": "string",
+                    "example": "0912345678"
                 },
                 "updated_at": {
                     "type": "string",

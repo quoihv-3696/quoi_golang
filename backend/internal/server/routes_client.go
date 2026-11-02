@@ -28,12 +28,17 @@ func registerClientRoutes(api *echo.Group, deps Deps, activity *services.Activit
 	me.GET("", h.Me)
 	me.PUT("/password", h.ChangePassword)
 
+	profile := handlers.NewCitizenProfileHandler(
+		services.NewCitizenProfileService(repository.NewCitizenStore(deps.DB), activity))
+	me.GET("/profile", profile.Get, requirePasswordChanged)
+	me.PUT("/profile", profile.Update, requirePasswordChanged)
+
 	// Danh mục dịch vụ công khai, không cần đăng nhập.
 	catalog := handlers.NewServiceCatalogHandler(services.NewServiceCatalogService(repository.NewServiceTypeStore(deps.DB)))
 	api.GET("/service-categories", catalog.Categories)
 	api.GET("/services", catalog.List)
 	api.GET("/services/:id", catalog.Get)
 
-	// Chức năng công dân làm ở phase 11–14: khai báo trước để tài khoản chưa đổi mật khẩu bị chặn ngay từ bây giờ.
-	notImplemented(me.Group("", requirePasswordChanged), "/profile", "/applications", "/notifications", "/notification-settings")
+	// Chức năng công dân làm ở phase 12–14: khai báo trước để tài khoản chưa đổi mật khẩu bị chặn ngay từ bây giờ.
+	notImplemented(me.Group("", requirePasswordChanged), "/applications", "/notifications", "/notification-settings")
 }

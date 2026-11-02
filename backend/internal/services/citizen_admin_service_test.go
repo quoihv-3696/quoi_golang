@@ -112,7 +112,9 @@ func TestCitizenAdminUpdate_OptimisticLockAndDuplicates(t *testing.T) {
 	}
 	// updated_at cũ (đã bị sửa ở nơi khác) → 409; thiếu → 422.
 	_, err = f.citizens.Update(ctx, a.ID, req)
-	wantStale(t, err)
+	if appErr := wantStale(t, err); !strings.Contains(appErr.Message, "Công dân vừa được sửa ở nơi khác") {
+		t.Errorf("thông báo stale cho admin = %q", appErr.Message)
+	}
 	noStamp := citizenUpdate(t, f.db, a.ID, func(r *dto.UpdateCitizenRequest) { r.UpdatedAt = nil })
 	_, err = f.citizens.Update(ctx, a.ID, noStamp)
 	wantFields(t, "thiếu updated_at", wantAppErr(t, err, 422).Fields, "updated_at")

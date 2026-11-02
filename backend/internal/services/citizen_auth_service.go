@@ -18,7 +18,8 @@ import (
 // msgBadCredentials dùng chung cho sai CCCD và sai mật khẩu: không cho biết CCCD nào đã có tài khoản.
 const msgBadCredentials = "Số CCCD hoặc mật khẩu không đúng"
 
-const msgContactTaken = "Thông tin đăng ký đã được dùng cho tài khoản khác"
+// msgContactTaken dùng chung cho đăng ký, admin tạo / sửa và công dân tự sửa hồ sơ (chi tiết theo ô ở fields).
+const msgContactTaken = "Thông tin đã được dùng cho tài khoản khác"
 
 type CitizenAuthService struct {
 	citizens  *repository.CitizenRepository

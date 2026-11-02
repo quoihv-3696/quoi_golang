@@ -3548,6 +3548,154 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Hồ sơ của công dân đang đăng nhập
+         * @description Thông tin cá nhân, updated_at (gửi lại khi sửa), tổng số hồ sơ đã nộp và 5 hồ sơ nộp gần nhất (danh sách đầy đủ ở /me/applications).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.ProfileResponse"];
+                    };
+                };
+                /** @description Chưa đăng nhập, token không còn hiệu lực, hoặc token cán bộ */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu trước (password_change_required) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không kiểm tra được phiên đăng nhập (Redis) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        /**
+         * Công dân sửa hồ sơ của mình
+         * @description Thay toàn bộ thông tin cá nhân (không đổi được CCCD, mật khẩu đổi ở /me/password). Bắt buộc gửi updated_at đã đọc từ GET: hồ sơ bị sửa ở nơi khác sau lúc đọc → 409 stale_update. Gửi citizen_id_number khác số đang lưu → 422 (rỗng / null / không gửi thì bỏ qua). Trả về hồ sơ như GET.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            /** @description Thông tin cá nhân và updated_at đã đọc */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["dto.UpdateProfileRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.ProfileResponse"];
+                    };
+                };
+                /** @description Body không phải JSON hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Chưa đăng nhập, token không còn hiệu lực, hoặc token cán bộ */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu trước (password_change_required) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Hồ sơ vừa được sửa ở nơi khác (stale_update), hoặc email / SĐT đã thuộc tài khoản khác (conflict, fields chỉ ra ô trùng) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ theo từng trường (kể cả đổi CCCD, thiếu updated_at) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không kiểm tra được phiên đăng nhập (Redis) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/service-categories": {
         parameters: {
             query?: never;
@@ -3994,6 +4142,38 @@ export interface components {
             /** @example mat-khau-manh */
             password?: string;
         };
+        "dto.ProfileResponse": {
+            /** @example 45 Nguyễn Trãi, Thanh Xuân, Hà Nội */
+            address?: string;
+            /** @example 3 */
+            applications_count?: number;
+            /** @example 001090000123 */
+            citizen_id_number?: string;
+            created_at?: string;
+            /** @example 1990-05-20 */
+            date_of_birth?: string;
+            /** @example an.nguyen@example.com */
+            email?: string;
+            /** @example true */
+            email_notifications?: boolean;
+            /** @example Nguyễn Văn An */
+            full_name?: string;
+            /** @example male */
+            gender?: string;
+            /** @example 1 */
+            id?: number;
+            last_login_at?: string;
+            /** @example false */
+            must_change_password?: boolean;
+            /** @example 12 Lý Thường Kiệt, Hoàn Kiếm, Hà Nội */
+            permanent_address?: string;
+            /** @example 0912345678 */
+            phone?: string;
+            recent_applications?: components["schemas"]["dto.RecentApplicationResponse"][];
+            /** @example active */
+            status?: string;
+            updated_at?: string;
+        };
         "dto.PublicCategoryListResponse": {
             data?: components["schemas"]["dto.PublicCategoryResponse"][];
         };
@@ -4071,6 +4251,23 @@ export interface components {
         "dto.PurgeActivityLogsResponse": {
             /** @example 128 */
             deleted?: number;
+        };
+        "dto.RecentApplicationResponse": {
+            /** @example HS-20261101-000012 */
+            code?: string;
+            /** @example 12 */
+            id?: number;
+            returned_at?: string;
+            /** @example Cấp bản sao trích lục khai sinh */
+            service_name?: string;
+            /**
+             * @example processing
+             * @enum {string}
+             */
+            status?: "received" | "processing" | "supplement_required" | "approved" | "rejected";
+            /** @example Đang xử lý */
+            status_name?: string;
+            submitted_at?: string;
         };
         "dto.RegisterCitizenRequest": {
             /** @example 45 Nguyễn Trãi, Thanh Xuân, Hà Nội */
@@ -4301,6 +4498,29 @@ export interface components {
             leader_id?: number | null;
             /** @example Phòng Tư pháp - Hộ tịch */
             name?: string;
+            /** @example 2026-10-29T09:30:00.123456+07:00 */
+            updated_at?: string;
+        };
+        "dto.UpdateProfileRequest": {
+            /** @example 45 Nguyễn Trãi, Thanh Xuân, Hà Nội */
+            address?: string | null;
+            /** @example 001090000123 */
+            citizen_id_number?: string;
+            /** @example 1990-05-20 */
+            date_of_birth?: string;
+            /** @example an.nguyen@example.com */
+            email?: string;
+            /** @example Nguyễn Văn An */
+            full_name?: string;
+            /**
+             * @example male
+             * @enum {string}
+             */
+            gender?: "male" | "female" | "other";
+            /** @example 12 Lý Thường Kiệt, Hoàn Kiếm, Hà Nội */
+            permanent_address?: string;
+            /** @example 0912345678 */
+            phone?: string;
             /** @example 2026-10-29T09:30:00.123456+07:00 */
             updated_at?: string;
         };

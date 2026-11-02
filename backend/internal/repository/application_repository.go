@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"time"
 
 	"gorm.io/gorm"
 
@@ -52,4 +53,28 @@ func (r *ApplicationRepository) CountByCitizen(ctx context.Context, citizenID ui
 	var n int64
 	err := r.db.WithContext(ctx).Model(&models.Application{}).Where("citizen_id = ?", citizenID).Count(&n).Error
 	return n, err
+}
+
+// ApplicationRow là hồ sơ kèm tên dịch vụ (kể cả dịch vụ đã xóa mềm: hồ sơ cũ vẫn hiện tên) và nhãn trạng thái.
+type ApplicationRow struct {
+	ID          uint
+	Code        string
+	ServiceName string
+	Status      models.StatusCode
+	StatusName  string
+	SubmittedAt time.Time
+	ReturnedAt  *time.Time
+}
+
+// RecentByCitizen trả tối đa limit hồ sơ nộp gần nhất của công dân (hồ sơ đã xóa mềm bị bỏ qua).
+func (r *ApplicationRepository) RecentByCitizen(ctx context.Context, citizenID uint, limit int) ([]ApplicationRow, error) {
+	var rows []ApplicationRow
+	err := r.db.WithContext(ctx).Model(&models.Application{}).
+		Select("applications.id, applications.code, service_types.name AS service_name, applications.status, "+
+			"application_statuses.name AS status_name, applications.submitted_at, applications.returned_at").
+		Joins("JOIN service_types ON service_types.id = applications.service_type_id").
+		Joins("JOIN application_statuses ON application_statuses.code = applications.status").
+		Where("applications.citizen_id = ?", citizenID).
+		Order("applications.submitted_at DESC, applications.id DESC").Limit(limit).Scan(&rows).Error
+	return rows, err
 }

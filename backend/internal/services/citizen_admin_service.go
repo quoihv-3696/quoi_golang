@@ -3,7 +3,6 @@ package services
 import (
 	"context"
 	"errors"
-	"fmt"
 	"strings"
 	"time"
 
@@ -83,47 +82,12 @@ func (s *CitizenAdminService) Create(ctx context.Context, req dto.RegisterCitize
 
 // Update sửa thông tin (PUT thay toàn bộ, CCCD không đổi). Khóa lạc quan: updated_at gửi lên phải khớp bản đang lưu.
 func (s *CitizenAdminService) Update(ctx context.Context, id uint, req dto.UpdateCitizenRequest) (*models.Citizen, error) {
-	in := dto.RegisterCitizenRequest{FullName: req.FullName, DateOfBirth: req.DateOfBirth, Gender: req.Gender,
-		PermanentAddress: req.PermanentAddress, Address: req.Address, Phone: req.Phone, Email: req.Email}
-	normalizeRegister(&in)
-	fields, dob := validateCitizenProfile(in, s.now())
-	if len(fields) > 0 {
-		return nil, apperr.Validation(fields)
-	}
-	if req.UpdatedAt == nil {
-		return nil, apperr.Invalid("updated_at", msgMissingUpdatedAt)
-	}
-	var citizen *models.Citizen
-	err := s.store.Transaction(ctx, func(tx *repository.CitizenStore) error {
-		var err error
-		if citizen, err = lockCitizen(ctx, tx, id); err != nil {
-			return err
-		}
-		if !sameInstant(citizen.UpdatedAt, *req.UpdatedAt) {
-			return apperr.Stale(msgCitizenChanged)
-		}
-		taken, err := tx.Citizens.TakenContactsByOthers(ctx, in.Email, in.Phone, id)
-		if err != nil {
-			return err
-		}
-		if err := takenContactsError(taken); err != nil {
-			return err
-		}
-		citizen.FullName, citizen.DateOfBirth, citizen.Gender = in.FullName, dob, models.Gender(in.Gender)
-		citizen.PermanentAddress, citizen.Address, citizen.Phone, citizen.Email = in.PermanentAddress, in.Address, in.Phone, in.Email
-		err = tx.Citizens.UpdateProfile(ctx, citizen)
-		if errors.Is(err, repository.ErrDuplicate) {
-			// Request khác vừa dùng email / SĐT này sau lúc kiểm: unique index đã chặn.
-			return apperr.ConflictFields(msgContactTaken, map[string]string{
-				"email": "Email hoặc số điện thoại vừa được dùng cho tài khoản khác"})
-		}
-		return err
-	})
+	citizen, err := updateCitizen(ctx, s.store, citizenUpdate{id: id, req: req, staleMsg: msgCitizenChanged}, s.now())
 	if err != nil {
 		return nil, err
 	}
 	s.log(ctx, models.ActionCitizenUpdate, citizen, "Sửa tài khoản công dân %s (CCCD %s)")
-	return s.find(ctx, s.store, id)
+	return citizen, nil
 }
 
 func (s *CitizenAdminService) find(ctx context.Context, store *repository.CitizenStore, id uint) (*models.Citizen, error) {
@@ -131,16 +95,9 @@ func (s *CitizenAdminService) find(ctx context.Context, store *repository.Citize
 	return citizen, notFoundAs(err, msgCitizenNotFound)
 }
 
-func lockCitizen(ctx context.Context, tx *repository.CitizenStore, id uint) (*models.Citizen, error) {
-	citizen, err := tx.Citizens.Lock(ctx, id)
-	return citizen, notFoundAs(err, msgCitizenNotFound)
-}
-
-// log ghi activity log sau khi thao tác đã xong; format nhận họ tên và CCCD đã che (không ghi mật khẩu, không ghi số
-// CCCD đầy đủ — ERD activity_logs.description; tra đúng người qua entity_id).
+// log ghi activity log thao tác của super admin trên công dân (xem logCitizen).
 func (s *CitizenAdminService) log(ctx context.Context, action string, c *models.Citizen, format string) {
-	s.activity.Log(ctx, ActivityEntry{Action: action, EntityType: models.EntityCitizen, EntityID: c.ID,
-		Description: fmt.Sprintf(format, c.FullName, maskCitizenID(c.CitizenIDNumber))})
+	logCitizen(ctx, s.activity, action, c, format)
 }
 
 // maskCitizenID chỉ giữ 4 số cuối của CCCD để đọc log vẫn phân biệt được người, vd. "********0123".
