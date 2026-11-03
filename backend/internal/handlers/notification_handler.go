@@ -5,10 +5,7 @@ import (
 
 	"github.com/labstack/echo/v5"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/apperr"
-	"github.com/awesome-academy/quoi_golang/backend/internal/auth"
 	"github.com/awesome-academy/quoi_golang/backend/internal/dto"
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
 	"github.com/awesome-academy/quoi_golang/backend/internal/pagination"
 	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
 	"github.com/awesome-academy/quoi_golang/backend/internal/services"
@@ -21,15 +18,6 @@ type NotificationHandler struct {
 
 func NewNotificationHandler(svc *services.NotificationService) *NotificationHandler {
 	return &NotificationHandler{svc: svc}
-}
-
-// currentCitizen là công dân đang đăng nhập do requireCitizen đặt vào context.
-func currentCitizen(c *echo.Context) (*models.Citizen, error) {
-	citizen, ok := auth.CitizenFrom(c)
-	if !ok {
-		return nil, apperr.Unauthorized("Chưa đăng nhập")
-	}
-	return citizen, nil
 }
 
 func notificationResponse(r repository.NotificationRow) dto.NotificationResponse {
@@ -143,11 +131,8 @@ func (h *NotificationHandler) Settings(c *echo.Context) error {
 	if err != nil {
 		return err
 	}
-	enabled, err := h.svc.Settings(c.Request().Context(), citizen.ID)
-	if err != nil {
-		return err
-	}
-	return c.JSON(http.StatusOK, dto.NotificationSettingsResponse{EmailEnabled: enabled})
+	// requireCitizen vừa đọc lại công dân ở chính request này nên cờ đã mới, không query lại.
+	return c.JSON(http.StatusOK, dto.NotificationSettingsResponse{EmailEnabled: citizen.EmailNotifications})
 }
 
 // UpdateSettings godoc

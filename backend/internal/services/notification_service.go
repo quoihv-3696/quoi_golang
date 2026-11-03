@@ -60,26 +60,16 @@ func (s *NotificationService) MarkAllRead(ctx context.Context, citizenID uint) e
 	return s.repo.MarkAllRead(ctx, citizenID, s.now())
 }
 
-// Settings trả cờ nhận email thông báo hiện tại.
-func (s *NotificationService) Settings(ctx context.Context, citizenID uint) (bool, error) {
-	enabled, err := s.repo.EmailEnabled(ctx, citizenID)
-	if errors.Is(err, repository.ErrNotFound) {
-		return false, apperr.Unauthorized("Chưa đăng nhập")
-	}
-	return enabled, err
-}
-
 // UpdateSettings bật / tắt email thông báo của citizen (email_enabled bắt buộc, thiếu → 422), ghi activity log rồi
-// trả cài đặt mới. Một cờ, không khóa lạc quan: ghi sau thắng.
+// trả cài đặt mới. Một cờ, không khóa lạc quan: ghi sau thắng. Gửi lại đúng giá trị đang có trong DB (double-click,
+// retry) thì không ghi, không log vì không có gì thay đổi.
 func (s *NotificationService) UpdateSettings(ctx context.Context, citizen *models.Citizen, emailEnabled *bool) (bool, error) {
 	if emailEnabled == nil {
 		return false, apperr.Invalid("email_enabled", "Chọn bật hoặc tắt nhận email")
 	}
-	if err := s.repo.SetEmailEnabled(ctx, citizen.ID, *emailEnabled); err != nil {
-		if errors.Is(err, repository.ErrNotFound) {
-			return false, apperr.Unauthorized("Chưa đăng nhập")
-		}
-		return false, err
+	changed, err := s.repo.SetEmailEnabled(ctx, citizen.ID, *emailEnabled)
+	if err != nil || !changed {
+		return *emailEnabled, err
 	}
 	format := "Tắt nhận email thông báo của công dân %s (CCCD %s)"
 	if *emailEnabled {

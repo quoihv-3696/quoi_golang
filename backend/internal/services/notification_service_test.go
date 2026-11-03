@@ -76,6 +76,28 @@ func TestNotificationService_UpdateSettingsRequiresFlag(t *testing.T) {
 	}
 }
 
+// Hai request bật / tắt chạy chồng nhau: request sau mang bản công dân requireCitizen đọc trước khi request kia ghi.
+// "Không đổi" phải so với DB chứ không với bản đọc sẵn, kẻo lệnh bật bị bỏ qua và cờ kẹt ở false.
+func TestNotificationService_UpdateSettingsComparesWithDatabase(t *testing.T) {
+	svc, db, an, _, _, _ := newNotificationFixture(t)
+	ctx := asCitizen(an)
+	off, on := false, true
+	if _, err := svc.UpdateSettings(ctx, an, &off); err != nil {
+		t.Fatal(err)
+	}
+	// an vẫn mang email_notifications = true như lúc đọc, trước khi lệnh tắt ở trên ghi xuống DB.
+	if got, err := svc.UpdateSettings(ctx, an, &on); err != nil || !got {
+		t.Fatalf("UpdateSettings = %v, err %v; muốn true", got, err)
+	}
+	var saved models.Citizen
+	db.First(&saved, an.ID)
+	var logs int64
+	db.Model(&models.ActivityLog{}).Where("action = ?", models.ActionCitizenNotifySettings).Count(&logs)
+	if !saved.EmailNotifications || logs != 2 {
+		t.Errorf("email_notifications = %v, %d dòng log; muốn true và 2 (tắt rồi bật)", saved.EmailNotifications, logs)
+	}
+}
+
 // Chỉ đổi cài đặt email mới ghi nhật ký; đánh dấu đã đọc thì không.
 func TestNotificationService_LogsSettingsChangeOnly(t *testing.T) {
 	svc, db, an, _, na, _ := newNotificationFixture(t)
@@ -96,8 +118,9 @@ func TestNotificationService_LogsSettingsChangeOnly(t *testing.T) {
 	if err != nil || got {
 		t.Fatalf("UpdateSettings = %v, err %v; muốn false", got, err)
 	}
-	if enabled, err := svc.Settings(ctx, an.ID); err != nil || enabled {
-		t.Errorf("Settings = %v, err %v; muốn false", enabled, err)
+	var saved models.Citizen
+	if db.First(&saved, an.ID); saved.EmailNotifications {
+		t.Error("email_notifications vẫn true sau khi tắt")
 	}
 	var logs []models.ActivityLog
 	db.Find(&logs)

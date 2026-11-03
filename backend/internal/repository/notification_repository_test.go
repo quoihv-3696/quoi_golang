@@ -174,26 +174,26 @@ func TestNotificationSettings_UpdateKeepsCitizenUpdatedAt(t *testing.T) {
 	an := seedCitizen(t, db, "001090000123", "An", "an@example.com", "0911000001")
 	var before models.Citizen
 	db.First(&before, an.ID)
+	if before.EmailNotifications {
+		t.Fatal("email_notifications ban đầu = true; muốn false")
+	}
 	time.Sleep(10 * time.Millisecond)
 
-	if on, err := repo.EmailEnabled(ctx, an.ID); err != nil || on {
-		t.Fatalf("EmailEnabled ban đầu = %v, err %v; muốn false", on, err)
+	if changed, err := repo.SetEmailEnabled(ctx, an.ID, true); err != nil || !changed {
+		t.Fatalf("bật: changed=%v, err %v; muốn true", changed, err)
 	}
-	if err := repo.SetEmailEnabled(ctx, an.ID, true); err != nil {
-		t.Fatal(err)
-	}
-	if on, _ := repo.EmailEnabled(ctx, an.ID); !on {
-		t.Error("EmailEnabled = false sau khi bật")
+	if changed, err := repo.SetEmailEnabled(ctx, an.ID, true); err != nil || changed {
+		t.Errorf("ghi lại giá trị đang có: changed=%v, err %v; muốn false", changed, err)
 	}
 	var after models.Citizen
 	db.First(&after, an.ID)
+	if !after.EmailNotifications {
+		t.Error("email_notifications = false sau khi bật")
+	}
 	if !after.UpdatedAt.Equal(before.UpdatedAt) {
 		t.Errorf("updated_at đổi %v -> %v; muốn giữ nguyên (D36)", before.UpdatedAt, after.UpdatedAt)
 	}
-	if err := repo.SetEmailEnabled(ctx, 999999, true); !errors.Is(err, repository.ErrNotFound) {
-		t.Errorf("công dân không có: %v; muốn ErrNotFound", err)
-	}
-	if _, err := repo.EmailEnabled(ctx, 999999); !errors.Is(err, repository.ErrNotFound) {
-		t.Errorf("đọc công dân không có: %v; muốn ErrNotFound", err)
+	if changed, err := repo.SetEmailEnabled(ctx, 999999, true); err != nil || changed {
+		t.Errorf("công dân không có: changed=%v, err %v; muốn false, không lỗi", changed, err)
 	}
 }

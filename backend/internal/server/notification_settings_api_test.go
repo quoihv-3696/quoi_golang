@@ -38,10 +38,14 @@ func TestNotificationSettingsAPI_RoundTripAndValidation(t *testing.T) {
 	if res := put(`{"email_enabled":true}`); res.Status != http.StatusOK || res.JSON["email_enabled"] != true {
 		t.Errorf("bật lại: %d %s", res.Status, res.Body)
 	}
+	// Gửi lại đúng giá trị đang có (double-click, retry): vẫn 200 nhưng không có gì đổi nên không ghi log.
+	if res := put(`{"email_enabled":true}`); res.Status != http.StatusOK || res.JSON["email_enabled"] != true {
+		t.Errorf("gửi lại giá trị đang có: %d %s", res.Status, res.Body)
+	}
 	var logs int64
 	s.db.Model(&models.ActivityLog{}).Where("action = ?", models.ActionCitizenNotifySettings).Count(&logs)
 	if logs != 2 {
-		t.Errorf("%d dòng log đổi cài đặt; muốn 2", logs)
+		t.Errorf("%d dòng log đổi cài đặt; muốn 2 (gửi lại giá trị đang có không ghi)", logs)
 	}
 
 	for name, body := range map[string]string{"thiếu": `{}`, "null": `{"email_enabled":null}`} {

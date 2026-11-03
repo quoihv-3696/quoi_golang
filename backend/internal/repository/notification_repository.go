@@ -2,7 +2,6 @@ package repository
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	"gorm.io/gorm"
@@ -61,24 +60,16 @@ func (r *NotificationRepository) CountUnread(ctx context.Context, citizenID uint
 	return n, err
 }
 
-// MarkRead đánh dấu đã đọc thông báo của chính công dân; đã đọc rồi thì giữ read_at cũ. Không có thông báo của
-// công dân này với id đó (không tồn tại hoặc của người khác) → ErrNotFound.
+// MarkRead đánh dấu đã đọc thông báo của chính công dân; đã đọc rồi thì COALESCE giữ read_at cũ. Một câu lệnh:
+// PostgreSQL đếm cả dòng khớp mà giá trị không đổi, nên 0 dòng nghĩa là không có thông báo của công dân này với id
+// đó (không tồn tại hoặc của người khác) → ErrNotFound.
 func (r *NotificationRepository) MarkRead(ctx context.Context, citizenID, id uint, at time.Time) error {
-	res := r.db.WithContext(ctx).Model(&models.Notification{}).
-		Where("id = ? AND citizen_id = ? AND read_at IS NULL", id, citizenID).Update("read_at", at)
+	res := r.db.WithContext(ctx).Model(&models.Notification{}).Where("id = ? AND citizen_id = ?", id, citizenID).
+		Update("read_at", gorm.Expr("COALESCE(read_at, ?)", at))
 	if res.Error != nil {
 		return res.Error
 	}
-	if res.RowsAffected > 0 {
-		return nil
-	}
-	// Không dòng nào đổi: hoặc đã đọc rồi (giữ nguyên) hoặc không phải của công dân này.
-	var n int64
-	if err := r.db.WithContext(ctx).Model(&models.Notification{}).
-		Where("id = ? AND citizen_id = ?", id, citizenID).Count(&n).Error; err != nil {
-		return err
-	}
-	if n == 0 {
+	if res.RowsAffected == 0 {
 		return ErrNotFound
 	}
 	return nil
@@ -90,28 +81,13 @@ func (r *NotificationRepository) MarkAllRead(ctx context.Context, citizenID uint
 		Where("citizen_id = ? AND read_at IS NULL", citizenID).Update("read_at", at).Error
 }
 
-// EmailEnabled đọc cờ nhận email thông báo của công dân; tài khoản không còn → ErrNotFound.
-func (r *NotificationRepository) EmailEnabled(ctx context.Context, citizenID uint) (bool, error) {
-	var c models.Citizen
-	if err := r.db.WithContext(ctx).Select("id", "email_notifications").Where("id = ?", citizenID).Take(&c).Error; err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return false, ErrNotFound
-		}
-		return false, err
-	}
-	return c.EmailNotifications, nil
-}
-
 // SetEmailEnabled ghi cờ nhận email bằng UpdateColumn nên citizens.updated_at không đổi: form hồ sơ đang mở (khóa
-// lạc quan theo updated_at) không bị 409 giả vì công dân bật / tắt email.
-func (r *NotificationRepository) SetEmailEnabled(ctx context.Context, citizenID uint, enabled bool) error {
-	res := r.db.WithContext(ctx).Model(&models.Citizen{}).Where("id = ?", citizenID).
+// lạc quan theo updated_at) không bị 409 giả vì công dân bật / tắt email. Chỉ ghi khi giá trị khác hiện tại, so ngay
+// trong câu UPDATE (hai request chồng nhau không bỏ sót lệnh nào); changed = false khi cờ đã đúng sẵn hoặc công dân
+// không còn (vừa bị xóa sau khi requireCitizen đọc).
+func (r *NotificationRepository) SetEmailEnabled(ctx context.Context, citizenID uint, enabled bool) (changed bool, err error) {
+	res := r.db.WithContext(ctx).Model(&models.Citizen{}).
+		Where("id = ? AND email_notifications <> ?", citizenID, enabled).
 		UpdateColumn("email_notifications", enabled)
-	if res.Error != nil {
-		return res.Error
-	}
-	if res.RowsAffected == 0 {
-		return ErrNotFound
-	}
-	return nil
+	return res.RowsAffected > 0, res.Error
 }
