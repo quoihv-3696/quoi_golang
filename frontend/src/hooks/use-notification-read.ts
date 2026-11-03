@@ -12,7 +12,10 @@ import {
 } from "@/lib/citizen-notifications";
 
 // useNotificationRead gom việc đánh dấu đã đọc của trang thông báo. Đánh dấu một thông báo cập nhật ngay cả danh sách
-// lẫn số trên chuông (lỗi thì trả lại như cũ); xong hay lỗi đều tải lại danh sách và số chưa đọc từ API.
+// lẫn số trên chuông. Thành công thì danh sách đang hiện giữ như đã cập nhật (dòng vừa đọc không biến khỏi bộ lọc
+// "Chưa đọc" ngay dưới con trỏ / focus bàn phím): các danh sách chỉ bị đánh dấu cũ (refetchType "none"), lần mở lại
+// trang / bộ lọc hoặc khi tab lấy lại focus mới tải; số chưa đọc thì hỏi lại ngay. Lỗi thì trả lại như cũ rồi tải lại
+// cả danh sách lẫn số chưa đọc từ API. Đánh dấu tất cả xong hay lỗi đều tải lại cả hai.
 export function useNotificationRead(citizenId: number) {
   const queryClient = useQueryClient();
   const refresh = () =>
@@ -51,7 +54,13 @@ export function useNotificationRead(citizenId: number) {
       if (context?.count !== undefined) queryClient.setQueryData<number>(unreadCountKey(citizenId), context.count);
       toast.error(err.message);
     },
-    onSettled: refresh,
+    onSettled: (_data, err) =>
+      err
+        ? refresh()
+        : Promise.all([
+            queryClient.invalidateQueries({ queryKey: notificationListPrefix(citizenId), refetchType: "none" }),
+            queryClient.invalidateQueries({ queryKey: unreadCountKey(citizenId) }),
+          ]),
   });
 
   const markAll = useMutation({

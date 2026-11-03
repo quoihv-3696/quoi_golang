@@ -29,29 +29,28 @@ const TYPE_STYLES: Record<NotificationType, { label: string; icon: LucideIcon; c
 type Props = { item: CitizenNotification; onRead: (id: number) => void };
 
 // Một thông báo: chưa đọc có chấm xanh, nền nhạt và tiêu đề đậm, là nút bấm để đánh dấu đã đọc (trình đọc màn hình
-// vẫn đọc đủ nội dung, kèm chữ ẩn "chưa đọc"); đã đọc thì chỉ là nội dung, không nhận focus.
-// Mã hồ sơ chỉ hiển thị (trang chi tiết hồ sơ có ở phase 14).
+// vẫn đọc đủ nội dung, kèm chữ ẩn "chưa đọc"). Đã đọc vẫn là chính nút đó nhưng aria-disabled và ra khỏi thứ tự Tab:
+// đổi sang thẻ khác thì React gỡ nút đang focus và người dùng bàn phím bị đẩy về đầu trang; giữ nút thì focus ở yên
+// chỗ vừa bấm, Tab tiếp theo sang thông báo chưa đọc kế. Mã hồ sơ chỉ hiển thị (trang chi tiết hồ sơ có ở phase 14).
 export function NotificationItem({ item, onRead }: Props) {
   const unread = !item.read_at;
   const id = item.id;
-  const className = "flex w-full items-start gap-3 p-4 text-left";
 
   return (
     <li>
-      {unread ? (
-        <button
-          type="button"
-          onClick={() => id !== undefined && onRead(id)}
-          className={cn(className, "bg-primary/5 hover:bg-primary/10 transition-colors")}
-        >
-          <NotificationContent item={item} unread />
-          <span className="sr-only">(chưa đọc, bấm để đánh dấu đã đọc)</span>
-        </button>
-      ) : (
-        <div className={className}>
-          <NotificationContent item={item} unread={false} />
-        </div>
-      )}
+      <button
+        type="button"
+        aria-disabled={unread ? undefined : true}
+        tabIndex={unread ? undefined : -1}
+        onClick={() => unread && id !== undefined && onRead(id)}
+        className={cn(
+          "flex w-full items-start gap-3 p-4 text-left transition-colors",
+          unread ? "bg-primary/5 hover:bg-primary/10" : "cursor-default",
+        )}
+      >
+        <NotificationContent item={item} unread={unread} />
+        {unread && <span className="sr-only">(chưa đọc, bấm để đánh dấu đã đọc)</span>}
+      </button>
     </li>
   );
 }
