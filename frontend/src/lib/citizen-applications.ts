@@ -24,8 +24,10 @@ export const STATUS_FILTER_OPTIONS: readonly { value: ApplicationListStatus; lab
 // Khóa theo id công dân; đăng xuất thì xóa cả nhóm (use-current-citizen).
 export const CITIZEN_APPLICATIONS_QUERY_PREFIX = ["citizen", "applications"] as const;
 export const applicationsScopeKey = (citizenId: number) => [...CITIZEN_APPLICATIONS_QUERY_PREFIX, citizenId] as const;
+// Mọi trang / bộ lọc của danh sách (làm mới cả nhóm khi trạng thái một hồ sơ đổi).
+export const applicationListsKey = (citizenId: number) => [...applicationsScopeKey(citizenId), "list"] as const;
 export const applicationListKey = (citizenId: number, status: string, page: number, size: number) =>
-  [...applicationsScopeKey(citizenId), "list", { status, page, size }] as const;
+  [...applicationListsKey(citizenId), { status, page, size }] as const;
 export const applicationDetailKey = (citizenId: number, code: string) =>
   [...applicationsScopeKey(citizenId), "detail", code] as const;
 

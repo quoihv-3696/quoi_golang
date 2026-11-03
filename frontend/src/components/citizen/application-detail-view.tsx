@@ -17,8 +17,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRequireCitizen } from "@/hooks/use-require-citizen";
 import { formatDateTimeMinute } from "@/lib/activity-logs";
-import { type ApplicationDetail, applicationDetailKey, fetchMyApplication } from "@/lib/citizen-applications";
+import {
+  type ApplicationDetail,
+  applicationDetailKey,
+  applicationListsKey,
+  fetchMyApplication,
+} from "@/lib/citizen-applications";
 import { applicationPath, CITIZEN_APPLICATIONS, CITIZEN_PASSWORD } from "@/lib/citizen-paths";
+import { CITIZEN_PROFILE_QUERY_PREFIX } from "@/lib/citizen-profile";
 import { cn } from "@/lib/utils";
 
 // Chu kỳ tự tải lại chi tiết (chỉ khi tab đang hiện) để thấy cán bộ đổi trạng thái.
@@ -72,6 +78,15 @@ function DetailContent({ citizenId, code }: { citizenId: number; code: string })
   });
   const data = query.data;
 
+  // Nộp bổ sung xong: hủy lần tải lại đang chạy (đọc trước khi nộp, về sau sẽ ghi đè chi tiết mới) rồi mới đặt chi tiết
+  // mới; danh sách và "Hồ sơ gần đây" ở trang hồ sơ cũng đổi trạng thái nên tải lại.
+  async function showSupplemented(detail: ApplicationDetail) {
+    await queryClient.cancelQueries({ queryKey: key });
+    queryClient.setQueryData(key, detail);
+    void queryClient.invalidateQueries({ queryKey: applicationListsKey(citizenId) });
+    void queryClient.invalidateQueries({ queryKey: CITIZEN_PROFILE_QUERY_PREFIX });
+  }
+
   if (query.isLoading) return <Skeleton className="h-80 w-full" />;
   if (!data) {
     // 404: hồ sơ không tồn tại hoặc của người khác (API không phân biệt).
@@ -99,7 +114,7 @@ function DetailContent({ citizenId, code }: { citizenId: number; code: string })
       {data.allowed_actions?.includes("supplement") && (
         <SupplementForm
           code={code}
-          onSubmitted={(detail) => queryClient.setQueryData(key, detail)}
+          onSubmitted={(detail) => void showSupplemented(detail)}
           onStale={() => void query.refetch()}
           onPasswordRequired={() => router.replace(CITIZEN_PASSWORD)}
         />
