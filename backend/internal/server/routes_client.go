@@ -47,6 +47,15 @@ func registerClientRoutes(api *echo.Group, deps Deps, activity *services.Activit
 	api.GET("/services", catalog.List)
 	api.GET("/services/:id", catalog.Get)
 
-	// Chức năng công dân làm ở phase 12–14: khai báo trước để tài khoản chưa đổi mật khẩu bị chặn ngay từ bây giờ.
-	notImplemented(me.Group("", requirePasswordChanged), "/applications", "/notifications", "/notification-settings")
+	// Thông báo của công dân và cài đặt nhận email.
+	notifications := handlers.NewNotificationHandler(
+		services.NewNotificationService(repository.NewNotificationRepository(deps.DB), activity))
+	me.GET("/notifications", notifications.List, requirePasswordChanged)
+	me.PATCH("/notifications/read-all", notifications.MarkAllRead, requirePasswordChanged)
+	me.PATCH("/notifications/:id/read", notifications.MarkRead, requirePasswordChanged)
+	me.GET("/notification-settings", notifications.Settings, requirePasswordChanged)
+	me.PUT("/notification-settings", notifications.UpdateSettings, requirePasswordChanged)
+
+	// Danh sách hồ sơ của công dân làm ở phase 14: khai báo trước để tài khoản chưa đổi mật khẩu bị chặn ngay từ bây giờ.
+	notImplemented(me.Group("", requirePasswordChanged), "/applications")
 }
