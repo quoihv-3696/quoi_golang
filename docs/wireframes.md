@@ -139,7 +139,7 @@ Phía công dân có site riêng (không nằm trong 12 màn quản trị ở tr
 - `/`: danh mục dịch vụ, 5 nhóm theo VNeID (cư trú; căn cước; tư pháp - hộ tịch; phương tiện giao thông và xuất nhập cảnh; dịch vụ ngành Điện EVN), tìm và lọc nhóm (màn 13).
 - `/services/:id`: chi tiết dịch vụ — giấy tờ cần chuẩn bị, mã, thời hạn, lệ phí, cơ quan tiếp nhận + địa chỉ, thông tin cần khai; nút "Nộp hồ sơ trực tuyến" dẫn tới `/services/:id/apply`.
 - `/services/:id/apply`: form nộp hồ sơ (phase 12) — các trường đang bật của dịch vụ, mỗi giấy tờ một ô chọn tệp, nút "Nộp hồ sơ" khóa khi đang gửi; lỗi 422 hiện theo ô; nộp xong hiện mã hồ sơ + liên kết về `/profile`. Khách → `/login?next=…`, phải đổi mật khẩu → `/profile/password`.
-- `/notifications`: thông báo của công dân (phase 13) — lọc Tất cả / Chưa đọc (trên URL), phân trang, bấm để đánh dấu đã đọc, "Đọc tất cả", công tắc nhận email; header có chuông kèm số chưa đọc (`9+`), tải lại mỗi 60s và khi quay lại tab. Khách → `/login?next=/notifications`, phải đổi mật khẩu → `/profile/password`.
+- `/notifications`: thông báo của công dân (phase 13) — lọc Tất cả / Chưa đọc (trên URL), phân trang, bấm để đánh dấu đã đọc, "Đánh dấu tất cả đã đọc", công tắc nhận email; header có chuông kèm số chưa đọc (`9+`), tải lại mỗi 60s và khi quay lại tab. Khách → `/login?next=…` (giữ bộ lọc / trang), phải đổi mật khẩu → `/profile/password`.
 - `/login` (CCCD + mật khẩu) và `/register` (đăng ký xong tự đăng nhập); header hiện tên công dân + Đăng xuất.
 - Chưa có màn hồ sơ của tôi: bước này demo qua Swagger UI theo luồng sau (nộp hồ sơ đã có trên site, Swagger vẫn dùng được):
 
