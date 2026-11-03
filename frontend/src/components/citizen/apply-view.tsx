@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import { ApplyForm } from "@/components/citizen/apply-form";
@@ -23,15 +23,11 @@ import { fetchService, SERVICE_CATALOG_QUERY_KEY } from "@/lib/service-catalog";
 // must_change_password của /api/me) được chuyển sang trang đổi mật khẩu trước khi dựng form.
 export function ApplyView() {
   const { id } = useParams<{ id: string }>();
-  const router = useRouter();
-  const { citizen, guest, error, refetch } = useRequireCitizen(`/services/${id}/apply`);
-  const mustChange = citizen?.must_change_password ?? false;
+  const { citizen, guest, error, refetch } = useRequireCitizen(`/services/${id}/apply`, {
+    requirePasswordChanged: true,
+  });
 
-  useEffect(() => {
-    if (mustChange) router.replace(CITIZEN_PASSWORD);
-  }, [mustChange, router]);
-
-  if (citizen && !mustChange) return <ApplyContent serviceId={Number(id)} />;
+  if (citizen) return <ApplyContent serviceId={Number(id)} />;
   if (error && !guest) return <LoadError message={error.message} onRetry={() => void refetch()} />;
   return <Skeleton className="h-64 w-full" />;
 }

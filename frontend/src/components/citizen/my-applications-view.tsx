@@ -2,8 +2,7 @@
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 
 import { LoadError } from "@/components/citizen/load-error";
 import { DataTableFilterSelect } from "@/components/data-table/data-table-filter-select";
@@ -22,24 +21,19 @@ import {
   parseStatusFilter,
   STATUS_FILTER_OPTIONS,
 } from "@/lib/citizen-applications";
-import { applicationPath, CITIZEN_APPLICATIONS, CITIZEN_PASSWORD } from "@/lib/citizen-paths";
+import { applicationPath, CITIZEN_APPLICATIONS } from "@/lib/citizen-paths";
 import { cn } from "@/lib/utils";
 
 // Trang "Hồ sơ của tôi": khách về đăng nhập (?next= giữ bộ lọc / trang); tài khoản phải đổi mật khẩu sang trang đổi mật
 // khẩu trước khi gọi API (sẽ trả 403 password_change_required). Bộ lọc trạng thái, trang và cỡ trang nằm trên URL.
 export function MyApplicationsView() {
-  const router = useRouter();
   const query = useSearchParams().toString();
   const { citizen, guest, error, refetch } = useRequireCitizen(
     query ? `${CITIZEN_APPLICATIONS}?${query}` : CITIZEN_APPLICATIONS,
+    { requirePasswordChanged: true },
   );
-  const mustChange = citizen?.must_change_password ?? false;
 
-  useEffect(() => {
-    if (mustChange) router.replace(CITIZEN_PASSWORD);
-  }, [mustChange, router]);
-
-  if (citizen && !mustChange) return <MyApplicationsContent citizenId={citizen.id} />;
+  if (citizen) return <MyApplicationsContent citizenId={citizen.id} />;
   if (error && !guest) return <LoadError message={error.message} onRetry={() => void refetch()} />;
   return <Skeleton className="h-64 w-full" />;
 }

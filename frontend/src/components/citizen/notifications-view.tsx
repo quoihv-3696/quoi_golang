@@ -2,8 +2,7 @@
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { CheckCheck } from "lucide-react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 
 import { LoadError } from "@/components/citizen/load-error";
 import { NotificationItem } from "@/components/citizen/notification-item";
@@ -16,25 +15,20 @@ import { useNotificationRead } from "@/hooks/use-notification-read";
 import { useRequireCitizen } from "@/hooks/use-require-citizen";
 import { useTableSearchParams } from "@/hooks/use-table-search-params";
 import { fetchNotifications, notificationListKey } from "@/lib/citizen-notifications";
-import { CITIZEN_NOTIFICATIONS, CITIZEN_PASSWORD } from "@/lib/citizen-paths";
+import { CITIZEN_NOTIFICATIONS } from "@/lib/citizen-paths";
 import { cn } from "@/lib/utils";
 
 // Trang thông báo: khách về đăng nhập (?next= giữ bộ lọc / trang hiện tại); tài khoản phải đổi mật khẩu sang trang đổi
 // mật khẩu trước khi gọi API thông báo (API sẽ trả 403 password_change_required). Bộ lọc "Chưa đọc" (?unread=1), trang
 // và cỡ trang nằm trên URL (useTableSearchParams).
 export function NotificationsView() {
-  const router = useRouter();
   const query = useSearchParams().toString();
   const { citizen, guest, error, refetch } = useRequireCitizen(
     query ? `${CITIZEN_NOTIFICATIONS}?${query}` : CITIZEN_NOTIFICATIONS,
+    { requirePasswordChanged: true },
   );
-  const mustChange = citizen?.must_change_password ?? false;
 
-  useEffect(() => {
-    if (mustChange) router.replace(CITIZEN_PASSWORD);
-  }, [mustChange, router]);
-
-  if (citizen && !mustChange) return <NotificationsContent citizenId={citizen.id} />;
+  if (citizen) return <NotificationsContent citizenId={citizen.id} />;
   if (error && !guest) return <LoadError message={error.message} onRetry={() => void refetch()} />;
   return <Skeleton className="h-64 w-full" />;
 }

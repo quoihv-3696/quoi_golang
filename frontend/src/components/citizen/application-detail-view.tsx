@@ -4,7 +4,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect } from "react";
 
 import { ApplicationDocuments } from "@/components/citizen/application-documents";
 import { ApplicationFormData } from "@/components/citizen/application-form-data";
@@ -42,16 +41,10 @@ function decodeCode(raw: string | string[] | undefined): string {
 // Chi tiết một hồ sơ của công dân: khách về đăng nhập (?next= quay lại đúng hồ sơ), tài khoản phải đổi mật khẩu sang
 // trang đổi mật khẩu trước khi gọi API.
 export function ApplicationDetailView() {
-  const router = useRouter();
   const code = decodeCode(useParams<{ code: string }>().code);
-  const { citizen, guest, error, refetch } = useRequireCitizen(applicationPath(code));
-  const mustChange = citizen?.must_change_password ?? false;
+  const { citizen, guest, error, refetch } = useRequireCitizen(applicationPath(code), { requirePasswordChanged: true });
 
-  useEffect(() => {
-    if (mustChange) router.replace(CITIZEN_PASSWORD);
-  }, [mustChange, router]);
-
-  if (citizen && !mustChange) return <DetailContent citizenId={citizen.id} code={code} />;
+  if (citizen) return <DetailContent citizenId={citizen.id} code={code} />;
   if (error && !guest) return <LoadError message={error.message} onRetry={() => void refetch()} />;
   return <Skeleton className="h-80 w-full" />;
 }
