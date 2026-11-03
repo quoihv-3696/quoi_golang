@@ -9,25 +9,24 @@ export type NotificationType = NonNullable<CitizenNotification["type"]>;
 export type NotificationList = { data: CitizenNotification[]; meta: ListMeta; unreadCount: number };
 export type NotificationSettings = { email_enabled: boolean };
 
-export const NOTIFICATIONS_PAGE_SIZE = 20;
-
 // Khóa theo id công dân (người khác đăng nhập cùng tab không thấy dữ liệu cũ); đăng xuất thì xóa cả nhóm.
 export const CITIZEN_NOTIFICATIONS_QUERY_PREFIX = ["citizen", "notifications"] as const;
 export const notificationsScopeKey = (citizenId: number) => [...CITIZEN_NOTIFICATIONS_QUERY_PREFIX, citizenId] as const;
-export const notificationListKey = (citizenId: number, unreadOnly: boolean, page: number) =>
-  [...notificationsScopeKey(citizenId), "list", { unreadOnly, page }] as const;
+export const notificationListKey = (citizenId: number, unreadOnly: boolean, page: number, size: number) =>
+  [...notificationsScopeKey(citizenId), "list", { unreadOnly, page, size }] as const;
 export const notificationListPrefix = (citizenId: number) => [...notificationsScopeKey(citizenId), "list"] as const;
 export const unreadCountKey = (citizenId: number) => [...notificationsScopeKey(citizenId), "unread-count"] as const;
 export const notificationSettingsKey = (citizenId: number) =>
   [...notificationsScopeKey(citizenId), "settings"] as const;
 
+// Trang / cỡ trang của trang thông báo lấy từ useTableSearchParams (đã chuẩn hóa theo giới hạn của API).
 export async function fetchNotifications(params: {
   page: number;
-  size?: number;
+  size: number;
   unreadOnly: boolean;
 }): Promise<NotificationList> {
-  const size = params.size ?? NOTIFICATIONS_PAGE_SIZE;
-  const query = { page: params.page, size, ...(params.unreadOnly ? { unread_only: true } : {}) };
+  const { page, size } = params;
+  const query = { page, size, ...(params.unreadOnly ? { unread_only: true } : {}) };
   const body = await apiRequest(
     () => citizenApi.GET("/me/notifications", { params: { query } }),
     "Không tải được thông báo.",
@@ -36,7 +35,7 @@ export async function fetchNotifications(params: {
   return {
     data,
     meta: {
-      page: body?.meta?.page ?? params.page,
+      page: body?.meta?.page ?? page,
       size: body?.meta?.size ?? size,
       total: body?.meta?.total ?? data.length,
     },

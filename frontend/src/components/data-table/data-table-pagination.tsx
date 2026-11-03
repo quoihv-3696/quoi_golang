@@ -6,7 +6,9 @@ import { Button } from "@/components/ui/button";
 import { useTableSearchParams } from "@/hooks/use-table-search-params";
 import type { ListMeta } from "@/lib/api-client";
 
-export function DataTablePagination({ meta }: { meta: ListMeta }) {
+// disabled khóa cả hai nút, vd. khi danh sách còn hiện dữ liệu của trang / bộ lọc trước (keepPreviousData) trong lúc
+// tải: meta lúc này là của lần trước nên số trang chưa đúng.
+export function DataTablePagination({ meta, disabled = false }: { meta: ListMeta; disabled?: boolean }) {
   const { setParams } = useTableSearchParams();
   const totalPages = Math.max(1, Math.ceil(meta.total / meta.size));
   const from = meta.total === 0 ? 0 : (meta.page - 1) * meta.size + 1;
@@ -21,7 +23,7 @@ export function DataTablePagination({ meta }: { meta: ListMeta }) {
         <Button
           variant="outline"
           size="sm"
-          disabled={meta.page <= 1}
+          disabled={disabled || meta.page <= 1}
           onClick={() => setParams({ page: meta.page - 1 })}
         >
           <ChevronLeft />
@@ -33,7 +35,7 @@ export function DataTablePagination({ meta }: { meta: ListMeta }) {
         <Button
           variant="outline"
           size="sm"
-          disabled={meta.page >= totalPages}
+          disabled={disabled || meta.page >= totalPages}
           onClick={() => setParams({ page: meta.page + 1 })}
         >
           Sau
