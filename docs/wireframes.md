@@ -97,6 +97,7 @@ Menu ẩn theo role (lấy role từ `GET /api/admin/me`; quyền thật vẫn k
 - Mọi role, dữ liệu theo phạm vi: staff = đang giữ + đã từng xử lý; manager = phòng ban mình; super_admin = tất cả.
 - Lọc trạng thái, dịch vụ, khoảng ngày, tìm theo mã / người nộp; cột mã `HS-YYYYMMDD-000123`, trạng thái, người đang giữ.
 - Tab Đang xử lý / Đã xử lý (staff); nút Export CSV (manager, super_admin) xuất đúng bộ lọc đang chọn.
+- Đã làm ở phase 15 (`/admin/applications`, ảnh chưa vẽ lại): mọi role có tab Đang xử lý / Đã xử lý, manager và super_admin thêm tab Tất cả; lọc trạng thái, dịch vụ, người nộp (họ tên / email / CCCD), khoảng ngày nộp, trên URL; chưa có lọc theo người đang giữ trên UI (API có `assignee_id`). Hồ sơ mình đang giữ mà chưa mở xem in đậm kèm nhãn "Mới"; sidebar "Hồ sơ" có badge số hồ sơ mới. Export CSV chưa làm (phase 17).
 
 ## 10. Chi tiết hồ sơ + thao tác
 
@@ -105,6 +106,7 @@ Menu ẩn theo role (lấy role từ `GET /api/admin/me`; quyền thật vẫn k
 - Thông tin người nộp, dữ liệu theo biểu mẫu dịch vụ, tệp đính kèm (nộp / bổ sung / phản hồi), timeline lịch sử chuyển tiếp.
 - Panel thao tác chỉ hiện nút có trong `allowed_actions`: Chuyển tiếp (người nhận + tin nhắn), Yêu cầu bổ sung, Từ chối (lý do), Duyệt (manager / super_admin), Trả kết quả (tải tệp phản hồi).
 - Frame cao 1280×1220 vì nội dung dài; trang tự làm mới mỗi 20 giây.
+- Đã làm ở phase 15 (`/admin/applications/:id`, chỉ phần xem): người nộp, dữ liệu đã khai, tài liệu tải về, dòng thời gian đầy đủ, thông báo chỉ xem khi không còn giữ; super_admin có nút Xóa khi hồ sơ đã trả kết quả. Panel thao tác chuyển trạng thái làm ở phase 16. Mở trang là đánh dấu đã xem.
 
 ## 11. Nhật ký hoạt động
 
