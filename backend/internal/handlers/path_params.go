@@ -27,3 +27,12 @@ func currentStaff(c *echo.Context) (*models.StaffAccount, error) {
 	}
 	return staff, nil
 }
+
+// currentCitizen là công dân đang đăng nhập do requireCitizen đặt vào context (vừa đọc lại ở chính request này).
+func currentCitizen(c *echo.Context) (*models.Citizen, error) {
+	citizen, ok := auth.CitizenFrom(c)
+	if !ok {
+		return nil, apperr.Unauthorized("Chưa đăng nhập")
+	}
+	return citizen, nil
+}

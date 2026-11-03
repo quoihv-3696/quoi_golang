@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { toast } from "sonner";
 
+import { NotificationBell } from "@/components/citizen/notification-bell";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useCurrentCitizen } from "@/hooks/use-current-citizen";
 import { logoutCitizen } from "@/lib/citizen-auth";
@@ -59,11 +60,13 @@ export function CitizenHeader() {
               ) : (
                 <Link href={CITIZEN_PROFILE} className="hover:text-primary flex min-w-0 items-center gap-1.5 text-sm">
                   <UserRound className="text-muted-foreground size-4 shrink-0" />
-                  <span className="max-w-32 truncate sm:max-w-60" title={citizen?.full_name}>
+                  <span className="max-w-24 truncate sm:max-w-60" title={citizen?.full_name}>
                     {citizen?.full_name}
                   </span>
                 </Link>
               )}
+              {/* Tài khoản phải đổi mật khẩu bị API thông báo từ chối (403), nên chưa hiện chuông. */}
+              {citizen && !error && !citizen.must_change_password && <NotificationBell citizenId={citizen.id} />}
               <Button variant="ghost" size="sm" onClick={logout}>
                 <LogOut />
                 Đăng xuất

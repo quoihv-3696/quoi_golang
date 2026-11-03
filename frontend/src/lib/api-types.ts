@@ -3636,6 +3636,361 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/notification-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cài đặt nhận email thông báo */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.NotificationSettingsResponse"];
+                    };
+                };
+                /** @description Chưa đăng nhập, token không còn hiệu lực, hoặc token cán bộ */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu trước (password_change_required) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không kiểm tra được phiên đăng nhập (Redis) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        /**
+         * Bật / tắt email thông báo
+         * @description Email gửi tới email tài khoản khi có thông báo mới (vd. hồ sơ được tiếp nhận). Thông báo trên trang vẫn có dù tắt email.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            /** @description email_enabled bắt buộc */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["dto.NotificationSettingsRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.NotificationSettingsResponse"];
+                    };
+                };
+                /** @description Body không phải JSON hợp lệ, hoặc email_enabled không phải true / false */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Chưa đăng nhập, token không còn hiệu lực, hoặc token cán bộ */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu trước (password_change_required) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Thiếu email_enabled (hoặc null) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không kiểm tra được phiên đăng nhập (Redis) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Thông báo của công dân
+         * @description Mới nhất trước. unread_count là tổng thông báo chưa đọc (không phụ thuộc bộ lọc / trang).
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Trang, mặc định 1 */
+                    page?: number;
+                    /** @description Số dòng mỗi trang, mặc định 20, tối đa 100 */
+                    size?: number;
+                    /** @description Chỉ thông báo chưa đọc */
+                    unread_only?: boolean;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.NotificationListResponse"];
+                    };
+                };
+                /** @description Chưa đăng nhập, token không còn hiệu lực, hoặc token cán bộ */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu trước (password_change_required) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tham số lọc / phân trang không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không kiểm tra được phiên đăng nhập (Redis) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/notifications/read-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Đánh dấu mọi thông báo đã đọc */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Chưa đăng nhập, token không còn hiệu lực, hoặc token cán bộ */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu trước (password_change_required) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không kiểm tra được phiên đăng nhập (Redis) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/me/notifications/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Đánh dấu một thông báo đã đọc
+         * @description Đã đọc rồi thì giữ thời điểm đọc cũ. Thông báo của người khác hoặc không có đều là 404.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description ID thông báo */
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Chưa đăng nhập, token không còn hiệu lực, hoặc token cán bộ */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu trước (password_change_required) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không có thông báo này */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không kiểm tra được phiên đăng nhập (Redis) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
     "/me/password": {
         parameters: {
             query?: never;
@@ -4313,6 +4668,39 @@ export interface components {
             email?: string;
             /** @example mat-khau-manh */
             password?: string;
+        };
+        "dto.NotificationListResponse": {
+            data?: components["schemas"]["dto.NotificationResponse"][];
+            meta?: components["schemas"]["pagination.Meta"];
+            /** @example 2 */
+            unread_count?: number;
+        };
+        "dto.NotificationResponse": {
+            /** @example HS-20261102-000042 */
+            application_code?: string | null;
+            /** @example 42 */
+            application_id?: number | null;
+            /** @example Hồ sơ Đăng ký khai sinh của bạn đã được tiếp nhận lúc 02/11/2026 09:30 với mã hồ sơ HS-20261102-000042. */
+            body?: string;
+            created_at?: string;
+            /** @example 7 */
+            id?: number;
+            read_at?: string | null;
+            /** @example Hồ sơ HS-20261102-000042 đã được tiếp nhận */
+            title?: string;
+            /**
+             * @example received
+             * @enum {string}
+             */
+            type?: "received" | "supplement_required" | "approved" | "rejected";
+        };
+        "dto.NotificationSettingsRequest": {
+            /** @example false */
+            email_enabled?: boolean;
+        };
+        "dto.NotificationSettingsResponse": {
+            /** @example true */
+            email_enabled?: boolean;
         };
         "dto.ProfileResponse": {
             /** @example 45 Nguyễn Trãi, Thanh Xuân, Hà Nội */

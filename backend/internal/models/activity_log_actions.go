@@ -34,6 +34,7 @@ const (
 	ActionStaffAccountReset     = "staff_account.password_reset"
 	ActionStaffAccountDelete    = "staff_account.delete"
 	ActionApplicationSubmit     = "application.submit"
+	ActionCitizenNotifySettings = "citizen.notification_settings"
 )
 
 // Loại đối tượng (entity_type) của activity log: tên bảng ở số ít.
@@ -86,5 +87,6 @@ func ActivityActions() []ActivityAction {
 		{ActionStaffAccountReset, "Cấp lại mật khẩu cán bộ"},
 		{ActionStaffAccountDelete, "Xóa tài khoản cán bộ"},
 		{ActionApplicationSubmit, "Nộp hồ sơ"},
+		{ActionCitizenNotifySettings, "Đổi cài đặt email thông báo"},
 	}
 }

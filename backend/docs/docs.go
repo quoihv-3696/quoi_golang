@@ -3038,6 +3038,272 @@ const docTemplate = `{
                 }
             }
         },
+        "/me/notification-settings": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Citizen Notifications"
+                ],
+                "summary": "Cài đặt nhận email thông báo",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.NotificationSettingsResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập, token không còn hiệu lực, hoặc token cán bộ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu trước (password_change_required)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "503": {
+                        "description": "Không kiểm tra được phiên đăng nhập (Redis)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Email gửi tới email tài khoản khi có thông báo mới (vd. hồ sơ được tiếp nhận). Thông báo trên trang vẫn có dù tắt email.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Citizen Notifications"
+                ],
+                "summary": "Bật / tắt email thông báo",
+                "parameters": [
+                    {
+                        "description": "email_enabled bắt buộc",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.NotificationSettingsRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.NotificationSettingsResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Body không phải JSON hợp lệ, hoặc email_enabled không phải true / false",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập, token không còn hiệu lực, hoặc token cán bộ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu trước (password_change_required)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Thiếu email_enabled (hoặc null)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "503": {
+                        "description": "Không kiểm tra được phiên đăng nhập (Redis)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/me/notifications": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mới nhất trước. unread_count là tổng thông báo chưa đọc (không phụ thuộc bộ lọc / trang).",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Citizen Notifications"
+                ],
+                "summary": "Thông báo của công dân",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Trang, mặc định 1",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Số dòng mỗi trang, mặc định 20, tối đa 100",
+                        "name": "size",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Chỉ thông báo chưa đọc",
+                        "name": "unread_only",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.NotificationListResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập, token không còn hiệu lực, hoặc token cán bộ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu trước (password_change_required)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Tham số lọc / phân trang không hợp lệ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "503": {
+                        "description": "Không kiểm tra được phiên đăng nhập (Redis)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/me/notifications/read-all": {
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "tags": [
+                    "Citizen Notifications"
+                ],
+                "summary": "Đánh dấu mọi thông báo đã đọc",
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập, token không còn hiệu lực, hoặc token cán bộ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu trước (password_change_required)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "503": {
+                        "description": "Không kiểm tra được phiên đăng nhập (Redis)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/me/notifications/{id}/read": {
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Đã đọc rồi thì giữ thời điểm đọc cũ. Thông báo của người khác hoặc không có đều là 404.",
+                "tags": [
+                    "Citizen Notifications"
+                ],
+                "summary": "Đánh dấu một thông báo đã đọc",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID thông báo",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập, token không còn hiệu lực, hoặc token cán bộ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu trước (password_change_required)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Không có thông báo này",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "503": {
+                        "description": "Không kiểm tra được phiên đăng nhập (Redis)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/me/password": {
             "put": {
                 "security": [
@@ -4000,6 +4266,86 @@ const docTemplate = `{
                 "password": {
                     "type": "string",
                     "example": "mat-khau-manh"
+                }
+            }
+        },
+        "dto.NotificationListResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.NotificationResponse"
+                    }
+                },
+                "meta": {
+                    "$ref": "#/definitions/pagination.Meta"
+                },
+                "unread_count": {
+                    "type": "integer",
+                    "example": 2
+                }
+            }
+        },
+        "dto.NotificationResponse": {
+            "type": "object",
+            "properties": {
+                "application_code": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "example": "HS-20261102-000042"
+                },
+                "application_id": {
+                    "type": "integer",
+                    "x-nullable": true,
+                    "example": 42
+                },
+                "body": {
+                    "type": "string",
+                    "example": "Hồ sơ Đăng ký khai sinh của bạn đã được tiếp nhận lúc 02/11/2026 09:30 với mã hồ sơ HS-20261102-000042."
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 7
+                },
+                "read_at": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "title": {
+                    "type": "string",
+                    "example": "Hồ sơ HS-20261102-000042 đã được tiếp nhận"
+                },
+                "type": {
+                    "type": "string",
+                    "enum": [
+                        "received",
+                        "supplement_required",
+                        "approved",
+                        "rejected"
+                    ],
+                    "example": "received"
+                }
+            }
+        },
+        "dto.NotificationSettingsRequest": {
+            "type": "object",
+            "properties": {
+                "email_enabled": {
+                    "type": "boolean",
+                    "example": false
+                }
+            }
+        },
+        "dto.NotificationSettingsResponse": {
+            "type": "object",
+            "properties": {
+                "email_enabled": {
+                    "type": "boolean",
+                    "example": true
                 }
             }
         },
