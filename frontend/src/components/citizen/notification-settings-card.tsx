@@ -1,21 +1,24 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useId } from "react";
 import { toast } from "sonner";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
 import {
   fetchNotificationSettings,
   notificationSettingsKey,
   type NotificationSettings,
   updateNotificationSettings,
 } from "@/lib/citizen-notifications";
-import { cn } from "@/lib/utils";
 
 // Công tắc nhận email khi có thông báo mới: cập nhật lạc quan ngay, lỗi thì hoàn lại giá trị cũ và báo bằng toast.
 export function NotificationSettingsCard({ citizenId }: { citizenId: number }) {
   const queryClient = useQueryClient();
+  const switchId = useId();
   const key = notificationSettingsKey(citizenId);
   const settings = useQuery({ queryKey: key, queryFn: fetchNotificationSettings, retry: false });
 
@@ -48,28 +51,17 @@ export function NotificationSettingsCard({ citizenId }: { citizenId: number }) {
         ) : enabled === undefined ? (
           <p className="text-destructive text-sm">{settings.error?.message ?? "Không tải được cài đặt thông báo."}</p>
         ) : (
-          <label className="flex items-center justify-between gap-4 text-sm">
-            <span id="email-notifications-label">Nhận email khi có thông báo mới</span>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={enabled}
-              aria-labelledby="email-notifications-label"
+          <div className="flex items-center justify-between gap-4">
+            <Label htmlFor={switchId} className="font-normal">
+              Nhận email khi có thông báo mới
+            </Label>
+            <Switch
+              id={switchId}
+              checked={enabled}
               disabled={update.isPending}
-              onClick={() => update.mutate(!enabled)}
-              className={cn(
-                "focus-visible:ring-ring/50 relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors outline-none focus-visible:ring-3 disabled:opacity-60",
-                enabled ? "bg-primary" : "bg-input",
-              )}
-            >
-              <span
-                className={cn(
-                  "bg-background block size-4 rounded-full shadow transition-transform",
-                  enabled ? "translate-x-4.5" : "translate-x-0.5",
-                )}
-              />
-            </button>
-          </label>
+              onCheckedChange={(checked) => update.mutate(checked)}
+            />
+          </div>
         )}
       </CardContent>
     </Card>
