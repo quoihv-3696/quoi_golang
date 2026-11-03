@@ -60,7 +60,7 @@ type PublicFormField struct {
 	Multiple  bool     `json:"multiple,omitempty" example:"false"`
 }
 
-func newPublicFormField(f formschema.Field) PublicFormField {
+func NewPublicFormField(f formschema.Field) PublicFormField {
 	return PublicFormField{Key: f.Key, Label: f.Label, Type: f.Type, Required: f.Required, Help: f.Help,
 		Options: f.Options, MaxLength: f.MaxLength, Min: f.Min, Max: f.Max, Multiple: f.Multiple}
 }
@@ -98,7 +98,7 @@ func NewPublicServiceDetail(row repository.ServiceTypeRow) (PublicServiceDetail,
 	active := []PublicFormField{}
 	for _, f := range fields {
 		if f.IsActive() {
-			active = append(active, newPublicFormField(f))
+			active = append(active, NewPublicFormField(f))
 		}
 	}
 	return PublicServiceDetail{PublicServiceSummary: NewPublicServiceSummary(row), Description: row.Description,

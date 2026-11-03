@@ -56,6 +56,11 @@ func registerClientRoutes(api *echo.Group, deps Deps, activity *services.Activit
 	me.GET("/notification-settings", notifications.Settings, requirePasswordChanged)
 	me.PUT("/notification-settings", notifications.UpdateSettings, requirePasswordChanged)
 
-	// Danh sách hồ sơ của công dân làm ở phase 14: khai báo trước để tài khoản chưa đổi mật khẩu bị chặn ngay từ bây giờ.
-	notImplemented(me.Group("", requirePasswordChanged), "/applications")
+	// Hồ sơ của công dân: danh sách, chi tiết, tải tài liệu, nộp bổ sung (nhận tệp nên nâng giới hạn body).
+	myApps := handlers.NewMyApplicationHandler(
+		services.NewMyApplicationService(repository.NewApplicationStore(deps.DB), deps.Storage, activity))
+	me.GET("/applications", myApps.List, requirePasswordChanged)
+	me.GET("/applications/:code", myApps.Get, requirePasswordChanged)
+	me.GET("/applications/:code/documents/:docId", myApps.Document, requirePasswordChanged)
+	me.POST("/applications/:code/supplements", myApps.Supplement, requirePasswordChanged, UploadLimits(deps.MaxUploadBytes))
 }

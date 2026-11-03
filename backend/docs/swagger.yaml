@@ -257,6 +257,62 @@ definitions:
       updated_at:
         type: string
     type: object
+  dto.ApplicationDocumentResponse:
+    properties:
+      created_at:
+        type: string
+      field_key:
+        example: ct01_form
+        type: string
+        x-nullable: true
+      file_name:
+        example: to-khai-ct01.pdf
+        type: string
+      id:
+        example: 31
+        type: integer
+      kind:
+        enum:
+        - submission
+        - supplement
+        - response
+        example: submission
+        type: string
+      mime_type:
+        example: application/pdf
+        type: string
+      size_bytes:
+        example: 183245
+        type: integer
+    type: object
+  dto.ApplicationEventResponse:
+    properties:
+      action:
+        enum:
+        - submit
+        - forward
+        - request_supplement
+        - supplement
+        - approve
+        - reject
+        - return_result
+        - upload_response
+        example: submit
+        type: string
+      created_at:
+        type: string
+      from_status:
+        example: supplement_required
+        type: string
+        x-nullable: true
+      note:
+        type: string
+        x-nullable: true
+      to_status:
+        example: processing
+        type: string
+        x-nullable: true
+    type: object
   dto.CategoryRef:
     properties:
       id:
@@ -472,6 +528,87 @@ definitions:
         type: string
       password:
         example: mat-khau-manh
+        type: string
+    type: object
+  dto.MyApplicationDetailResponse:
+    properties:
+      allowed_actions:
+        items:
+          enum:
+          - supplement
+          type: string
+        type: array
+      code:
+        example: HS-20261102-000042
+        type: string
+      decided_at:
+        type: string
+        x-nullable: true
+      documents:
+        items:
+          $ref: '#/definitions/dto.ApplicationDocumentResponse'
+        type: array
+      form_data:
+        additionalProperties: {}
+        type: object
+      form_fields:
+        items:
+          $ref: '#/definitions/dto.PublicFormField'
+        type: array
+      id:
+        example: 42
+        type: integer
+      rejection_reason:
+        type: string
+        x-nullable: true
+      result_note:
+        type: string
+        x-nullable: true
+      returned_at:
+        type: string
+        x-nullable: true
+      service:
+        $ref: '#/definitions/dto.MyApplicationService'
+      status:
+        enum:
+        - received
+        - processing
+        - supplement_required
+        - approved
+        - rejected
+        example: supplement_required
+        type: string
+      status_name:
+        example: Yêu cầu bổ sung
+        type: string
+      submitted_at:
+        type: string
+      timeline:
+        items:
+          $ref: '#/definitions/dto.ApplicationEventResponse'
+        type: array
+    type: object
+  dto.MyApplicationListResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/dto.RecentApplicationResponse'
+        type: array
+      meta:
+        $ref: '#/definitions/pagination.Meta'
+    type: object
+  dto.MyApplicationService:
+    properties:
+      code:
+        example: TP-KHAISINH
+        type: string
+      department:
+        $ref: '#/definitions/dto.PublicDepartment'
+      id:
+        example: 12
+        type: integer
+      name:
+        example: Đăng ký khai sinh
         type: string
     type: object
   dto.NotificationListResponse:
@@ -3431,6 +3568,249 @@ paths:
       summary: Thông tin công dân đang đăng nhập
       tags:
       - Citizen
+  /me/applications:
+    get:
+      description: 'Mới nộp trước. Trạng thái thay đổi khi cán bộ xử lý: client tự
+        tải lại định kỳ (vd. 30 giây) để theo dõi.'
+      parameters:
+      - description: Trang, mặc định 1
+        in: query
+        name: page
+        type: integer
+      - description: Số dòng mỗi trang, mặc định 20, tối đa 100
+        in: query
+        name: size
+        type: integer
+      - description: Lọc theo trạng thái
+        enum:
+        - received
+        - processing
+        - supplement_required
+        - approved
+        - rejected
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.MyApplicationListResponse'
+        "401":
+          description: Chưa đăng nhập, token không còn hiệu lực, hoặc token cán bộ
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu trước
+            (password_change_required)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "422":
+          description: Tham số lọc / phân trang không hợp lệ
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "503":
+          description: Không kiểm tra được phiên đăng nhập (Redis)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Hồ sơ của công dân
+      tags:
+      - Citizen Applications
+  /me/applications/{code}:
+    get:
+      description: Thông tin dịch vụ, dữ liệu đã khai (nhãn theo bản chụp form lúc
+        nộp), tài liệu, dòng thời gian (cũ trước; không có tên cán bộ và tin nhắn
+        nội bộ), kết quả và thao tác công dân làm được. Hồ sơ của người khác hoặc
+        không có đều là 404. Client tự tải lại định kỳ để theo dõi tiến trình.
+      parameters:
+      - description: Mã hồ sơ, vd. HS-20261102-000042
+        in: path
+        name: code
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.MyApplicationDetailResponse'
+        "401":
+          description: Chưa đăng nhập, token không còn hiệu lực, hoặc token cán bộ
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu trước
+            (password_change_required)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "404":
+          description: Không có hồ sơ này
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "503":
+          description: Không kiểm tra được phiên đăng nhập (Redis)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Chi tiết hồ sơ của công dân
+      tags:
+      - Citizen Applications
+  /me/applications/{code}/documents/{docId}:
+    get:
+      description: 'Trả nội dung tệp (Content-Disposition: attachment, tên gốc). Tài
+        liệu không thuộc hồ sơ của công dân này đều là 404.'
+      parameters:
+      - description: Mã hồ sơ
+        in: path
+        name: code
+        required: true
+        type: string
+      - description: ID tài liệu
+        in: path
+        name: docId
+        required: true
+        type: integer
+      produces:
+      - application/octet-stream
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+        "401":
+          description: Chưa đăng nhập, token không còn hiệu lực, hoặc token cán bộ
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu trước
+            (password_change_required)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "404":
+          description: Không có hồ sơ / tài liệu này
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "503":
+          description: Không kiểm tra được phiên đăng nhập (Redis)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Tải một tài liệu của hồ sơ
+      tags:
+      - Citizen Applications
+  /me/applications/{code}/supplements:
+    post:
+      consumes:
+      - multipart/form-data
+      description: 'Chỉ khi hồ sơ đang "Yêu cầu bổ sung": thêm tài liệu bổ sung, hồ
+        sơ chuyển "Đang xử lý" (cán bộ đang giữ không đổi). Cần ít nhất 1 tệp, tối
+        đa 10 tệp, mỗi tệp ≤ MAX_UPLOAD_MB, chỉ pdf / jpg / png (kiểm theo nội dung).
+        note tùy chọn, tối đa 2000 ký tự. Trả chi tiết hồ sơ mới.'
+      parameters:
+      - description: Mã hồ sơ
+        in: path
+        name: code
+        required: true
+        type: string
+      - description: Ghi chú gửi cán bộ
+        in: formData
+        name: note
+        type: string
+      - description: Tệp 1
+        in: formData
+        name: file_1
+        type: file
+      - description: Tệp 2
+        in: formData
+        name: file_2
+        type: file
+      - description: Tệp 3
+        in: formData
+        name: file_3
+        type: file
+      - description: Tệp 4
+        in: formData
+        name: file_4
+        type: file
+      - description: Tệp 5
+        in: formData
+        name: file_5
+        type: file
+      - description: Tệp 6
+        in: formData
+        name: file_6
+        type: file
+      - description: Tệp 7
+        in: formData
+        name: file_7
+        type: file
+      - description: Tệp 8
+        in: formData
+        name: file_8
+        type: file
+      - description: Tệp 9
+        in: formData
+        name: file_9
+        type: file
+      - description: Tệp 10
+        in: formData
+        name: file_10
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.MyApplicationDetailResponse'
+        "400":
+          description: Body không phải multipart/form-data hợp lệ (chỉ báo khi hồ
+            sơ của mình đang yêu cầu bổ sung; hồ sơ khác / sai trạng thái trả 404
+            / 409 trước khi đọc body)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "401":
+          description: Chưa đăng nhập, token không còn hiệu lực, hoặc token cán bộ
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu trước
+            (password_change_required)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "404":
+          description: Không có hồ sơ này
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "409":
+          description: Hồ sơ không ở trạng thái yêu cầu bổ sung
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "413":
+          description: Tệp vượt MAX_UPLOAD_MB hoặc request quá lớn
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "422":
+          description: Thiếu tệp, tệp sai loại, ô tệp không hợp lệ (files / file_N)
+            hoặc ghi chú quá dài (note)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "503":
+          description: Không kiểm tra được phiên đăng nhập (Redis)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Công dân nộp bổ sung hồ sơ
+      tags:
+      - Citizen Applications
   /me/notification-settings:
     get:
       produces:

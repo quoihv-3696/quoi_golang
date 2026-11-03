@@ -8,20 +8,22 @@ import (
 
 // ApplicationStore gom các repository mà nộp hồ sơ cần, cùng dùng một kết nối hoặc cùng một transaction.
 type ApplicationStore struct {
-	db          *gorm.DB
-	Citizens    *CitizenRepository
-	Departments *DepartmentRepository
-	Services    *ServiceTypeRepository
-	Submissions *ApplicationSubmissionRepository
+	db           *gorm.DB
+	Citizens     *CitizenRepository
+	Departments  *DepartmentRepository
+	Services     *ServiceTypeRepository
+	Applications *ApplicationRepository
+	Submissions  *ApplicationSubmissionRepository
 }
 
 func NewApplicationStore(db *gorm.DB) *ApplicationStore {
 	return &ApplicationStore{
-		db:          db,
-		Citizens:    NewCitizenRepository(db),
-		Departments: NewDepartmentRepository(db),
-		Services:    NewServiceTypeRepository(db),
-		Submissions: NewApplicationSubmissionRepository(db),
+		db:           db,
+		Citizens:     NewCitizenRepository(db),
+		Departments:  NewDepartmentRepository(db),
+		Services:     NewServiceTypeRepository(db),
+		Applications: NewApplicationRepository(db),
+		Submissions:  NewApplicationSubmissionRepository(db),
 	}
 }
 

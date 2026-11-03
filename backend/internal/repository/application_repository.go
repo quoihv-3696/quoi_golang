@@ -7,6 +7,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/awesome-academy/quoi_golang/backend/internal/models"
+	"github.com/awesome-academy/quoi_golang/backend/internal/pagination"
 )
 
 // ApplicationRepository đọc / ghi bảng applications. GORM tự bỏ qua hồ sơ đã xóa mềm.
@@ -66,15 +67,43 @@ type ApplicationRow struct {
 	ReturnedAt  *time.Time
 }
 
+// rowsOfCitizen dựng truy vấn hồ sơ của công dân (chưa xóa mềm) kèm tên dịch vụ và nhãn trạng thái; mỗi lần dùng dựng
+// mới vì Count rồi đọc trên cùng một *gorm.DB có thể mang theo trạng thái của lần trước.
+func (r *ApplicationRepository) rowsOfCitizen(ctx context.Context, citizenID uint) *gorm.DB {
+	return r.db.WithContext(ctx).Model(&models.Application{}).
+		Joins("JOIN service_types ON service_types.id = applications.service_type_id").
+		Joins("JOIN application_statuses ON application_statuses.code = applications.status").
+		Where("applications.citizen_id = ?", citizenID)
+}
+
+const applicationRowColumns = "applications.id, applications.code, service_types.name AS service_name, applications.status, " +
+	"application_statuses.name AS status_name, applications.submitted_at, applications.returned_at"
+
 // RecentByCitizen trả tối đa limit hồ sơ nộp gần nhất của công dân (hồ sơ đã xóa mềm bị bỏ qua).
 func (r *ApplicationRepository) RecentByCitizen(ctx context.Context, citizenID uint, limit int) ([]ApplicationRow, error) {
 	var rows []ApplicationRow
-	err := r.db.WithContext(ctx).Model(&models.Application{}).
-		Select("applications.id, applications.code, service_types.name AS service_name, applications.status, "+
-			"application_statuses.name AS status_name, applications.submitted_at, applications.returned_at").
-		Joins("JOIN service_types ON service_types.id = applications.service_type_id").
-		Joins("JOIN application_statuses ON application_statuses.code = applications.status").
-		Where("applications.citizen_id = ?", citizenID).
+	err := r.rowsOfCitizen(ctx, citizenID).Select(applicationRowColumns).
 		Order("applications.submitted_at DESC, applications.id DESC").Limit(limit).Scan(&rows).Error
 	return rows, err
+}
+
+// ListByCitizen trả một trang hồ sơ của công dân, mới nộp trước (hòa thì id lớn trước), lọc theo trạng thái nếu status
+// khác rỗng, kèm tổng số dòng khớp bộ lọc.
+func (r *ApplicationRepository) ListByCitizen(ctx context.Context, citizenID uint, status models.StatusCode,
+	p pagination.Page) ([]ApplicationRow, int64, error) {
+	filtered := func() *gorm.DB {
+		q := r.rowsOfCitizen(ctx, citizenID)
+		if status != "" {
+			q = q.Where("applications.status = ?", status)
+		}
+		return q
+	}
+	var total int64
+	if err := filtered().Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+	var rows []ApplicationRow
+	err := pagination.Apply(filtered().Select(applicationRowColumns).
+		Order("applications.submitted_at DESC, applications.id DESC"), p).Scan(&rows).Error
+	return rows, total, err
 }

@@ -96,7 +96,7 @@ func TestPasswordChangeAPI_CitizenForcedChange(t *testing.T) {
 	if res := testutil.Do(t, s.e, http.MethodGet, "/api/me", testutil.WithBearer(tokenA)); res.Status != http.StatusUnauthorized {
 		t.Errorf("token cũ sau khi đổi mật khẩu: %d; muốn 401", res.Status)
 	}
-	if res := testutil.Do(t, s.e, http.MethodGet, "/api/me/applications", testutil.WithBearer(tokenC)); res.Status != http.StatusNotImplemented {
-		t.Errorf("token mới: %d %s; muốn qua được (501 chức năng chưa làm)", res.Status, res.Body)
+	if res := testutil.Do(t, s.e, http.MethodGet, "/api/me/applications", testutil.WithBearer(tokenC)); res.Status != http.StatusOK {
+		t.Errorf("token mới: %d %s; muốn qua được cổng đổi mật khẩu (200)", res.Status, res.Body)
 	}
 }

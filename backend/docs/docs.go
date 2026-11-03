@@ -3038,6 +3038,356 @@ const docTemplate = `{
                 }
             }
         },
+        "/me/applications": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mới nộp trước. Trạng thái thay đổi khi cán bộ xử lý: client tự tải lại định kỳ (vd. 30 giây) để theo dõi.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Citizen Applications"
+                ],
+                "summary": "Hồ sơ của công dân",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Trang, mặc định 1",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Số dòng mỗi trang, mặc định 20, tối đa 100",
+                        "name": "size",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "received",
+                            "processing",
+                            "supplement_required",
+                            "approved",
+                            "rejected"
+                        ],
+                        "type": "string",
+                        "description": "Lọc theo trạng thái",
+                        "name": "status",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.MyApplicationListResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập, token không còn hiệu lực, hoặc token cán bộ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu trước (password_change_required)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Tham số lọc / phân trang không hợp lệ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "503": {
+                        "description": "Không kiểm tra được phiên đăng nhập (Redis)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/me/applications/{code}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Thông tin dịch vụ, dữ liệu đã khai (nhãn theo bản chụp form lúc nộp), tài liệu, dòng thời gian (cũ trước; không có tên cán bộ và tin nhắn nội bộ), kết quả và thao tác công dân làm được. Hồ sơ của người khác hoặc không có đều là 404. Client tự tải lại định kỳ để theo dõi tiến trình.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Citizen Applications"
+                ],
+                "summary": "Chi tiết hồ sơ của công dân",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Mã hồ sơ, vd. HS-20261102-000042",
+                        "name": "code",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.MyApplicationDetailResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập, token không còn hiệu lực, hoặc token cán bộ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu trước (password_change_required)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Không có hồ sơ này",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "503": {
+                        "description": "Không kiểm tra được phiên đăng nhập (Redis)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/me/applications/{code}/documents/{docId}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Trả nội dung tệp (Content-Disposition: attachment, tên gốc). Tài liệu không thuộc hồ sơ của công dân này đều là 404.",
+                "produces": [
+                    "application/octet-stream"
+                ],
+                "tags": [
+                    "Citizen Applications"
+                ],
+                "summary": "Tải một tài liệu của hồ sơ",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Mã hồ sơ",
+                        "name": "code",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "ID tài liệu",
+                        "name": "docId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập, token không còn hiệu lực, hoặc token cán bộ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu trước (password_change_required)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Không có hồ sơ / tài liệu này",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "503": {
+                        "description": "Không kiểm tra được phiên đăng nhập (Redis)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/me/applications/{code}/supplements": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Chỉ khi hồ sơ đang \"Yêu cầu bổ sung\": thêm tài liệu bổ sung, hồ sơ chuyển \"Đang xử lý\" (cán bộ đang giữ không đổi). Cần ít nhất 1 tệp, tối đa 10 tệp, mỗi tệp ≤ MAX_UPLOAD_MB, chỉ pdf / jpg / png (kiểm theo nội dung). note tùy chọn, tối đa 2000 ký tự. Trả chi tiết hồ sơ mới.",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Citizen Applications"
+                ],
+                "summary": "Công dân nộp bổ sung hồ sơ",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Mã hồ sơ",
+                        "name": "code",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Ghi chú gửi cán bộ",
+                        "name": "note",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Tệp 1",
+                        "name": "file_1",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Tệp 2",
+                        "name": "file_2",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Tệp 3",
+                        "name": "file_3",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Tệp 4",
+                        "name": "file_4",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Tệp 5",
+                        "name": "file_5",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Tệp 6",
+                        "name": "file_6",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Tệp 7",
+                        "name": "file_7",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Tệp 8",
+                        "name": "file_8",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Tệp 9",
+                        "name": "file_9",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Tệp 10",
+                        "name": "file_10",
+                        "in": "formData"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.MyApplicationDetailResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Body không phải multipart/form-data hợp lệ (chỉ báo khi hồ sơ của mình đang yêu cầu bổ sung; hồ sơ khác / sai trạng thái trả 404 / 409 trước khi đọc body)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập, token không còn hiệu lực, hoặc token cán bộ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu trước (password_change_required)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Không có hồ sơ này",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "Hồ sơ không ở trạng thái yêu cầu bổ sung",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "413": {
+                        "description": "Tệp vượt MAX_UPLOAD_MB hoặc request quá lớn",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Thiếu tệp, tệp sai loại, ô tệp không hợp lệ (files / file_N) hoặc ghi chú quá dài (note)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "503": {
+                        "description": "Không kiểm tra được phiên đăng nhập (Redis)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/me/notification-settings": {
             "get": {
                 "security": [
@@ -3963,6 +4313,80 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.ApplicationDocumentResponse": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "field_key": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "example": "ct01_form"
+                },
+                "file_name": {
+                    "type": "string",
+                    "example": "to-khai-ct01.pdf"
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 31
+                },
+                "kind": {
+                    "type": "string",
+                    "enum": [
+                        "submission",
+                        "supplement",
+                        "response"
+                    ],
+                    "example": "submission"
+                },
+                "mime_type": {
+                    "type": "string",
+                    "example": "application/pdf"
+                },
+                "size_bytes": {
+                    "type": "integer",
+                    "example": 183245
+                }
+            }
+        },
+        "dto.ApplicationEventResponse": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "enum": [
+                        "submit",
+                        "forward",
+                        "request_supplement",
+                        "supplement",
+                        "approve",
+                        "reject",
+                        "return_result",
+                        "upload_response"
+                    ],
+                    "example": "submit"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "from_status": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "example": "supplement_required"
+                },
+                "note": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "to_status": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "example": "processing"
+                }
+            }
+        },
         "dto.CategoryRef": {
             "type": "object",
             "properties": {
@@ -4266,6 +4690,121 @@ const docTemplate = `{
                 "password": {
                     "type": "string",
                     "example": "mat-khau-manh"
+                }
+            }
+        },
+        "dto.MyApplicationDetailResponse": {
+            "type": "object",
+            "properties": {
+                "allowed_actions": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "enum": [
+                            "supplement"
+                        ]
+                    }
+                },
+                "code": {
+                    "type": "string",
+                    "example": "HS-20261102-000042"
+                },
+                "decided_at": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "documents": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.ApplicationDocumentResponse"
+                    }
+                },
+                "form_data": {
+                    "type": "object",
+                    "additionalProperties": {}
+                },
+                "form_fields": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.PublicFormField"
+                    }
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 42
+                },
+                "rejection_reason": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "result_note": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "returned_at": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "service": {
+                    "$ref": "#/definitions/dto.MyApplicationService"
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "received",
+                        "processing",
+                        "supplement_required",
+                        "approved",
+                        "rejected"
+                    ],
+                    "example": "supplement_required"
+                },
+                "status_name": {
+                    "type": "string",
+                    "example": "Yêu cầu bổ sung"
+                },
+                "submitted_at": {
+                    "type": "string"
+                },
+                "timeline": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.ApplicationEventResponse"
+                    }
+                }
+            }
+        },
+        "dto.MyApplicationListResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.RecentApplicationResponse"
+                    }
+                },
+                "meta": {
+                    "$ref": "#/definitions/pagination.Meta"
+                }
+            }
+        },
+        "dto.MyApplicationService": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string",
+                    "example": "TP-KHAISINH"
+                },
+                "department": {
+                    "$ref": "#/definitions/dto.PublicDepartment"
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 12
+                },
+                "name": {
+                    "type": "string",
+                    "example": "Đăng ký khai sinh"
                 }
             }
         },
