@@ -10,6 +10,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { useCurrentCitizen } from "@/hooks/use-current-citizen";
 import { logoutCitizen } from "@/lib/citizen-auth";
 import {
+  CITIZEN_APPLICATIONS,
   CITIZEN_AUTH_PAGES,
   CITIZEN_LOGIN,
   CITIZEN_PASSWORD,
@@ -42,6 +43,11 @@ export function CitizenHeader() {
           <Link href="/" className="hover:text-foreground">
             Danh mục dịch vụ
           </Link>
+          {signedIn && !citizen?.must_change_password && (
+            <Link href={CITIZEN_APPLICATIONS} className="hover:text-foreground ml-4">
+              Hồ sơ của tôi
+            </Link>
+          )}
         </nav>
         <div className="ml-auto flex min-w-0 items-center gap-2">
           {isLoading ? (

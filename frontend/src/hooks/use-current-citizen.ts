@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
 import { type CurrentCitizen, fetchCurrentCitizen } from "@/lib/citizen-auth";
+import { CITIZEN_APPLICATIONS_QUERY_PREFIX } from "@/lib/citizen-applications";
 import { CITIZEN_NOTIFICATIONS_QUERY_PREFIX } from "@/lib/citizen-notifications";
 import { CITIZEN_PROFILE_QUERY_PREFIX } from "@/lib/citizen-profile";
 import { subscribeCitizenSession } from "@/lib/citizen-session";
@@ -31,6 +32,7 @@ export function useCurrentCitizen() {
           // Không để hồ sơ cá nhân của người vừa đăng xuất nằm lại trong bộ nhớ tab.
           queryClient.removeQueries({ queryKey: CITIZEN_PROFILE_QUERY_PREFIX });
           queryClient.removeQueries({ queryKey: CITIZEN_NOTIFICATIONS_QUERY_PREFIX });
+          queryClient.removeQueries({ queryKey: CITIZEN_APPLICATIONS_QUERY_PREFIX });
         }
         // "locked" do AccountLockedWatcher xử lý (đăng xuất rồi phát "signed-out"); tải lại /me lúc này chỉ lặp lại 403.
         else if (event === "signed-in") void queryClient.invalidateQueries({ queryKey: CURRENT_CITIZEN_QUERY_KEY });
