@@ -216,6 +216,361 @@
                 }
             }
         },
+        "/admin/applications": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Phạm vi: super admin mọi hồ sơ; manager hồ sơ của phòng mình, hồ sơ đang ở cán bộ phòng mình và hồ sơ mình đang giữ / từng xử lý; staff hồ sơ mình đang giữ / từng xử lý. tab=holding: tôi đang giữ (kèm received_at, mới nhận trước); tab=handled: tôi từng thao tác nhưng không còn giữ (kèm my_last_action, chỉ xem); tab=all: toàn bộ phạm vi, chỉ manager / super admin. Mặc định: super admin all, còn lại holding. from / to là ngày nộp theo giờ Việt Nam. Client tự tải lại định kỳ.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Applications"
+                ],
+                "summary": "Danh sách hồ sơ theo phạm vi cán bộ",
+                "parameters": [
+                    {
+                        "enum": [
+                            "holding",
+                            "handled",
+                            "all"
+                        ],
+                        "type": "string",
+                        "description": "Tab",
+                        "name": "tab",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Trang, mặc định 1",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Số dòng mỗi trang, mặc định 20, tối đa 100",
+                        "name": "size",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "received",
+                            "processing",
+                            "supplement_required",
+                            "approved",
+                            "rejected"
+                        ],
+                        "type": "string",
+                        "description": "Lọc theo trạng thái",
+                        "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Lọc theo dịch vụ",
+                        "name": "service_type_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Họ tên (không dấu) / email / CCCD người nộp chứa chuỗi này",
+                        "name": "citizen_q",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Lọc theo người đang giữ",
+                        "name": "assignee_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Nộp từ ngày (YYYY-MM-DD)",
+                        "name": "from",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Nộp đến hết ngày (YYYY-MM-DD)",
+                        "name": "to",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.AdminApplicationListResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Tham số lọc / phân trang / tab không hợp lệ (staff không có tab all)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/applications/unseen-count": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Hồ sơ tôi đang giữ, chưa mở xem, chưa trả kết quả. Dùng cho badge \"Hồ sơ\" (client tải lại định kỳ).",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Applications"
+                ],
+                "summary": "Số hồ sơ mới chưa xem",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.UnseenCountResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/applications/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Người nộp, dữ liệu đã khai (bản chụp form), tài liệu, dòng thời gian đầy đủ (người thao tác, người nhận, ghi chú), allowed_actions của cán bộ đang xem (rỗng = chỉ xem). Ngoài phạm vi hoặc không có → 404.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Applications"
+                ],
+                "summary": "Chi tiết hồ sơ phía cán bộ",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID hồ sơ",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.AdminApplicationDetailResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Không có hồ sơ này trong phạm vi của bạn",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Chỉ super admin. Hồ sơ chưa trả kết quả → 409. Tài liệu, lịch sử, thông báo được giữ.",
+                "tags": [
+                    "Admin Applications"
+                ],
+                "summary": "Xóa mềm hồ sơ đã trả kết quả",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID hồ sơ",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Không phải super admin, tài khoản bị khóa hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Không có hồ sơ này",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "Hồ sơ chưa trả kết quả",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/applications/{id}/documents/{docId}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Như phía công dân (attachment, tên gốc UTF-8, nosniff); hồ sơ ngoài phạm vi / tài liệu không thuộc hồ sơ → 404.",
+                "produces": [
+                    "application/octet-stream"
+                ],
+                "tags": [
+                    "Admin Applications"
+                ],
+                "summary": "Tải một tài liệu của hồ sơ (cán bộ)",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID hồ sơ",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "ID tài liệu",
+                        "name": "docId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Không có hồ sơ / tài liệu này trong phạm vi của bạn",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/applications/{id}/seen": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Chỉ người đang giữ hồ sơ mới ghi nhận (lần đầu mở); người khác trong phạm vi gọi thì không đổi gì. Ngoài phạm vi → 404.",
+                "tags": [
+                    "Admin Applications"
+                ],
+                "summary": "Đánh dấu đã xem hồ sơ mới",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID hồ sơ",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Không có hồ sơ này trong phạm vi của bạn",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/admin/auth/login": {
             "post": {
                 "description": "Set cookie admin_token (HttpOnly, SameSite=Strict) cho admin UI và trả token (Bearer) cho Swagger, hạn 7 ngày. Sai email hay sai mật khẩu đều báo cùng một lỗi. staff.must_change_password = true thì phải đổi mật khẩu trước khi dùng chức năng khác.",
@@ -4072,6 +4427,265 @@
                 }
             }
         },
+        "dto.AdminApplicationCitizen": {
+            "type": "object",
+            "properties": {
+                "citizen_id_number": {
+                    "type": "string",
+                    "example": "001090000123"
+                },
+                "email": {
+                    "type": "string",
+                    "example": "an.nguyen@example.com"
+                },
+                "full_name": {
+                    "type": "string",
+                    "example": "Nguyễn Văn An"
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 3
+                },
+                "phone": {
+                    "type": "string",
+                    "example": "0912345678"
+                }
+            }
+        },
+        "dto.AdminApplicationDetailResponse": {
+            "type": "object",
+            "properties": {
+                "allowed_actions": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "enum": [
+                            "forward",
+                            "request_supplement",
+                            "reject",
+                            "approve",
+                            "return_result",
+                            "upload_response"
+                        ]
+                    }
+                },
+                "assignee": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.PersonRef"
+                        }
+                    ],
+                    "x-nullable": true
+                },
+                "citizen": {
+                    "$ref": "#/definitions/dto.AdminApplicationCitizen"
+                },
+                "code": {
+                    "type": "string",
+                    "example": "HS-20261102-000042"
+                },
+                "decided_at": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "documents": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.ApplicationDocumentResponse"
+                    }
+                },
+                "form_data": {
+                    "type": "object",
+                    "additionalProperties": {}
+                },
+                "form_fields": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.PublicFormField"
+                    }
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 42
+                },
+                "is_new": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "rejection_reason": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "result_note": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "returned_at": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "service": {
+                    "$ref": "#/definitions/dto.MyApplicationService"
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "received",
+                        "processing",
+                        "supplement_required",
+                        "approved",
+                        "rejected"
+                    ],
+                    "example": "processing"
+                },
+                "status_name": {
+                    "type": "string",
+                    "example": "Đang xử lý"
+                },
+                "submitted_at": {
+                    "type": "string"
+                },
+                "timeline": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.AdminApplicationEvent"
+                    }
+                }
+            }
+        },
+        "dto.AdminApplicationEvent": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "enum": [
+                        "submit",
+                        "forward",
+                        "request_supplement",
+                        "supplement",
+                        "approve",
+                        "reject",
+                        "return_result",
+                        "upload_response"
+                    ],
+                    "example": "forward"
+                },
+                "actor": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.PersonRef"
+                        }
+                    ],
+                    "x-nullable": true
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "from_status": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "note": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "recipient": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.PersonRef"
+                        }
+                    ],
+                    "x-nullable": true
+                },
+                "to_status": {
+                    "type": "string",
+                    "x-nullable": true
+                }
+            }
+        },
+        "dto.AdminApplicationListItem": {
+            "type": "object",
+            "properties": {
+                "assignee": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.PersonRef"
+                        }
+                    ],
+                    "x-nullable": true
+                },
+                "citizen": {
+                    "$ref": "#/definitions/dto.PersonRef"
+                },
+                "code": {
+                    "type": "string",
+                    "example": "HS-20261102-000042"
+                },
+                "department": {
+                    "type": "string",
+                    "example": "Phòng Tư pháp - Hộ tịch"
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 42
+                },
+                "is_new": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "my_last_action": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.MyLastAction"
+                        }
+                    ],
+                    "x-nullable": true
+                },
+                "received_at": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "returned_at": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "service": {
+                    "$ref": "#/definitions/dto.NamedRef"
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "received",
+                        "processing",
+                        "supplement_required",
+                        "approved",
+                        "rejected"
+                    ],
+                    "example": "processing"
+                },
+                "status_name": {
+                    "type": "string",
+                    "example": "Đang xử lý"
+                },
+                "submitted_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.AdminApplicationListResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.AdminApplicationListItem"
+                    }
+                },
+                "meta": {
+                    "$ref": "#/definitions/pagination.Meta"
+                }
+            }
+        },
         "dto.AdminCitizenDetailResponse": {
             "type": "object",
             "properties": {
@@ -4801,6 +5415,47 @@
                 }
             }
         },
+        "dto.MyLastAction": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "enum": [
+                        "forward",
+                        "request_supplement",
+                        "approve",
+                        "reject",
+                        "return_result",
+                        "upload_response"
+                    ],
+                    "example": "forward"
+                },
+                "at": {
+                    "type": "string"
+                },
+                "recipient": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.PersonRef"
+                        }
+                    ],
+                    "x-nullable": true
+                }
+            }
+        },
+        "dto.NamedRef": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "integer",
+                    "example": 12
+                },
+                "name": {
+                    "type": "string",
+                    "example": "Đăng ký khai sinh"
+                }
+            }
+        },
         "dto.NotificationListResponse": {
             "type": "object",
             "properties": {
@@ -4878,6 +5533,19 @@
                 "email_enabled": {
                     "type": "boolean",
                     "example": true
+                }
+            }
+        },
+        "dto.PersonRef": {
+            "type": "object",
+            "properties": {
+                "full_name": {
+                    "type": "string",
+                    "example": "Trần Văn Nam"
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 7
                 }
             }
         },
@@ -5669,6 +6337,15 @@
                 "token": {
                     "type": "string",
                     "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                }
+            }
+        },
+        "dto.UnseenCountResponse": {
+            "type": "object",
+            "properties": {
+                "count": {
+                    "type": "integer",
+                    "example": 3
                 }
             }
         },
