@@ -8,3 +8,5 @@ export const CITIZEN_PROFILE = "/profile";
 export const CITIZEN_PASSWORD = "/profile/password";
 // Trang nộp hồ sơ của một dịch vụ.
 export const serviceApplyPath = (serviceId: number) => `/services/${serviceId}/apply`;
+// Thông báo của công dân đã đăng nhập.
+export const CITIZEN_NOTIFICATIONS = "/notifications";
