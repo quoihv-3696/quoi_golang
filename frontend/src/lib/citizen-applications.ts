@@ -1,5 +1,6 @@
 import { apiErrorCode, apiErrorFields, apiErrorMessage, apiRequest, type ListMeta } from "@/lib/api-client";
 import type { components } from "@/lib/api-types";
+import { APPLICATION_STATUS_LABELS, APPLICATION_STATUSES } from "@/lib/application-status";
 import { citizenApi } from "@/lib/citizen-session";
 
 // Hồ sơ của công dân qua API phase 14: danh sách, chi tiết kèm tiến trình, tải tài liệu, nộp bổ sung.
@@ -12,14 +13,9 @@ export type ApplicationFormField = components["schemas"]["dto.PublicFormField"];
 export type ApplicationListStatus = NonNullable<MyApplicationRow["status"]>;
 export type MyApplicationList = { data: MyApplicationRow[]; meta: ListMeta };
 
-// Bộ lọc trạng thái trên URL (?status=); thứ tự theo vòng đời hồ sơ.
-export const STATUS_FILTER_OPTIONS: readonly { value: ApplicationListStatus; label: string }[] = [
-  { value: "received", label: "Đã tiếp nhận" },
-  { value: "processing", label: "Đang xử lý" },
-  { value: "supplement_required", label: "Yêu cầu bổ sung" },
-  { value: "approved", label: "Đã duyệt" },
-  { value: "rejected", label: "Bị từ chối" },
-];
+// Bộ lọc trạng thái trên URL (?status=); thứ tự theo vòng đời hồ sơ, nhãn dùng chung với huy hiệu trạng thái.
+export const STATUS_FILTER_OPTIONS: readonly { value: ApplicationListStatus; label: string }[] =
+  APPLICATION_STATUSES.map((value) => ({ value, label: APPLICATION_STATUS_LABELS[value] }));
 
 // Khóa theo id công dân; đăng xuất thì xóa cả nhóm (use-current-citizen).
 export const CITIZEN_APPLICATIONS_QUERY_PREFIX = ["citizen", "applications"] as const;
