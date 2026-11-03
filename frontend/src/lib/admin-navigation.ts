@@ -17,6 +17,8 @@ export type NavItem = {
   href: string;
   icon: LucideIcon;
   roles: readonly StaffRole[];
+  // Hiện badge số hồ sơ mới chưa xem (mục "Hồ sơ").
+  showsUnseenCount?: boolean;
 };
 
 const ALL_ROLES: readonly StaffRole[] = ["staff", "manager", "super_admin"];
@@ -24,7 +26,13 @@ const ALL_ROLES: readonly StaffRole[] = ["staff", "manager", "super_admin"];
 // Menu theo ma trận quyền ở phase 05. Đây chỉ là hiển thị; API vẫn tự kiểm quyền từng route.
 export const NAV_ITEMS: readonly NavItem[] = [
   { title: "Tổng quan", href: ADMIN_HOME, icon: LayoutDashboard, roles: ALL_ROLES },
-  { title: "Hồ sơ", href: `${ADMIN_HOME}/applications`, icon: FileText, roles: ALL_ROLES },
+  {
+    title: "Hồ sơ",
+    href: `${ADMIN_HOME}/applications`,
+    icon: FileText,
+    roles: ALL_ROLES,
+    showsUnseenCount: true,
+  },
   { title: "Người dùng", href: `${ADMIN_HOME}/users`, icon: Users, roles: ["super_admin"] },
   { title: "Phòng ban", href: `${ADMIN_HOME}/departments`, icon: Building2, roles: ["manager", "super_admin"] },
   { title: "Dịch vụ", href: `${ADMIN_HOME}/service-types`, icon: Wrench, roles: ["manager", "super_admin"] },

@@ -20,6 +20,7 @@ import {
   type ApplicationDetail,
   applicationDetailKey,
   applicationListsKey,
+  documentDownloadUrl,
   fetchMyApplication,
 } from "@/lib/citizen-applications";
 import { applicationPath, CITIZEN_APPLICATIONS, CITIZEN_PASSWORD } from "@/lib/citizen-paths";
@@ -114,7 +115,11 @@ function DetailContent({ citizenId, code }: { citizenId: number; code: string })
       )}
       <ApplicationTimeline events={data.timeline ?? []} />
       <ApplicationFormData fields={data.form_fields ?? []} data={data.form_data ?? {}} />
-      <ApplicationDocuments code={code} documents={data.documents ?? []} fields={data.form_fields ?? []} />
+      <ApplicationDocuments
+        urlFor={(docId) => documentDownloadUrl(code, docId)}
+        documents={data.documents ?? []}
+        fields={data.form_fields ?? []}
+      />
     </div>
   );
 }
