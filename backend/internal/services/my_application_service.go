@@ -73,7 +73,7 @@ func (s *MyApplicationService) Get(ctx context.Context, citizenID uint, code str
 	if err != nil {
 		return nil, err
 	}
-	detail, err := newMyApplicationDetail(d)
+	detail, err := newMyApplicationDetail(d, citizenID)
 	if err != nil {
 		return nil, err
 	}

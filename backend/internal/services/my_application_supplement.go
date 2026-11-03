@@ -38,7 +38,7 @@ func (s *MyApplicationService) supplementTarget(ctx context.Context, citizenID u
 	if err != nil {
 		return nil, err
 	}
-	if err := supplementAllowed(app); err != nil {
+	if err := supplementAllowed(app, citizenID); err != nil {
 		return nil, err
 	}
 	if s.storage == nil {
@@ -77,14 +77,14 @@ func (s *MyApplicationService) Supplement(ctx context.Context, citizen *models.C
 	defer cancel()
 	var detail dto.MyApplicationDetailResponse
 	err = s.store.Transaction(txCtx, func(tx *repository.ApplicationStore) error {
-		if err := addSupplement(txCtx, tx, app.ID, note, saved); err != nil {
+		if err := addSupplement(txCtx, tx, citizen.ID, app.ID, note, saved); err != nil {
 			return err
 		}
 		d, err := tx.Applications.FindOwnDetail(txCtx, citizen.ID, app.Code)
 		if err != nil {
 			return err
 		}
-		detail, err = newMyApplicationDetail(d)
+		detail, err = newMyApplicationDetail(d, citizen.ID)
 		return err
 	})
 	if errors.Is(err, context.DeadlineExceeded) {
@@ -102,9 +102,9 @@ func (s *MyApplicationService) Supplement(ctx context.Context, citizen *models.C
 	return &detail, nil
 }
 
-// addSupplement là phần trong transaction: khóa hồ sơ, kiểm lại trạng thái (hai lần nộp bổ sung song song chỉ một lần
-// thắng), thêm tài liệu, đổi trạng thái có điều kiện và ghi lịch sử.
-func addSupplement(ctx context.Context, tx *repository.ApplicationStore, id uint, note string, saved []savedFile) error {
+// addSupplement là phần trong transaction: khóa hồ sơ, kiểm lại người nộp và trạng thái trên dòng đã khóa (hai lần nộp
+// bổ sung song song chỉ một lần thắng), thêm tài liệu, đổi trạng thái có điều kiện và ghi lịch sử.
+func addSupplement(ctx context.Context, tx *repository.ApplicationStore, citizenID, id uint, note string, saved []savedFile) error {
 	app, err := tx.Applications.LockForUpdate(ctx, id)
 	if errors.Is(err, repository.ErrNotFound) {
 		return apperr.NotFound(msgApplicationNotFound)
@@ -112,7 +112,7 @@ func addSupplement(ctx context.Context, tx *repository.ApplicationStore, id uint
 	if err != nil {
 		return err
 	}
-	if err := supplementAllowed(app); err != nil {
+	if err := supplementAllowed(app, citizenID); err != nil {
 		return err
 	}
 	docs := make([]models.ApplicationDocument, len(saved))
@@ -138,11 +138,12 @@ func addSupplement(ctx context.Context, tx *repository.ApplicationStore, id uint
 	return tx.Submissions.AddHistory(ctx, h)
 }
 
-// supplementAllowed hỏi workflow: công dân không phải chủ hồ sơ → 404, sai trạng thái / hồ sơ đã đóng → 409.
-func supplementAllowed(app *models.Application) error {
+// supplementAllowed hỏi workflow công dân citizenID (người gọi API, không lấy từ hồ sơ) có được nộp bổ sung app không:
+// không phải chủ hồ sơ → 404, sai trạng thái / hồ sơ đã đóng → 409.
+func supplementAllowed(app *models.Application, citizenID uint) error {
 	state := workflow.State{Status: app.Status, AssigneeID: app.AssigneeID, DepartmentID: app.DepartmentID,
 		CitizenID: app.CitizenID, Returned: app.ReturnedAt != nil}
-	err := workflow.Can(workflow.CitizenActor(app.CitizenID), state, workflow.Supplement)
+	err := workflow.Can(workflow.CitizenActor(citizenID), state, workflow.Supplement)
 	switch {
 	case errors.Is(err, workflow.ErrNotAllowed):
 		return apperr.NotFound(msgApplicationNotFound)

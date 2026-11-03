@@ -11,9 +11,9 @@ import (
 	"github.com/awesome-academy/quoi_golang/backend/internal/workflow"
 )
 
-// newMyApplicationDetail dựng chi tiết hồ sơ cho công dân chủ hồ sơ: form_fields là bản chụp lúc nộp, allowed_actions
-// tính bằng workflow cho đúng công dân này, dòng thời gian đã bỏ nội dung nội bộ (citizenTimeline).
-func newMyApplicationDetail(d *repository.ApplicationDetail) (dto.MyApplicationDetailResponse, error) {
+// newMyApplicationDetail dựng chi tiết hồ sơ cho công dân citizenID (người gọi API): form_fields là bản chụp lúc nộp,
+// allowed_actions tính bằng workflow cho đúng người gọi, dòng thời gian đã bỏ nội dung nội bộ (citizenTimeline).
+func newMyApplicationDetail(d *repository.ApplicationDetail, citizenID uint) (dto.MyApplicationDetailResponse, error) {
 	fields, err := snapshotFields(d.FormFields)
 	if err != nil {
 		return dto.MyApplicationDetailResponse{}, fmt.Errorf("form_fields của hồ sơ %d: %w", d.ID, err)
@@ -32,7 +32,7 @@ func newMyApplicationDetail(d *repository.ApplicationDetail) (dto.MyApplicationD
 	state := workflow.State{Status: d.Status, AssigneeID: d.AssigneeID, DepartmentID: d.DepartmentID, CitizenID: d.CitizenID,
 		Returned: d.ReturnedAt != nil}
 	allowed := []string{}
-	for _, a := range workflow.AllowedActions(workflow.CitizenActor(d.CitizenID), state) {
+	for _, a := range workflow.AllowedActions(workflow.CitizenActor(citizenID), state) {
 		allowed = append(allowed, string(a))
 	}
 	return dto.MyApplicationDetailResponse{ID: d.ID, Code: d.Code, Status: string(d.Status), StatusName: d.StatusName,
@@ -59,15 +59,23 @@ func snapshotFields(raw models.JSON) ([]dto.PublicFormField, error) {
 	return out, nil
 }
 
+// citizenNoteActions là các mốc có ghi chú gửi cho công dân (yêu cầu bổ sung, từ chối, duyệt, trả kết quả, văn bản trả
+// lời) hoặc do chính công dân viết (bổ sung). Danh sách cho phép, không phải danh sách cấm: thao tác thêm sau này mặc
+// định không lộ ghi chú cho công dân.
+var citizenNoteActions = map[models.HistoryAction]bool{
+	models.ActionRequestSupplement: true, models.ActionSupplement: true, models.ActionReject: true,
+	models.ActionApprove: true, models.ActionReturnResult: true, models.ActionUploadResponse: true,
+}
+
 // citizenTimeline là dòng thời gian công dân được xem (cũ trước). Không có tên / id cán bộ ở bất kỳ mốc nào. Ghi chú
-// chỉ giữ ở mốc gửi cho công dân (yêu cầu bổ sung, từ chối, duyệt, trả kết quả, văn bản trả lời, bổ sung của chính họ);
-// chuyển xử lý nội bộ (forward) ghi chú là tin nhắn giữa cán bộ nên luôn null, mốc nộp cũng không có ghi chú.
+// chỉ giữ ở mốc trong citizenNoteActions; chuyển xử lý nội bộ (forward) ghi chú là tin nhắn giữa cán bộ nên luôn null,
+// mốc nộp cũng không có ghi chú.
 func citizenTimeline(histories []models.ApplicationHistory) []dto.ApplicationEventResponse {
 	events := make([]dto.ApplicationEventResponse, len(histories))
 	for i, h := range histories {
-		note := h.Note
-		if h.Action == models.ActionForward || h.Action == models.ActionSubmit {
-			note = nil
+		var note *string
+		if citizenNoteActions[h.Action] {
+			note = h.Note
 		}
 		events[i] = dto.ApplicationEventResponse{Action: string(h.Action), FromStatus: statusString(h.FromStatus),
 			ToStatus: statusString(h.ToStatus), Note: note, CreatedAt: h.CreatedAt}
