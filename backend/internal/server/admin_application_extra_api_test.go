@@ -2,6 +2,7 @@ package server_test
 
 import (
 	"net/http"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -57,5 +58,31 @@ func TestAdminApplicationAPI_DeleteHidesCitizenNotifications(t *testing.T) {
 	testutil.RequireOK(t, a.db.Model(&models.Notification{}).Where("application_id = ?", a.Returned.ID).Count(&kept))
 	if kept != 1 {
 		t.Errorf("dòng thông báo trong DB = %d, muốn 1", kept)
+	}
+}
+
+// Bộ lọc dịch vụ của danh sách hồ sơ: staff cũng gọi được (API quản lý dịch vụ thì không), gồm dịch vụ đang tắt và đã
+// xóa mềm; chưa xóa trước rồi theo tên.
+func TestAdminApplicationAPI_ServiceOptionsForEveryStaffRole(t *testing.T) {
+	a := newAdminAppAPI(t)
+	gone := testutil.ServiceType(t, a.db, "AA", a.DeptA.ID) // tên xếp trước SA / SB nhưng đã xóa nên đứng cuối
+	testutil.RequireOK(t, a.db.Delete(gone))
+	testutil.RequireOK(t, a.db.Model(a.SvcB).Update("is_active", false))
+
+	res := a.get(t, a.StaffA1, adminAppsPath+"/service-options")
+	if res.Status != http.StatusOK {
+		t.Fatalf("staff: %d %s", res.Status, res.Body)
+	}
+	var got []string
+	for _, row := range res.JSON["data"].([]any) {
+		o := row.(map[string]any)
+		got = append(got, o["name"].(string)+"|"+strconv.FormatBool(o["deleted"].(bool)))
+	}
+	want := []string{a.SvcA.Name + "|false", a.SvcB.Name + "|false", gone.Name + "|true"}
+	if !sameStrings(got, want) {
+		t.Errorf("options = %v, muốn %v", got, want)
+	}
+	if res := a.get(t, a.StaffA1, "/api/admin/service-types"); res.Status != http.StatusForbidden {
+		t.Errorf("API quản lý dịch vụ vẫn chỉ cho manager / super admin: %d", res.Status)
 	}
 }

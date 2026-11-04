@@ -15,6 +15,7 @@ func registerApplicationRoutes(allStaff, superAdmin *echo.Group, deps Deps, acti
 		services.NewAdminApplicationService(repository.NewApplicationStore(deps.DB), deps.Storage, activity))
 	allStaff.GET("/applications", h.List)
 	allStaff.GET("/applications/unseen-count", h.UnseenCount)
+	allStaff.GET("/applications/service-options", h.ServiceOptions)
 	allStaff.GET("/applications/:id", h.Get)
 	allStaff.GET("/applications/:id/documents/:docId", h.Document)
 	allStaff.POST("/applications/:id/seen", h.Seen)

@@ -27,7 +27,7 @@ const msgAdminAppNotFound = "Không có hồ sơ này"
 // List godoc
 //
 //	@Summary		Danh sách hồ sơ theo phạm vi cán bộ
-//	@Description	Phạm vi: super admin mọi hồ sơ; manager hồ sơ của phòng mình, hồ sơ đang ở cán bộ phòng mình và hồ sơ mình đang giữ / từng xử lý; staff hồ sơ mình đang giữ / từng xử lý. tab=holding: tôi đang giữ (kèm received_at, mới nhận trước); tab=handled: tôi từng thao tác nhưng không còn giữ (kèm my_last_action, chỉ xem); tab=all: toàn bộ phạm vi, chỉ manager / super admin. Mặc định: super admin all, còn lại holding. from / to là ngày nộp theo giờ Việt Nam. Client tự tải lại định kỳ.
+//	@Description	Phạm vi: super admin mọi hồ sơ; manager hồ sơ của phòng mình, hồ sơ đang ở cán bộ phòng mình và hồ sơ mình đang giữ / từng xử lý; staff hồ sơ mình đang giữ / từng xử lý. tab=holding: tôi đang giữ, chưa trả kết quả (kèm received_at, mới nhận trước); tab=handled: tôi từng thao tác, nay không còn giữ hoặc đã trả kết quả (kèm my_last_action); tab=all: toàn bộ phạm vi, chỉ manager / super admin. Mặc định: super admin all, còn lại holding. from / to là ngày nộp theo giờ Việt Nam. Client tự tải lại định kỳ.
 //	@Tags			Admin Applications
 //	@Produce		json
 //	@Security		BearerAuth
@@ -93,6 +93,25 @@ func (h *AdminApplicationHandler) UnseenCount(c *echo.Context) error {
 		return err
 	}
 	return c.JSON(http.StatusOK, dto.UnseenCountResponse{Count: n})
+}
+
+// ServiceOptions godoc
+//
+//	@Summary		Dịch vụ cho bộ lọc danh sách hồ sơ
+//	@Description	Mọi dịch vụ (kể cả đang tắt, đã xóa: deleted = true), chưa xóa trước rồi theo tên, không phân trang. Mọi role cán bộ dùng được.
+//	@Tags			Admin Applications
+//	@Produce		json
+//	@Security		BearerAuth
+//	@Success		200	{object}	dto.AdminServiceOptionListResponse
+//	@Failure		401	{object}	apperr.Response	"Chưa đăng nhập hoặc token không còn hiệu lực"
+//	@Failure		403	{object}	apperr.Response	"Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu"
+//	@Router			/admin/applications/service-options [get]
+func (h *AdminApplicationHandler) ServiceOptions(c *echo.Context) error {
+	items, err := h.svc.ServiceOptions(c.Request().Context())
+	if err != nil {
+		return err
+	}
+	return c.JSON(http.StatusOK, dto.AdminServiceOptionListResponse{Data: items})
 }
 
 // Get godoc

@@ -12,8 +12,8 @@ import (
 
 // Tab của danh sách hồ sơ phía cán bộ.
 const (
-	TabHolding = "holding" // tôi đang giữ
-	TabHandled = "handled" // tôi từng thao tác, không còn giữ (chỉ xem)
+	TabHolding = "holding" // tôi đang giữ, chưa trả kết quả
+	TabHandled = "handled" // tôi từng thao tác, nay không còn giữ hoặc đã trả kết quả
 	TabAll     = "all"     // toàn bộ phạm vi (manager / super admin)
 )
 
@@ -105,10 +105,12 @@ func (r *ApplicationRepository) adminListBase(ctx context.Context, a ScopeActor,
 		Joins("LEFT JOIN staff_accounts assignee ON assignee.id = applications.assignee_id")
 	switch f.Tab {
 	case TabHolding:
-		q = q.Where("applications.assignee_id = ?", a.ID)
+		q = q.Where("applications.assignee_id = ? AND applications.returned_at IS NULL", a.ID)
 	case TabHandled:
-		q = q.Where("applications.assignee_id IS DISTINCT FROM ? AND EXISTS (SELECT 1 FROM application_histories mh "+
-			"WHERE mh.application_id = applications.id AND mh.staff_account_id = ?)", a.ID, a.ID)
+		// Hồ sơ đã trả mà tôi còn giữ cũng là việc đã xong; EXISTS giữ cho JOIN LATERAL thao tác cuối luôn có dòng.
+		q = q.Where("(applications.assignee_id IS DISTINCT FROM ? OR applications.returned_at IS NOT NULL) AND EXISTS "+
+			"(SELECT 1 FROM application_histories mh WHERE mh.application_id = applications.id AND mh.staff_account_id = ?)",
+			a.ID, a.ID)
 	}
 	if f.Status != "" {
 		q = q.Where("applications.status = ?", f.Status)

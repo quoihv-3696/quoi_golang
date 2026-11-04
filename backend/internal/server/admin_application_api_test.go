@@ -18,8 +18,8 @@ func TestAdminApplicationAPI_EachRoleSeesItsScope(t *testing.T) {
 		{"super admin mặc định all", a.Super, "", []*models.Application{a.Returned, a.MgrHeld, a.OtherB, a.Moved, a.Unassigned, a.A2, a.A1}},
 		{"manager tab all", a.MgrA, "?tab=all", []*models.Application{a.Returned, a.MgrHeld, a.Unassigned, a.A2, a.A1}},
 		{"manager mặc định holding", a.MgrA, "", []*models.Application{a.MgrHeld}},
-		{"staff A1 đang xử lý", a.StaffA1, "", []*models.Application{a.Returned, a.A1}},
-		{"staff A1 đã xử lý", a.StaffA1, "?tab=handled", []*models.Application{a.Moved}},
+		{"staff A1 đang xử lý", a.StaffA1, "", []*models.Application{a.A1}},
+		{"staff A1 đã xử lý (gồm hồ sơ đã trả còn giữ)", a.StaffA1, "?tab=handled", []*models.Application{a.Returned, a.Moved}},
 		{"staff A2", a.StaffA2, "", []*models.Application{a.A2}},
 		{"staff B đang xử lý", a.StaffB, "?tab=holding", []*models.Application{a.OtherB, a.Moved}},
 		{"staff B đã xử lý", a.StaffB, "?tab=handled", []*models.Application{a.MgrHeld}},
@@ -35,7 +35,7 @@ func TestAdminApplicationAPI_EachRoleSeesItsScope(t *testing.T) {
 func TestAdminApplicationAPI_ListShapeFiltersAndErrors(t *testing.T) {
 	a := newAdminAppAPI(t)
 	res := a.get(t, a.StaffA1, adminAppsPath+"?tab=handled")
-	row := res.JSON["data"].([]any)[0].(map[string]any)
+	row := res.JSON["data"].([]any)[1].(map[string]any) // [0] là Returned (thao tác cuối muộn hơn)
 	last := row["my_last_action"].(map[string]any)
 	if row["code"] != a.Moved.Code || row["service"].(map[string]any)["name"] != a.SvcB.Name || row["department"] != a.DeptB.Name ||
 		row["citizen"].(map[string]any)["full_name"] != "Công dân mẫu" || row["assignee"].(map[string]any)["full_name"] != a.StaffB.FullName ||
@@ -44,12 +44,12 @@ func TestAdminApplicationAPI_ListShapeFiltersAndErrors(t *testing.T) {
 		t.Errorf("dòng handled = %v", row)
 	}
 	meta := res.JSON["meta"].(map[string]any)
-	if meta["total"] != 1.0 || meta["page"] != 1.0 {
+	if meta["total"] != 2.0 || meta["page"] != 1.0 {
 		t.Errorf("meta = %v", meta)
 	}
 	holding := a.get(t, a.StaffA1, adminAppsPath).JSON["data"].([]any)
-	if first := holding[0].(map[string]any); first["is_new"] != false || first["received_at"] == nil || first["my_last_action"] != nil ||
-		holding[1].(map[string]any)["is_new"] != true {
+	if first := holding[0].(map[string]any); len(holding) != 1 || first["is_new"] != true || first["received_at"] == nil ||
+		first["my_last_action"] != nil {
 		t.Errorf("dòng holding: %v", holding)
 	}
 	if got := codes(t, a.get(t, a.Super, adminAppsPath+"?service_type_id="+itoa(a.SvcB.ID)+"&assignee_id="+itoa(a.StaffB.ID))); len(got) != 2 {

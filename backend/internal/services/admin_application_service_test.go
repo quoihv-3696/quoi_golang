@@ -67,12 +67,16 @@ func TestAdminApplicationService_DefaultTabAndDateRange(t *testing.T) {
 		t.Fatalf("super admin: %d dòng, err %v", total, err)
 	}
 	items, total, err = svc.List(ctx, f.StaffA1, services.AdminApplicationQuery{}, page) // staff mặc định holding
-	if err != nil || total != 2 || items[0].ReceivedAt == nil || items[0].MyLastAction != nil {
+	if err != nil || total != 1 || items[0].ReceivedAt == nil || items[0].MyLastAction != nil {
 		t.Fatalf("staff holding: %d dòng, %+v, err %v", total, items, err)
 	}
 	items, _, _ = svc.List(ctx, f.StaffA1, services.AdminApplicationQuery{Tab: "handled"}, page)
-	if len(items) != 1 || items[0].MyLastAction == nil || items[0].MyLastAction.Action != "forward" ||
-		items[0].MyLastAction.Recipient == nil || items[0].MyLastAction.Recipient.ID != f.StaffB.ID || items[0].ReceivedAt != nil {
+	if len(items) != 2 || items[0].ID != f.Returned.ID || items[0].MyLastAction == nil || items[0].MyLastAction.Action != "return_result" ||
+		items[0].MyLastAction.Recipient != nil {
+		t.Fatalf("handled: %+v", items)
+	}
+	if moved := items[1]; moved.MyLastAction == nil || moved.MyLastAction.Action != "forward" ||
+		moved.MyLastAction.Recipient == nil || moved.MyLastAction.Recipient.ID != f.StaffB.ID || moved.ReceivedAt != nil {
 		t.Errorf("handled: %+v", items)
 	}
 

@@ -48,9 +48,9 @@ func wantOrder(t *testing.T, what string, rows []repository.AdminApplicationRow,
 func TestAdminList_HoldingTabReceivedAtAndOrder(t *testing.T) {
 	f := testutil.NewAdminScope(t, testutil.DB(t))
 	rows := adminList(t, f, f.StaffA1, repository.AdminApplicationFilter{Tab: repository.TabHolding})
-	// Returned nhận lúc base+7h, A1 nhận lúc base+1h.
-	wantOrder(t, "A1 holding", rows, f.Returned, f.A1)
-	if rows[1].ReceivedAt == nil || !rows[1].ReceivedAt.Equal(f.A1.SubmittedAt) || !rows[1].IsNew || rows[0].IsNew {
+	// Returned A1 vẫn giữ nhưng đã trả kết quả nên sang "Đã xử lý".
+	wantOrder(t, "A1 holding", rows, f.A1)
+	if rows[0].ReceivedAt == nil || !rows[0].ReceivedAt.Equal(f.A1.SubmittedAt) || !rows[0].IsNew {
 		t.Errorf("received_at / is_new: %+v", rows)
 	}
 	if rows[0].LastAction != nil || rows[0].ServiceName != f.SvcA.Name || rows[0].DepartmentName != f.DeptA.Name ||
@@ -81,11 +81,15 @@ func TestAdminList_HandledTabLastActionAndOrder(t *testing.T) {
 	testutil.History(t, f.DB, f.A2, &f.StaffA1.ID, nil, models.ActionReject, later)
 	testutil.History(t, f.DB, f.Unassigned, &f.StaffA1.ID, nil, models.ActionReject, later) // hòa giờ với A2
 	rows := adminList(t, f, f.StaffA1, repository.AdminApplicationFilter{Tab: repository.TabHandled})
-	wantOrder(t, "A1 handled", rows, f.Unassigned, f.A2, f.Moved)
+	// Returned: A1 vẫn giữ nhưng đã trả kết quả (thao tác cuối base+8h), nằm giữa A2 (base+10h) và Moved (base+5h).
+	wantOrder(t, "A1 handled", rows, f.Unassigned, f.A2, f.Returned, f.Moved)
 	if m := rows[1].LastAction; m == nil || *m != "reject" || !rows[1].LastActionAt.Equal(later) || rows[1].LastRecipientID != nil {
 		t.Errorf("thao tác cuối phải là dòng mới nhất: %+v", rows[1])
 	}
-	moved := rows[2]
+	if r := rows[2]; r.LastAction == nil || *r.LastAction != "return_result" || r.AssigneeID == nil || *r.AssigneeID != f.StaffA1.ID || r.IsNew {
+		t.Errorf("hồ sơ đã trả tôi còn giữ: %+v", r)
+	}
+	moved := rows[3]
 	if moved.LastAction == nil || *moved.LastAction != "forward" || moved.LastRecipientID == nil || *moved.LastRecipientID != f.StaffB.ID ||
 		moved.LastRecipientName == nil || *moved.LastRecipientName != f.StaffB.FullName ||
 		moved.AssigneeName == nil || *moved.AssigneeName != f.StaffB.FullName || moved.ReceivedAt != nil {

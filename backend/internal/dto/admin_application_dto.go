@@ -26,7 +26,7 @@ type MyLastAction struct {
 }
 
 // AdminApplicationListItem là một hồ sơ trong danh sách phía cán bộ. received_at chỉ có ở tab holding (lúc tôi nhận
-// hồ sơ), my_last_action chỉ có ở tab handled; is_new = tôi đang giữ mà chưa mở xem.
+// hồ sơ), my_last_action chỉ có ở tab handled; is_new = tôi đang giữ, chưa mở xem, chưa trả kết quả.
 type AdminApplicationListItem struct {
 	ID           uint          `json:"id" example:"42"`
 	Code         string        `json:"code" example:"HS-20261102-000042"`
@@ -90,6 +90,18 @@ type AdminApplicationDetailResponse struct {
 	ReturnedAt      *time.Time                    `json:"returned_at" extensions:"x-nullable"`
 	IsNew           bool                          `json:"is_new" example:"false"`
 	AllowedActions  []string                      `json:"allowed_actions" enums:"forward,request_supplement,reject,approve,return_result,upload_response"`
+}
+
+// AdminServiceOption là một lựa chọn của bộ lọc dịch vụ trong danh sách hồ sơ; deleted = dịch vụ đã xóa (hồ sơ cũ vẫn
+// lọc được).
+type AdminServiceOption struct {
+	ID      uint   `json:"id" example:"12"`
+	Name    string `json:"name" example:"Đăng ký khai sinh"`
+	Deleted bool   `json:"deleted" example:"false"`
+}
+
+type AdminServiceOptionListResponse struct {
+	Data []AdminServiceOption `json:"data"`
 }
 
 // UnseenCountResponse là số hồ sơ tôi đang giữ mà chưa mở xem (badge "Hồ sơ" trên sidebar).

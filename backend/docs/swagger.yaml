@@ -375,6 +375,25 @@ definitions:
       updated_at:
         type: string
     type: object
+  dto.AdminServiceOption:
+    properties:
+      deleted:
+        example: false
+        type: boolean
+      id:
+        example: 12
+        type: integer
+      name:
+        example: Đăng ký khai sinh
+        type: string
+    type: object
+  dto.AdminServiceOptionListResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/dto.AdminServiceOption'
+        type: array
+    type: object
   dto.AdminStaffAccountListResponse:
     properties:
       data:
@@ -1848,11 +1867,11 @@ paths:
     get:
       description: 'Phạm vi: super admin mọi hồ sơ; manager hồ sơ của phòng mình,
         hồ sơ đang ở cán bộ phòng mình và hồ sơ mình đang giữ / từng xử lý; staff
-        hồ sơ mình đang giữ / từng xử lý. tab=holding: tôi đang giữ (kèm received_at,
-        mới nhận trước); tab=handled: tôi từng thao tác nhưng không còn giữ (kèm my_last_action,
-        chỉ xem); tab=all: toàn bộ phạm vi, chỉ manager / super admin. Mặc định: super
-        admin all, còn lại holding. from / to là ngày nộp theo giờ Việt Nam. Client
-        tự tải lại định kỳ.'
+        hồ sơ mình đang giữ / từng xử lý. tab=holding: tôi đang giữ, chưa trả kết
+        quả (kèm received_at, mới nhận trước); tab=handled: tôi từng thao tác, nay
+        không còn giữ hoặc đã trả kết quả (kèm my_last_action); tab=all: toàn bộ phạm
+        vi, chỉ manager / super admin. Mặc định: super admin all, còn lại holding.
+        from / to là ngày nộp theo giờ Việt Nam. Client tự tải lại định kỳ.'
       parameters:
       - description: Tab
         enum:
@@ -2061,6 +2080,30 @@ paths:
       security:
       - BearerAuth: []
       summary: Đánh dấu đã xem hồ sơ mới
+      tags:
+      - Admin Applications
+  /admin/applications/service-options:
+    get:
+      description: 'Mọi dịch vụ (kể cả đang tắt, đã xóa: deleted = true), chưa xóa
+        trước rồi theo tên, không phân trang. Mọi role cán bộ dùng được.'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.AdminServiceOptionListResponse'
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Dịch vụ cho bộ lọc danh sách hồ sơ
       tags:
       - Admin Applications
   /admin/applications/unseen-count:
