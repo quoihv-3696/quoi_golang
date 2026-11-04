@@ -11,7 +11,8 @@ export type AdminApplicationEvent = components["schemas"]["dto.AdminApplicationE
 export type AdminApplicationList = { rows: AdminApplicationRow[]; meta: ListMeta };
 type ListQuery = NonNullable<paths["/admin/applications"]["get"]["parameters"]["query"]>;
 
-// holding: tôi đang giữ; handled: tôi từng xử lý, nay không còn giữ (chỉ xem); all: toàn phạm vi (manager / super admin).
+// holding: tôi đang giữ, chưa trả kết quả; handled: tôi từng xử lý, nay không còn giữ hoặc đã trả kết quả;
+// all: toàn phạm vi (manager / super admin).
 export type ApplicationTab = "holding" | "handled" | "all";
 
 export const TAB_LABELS: Record<ApplicationTab, string> = {
@@ -42,24 +43,37 @@ export const adminApplicationDetailKey = (id: number) => [...ADMIN_APPLICATIONS_
 export const UNSEEN_COUNT_QUERY_KEY = [...ADMIN_APPLICATIONS_QUERY_KEY, "unseen-count"] as const;
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
-const toNumber = (raw: string | undefined) => (raw && Number.isInteger(Number(raw)) ? Number(raw) : undefined);
-const toDate = (raw: string | undefined) => (raw && DATE_ONLY.test(raw) ? raw : undefined);
+// Id dương; "0", "-1", "1.5" bị bỏ (API trả 422).
+const toId = (raw: string | undefined) => {
+  const n = Number(raw);
+  return raw && Number.isInteger(n) && n > 0 ? n : undefined;
+};
+// Ngày YYYY-MM-DD có thật: "2026-02-30" khớp định dạng nhưng không tồn tại nên bị bỏ.
+const toDate = (raw: string | undefined) => {
+  if (!raw || !DATE_ONLY.test(raw)) return undefined;
+  const date = new Date(`${raw}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(raw) ? raw : undefined;
+};
 
-// Gửi bộ lọc trên URL sang API; giá trị lạ (status, ngày sai định dạng) bị bỏ để không dính 422 vì link cũ.
+// Gửi bộ lọc trên URL sang API; giá trị lạ (status, id, ngày sai, khoảng ngày ngược) bị bỏ để không dính 422 vì link
+// cũ hoặc URL sửa tay.
 export async function fetchAdminApplications(
   params: Record<string, string>,
   tab: ApplicationTab,
 ): Promise<AdminApplicationList> {
+  const from = toDate(params.from);
+  const to = toDate(params.to);
+  const reversed = from !== undefined && to !== undefined && from > to;
   const query: ListQuery = {
     tab,
     page: Number(params.page),
     size: Number(params.size),
     status: parseStatusFilter(params.status ?? ""),
-    service_type_id: toNumber(params.service_type_id),
+    service_type_id: toId(params.service_type_id),
     citizen_q: params.citizen_q || undefined,
-    assignee_id: toNumber(params.assignee_id),
-    from: toDate(params.from),
-    to: toDate(params.to),
+    assignee_id: toId(params.assignee_id),
+    from: reversed ? undefined : from,
+    to: reversed ? undefined : to,
   };
   const data = await apiRequest(
     () => api.GET("/admin/applications", { params: { query } }),
@@ -73,6 +87,21 @@ export async function fetchAdminApplications(
       total: data.meta?.total ?? 0,
     },
   };
+}
+
+// Dịch vụ cho bộ lọc (mọi role cán bộ; API quản lý dịch vụ chỉ dành cho manager / super admin). Dịch vụ đã xóa vẫn có
+// để lọc hồ sơ cũ, ghi kèm "(đã xóa)". Khóa nằm ngoài ADMIN_APPLICATIONS_QUERY_KEY để làm mới danh sách không tải lại.
+export const SERVICE_OPTIONS_QUERY_KEY = ["admin", "application-service-options"] as const;
+
+export async function fetchServiceOptions(): Promise<{ value: string; label: string }[]> {
+  const data = await apiRequest(
+    () => api.GET("/admin/applications/service-options"),
+    "Không tải được danh sách dịch vụ.",
+  );
+  return (data.data ?? []).map((s) => ({
+    value: String(s.id),
+    label: s.deleted ? `${s.name ?? ""} (đã xóa)` : (s.name ?? ""),
+  }));
 }
 
 export function fetchAdminApplication(id: number): Promise<AdminApplicationDetail> {

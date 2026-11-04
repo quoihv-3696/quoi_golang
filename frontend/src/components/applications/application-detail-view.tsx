@@ -52,11 +52,16 @@ export function AdminApplicationDetailView({ id }: { id: number }) {
   const data = query.data;
 
   // Mở hồ sơ mới thì báo "đã xem" đúng một lần rồi làm mới danh sách và badge. Lỗi thì thả cờ để lần tải lại sau
-  // (20 giây) thử lại, không báo toast vì người dùng không làm gì sai.
+  // (20 giây) thử lại, không báo toast vì người dùng không làm gì sai. Hết "mới" thì cũng thả cờ: hồ sơ thành mới lại
+  // khi trang đang mở (công dân nộp bổ sung) thì báo đã xem lần nữa.
   const seenSent = useRef<number | null>(null);
   const isNew = data?.is_new === true;
   useEffect(() => {
-    if (!isNew || seenSent.current === id) return;
+    if (!isNew) {
+      seenSent.current = null;
+      return;
+    }
+    if (seenSent.current === id) return;
     seenSent.current = id;
     markApplicationSeen(id)
       .then(() => queryClient.invalidateQueries({ queryKey: ADMIN_APPLICATIONS_QUERY_KEY }))

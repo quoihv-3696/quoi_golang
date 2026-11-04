@@ -235,7 +235,7 @@ export interface paths {
         };
         /**
          * Danh sách hồ sơ theo phạm vi cán bộ
-         * @description Phạm vi: super admin mọi hồ sơ; manager hồ sơ của phòng mình, hồ sơ đang ở cán bộ phòng mình và hồ sơ mình đang giữ / từng xử lý; staff hồ sơ mình đang giữ / từng xử lý. tab=holding: tôi đang giữ (kèm received_at, mới nhận trước); tab=handled: tôi từng thao tác nhưng không còn giữ (kèm my_last_action, chỉ xem); tab=all: toàn bộ phạm vi, chỉ manager / super admin. Mặc định: super admin all, còn lại holding. from / to là ngày nộp theo giờ Việt Nam. Client tự tải lại định kỳ.
+         * @description Phạm vi: super admin mọi hồ sơ; manager hồ sơ của phòng mình, hồ sơ đang ở cán bộ phòng mình và hồ sơ mình đang giữ / từng xử lý; staff hồ sơ mình đang giữ / từng xử lý. tab=holding: tôi đang giữ, chưa trả kết quả (kèm received_at, mới nhận trước); tab=handled: tôi từng thao tác, nay không còn giữ hoặc đã trả kết quả (kèm my_last_action); tab=all: toàn bộ phạm vi, chỉ manager / super admin. Mặc định: super admin all, còn lại holding. from / to là ngày nộp theo giờ Việt Nam. Client tự tải lại định kỳ.
          */
         get: {
             parameters: {
@@ -294,6 +294,63 @@ export interface paths {
                 };
                 /** @description Tham số lọc / phân trang / tab không hợp lệ (staff không có tab all) */
                 422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/applications/service-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Dịch vụ cho bộ lọc danh sách hồ sơ
+         * @description Mọi dịch vụ (kể cả đang tắt, đã xóa: deleted = true), chưa xóa trước rồi theo tên, không phân trang. Mọi role cán bộ dùng được.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.AdminServiceOptionListResponse"];
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu */
+                403: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -5399,6 +5456,17 @@ export interface components {
             /** @example active */
             status?: string;
             updated_at?: string;
+        };
+        "dto.AdminServiceOption": {
+            /** @example false */
+            deleted?: boolean;
+            /** @example 12 */
+            id?: number;
+            /** @example Đăng ký khai sinh */
+            name?: string;
+        };
+        "dto.AdminServiceOptionListResponse": {
+            data?: components["schemas"]["dto.AdminServiceOption"][];
         };
         "dto.AdminStaffAccountListResponse": {
             data?: components["schemas"]["dto.AdminStaffAccountResponse"][];

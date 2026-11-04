@@ -35,8 +35,8 @@ export function ApplicationStaffTimeline({ events }: { events: readonly AdminApp
                 <p className="text-sm font-medium">{(event.action && ACTION_LABELS[event.action]) ?? event.action}</p>
                 {(actor || recipient) && (
                   <p className="text-sm break-words">
-                    {actor}
-                    {recipient && ` → ${recipient}`}
+                    {/* Không có người thao tác = công dân (nộp hồ sơ tự giao cho cán bộ). */}
+                    {actor ? `${actor}${recipient ? ` → ${recipient}` : ""}` : `Giao cho ${recipient}`}
                   </p>
                 )}
                 <time className="text-muted-foreground text-xs" dateTime={event.created_at}>
