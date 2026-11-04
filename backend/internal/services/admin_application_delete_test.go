@@ -7,6 +7,7 @@ import (
 
 	"github.com/awesome-academy/quoi_golang/backend/internal/auth"
 	"github.com/awesome-academy/quoi_golang/backend/internal/models"
+	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
 )
 
 func TestAdminApplicationService_Delete(t *testing.T) {
@@ -63,7 +64,7 @@ func TestAdminApplicationService_Delete(t *testing.T) {
 func TestMyApplicationSupplement_ResetsAssigneeSeen(t *testing.T) {
 	f := newMyAppFixture(t)
 	f.requireSupplement(t)
-	requireOK(t, f.db.Model(&f.app).Update("assignee_seen_at", f.app.SubmittedAt))
+	testutil.RequireOK(t, f.db.Model(&f.app).Update("assignee_seen_at", f.app.SubmittedAt))
 	if _, err := f.my.Supplement(asCitizen(f.citizen), f.citizen, f.app.Code, "bổ sung", supplementParts()); err != nil {
 		t.Fatal(err)
 	}

@@ -66,7 +66,7 @@ func TestAdminList_HoldingTabReceivedAtAndOrder(t *testing.T) {
 	}
 
 	// Không có dòng nhận nào thì lấy lúc nộp.
-	requireOK(t, f.DB.Model(f.Unassigned).Update("assignee_id", f.StaffA2.ID))
+	testutil.RequireOK(t, f.DB.Model(f.Unassigned).Update("assignee_id", f.StaffA2.ID))
 	rows = adminList(t, f, f.StaffA2, repository.AdminApplicationFilter{Tab: repository.TabHolding})
 	wantOrder(t, "A2 holding", rows, f.Unassigned, f.A2)
 	if !rows[0].ReceivedAt.Equal(f.Unassigned.SubmittedAt) {
@@ -104,7 +104,7 @@ func TestAdminList_AllTabOrderAndPaging(t *testing.T) {
 		t.Errorf("hồ sơ chưa giao: %+v", rows[2])
 	}
 	// Hòa nộp lúc: id lớn trước.
-	requireOK(t, f.DB.Model(f.A1).Update("submitted_at", f.Returned.SubmittedAt))
+	testutil.RequireOK(t, f.DB.Model(f.A1).Update("submitted_at", f.Returned.SubmittedAt))
 	wantOrder(t, "tie", adminList(t, f, f.MgrA, repository.AdminApplicationFilter{Tab: repository.TabAll}),
 		f.Returned, f.A1, f.MgrHeld, f.Unassigned, f.A2)
 	page, total, err := repository.NewApplicationRepository(f.DB).AdminList(context.Background(), scopeActor(f.MgrA),

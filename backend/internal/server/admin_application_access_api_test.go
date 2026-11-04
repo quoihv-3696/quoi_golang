@@ -108,7 +108,7 @@ func TestAdminApplicationAPI_AuthGates(t *testing.T) {
 		}
 	}
 	token := a.token(t, a.StaffA1)
-	requireOK(t, a.db.Model(a.StaffA1).Update("must_change_password", true))
+	testutil.RequireOK(t, a.db.Model(a.StaffA1).Update("must_change_password", true))
 	if res := testutil.Do(t, a.e, http.MethodGet, adminAppsPath, testutil.WithBearer(token)); res.Status != http.StatusForbidden {
 		t.Errorf("phải đổi mật khẩu: %d, muốn 403", res.Status)
 	}

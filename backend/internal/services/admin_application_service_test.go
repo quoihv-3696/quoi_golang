@@ -77,8 +77,8 @@ func TestAdminApplicationService_DefaultTabAndDateRange(t *testing.T) {
 	}
 
 	// 01/10 theo giờ Việt Nam: to là hết ngày (inclusive), from..to cùng ngày hợp lệ.
-	requireOK(t, f.DB.Model(f.A1).Update("submitted_at", time.Date(2026, 10, 1, 16, 59, 59, 0, time.UTC)))
-	requireOK(t, f.DB.Model(f.A2).Update("submitted_at", time.Date(2026, 10, 1, 17, 0, 0, 0, time.UTC)))
+	testutil.RequireOK(t, f.DB.Model(f.A1).Update("submitted_at", time.Date(2026, 10, 1, 16, 59, 59, 0, time.UTC)))
+	testutil.RequireOK(t, f.DB.Model(f.A2).Update("submitted_at", time.Date(2026, 10, 1, 17, 0, 0, 0, time.UTC)))
 	items, _, err = svc.List(ctx, f.Super, services.AdminApplicationQuery{From: "2026-10-01", To: "2026-10-01", ServiceTypeID: f.SvcA.ID}, page)
 	if err != nil {
 		t.Fatal(err)
@@ -164,7 +164,7 @@ func TestAdminApplicationService_DocumentWithoutStorage(t *testing.T) {
 	svc, f := newAdminAppService(t)
 	doc := &models.ApplicationDocument{ApplicationID: f.A1.ID, Kind: models.DocumentSubmission, FileName: "a.pdf", StoragePath: "x",
 		MimeType: "application/pdf", SizeBytes: 1}
-	requireOK(t, f.DB.Create(doc))
+	testutil.RequireOK(t, f.DB.Create(doc))
 	if _, err := svc.Document(context.Background(), f.StaffB, f.A1.ID, doc.ID); !isStatus(err, 404) {
 		t.Errorf("ngoài phạm vi: %v, muốn 404 (trước 503)", err)
 	}

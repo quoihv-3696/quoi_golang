@@ -32,9 +32,9 @@ func TestAdminApplicationAPI_DocumentFileMissingIs404(t *testing.T) {
 func TestAdminApplicationAPI_DeleteHidesCitizenNotifications(t *testing.T) {
 	a := newAdminAppAPI(t)
 	citizenToken, citizenID := a.registerAndLogin(t)
-	requireOK(t, a.db.Model(a.Returned).Update("citizen_id", citizenID))
+	testutil.RequireOK(t, a.db.Model(a.Returned).Update("citizen_id", citizenID))
 	for _, appID := range []*uint{&a.Returned.ID, &a.A1.ID, nil} {
-		requireOK(t, a.db.Create(&models.Notification{CitizenID: citizenID, ApplicationID: appID, Type: models.NotificationReceived,
+		testutil.RequireOK(t, a.db.Create(&models.Notification{CitizenID: citizenID, ApplicationID: appID, Type: models.NotificationReceived,
 			Title: "tb", Body: "b"}))
 	}
 	list := func() (int, float64) {
@@ -54,7 +54,7 @@ func TestAdminApplicationAPI_DeleteHidesCitizenNotifications(t *testing.T) {
 		t.Errorf("sau khi xóa: %d dòng, %v chưa đọc; muốn 2 và 2", n, unread)
 	}
 	var kept int64
-	requireOK(t, a.db.Model(&models.Notification{}).Where("application_id = ?", a.Returned.ID).Count(&kept))
+	testutil.RequireOK(t, a.db.Model(&models.Notification{}).Where("application_id = ?", a.Returned.ID).Count(&kept))
 	if kept != 1 {
 		t.Errorf("dòng thông báo trong DB = %d, muốn 1", kept)
 	}

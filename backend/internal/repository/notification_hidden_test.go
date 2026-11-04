@@ -20,7 +20,7 @@ func TestNotificationList_HidesSoftDeletedApplications(t *testing.T) {
 	service := testutil.ServiceType(t, db, "KS", testutil.Department(t, db, "TP").ID)
 	live := testutil.Application(t, db, service, nil, false)
 	gone := testutil.Application(t, db, service, nil, false)
-	requireOK(t, db.Delete(gone))
+	testutil.RequireOK(t, db.Delete(gone))
 	seedNotification(t, db, an.ID, &live.ID, "còn", 1, false)
 	hidden := seedNotification(t, db, an.ID, &gone.ID, "đã xóa", 2, false)
 	seedNotification(t, db, an.ID, nil, "không hồ sơ", 3, false)
@@ -36,7 +36,7 @@ func TestNotificationList_HidesSoftDeletedApplications(t *testing.T) {
 		t.Errorf("hồ sơ còn: code=%v; muốn %q", rows[1].ApplicationCode, live.Code)
 	}
 	var kept int64
-	requireOK(t, db.Model(&models.Notification{}).Where("id = ?", hidden.ID).Count(&kept))
+	testutil.RequireOK(t, db.Model(&models.Notification{}).Where("id = ?", hidden.ID).Count(&kept))
 	if kept != 1 {
 		t.Error("dòng thông báo phải còn trong DB")
 	}
@@ -52,7 +52,7 @@ func TestNotification_SoftDeletedApplicationExcludedFromCountAndMarking(t *testi
 	gone := testutil.Application(t, db, service, nil, false)
 	seedNotification(t, db, an.ID, &live.ID, "còn", 1, false)
 	hidden := seedNotification(t, db, an.ID, &gone.ID, "đã xóa", 2, false)
-	requireOK(t, db.Delete(gone))
+	testutil.RequireOK(t, db.Delete(gone))
 
 	if n, err := repo.CountUnread(ctx, an.ID); err != nil || n != 1 {
 		t.Errorf("unread = %d, err %v; muốn 1", n, err)

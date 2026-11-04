@@ -92,3 +92,11 @@ func redactDSN(dsn string) string {
 	}
 	return u.Redacted()
 }
+
+// RequireOK dừng test nếu câu lệnh GORM của phần dựng dữ liệu lỗi (không để lỗi bị nuốt rồi test sai lý do).
+func RequireOK(t *testing.T, tx *gorm.DB) {
+	t.Helper()
+	if tx.Error != nil {
+		t.Fatal(tx.Error)
+	}
+}

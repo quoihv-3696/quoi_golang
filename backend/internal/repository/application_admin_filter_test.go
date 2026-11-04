@@ -12,11 +12,11 @@ import (
 func TestAdminList_Filters(t *testing.T) {
 	f := testutil.NewAdminScope(t, testutil.DB(t))
 	setCitizen := func(a *models.Application, name, email, cccd string) {
-		requireOK(t, f.DB.Model(&models.Citizen{}).Where("id = ?", a.CitizenID).Updates(map[string]any{"full_name": name, "email": email, "citizen_id_number": cccd}))
+		testutil.RequireOK(t, f.DB.Model(&models.Citizen{}).Where("id = ?", a.CitizenID).Updates(map[string]any{"full_name": name, "email": email, "citizen_id_number": cccd}))
 	}
 	setCitizen(f.A1, "Nguyễn Văn Ân", "an@example.com", "001090000111")
 	setCitizen(f.A2, "Trần Thị 100%", "tran_b@example.com", "001090000222")
-	requireOK(t, f.DB.Model(f.A2).Update("status", models.StatusProcessing))
+	testutil.RequireOK(t, f.DB.Model(f.A2).Update("status", models.StatusProcessing))
 
 	all := func(filter repository.AdminApplicationFilter) []repository.AdminApplicationRow {
 		filter.Tab = repository.TabAll
@@ -50,8 +50,8 @@ func TestAdminList_VietnamDateBoundaries(t *testing.T) {
 	f := testutil.NewAdminScope(t, testutil.DB(t))
 	endOfDay1 := time.Date(2026, 10, 1, 16, 59, 59, 0, time.UTC)
 	startOfDay2 := time.Date(2026, 10, 1, 17, 0, 0, 0, time.UTC)
-	requireOK(t, f.DB.Model(f.A1).Update("submitted_at", endOfDay1))
-	requireOK(t, f.DB.Model(f.A2).Update("submitted_at", startOfDay2))
+	testutil.RequireOK(t, f.DB.Model(f.A1).Update("submitted_at", endOfDay1))
+	testutil.RequireOK(t, f.DB.Model(f.A2).Update("submitted_at", startOfDay2))
 	day := func(d int) *time.Time {
 		v := time.Date(2026, 10, d, 0, 0, 0, 0, models.VietnamTime)
 		return &v

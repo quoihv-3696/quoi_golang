@@ -74,7 +74,7 @@ func TestApplicationScope_ManagerSeesAppsHeldByDepartmentStaff(t *testing.T) {
 
 func TestApplicationScope_ManagerWithoutDepartmentSeesOnlyOwn(t *testing.T) {
 	f := testutil.NewAdminScope(t, testutil.DB(t))
-	requireOK(t, f.DB.Model(f.Unassigned).Update("assignee_id", f.MgrNoDept.ID))
+	testutil.RequireOK(t, f.DB.Model(f.Unassigned).Update("assignee_id", f.MgrNoDept.ID))
 	if got, want := visibleIDs(t, f, f.MgrNoDept), idsOf(f.Unassigned); !slices.Equal(got, want) {
 		t.Errorf("thấy %v, muốn %v", got, want)
 	}
@@ -94,7 +94,7 @@ func TestApplicationRepository_FindInScopeAndDocument(t *testing.T) {
 	}
 	doc := &models.ApplicationDocument{ApplicationID: f.A1.ID, Kind: models.DocumentSubmission, FileName: "a.pdf",
 		StoragePath: "x/a.pdf", MimeType: "application/pdf", SizeBytes: 3}
-	requireOK(t, f.DB.Create(doc))
+	testutil.RequireOK(t, f.DB.Create(doc))
 	if _, err := repo.FindDocumentInScope(ctx, scopeActor(f.StaffA1), f.A1.ID, doc.ID); err != nil {
 		t.Errorf("tài liệu trong phạm vi: %v", err)
 	}
