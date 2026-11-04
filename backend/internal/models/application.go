@@ -32,9 +32,11 @@ type Application struct {
 	SubmittedAt     time.Time
 	DecidedAt       *time.Time
 	ReturnedAt      *time.Time
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
-	DeletedAt       gorm.DeletedAt
+	// AssigneeSeenAt: lúc người đang giữ mở xem hồ sơ; null = chưa xem (hồ sơ "mới" với người giữ).
+	AssigneeSeenAt *time.Time
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+	DeletedAt      gorm.DeletedAt
 }
 
 // VietnamTime là giờ Việt Nam (UTC+7, không đổi giờ theo mùa): ngày trong mã hồ sơ và ngày người dùng nhập đều hiểu

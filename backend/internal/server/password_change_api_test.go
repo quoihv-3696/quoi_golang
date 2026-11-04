@@ -49,7 +49,7 @@ func TestPasswordChangeAPI_StaffForcedChangeRevokesOldSessions(t *testing.T) {
 			t.Errorf("%s sau khi đổi mật khẩu: %d; muốn 401", name, res.Status)
 		}
 	}
-	if res := testutil.Do(t, s.e, http.MethodGet, "/api/admin/applications", testutil.WithBearer(tokenC)); res.Status != http.StatusNotImplemented {
+	if res := testutil.Do(t, s.e, http.MethodGet, "/api/admin/applications", testutil.WithBearer(tokenC)); res.Status != http.StatusOK {
 		t.Errorf("đổi xong thì qua được chặn đổi mật khẩu: %d %s", res.Status, res.Body)
 	}
 	if res := s.loginStaff(t, "moi.cap@dvc.local", staffPassword); res.Status != http.StatusUnauthorized {

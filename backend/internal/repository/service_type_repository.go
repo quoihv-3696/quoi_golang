@@ -144,3 +144,19 @@ func (r *ServiceTypeRepository) Update(ctx context.Context, s *models.ServiceTyp
 func (r *ServiceTypeRepository) SoftDelete(ctx context.Context, id uint) error {
 	return r.db.WithContext(ctx).Delete(&models.ServiceType{}, id).Error
 }
+
+// ServiceOption là một dịch vụ trong bộ lọc hồ sơ phía cán bộ; Deleted = đã xóa mềm.
+type ServiceOption struct {
+	ID      uint
+	Name    string
+	Deleted bool
+}
+
+// Options trả mọi dịch vụ, kể cả đang tắt và đã xóa mềm (hồ sơ cũ của chúng vẫn lọc được): chưa xóa trước, rồi theo tên.
+func (r *ServiceTypeRepository) Options(ctx context.Context) ([]ServiceOption, error) {
+	var rows []ServiceOption
+	err := r.db.WithContext(ctx).Unscoped().Model(&models.ServiceType{}).
+		Select("id, name, deleted_at IS NOT NULL AS deleted").
+		Order("deleted_at IS NOT NULL, name, id").Scan(&rows).Error
+	return rows, err
+}

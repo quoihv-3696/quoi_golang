@@ -5,7 +5,8 @@ import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { Fragment } from "react";
 
-import { categoryPath, SERVICE_TYPES_HOME } from "@/components/service-types/service-type-paths";
+import { categoryPath } from "@/components/service-types/service-type-paths";
+import { ADMIN_SERVICE_TYPES } from "@/lib/admin-paths";
 import { fetchServiceCategories, SERVICE_CATEGORIES_QUERY_KEY } from "@/lib/service-categories";
 
 type ServiceBreadcrumbProps = {
@@ -19,7 +20,7 @@ export function ServiceBreadcrumb({ categoryId, current }: ServiceBreadcrumbProp
   const categories = useQuery({ queryKey: SERVICE_CATEGORIES_QUERY_KEY, queryFn: fetchServiceCategories });
   const groupName = categories.data?.find((c) => c.id === categoryId)?.name ?? "…";
   const items: { label: string; href?: string }[] = [
-    { label: "Dịch vụ", href: SERVICE_TYPES_HOME },
+    { label: "Dịch vụ", href: ADMIN_SERVICE_TYPES },
     { label: groupName, href: current ? categoryPath(categoryId) : undefined },
     ...(current ? [{ label: current }] : []),
   ];

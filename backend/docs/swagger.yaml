@@ -90,6 +90,186 @@ definitions:
         example: 5
         type: integer
     type: object
+  dto.AdminApplicationCitizen:
+    properties:
+      citizen_id_number:
+        example: "001090000123"
+        type: string
+      email:
+        example: an.nguyen@example.com
+        type: string
+      full_name:
+        example: Nguyễn Văn An
+        type: string
+      id:
+        example: 3
+        type: integer
+      phone:
+        example: "0912345678"
+        type: string
+    type: object
+  dto.AdminApplicationDetailResponse:
+    properties:
+      allowed_actions:
+        items:
+          enum:
+          - forward
+          - request_supplement
+          - reject
+          - approve
+          - return_result
+          - upload_response
+          type: string
+        type: array
+      assignee:
+        allOf:
+        - $ref: '#/definitions/dto.PersonRef'
+        x-nullable: true
+      citizen:
+        $ref: '#/definitions/dto.AdminApplicationCitizen'
+      code:
+        example: HS-20261102-000042
+        type: string
+      decided_at:
+        type: string
+        x-nullable: true
+      documents:
+        items:
+          $ref: '#/definitions/dto.ApplicationDocumentResponse'
+        type: array
+      form_data:
+        additionalProperties: {}
+        type: object
+      form_fields:
+        items:
+          $ref: '#/definitions/dto.PublicFormField'
+        type: array
+      id:
+        example: 42
+        type: integer
+      is_new:
+        example: false
+        type: boolean
+      rejection_reason:
+        type: string
+        x-nullable: true
+      result_note:
+        type: string
+        x-nullable: true
+      returned_at:
+        type: string
+        x-nullable: true
+      service:
+        $ref: '#/definitions/dto.MyApplicationService'
+      status:
+        enum:
+        - received
+        - processing
+        - supplement_required
+        - approved
+        - rejected
+        example: processing
+        type: string
+      status_name:
+        example: Đang xử lý
+        type: string
+      submitted_at:
+        type: string
+      timeline:
+        items:
+          $ref: '#/definitions/dto.AdminApplicationEvent'
+        type: array
+    type: object
+  dto.AdminApplicationEvent:
+    properties:
+      action:
+        enum:
+        - submit
+        - forward
+        - request_supplement
+        - supplement
+        - approve
+        - reject
+        - return_result
+        - upload_response
+        example: forward
+        type: string
+      actor:
+        allOf:
+        - $ref: '#/definitions/dto.PersonRef'
+        x-nullable: true
+      created_at:
+        type: string
+      from_status:
+        type: string
+        x-nullable: true
+      note:
+        type: string
+        x-nullable: true
+      recipient:
+        allOf:
+        - $ref: '#/definitions/dto.PersonRef'
+        x-nullable: true
+      to_status:
+        type: string
+        x-nullable: true
+    type: object
+  dto.AdminApplicationListItem:
+    properties:
+      assignee:
+        allOf:
+        - $ref: '#/definitions/dto.PersonRef'
+        x-nullable: true
+      citizen:
+        $ref: '#/definitions/dto.PersonRef'
+      code:
+        example: HS-20261102-000042
+        type: string
+      department:
+        example: Phòng Tư pháp - Hộ tịch
+        type: string
+      id:
+        example: 42
+        type: integer
+      is_new:
+        example: true
+        type: boolean
+      my_last_action:
+        allOf:
+        - $ref: '#/definitions/dto.MyLastAction'
+        x-nullable: true
+      received_at:
+        type: string
+        x-nullable: true
+      returned_at:
+        type: string
+        x-nullable: true
+      service:
+        $ref: '#/definitions/dto.NamedRef'
+      status:
+        enum:
+        - received
+        - processing
+        - supplement_required
+        - approved
+        - rejected
+        example: processing
+        type: string
+      status_name:
+        example: Đang xử lý
+        type: string
+      submitted_at:
+        type: string
+    type: object
+  dto.AdminApplicationListResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/dto.AdminApplicationListItem'
+        type: array
+      meta:
+        $ref: '#/definitions/pagination.Meta'
+    type: object
   dto.AdminCitizenDetailResponse:
     properties:
       address:
@@ -194,6 +374,25 @@ definitions:
         type: string
       updated_at:
         type: string
+    type: object
+  dto.AdminServiceOption:
+    properties:
+      deleted:
+        example: false
+        type: boolean
+      id:
+        example: 12
+        type: integer
+      name:
+        example: Đăng ký khai sinh
+        type: string
+    type: object
+  dto.AdminServiceOptionListResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/dto.AdminServiceOption'
+        type: array
     type: object
   dto.AdminStaffAccountListResponse:
     properties:
@@ -611,6 +810,34 @@ definitions:
         example: Đăng ký khai sinh
         type: string
     type: object
+  dto.MyLastAction:
+    properties:
+      action:
+        enum:
+        - forward
+        - request_supplement
+        - approve
+        - reject
+        - return_result
+        - upload_response
+        example: forward
+        type: string
+      at:
+        type: string
+      recipient:
+        allOf:
+        - $ref: '#/definitions/dto.PersonRef'
+        x-nullable: true
+    type: object
+  dto.NamedRef:
+    properties:
+      id:
+        example: 12
+        type: integer
+      name:
+        example: Đăng ký khai sinh
+        type: string
+    type: object
   dto.NotificationListResponse:
     properties:
       data:
@@ -668,6 +895,15 @@ definitions:
       email_enabled:
         example: true
         type: boolean
+    type: object
+  dto.PersonRef:
+    properties:
+      full_name:
+        example: Trần Văn Nam
+        type: string
+      id:
+        example: 7
+        type: integer
     type: object
   dto.ProfileResponse:
     properties:
@@ -1232,6 +1468,12 @@ definitions:
         example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
         type: string
     type: object
+  dto.UnseenCountResponse:
+    properties:
+      count:
+        example: 3
+        type: integer
+    type: object
   dto.UpdateCitizenRequest:
     properties:
       address:
@@ -1621,6 +1863,273 @@ paths:
       summary: Danh mục hành động của nhật ký
       tags:
       - Admin Activity Log
+  /admin/applications:
+    get:
+      description: 'Phạm vi: super admin mọi hồ sơ; manager hồ sơ của phòng mình,
+        hồ sơ đang ở cán bộ phòng mình và hồ sơ mình đang giữ / từng xử lý; staff
+        hồ sơ mình đang giữ / từng xử lý. tab=holding: tôi đang giữ, chưa trả kết
+        quả (kèm received_at, mới nhận trước); tab=handled: tôi từng thao tác, nay
+        không còn giữ hoặc đã trả kết quả (kèm my_last_action); tab=all: toàn bộ phạm
+        vi, chỉ manager / super admin. Mặc định: super admin all, còn lại holding.
+        from / to là ngày nộp theo giờ Việt Nam. Client tự tải lại định kỳ.'
+      parameters:
+      - description: Tab
+        enum:
+        - holding
+        - handled
+        - all
+        in: query
+        name: tab
+        type: string
+      - description: Trang, mặc định 1
+        in: query
+        name: page
+        type: integer
+      - description: Số dòng mỗi trang, mặc định 20, tối đa 100
+        in: query
+        name: size
+        type: integer
+      - description: Lọc theo trạng thái
+        enum:
+        - received
+        - processing
+        - supplement_required
+        - approved
+        - rejected
+        in: query
+        name: status
+        type: string
+      - description: Lọc theo dịch vụ
+        in: query
+        name: service_type_id
+        type: integer
+      - description: Họ tên (không dấu) / email / CCCD người nộp chứa chuỗi này
+        in: query
+        name: citizen_q
+        type: string
+      - description: Lọc theo người đang giữ
+        in: query
+        name: assignee_id
+        type: integer
+      - description: Nộp từ ngày (YYYY-MM-DD)
+        in: query
+        name: from
+        type: string
+      - description: Nộp đến hết ngày (YYYY-MM-DD)
+        in: query
+        name: to
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.AdminApplicationListResponse'
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "422":
+          description: Tham số lọc / phân trang / tab không hợp lệ (staff không có
+            tab all)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Danh sách hồ sơ theo phạm vi cán bộ
+      tags:
+      - Admin Applications
+  /admin/applications/{id}:
+    delete:
+      description: Chỉ super admin. Hồ sơ chưa trả kết quả → 409. Tài liệu, lịch sử,
+        thông báo được giữ.
+      parameters:
+      - description: ID hồ sơ
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Không phải super admin, tài khoản bị khóa hoặc phải đổi mật
+            khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "404":
+          description: Không có hồ sơ này
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "409":
+          description: Hồ sơ chưa trả kết quả
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Xóa mềm hồ sơ đã trả kết quả
+      tags:
+      - Admin Applications
+    get:
+      description: Người nộp, dữ liệu đã khai (bản chụp form), tài liệu, dòng thời
+        gian đầy đủ (người thao tác, người nhận, ghi chú), allowed_actions của cán
+        bộ đang xem (rỗng = chỉ xem). Ngoài phạm vi hoặc không có → 404.
+      parameters:
+      - description: ID hồ sơ
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.AdminApplicationDetailResponse'
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "404":
+          description: Không có hồ sơ này trong phạm vi của bạn
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Chi tiết hồ sơ phía cán bộ
+      tags:
+      - Admin Applications
+  /admin/applications/{id}/documents/{docId}:
+    get:
+      description: Như phía công dân (attachment, tên gốc UTF-8, nosniff); hồ sơ ngoài
+        phạm vi / tài liệu không thuộc hồ sơ → 404.
+      parameters:
+      - description: ID hồ sơ
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: ID tài liệu
+        in: path
+        name: docId
+        required: true
+        type: integer
+      produces:
+      - application/octet-stream
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "404":
+          description: Không có hồ sơ / tài liệu này trong phạm vi của bạn
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Tải một tài liệu của hồ sơ (cán bộ)
+      tags:
+      - Admin Applications
+  /admin/applications/{id}/seen:
+    post:
+      description: Chỉ người đang giữ hồ sơ mới ghi nhận (lần đầu mở); người khác
+        trong phạm vi gọi thì không đổi gì. Ngoài phạm vi → 404.
+      parameters:
+      - description: ID hồ sơ
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "404":
+          description: Không có hồ sơ này trong phạm vi của bạn
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Đánh dấu đã xem hồ sơ mới
+      tags:
+      - Admin Applications
+  /admin/applications/service-options:
+    get:
+      description: 'Mọi dịch vụ (kể cả đang tắt, đã xóa: deleted = true), chưa xóa
+        trước rồi theo tên, không phân trang. Mọi role cán bộ dùng được.'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.AdminServiceOptionListResponse'
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Dịch vụ cho bộ lọc danh sách hồ sơ
+      tags:
+      - Admin Applications
+  /admin/applications/unseen-count:
+    get:
+      description: Hồ sơ tôi đang giữ, chưa mở xem, chưa trả kết quả. Dùng cho badge
+        "Hồ sơ" (client tải lại định kỳ).
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.UnseenCountResponse'
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Số hồ sơ mới chưa xem
+      tags:
+      - Admin Applications
   /admin/auth/login:
     post:
       consumes:

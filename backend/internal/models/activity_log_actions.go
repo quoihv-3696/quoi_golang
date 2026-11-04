@@ -35,6 +35,7 @@ const (
 	ActionStaffAccountDelete    = "staff_account.delete"
 	ActionApplicationSubmit     = "application.submit"
 	ActionApplicationSupplement = "application.supplement"
+	ActionApplicationDelete     = "application.delete"
 	ActionCitizenNotifySettings = "citizen.notification_settings"
 )
 
@@ -89,6 +90,7 @@ func ActivityActions() []ActivityAction {
 		{ActionStaffAccountDelete, "Xóa tài khoản cán bộ"},
 		{ActionApplicationSubmit, "Nộp hồ sơ"},
 		{ActionApplicationSupplement, "Nộp bổ sung hồ sơ"},
+		{ActionApplicationDelete, "Xóa hồ sơ"},
 		{ActionCitizenNotifySettings, "Đổi cài đặt email thông báo"},
 	}
 }

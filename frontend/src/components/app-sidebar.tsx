@@ -12,11 +12,13 @@ import {
   SidebarGroupContent,
   SidebarHeader,
   SidebarMenu,
+  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar";
 import { useLogout } from "@/hooks/use-logout";
+import { useUnseenApplicationCount } from "@/hooks/use-unseen-application-count";
 import { STAFF_ROLE_LABELS } from "@/lib/admin-roles";
 import { activeNavItem, navigationFor } from "@/lib/admin-navigation";
 import { ADMIN_CHANGE_PASSWORD } from "@/lib/admin-paths";
@@ -26,6 +28,7 @@ export function AppSidebar({ admin }: { admin: CurrentAdmin }) {
   const pathname = usePathname();
   const logout = useLogout();
   const active = activeNavItem(pathname);
+  const unseen = useUnseenApplicationCount().data ?? 0;
 
   return (
     <Sidebar collapsible="icon">
@@ -49,6 +52,11 @@ export function AppSidebar({ admin }: { admin: CurrentAdmin }) {
                     <item.icon />
                     <span>{item.title}</span>
                   </SidebarMenuButton>
+                  {item.showsUnseenCount && unseen > 0 && (
+                    <SidebarMenuBadge aria-label={`${unseen} hồ sơ mới chưa xem`}>
+                      {unseen > 99 ? "99+" : unseen}
+                    </SidebarMenuBadge>
+                  )}
                 </SidebarMenuItem>
               ))}
             </SidebarMenu>

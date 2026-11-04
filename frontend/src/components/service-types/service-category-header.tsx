@@ -8,7 +8,8 @@ import { useState } from "react";
 import { CategoryDeleteButton } from "@/components/service-types/category-delete-button";
 import { CategoryFormDialog } from "@/components/service-types/category-form-dialog";
 import { useRefreshCategories } from "@/components/service-types/use-refresh-categories";
-import { newServicePath, SERVICE_TYPES_HOME } from "@/components/service-types/service-type-paths";
+import { newServicePath } from "@/components/service-types/service-type-paths";
+import { ADMIN_SERVICE_TYPES } from "@/lib/admin-paths";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { ServiceCategory } from "@/lib/service-categories";
 
@@ -40,7 +41,7 @@ export function ServiceCategoryHeader({ category, canEdit }: { category: Service
           <CategoryDeleteButton
             category={category}
             onDeleted={async () => {
-              router.push(SERVICE_TYPES_HOME);
+              router.push(ADMIN_SERVICE_TYPES);
               await refresh();
             }}
           />

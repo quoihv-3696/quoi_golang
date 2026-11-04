@@ -93,7 +93,7 @@ type DateFilterProps = {
   onChange: (value: string | null) => void;
 };
 
-function DateFilter({ label, value, min, max, onChange }: DateFilterProps) {
+export function DateFilter({ label, value, min, max, onChange }: DateFilterProps) {
   const id = useId();
   return (
     <div className="flex flex-col gap-1">

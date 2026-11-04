@@ -12,10 +12,8 @@ import { DepartmentMembers } from "@/components/departments/department-members";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCurrentAdmin } from "@/hooks/use-current-admin";
-import { ADMIN_HOME } from "@/lib/admin-paths";
+import { ADMIN_DEPARTMENTS } from "@/lib/admin-paths";
 import { deleteDepartment, DEPARTMENTS_QUERY_KEY, fetchDepartment } from "@/lib/departments";
-
-const LIST = `${ADMIN_HOME}/departments`;
 
 // Chi tiết phòng ban: thông tin, sửa / xóa (super admin) và danh sách cán bộ.
 export default function DepartmentDetailPage() {
@@ -37,12 +35,15 @@ export default function DepartmentDetailPage() {
     toast.success("Đã xóa phòng ban.");
     // Bỏ cache của phòng vừa xóa trước khi rời trang (không refetch ra 404), rồi làm mới danh sách.
     queryClient.removeQueries({ queryKey: [...DEPARTMENTS_QUERY_KEY, departmentId] });
-    router.push(LIST);
+    router.push(ADMIN_DEPARTMENTS);
     await queryClient.invalidateQueries({ queryKey: DEPARTMENTS_QUERY_KEY });
   }
 
   const back = (
-    <Link href={LIST} className={buttonVariants({ variant: "ghost", size: "sm", className: "self-start" })}>
+    <Link
+      href={ADMIN_DEPARTMENTS}
+      className={buttonVariants({ variant: "ghost", size: "sm", className: "self-start" })}
+    >
       <ArrowLeft />
       Danh sách phòng ban
     </Link>

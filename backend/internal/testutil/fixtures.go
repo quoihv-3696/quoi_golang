@@ -73,3 +73,11 @@ func mustCreate(t *testing.T, db *gorm.DB, value any) {
 		t.Fatal(err)
 	}
 }
+
+// History ghi một dòng lịch sử cho hồ sơ lúc at; staffID nil = công dân thao tác, recipientID là người nhận (forward /
+// tự giao lúc nộp). Người gọi tự giữ cho dòng ghi đúng ràng buộc chk_application_histories_*.
+func History(t *testing.T, db *gorm.DB, app *models.Application, staffID, recipientID *uint, action models.HistoryAction, at time.Time) {
+	t.Helper()
+	mustCreate(t, db, &models.ApplicationHistory{ApplicationID: app.ID, StaffAccountID: staffID, RecipientID: recipientID,
+		Action: action, CreatedAt: at})
+}

@@ -98,10 +98,15 @@ func (s *MyApplicationService) Document(ctx context.Context, citizenID uint, cod
 	if err != nil {
 		return nil, err
 	}
-	if s.storage == nil {
+	return openStoredDocument(ctx, s.storage, doc)
+}
+
+// openStoredDocument mở tệp của tài liệu đã kiểm quyền: chưa cấu hình nơi lưu → 503, tệp mất khỏi kho → 404 (và ghi log).
+func openStoredDocument(ctx context.Context, files storage.Storage, doc *models.ApplicationDocument) (*DocumentFile, error) {
+	if files == nil {
 		return nil, apperr.Unavailable(msgNoStorage)
 	}
-	body, err := s.storage.Open(doc.StoragePath)
+	body, err := files.Open(doc.StoragePath)
 	if errors.Is(err, fs.ErrNotExist) {
 		slog.ErrorContext(ctx, "tệp của tài liệu không còn trong kho lưu trữ", slog.Uint64("document_id", uint64(doc.ID)),
 			slog.String("path", doc.StoragePath))

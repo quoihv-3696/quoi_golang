@@ -130,6 +130,10 @@ func addSupplement(ctx context.Context, tx *repository.ApplicationStore, citizen
 	if !ok {
 		return apperr.Conflict(msgNotSupplementState)
 	}
+	// Hồ sơ quay lại người đang giữ như việc mới (badge "hồ sơ mới" của cán bộ).
+	if err := tx.Applications.ResetAssigneeSeen(ctx, id); err != nil {
+		return err
+	}
 	from, to := models.StatusSupplementRequired, models.StatusProcessing
 	h := &models.ApplicationHistory{ApplicationID: id, Action: models.ActionSupplement, FromStatus: &from, ToStatus: &to}
 	if note != "" {

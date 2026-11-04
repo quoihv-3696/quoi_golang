@@ -3,7 +3,7 @@ import { Download, FileText } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatSize } from "@/components/file-upload";
 import { formatDateTimeMinute } from "@/lib/activity-logs";
-import { type ApplicationDocument, type ApplicationFormField, documentDownloadUrl } from "@/lib/citizen-applications";
+import type { ApplicationDocument, ApplicationFormField } from "@/lib/citizen-applications";
 
 type Group = { kind: NonNullable<ApplicationDocument["kind"]>; title: string };
 
@@ -14,12 +14,13 @@ const GROUPS: readonly Group[] = [
 ];
 
 // Tài liệu của hồ sơ chia theo loại; giấy tờ đã nộp ghi kèm tên mục (nhãn trường tệp trong biểu mẫu lúc nộp).
+// urlFor dựng liên kết tải: phía công dân và phía cán bộ dùng API khác nhau.
 export function ApplicationDocuments({
-  code,
+  urlFor,
   documents,
   fields,
 }: {
-  code: string;
+  urlFor: (docId: number) => string;
   documents: readonly ApplicationDocument[];
   fields: readonly ApplicationFormField[];
 }) {
@@ -56,7 +57,7 @@ export function ApplicationDocuments({
                   </span>
                   {doc.id !== undefined && (
                     <a
-                      href={documentDownloadUrl(code, doc.id)}
+                      href={urlFor(doc.id)}
                       download
                       aria-label={`Tải ${doc.file_name}`}
                       className="text-primary flex shrink-0 items-center gap-1 text-xs font-medium underline-offset-4 hover:underline"

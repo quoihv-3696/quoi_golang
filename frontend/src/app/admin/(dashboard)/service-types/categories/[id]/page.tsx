@@ -11,10 +11,8 @@ import { ServiceTypeTable } from "@/components/service-types/service-type-table"
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCurrentAdmin } from "@/hooks/use-current-admin";
-import { ADMIN_HOME } from "@/lib/admin-paths";
+import { ADMIN_SERVICE_TYPES } from "@/lib/admin-paths";
 import { fetchServiceCategories, SERVICE_CATEGORIES_QUERY_KEY } from "@/lib/service-categories";
-
-const LIST = `${ADMIN_HOME}/service-types`;
 
 // Một nhóm dịch vụ: thông tin nhóm + bảng dịch vụ của nhóm. API không có GET nhóm theo id nên lấy từ danh sách nhóm.
 export default function ServiceCategoryPage() {
@@ -26,7 +24,10 @@ export default function ServiceCategoryPage() {
   const category = categories.data?.find((c) => c.id === categoryId);
 
   const back = (
-    <Link href={LIST} className={buttonVariants({ variant: "ghost", size: "sm", className: "self-start" })}>
+    <Link
+      href={ADMIN_SERVICE_TYPES}
+      className={buttonVariants({ variant: "ghost", size: "sm", className: "self-start" })}
+    >
       <ArrowLeft />
       Nhóm dịch vụ
     </Link>

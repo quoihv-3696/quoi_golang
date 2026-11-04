@@ -9,7 +9,15 @@ import {
   Wrench,
 } from "lucide-react";
 
-import { ADMIN_HOME } from "@/lib/admin-paths";
+import {
+  ADMIN_ACTIVITY_LOGS,
+  ADMIN_APPLICATIONS,
+  ADMIN_DEPARTMENTS,
+  ADMIN_HOME,
+  ADMIN_IMPORT_EXPORT,
+  ADMIN_SERVICE_TYPES,
+  ADMIN_USERS,
+} from "@/lib/admin-paths";
 import type { StaffRole } from "@/lib/admin-roles";
 
 export type NavItem = {
@@ -17,6 +25,8 @@ export type NavItem = {
   href: string;
   icon: LucideIcon;
   roles: readonly StaffRole[];
+  // Hiện badge số hồ sơ mới chưa xem (mục "Hồ sơ").
+  showsUnseenCount?: boolean;
 };
 
 const ALL_ROLES: readonly StaffRole[] = ["staff", "manager", "super_admin"];
@@ -24,15 +34,21 @@ const ALL_ROLES: readonly StaffRole[] = ["staff", "manager", "super_admin"];
 // Menu theo ma trận quyền ở phase 05. Đây chỉ là hiển thị; API vẫn tự kiểm quyền từng route.
 export const NAV_ITEMS: readonly NavItem[] = [
   { title: "Tổng quan", href: ADMIN_HOME, icon: LayoutDashboard, roles: ALL_ROLES },
-  { title: "Hồ sơ", href: `${ADMIN_HOME}/applications`, icon: FileText, roles: ALL_ROLES },
-  { title: "Người dùng", href: `${ADMIN_HOME}/users`, icon: Users, roles: ["super_admin"] },
-  { title: "Phòng ban", href: `${ADMIN_HOME}/departments`, icon: Building2, roles: ["manager", "super_admin"] },
-  { title: "Dịch vụ", href: `${ADMIN_HOME}/service-types`, icon: Wrench, roles: ["manager", "super_admin"] },
-  { title: "Nhật ký hoạt động", href: `${ADMIN_HOME}/activity-logs`, icon: History, roles: ["super_admin"] },
+  {
+    title: "Hồ sơ",
+    href: ADMIN_APPLICATIONS,
+    icon: FileText,
+    roles: ALL_ROLES,
+    showsUnseenCount: true,
+  },
+  { title: "Người dùng", href: ADMIN_USERS, icon: Users, roles: ["super_admin"] },
+  { title: "Phòng ban", href: ADMIN_DEPARTMENTS, icon: Building2, roles: ["manager", "super_admin"] },
+  { title: "Dịch vụ", href: ADMIN_SERVICE_TYPES, icon: Wrench, roles: ["manager", "super_admin"] },
+  { title: "Nhật ký hoạt động", href: ADMIN_ACTIVITY_LOGS, icon: History, roles: ["super_admin"] },
   // Manager chỉ export hồ sơ trong phạm vi của mình; import chỉ super admin.
   {
     title: "Import/Export",
-    href: `${ADMIN_HOME}/import-export`,
+    href: ADMIN_IMPORT_EXPORT,
     icon: ArrowLeftRight,
     roles: ["manager", "super_admin"],
   },

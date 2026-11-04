@@ -48,13 +48,18 @@ func (r *ApplicationRepository) FindOwnDetail(ctx context.Context, citizenID uin
 	if res.RowsAffected == 0 {
 		return nil, ErrNotFound
 	}
-	if err := r.db.WithContext(ctx).Where("application_id = ?", d.ID).Order("created_at, id").Find(&d.Documents).Error; err != nil {
-		return nil, err
-	}
-	if err := r.db.WithContext(ctx).Where("application_id = ?", d.ID).Order("created_at, id").Find(&d.Histories).Error; err != nil {
+	if err := r.loadDetailChildren(ctx, &d); err != nil {
 		return nil, err
 	}
 	return &d, nil
+}
+
+// loadDetailChildren nạp tài liệu và lịch sử thao tác (cũ trước) của hồ sơ d.
+func (r *ApplicationRepository) loadDetailChildren(ctx context.Context, d *ApplicationDetail) error {
+	if err := r.db.WithContext(ctx).Where("application_id = ?", d.ID).Order("created_at, id").Find(&d.Documents).Error; err != nil {
+		return err
+	}
+	return r.db.WithContext(ctx).Where("application_id = ?", d.ID).Order("created_at, id").Find(&d.Histories).Error
 }
 
 // FindOwnDocument đọc tài liệu docID của hồ sơ có mã code thuộc công dân; sai hồ sơ / sai chủ / không có → ErrNotFound.

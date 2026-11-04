@@ -26,8 +26,13 @@ func NewNotificationRepository(db *gorm.DB) *NotificationRepository {
 	return &NotificationRepository{db: db}
 }
 
-// List trả một trang thông báo của công dân, mới nhất trước, kèm tổng số dòng khớp bộ lọc. Mã hồ sơ lấy bằng JOIN
-// thô nên cả hồ sơ đã xóa mềm vẫn có mã (lịch sử thông báo vẫn đọc được).
+// visibleNotification: thông báo không gắn hồ sơ, hoặc gắn hồ sơ chưa xóa mềm. Hồ sơ bị super admin xóa mềm thì thông
+// báo của nó ẩn khỏi công dân (dòng vẫn giữ trong DB); dùng cho mọi truy vấn đọc / đánh dấu đã đọc.
+const visibleNotification = "(notifications.application_id IS NULL OR EXISTS (SELECT 1 FROM applications va " +
+	"WHERE va.id = notifications.application_id AND va.deleted_at IS NULL))"
+
+// List trả một trang thông báo của công dân, mới nhất trước, kèm tổng số dòng khớp bộ lọc. Thông báo của hồ sơ đã xóa
+// mềm bị ẩn (visibleNotification).
 func (r *NotificationRepository) List(ctx context.Context, citizenID uint, unreadOnly bool, p pagination.Page) ([]NotificationRow, int64, error) {
 	var total int64
 	if err := r.filtered(ctx, citizenID, unreadOnly).Count(&total).Error; err != nil {
@@ -45,7 +50,8 @@ func (r *NotificationRepository) List(ctx context.Context, citizenID uint, unrea
 // filtered dựng mới truy vấn thông báo của công dân cho mỗi lần dùng: Count rồi đọc trên cùng một *gorm.DB có thể
 // mang theo trạng thái của lần trước.
 func (r *NotificationRepository) filtered(ctx context.Context, citizenID uint, unreadOnly bool) *gorm.DB {
-	query := r.db.WithContext(ctx).Model(&models.Notification{}).Where("notifications.citizen_id = ?", citizenID)
+	query := r.db.WithContext(ctx).Model(&models.Notification{}).Where("notifications.citizen_id = ?", citizenID).
+		Where(visibleNotification)
 	if unreadOnly {
 		query = query.Where("notifications.read_at IS NULL")
 	}
@@ -56,15 +62,15 @@ func (r *NotificationRepository) filtered(ctx context.Context, citizenID uint, u
 func (r *NotificationRepository) CountUnread(ctx context.Context, citizenID uint) (int64, error) {
 	var n int64
 	err := r.db.WithContext(ctx).Model(&models.Notification{}).
-		Where("citizen_id = ? AND read_at IS NULL", citizenID).Count(&n).Error
+		Where("notifications.citizen_id = ? AND notifications.read_at IS NULL", citizenID).Where(visibleNotification).Count(&n).Error
 	return n, err
 }
 
 // MarkRead đánh dấu đã đọc thông báo của chính công dân; đã đọc rồi thì COALESCE giữ read_at cũ. Một câu lệnh:
 // PostgreSQL đếm cả dòng khớp mà giá trị không đổi, nên 0 dòng nghĩa là không có thông báo của công dân này với id
-// đó (không tồn tại hoặc của người khác) → ErrNotFound.
+// đó (không tồn tại, của người khác hoặc của hồ sơ đã xóa mềm) → ErrNotFound.
 func (r *NotificationRepository) MarkRead(ctx context.Context, citizenID, id uint, at time.Time) error {
-	res := r.db.WithContext(ctx).Model(&models.Notification{}).Where("id = ? AND citizen_id = ?", id, citizenID).
+	res := r.db.WithContext(ctx).Model(&models.Notification{}).Where("notifications.id = ? AND notifications.citizen_id = ?", id, citizenID).Where(visibleNotification).
 		Update("read_at", gorm.Expr("COALESCE(read_at, ?)", at))
 	if res.Error != nil {
 		return res.Error
@@ -78,7 +84,8 @@ func (r *NotificationRepository) MarkRead(ctx context.Context, citizenID, id uin
 // MarkAllRead đánh dấu đã đọc mọi thông báo chưa đọc của công dân.
 func (r *NotificationRepository) MarkAllRead(ctx context.Context, citizenID uint, at time.Time) error {
 	return r.db.WithContext(ctx).Model(&models.Notification{}).
-		Where("citizen_id = ? AND read_at IS NULL", citizenID).Update("read_at", at).Error
+		Where("notifications.citizen_id = ? AND notifications.read_at IS NULL", citizenID).Where(visibleNotification).
+		Update("read_at", at).Error
 }
 
 // SetEmailEnabled ghi cờ nhận email bằng UpdateColumn nên citizens.updated_at không đổi: form hồ sơ đang mở (khóa

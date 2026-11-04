@@ -69,34 +69,6 @@ func TestNotificationList_OrderPaginationUnreadAndOwnerFilter(t *testing.T) {
 	}
 }
 
-func TestNotificationList_ApplicationCodeIncludesSoftDeleted(t *testing.T) {
-	db := testutil.DB(t)
-	ctx := context.Background()
-	repo := repository.NewNotificationRepository(db)
-	an := seedCitizen(t, db, "001090000123", "An", "an@example.com", "0911000001")
-	service := testutil.ServiceType(t, db, "KS", testutil.Department(t, db, "TP").ID)
-	live := testutil.Application(t, db, service, nil, false)
-	gone := testutil.Application(t, db, service, nil, false)
-	db.Delete(gone)
-	seedNotification(t, db, an.ID, &live.ID, "còn", 1, false)
-	seedNotification(t, db, an.ID, &gone.ID, "đã xóa", 2, false)
-	seedNotification(t, db, an.ID, nil, "không hồ sơ", 3, false)
-
-	rows, _, err := repo.List(ctx, an.ID, false, pagination.Page{Page: 1, Size: 20})
-	if err != nil || len(rows) != 3 {
-		t.Fatalf("%d dòng, err %v; muốn 3", len(rows), err)
-	}
-	if rows[0].ApplicationCode != nil || rows[0].ApplicationID != nil {
-		t.Errorf("thông báo không hồ sơ: code=%v id=%v; muốn nil", rows[0].ApplicationCode, rows[0].ApplicationID)
-	}
-	if rows[1].ApplicationCode == nil || *rows[1].ApplicationCode != gone.Code {
-		t.Errorf("hồ sơ đã xóa mềm: code=%v; muốn %q", rows[1].ApplicationCode, gone.Code)
-	}
-	if rows[2].ApplicationCode == nil || *rows[2].ApplicationCode != live.Code {
-		t.Errorf("hồ sơ còn: code=%v; muốn %q", rows[2].ApplicationCode, live.Code)
-	}
-}
-
 func TestNotificationMarkRead_OwnOnlyAndIdempotent(t *testing.T) {
 	db := testutil.DB(t)
 	ctx := context.Background()

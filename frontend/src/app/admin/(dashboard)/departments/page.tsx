@@ -11,7 +11,7 @@ import { DepartmentFormDialog } from "@/components/departments/department-form-d
 import { Button } from "@/components/ui/button";
 import { useCurrentAdmin } from "@/hooks/use-current-admin";
 import { useTableSearchParams } from "@/hooks/use-table-search-params";
-import { ADMIN_HOME } from "@/lib/admin-paths";
+import { adminDepartmentPath } from "@/lib/admin-paths";
 import { type Department, DEPARTMENTS_QUERY_KEY, fetchDepartments } from "@/lib/departments";
 
 const columns: DataTableColumn<Department>[] = [
@@ -21,7 +21,7 @@ const columns: DataTableColumn<Department>[] = [
     id: "name",
     header: "Tên phòng ban",
     cell: (d) => (
-      <Link href={`${ADMIN_HOME}/departments/${d.id}`} className="hover:underline" onClick={(e) => e.stopPropagation()}>
+      <Link href={adminDepartmentPath(d.id ?? 0)} className="hover:underline" onClick={(e) => e.stopPropagation()}>
         {d.name}
       </Link>
     ),
@@ -45,7 +45,7 @@ export default function DepartmentsPage() {
     queryFn: () => fetchDepartments(params),
     placeholderData: keepPreviousData,
   });
-  const open = (d: Department) => router.push(`${ADMIN_HOME}/departments/${d.id}`);
+  const open = (d: Department) => router.push(adminDepartmentPath(d.id ?? 0));
 
   return (
     <div className="flex flex-col gap-4">
