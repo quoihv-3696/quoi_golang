@@ -20,16 +20,18 @@ import {
   fetchAdminApplication,
   markApplicationSeen,
 } from "@/lib/admin-applications";
-import { ADMIN_HOME } from "@/lib/admin-paths";
+import { ADMIN_APPLICATIONS } from "@/lib/admin-paths";
 import { ApiError } from "@/lib/api-client";
 
 // Chu kỳ tự tải lại chi tiết (chỉ khi tab đang hiện) để thấy hồ sơ đổi trạng thái / người giữ.
 const REFETCH_MS = 20_000;
-const LIST_PATH = `${ADMIN_HOME}/applications`;
 
 function BackLink() {
   return (
-    <Link href={LIST_PATH} className={buttonVariants({ variant: "ghost", size: "sm", className: "self-start" })}>
+    <Link
+      href={ADMIN_APPLICATIONS}
+      className={buttonVariants({ variant: "ghost", size: "sm", className: "self-start" })}
+    >
       <ArrowLeft />
       Danh sách hồ sơ
     </Link>

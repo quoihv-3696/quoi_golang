@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect } from "react";
 
-import { servicePath, SERVICE_TYPES_HOME } from "@/components/service-types/service-type-paths";
+import { servicePath } from "@/components/service-types/service-type-paths";
+import { ADMIN_SERVICE_TYPES } from "@/lib/admin-paths";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fetchServiceType, SERVICE_TYPES_QUERY_KEY } from "@/lib/service-types";
@@ -30,7 +31,7 @@ export default function LegacyServiceTypePage() {
   return (
     <div className="flex flex-col gap-3">
       <Link
-        href={SERVICE_TYPES_HOME}
+        href={ADMIN_SERVICE_TYPES}
         className={buttonVariants({ variant: "ghost", size: "sm", className: "self-start" })}
       >
         Dịch vụ

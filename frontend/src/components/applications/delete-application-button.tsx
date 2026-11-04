@@ -12,7 +12,7 @@ import {
   adminApplicationDetailKey,
   deleteAdminApplication,
 } from "@/lib/admin-applications";
-import { ADMIN_HOME } from "@/lib/admin-paths";
+import { ADMIN_APPLICATIONS } from "@/lib/admin-paths";
 
 // "Xóa hồ sơ" (chỉ super admin, chỉ hồ sơ đã trả kết quả): xóa mềm (ẩn khỏi mọi danh sách, dữ liệu vẫn lưu) rồi về danh sách.
 export function DeleteApplicationButton({ id, code }: { id: number; code: string }) {
@@ -35,7 +35,7 @@ export function DeleteApplicationButton({ id, code }: { id: number; code: string
         toast.success("Đã xóa hồ sơ.");
         // Bỏ cache chi tiết trước khi rời trang (không refetch ra 404), rồi làm mới danh sách và badge.
         queryClient.removeQueries({ queryKey: adminApplicationDetailKey(id) });
-        router.push(`${ADMIN_HOME}/applications`);
+        router.push(ADMIN_APPLICATIONS);
         await queryClient.invalidateQueries({ queryKey: ADMIN_APPLICATIONS_QUERY_KEY });
       }}
     />

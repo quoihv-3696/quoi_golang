@@ -5,10 +5,8 @@ import { StatusBadge } from "@/components/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { formatDateTimeMinute } from "@/lib/activity-logs";
 import type { AdminApplicationRow, ApplicationTab } from "@/lib/admin-applications";
-import { ADMIN_HOME } from "@/lib/admin-paths";
+import { adminApplicationPath } from "@/lib/admin-paths";
 import { cn } from "@/lib/utils";
-
-export const adminApplicationPath = (id: number) => `${ADMIN_HOME}/applications/${id}`;
 
 type Row = AdminApplicationRow;
 type LastAction = NonNullable<Row["my_last_action"]>;

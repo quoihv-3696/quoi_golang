@@ -15,7 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useRequireCitizen } from "@/hooks/use-require-citizen";
 import type { ApplyValues } from "@/lib/application-schema";
 import type { SubmittedApplication } from "@/lib/application-submit";
-import { CITIZEN_PASSWORD } from "@/lib/citizen-paths";
+import { CITIZEN_PASSWORD, publicServicePath, serviceApplyPath } from "@/lib/citizen-paths";
 import { CITIZEN_PROFILE_QUERY_PREFIX } from "@/lib/citizen-profile";
 import { fetchService, SERVICE_CATALOG_QUERY_KEY } from "@/lib/service-catalog";
 
@@ -23,7 +23,7 @@ import { fetchService, SERVICE_CATALOG_QUERY_KEY } from "@/lib/service-catalog";
 // must_change_password của /api/me) được chuyển sang trang đổi mật khẩu trước khi dựng form.
 export function ApplyView() {
   const { id } = useParams<{ id: string }>();
-  const { citizen, guest, error, refetch } = useRequireCitizen(`/services/${id}/apply`, {
+  const { citizen, guest, error, refetch } = useRequireCitizen(serviceApplyPath(id), {
     requirePasswordChanged: true,
   });
 
@@ -99,7 +99,7 @@ function ApplyContent({ serviceId }: { serviceId: number }) {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
       <Link
-        href={`/services/${data.id}`}
+        href={publicServicePath(data.id)}
         className={buttonVariants({ variant: "ghost", size: "sm", className: "self-start" })}
       >
         <ArrowLeft />

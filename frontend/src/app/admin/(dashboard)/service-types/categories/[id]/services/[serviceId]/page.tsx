@@ -11,7 +11,8 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ServiceAssignees } from "@/components/service-types/service-assignees";
 import { ServiceBreadcrumb } from "@/components/service-types/service-breadcrumb";
 import { ServiceTypeForm } from "@/components/service-types/service-type-form";
-import { categoryPath, servicePath, SERVICE_TYPES_HOME } from "@/components/service-types/service-type-paths";
+import { categoryPath, servicePath } from "@/components/service-types/service-type-paths";
+import { ADMIN_SERVICE_TYPES } from "@/lib/admin-paths";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRefreshCategories } from "@/components/service-types/use-refresh-categories";
@@ -48,7 +49,7 @@ export default function ServiceTypeDetailPage() {
     // Bỏ cache của dịch vụ vừa xóa trước khi rời trang (không refetch ra 404), rồi làm mới danh sách.
     queryClient.removeQueries({ queryKey: [...SERVICE_TYPES_QUERY_KEY, serviceId] });
     // Super admin về trang nhóm; manager về danh sách phẳng.
-    router.push(canEdit ? categoryPath(urlCategoryId) : SERVICE_TYPES_HOME);
+    router.push(canEdit ? categoryPath(urlCategoryId) : ADMIN_SERVICE_TYPES);
     await refreshCategories(); // cả danh sách dịch vụ lẫn số dịch vụ của nhóm
   }
 
