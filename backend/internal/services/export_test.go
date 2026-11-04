@@ -6,3 +6,10 @@ import "time"
 func SetSubmitTxTimeout(s *ApplicationSubmitService, d time.Duration) {
 	s.txTimeout = d
 }
+
+// Mở luật của hồ sơ công dân cho test: lọc dòng thời gian (kể cả thao tác chưa có trong enum) và kiểm người nộp bổ
+// sung theo người gọi, không theo chủ ghi trên hồ sơ.
+var (
+	CitizenTimeline   = citizenTimeline
+	SupplementAllowed = supplementAllowed
+)

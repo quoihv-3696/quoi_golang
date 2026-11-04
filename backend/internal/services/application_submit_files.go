@@ -57,11 +57,17 @@ func saveFileError(f formschema.Field, part string, err error) error {
 	return fmt.Errorf("lưu tệp ở ô %s: %w", part, err)
 }
 
-// deleteFiles xóa tệp đã lưu khi nộp hồ sơ không thành công; tệp không xóa được chỉ ghi log (không còn gì để hoàn tác).
+// deleteFiles xóa tệp đã lưu khi nộp hồ sơ không thành công.
 func (s *ApplicationSubmitService) deleteFiles(files []savedFile) {
-	for _, f := range files {
-		if err := s.storage.Delete(f.stored.Path); err != nil {
-			slog.Error("không xóa được tệp của hồ sơ nộp lỗi", slog.String("path", f.stored.Path), slog.Any("error", err))
+	deleteStored(s.storage, files)
+}
+
+// deleteStored xóa tệp đã lưu của một thao tác không thành công (nộp hồ sơ, nộp bổ sung); tệp không xóa được chỉ ghi
+// log (không còn gì để hoàn tác).
+func deleteStored(files storage.Storage, saved []savedFile) {
+	for _, f := range saved {
+		if err := files.Delete(f.stored.Path); err != nil {
+			slog.Error("không xóa được tệp của thao tác lỗi", slog.String("path", f.stored.Path), slog.Any("error", err))
 		}
 	}
 }

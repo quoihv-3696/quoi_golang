@@ -35,12 +35,22 @@ type ProfileResponse struct {
 	RecentApplications []RecentApplicationResponse `json:"recent_applications"`
 }
 
-func NewProfileResponse(c *models.Citizen, count int64, recent []repository.ApplicationRow) ProfileResponse {
-	apps := make([]RecentApplicationResponse, len(recent))
-	for i, a := range recent {
-		apps[i] = RecentApplicationResponse{ID: a.ID, Code: a.Code, ServiceName: a.ServiceName, Status: string(a.Status),
-			StatusName: a.StatusName, SubmittedAt: a.SubmittedAt, ReturnedAt: a.ReturnedAt}
+// NewRecentApplicationResponse đổi một dòng hồ sơ (kèm tên dịch vụ, nhãn trạng thái) sang DTO danh sách.
+func NewRecentApplicationResponse(a repository.ApplicationRow) RecentApplicationResponse {
+	return RecentApplicationResponse{ID: a.ID, Code: a.Code, ServiceName: a.ServiceName, Status: string(a.Status),
+		StatusName: a.StatusName, SubmittedAt: a.SubmittedAt, ReturnedAt: a.ReturnedAt}
+}
+
+// NewRecentApplicationResponses đổi cả trang; luôn trả mảng (không phải null) khi trang rỗng.
+func NewRecentApplicationResponses(rows []repository.ApplicationRow) []RecentApplicationResponse {
+	apps := make([]RecentApplicationResponse, len(rows))
+	for i, a := range rows {
+		apps[i] = NewRecentApplicationResponse(a)
 	}
+	return apps
+}
+
+func NewProfileResponse(c *models.Citizen, count int64, recent []repository.ApplicationRow) ProfileResponse {
 	return ProfileResponse{CitizenResponse: NewCitizenResponse(c), UpdatedAt: c.UpdatedAt, ApplicationsCount: count,
-		RecentApplications: apps}
+		RecentApplications: NewRecentApplicationResponses(recent)}
 }

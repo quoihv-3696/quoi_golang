@@ -2,9 +2,12 @@
 
 import { Ban, CheckCircle2, FilePlus2, FileWarning, type LucideIcon } from "lucide-react";
 
+import Link from "next/link";
+
 import { Badge } from "@/components/ui/badge";
 import { formatDateTimeMinute } from "@/lib/activity-logs";
 import type { CitizenNotification, NotificationType } from "@/lib/citizen-notifications";
+import { applicationPath } from "@/lib/citizen-paths";
 import { cn } from "@/lib/utils";
 
 const TYPE_STYLES: Record<NotificationType, { label: string; icon: LucideIcon; className: string }> = {
@@ -31,26 +34,42 @@ type Props = { item: CitizenNotification; onRead: (id: number) => void };
 // Một thông báo: chưa đọc có chấm xanh, nền nhạt và tiêu đề đậm, là nút bấm để đánh dấu đã đọc (trình đọc màn hình
 // vẫn đọc đủ nội dung, kèm chữ ẩn "chưa đọc"). Đã đọc vẫn là chính nút đó nhưng aria-disabled và ra khỏi thứ tự Tab:
 // đổi sang thẻ khác thì React gỡ nút đang focus và người dùng bàn phím bị đẩy về đầu trang; giữ nút thì focus ở yên
-// chỗ vừa bấm, Tab tiếp theo sang thông báo chưa đọc kế. Mã hồ sơ chỉ hiển thị (trang chi tiết hồ sơ có ở phase 14).
+// chỗ vừa bấm, Tab tiếp theo sang thông báo chưa đọc kế. Mã hồ sơ là liên kết tới chi tiết hồ sơ, nằm ngoài nút (không
+// lồng thẻ a trong button) và cũng đánh dấu đã đọc khi bấm.
 export function NotificationItem({ item, onRead }: Props) {
   const unread = !item.read_at;
   const id = item.id;
 
+  const markRead = () => unread && id !== undefined && onRead(id);
+
   return (
-    <li>
+    <li className={cn("transition-colors", unread && "bg-primary/5 hover:bg-primary/10")}>
       <button
         type="button"
         aria-disabled={unread ? undefined : true}
         tabIndex={unread ? undefined : -1}
-        onClick={() => unread && id !== undefined && onRead(id)}
+        onClick={markRead}
         className={cn(
-          "flex w-full items-start gap-3 p-4 text-left transition-colors",
-          unread ? "bg-primary/5 hover:bg-primary/10" : "cursor-default",
+          "flex w-full items-start gap-3 p-4 text-left",
+          item.application_code ? "pb-1" : "",
+          !unread && "cursor-default",
         )}
       >
         <NotificationContent item={item} unread={unread} />
         {unread && <span className="sr-only">(chưa đọc, bấm để đánh dấu đã đọc)</span>}
       </button>
+      {item.application_code && (
+        <p className="text-muted-foreground px-4 pt-0 pb-4 pl-9 text-xs">
+          Mã hồ sơ:{" "}
+          <Link
+            href={applicationPath(item.application_code)}
+            onClick={markRead}
+            className="text-primary font-medium underline-offset-4 hover:underline"
+          >
+            {item.application_code}
+          </Link>
+        </p>
+      )}
     </li>
   );
 }
@@ -75,11 +94,6 @@ function NotificationContent({ item, unread }: { item: CitizenNotification; unre
         </span>
         <span className={cn("text-sm break-words", unread ? "font-semibold" : "font-medium")}>{item.title}</span>
         <span className="text-muted-foreground text-sm break-words">{item.body}</span>
-        {item.application_code && (
-          <span className="text-muted-foreground text-xs">
-            Mã hồ sơ: <span className="text-foreground font-medium">{item.application_code}</span>
-          </span>
-        )}
       </span>
     </>
   );

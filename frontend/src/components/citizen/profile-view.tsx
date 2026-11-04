@@ -3,8 +3,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { KeyRound, Pencil } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import { LoadError } from "@/components/citizen/load-error";
@@ -28,15 +27,9 @@ const genderLabel = (gender: string | undefined) => GENDER_OPTIONS.find((o) => o
 // Trang hồ sơ cá nhân: khách về đăng nhập; tài khoản phải đổi mật khẩu (cờ must_change_password của /api/me) được
 // chuyển sang trang đổi mật khẩu trước khi gọi API hồ sơ (API đó sẽ trả 403 password_change_required).
 export function ProfileView() {
-  const router = useRouter();
-  const { citizen, guest, error, refetch } = useRequireCitizen(CITIZEN_PROFILE);
-  const mustChange = citizen?.must_change_password ?? false;
+  const { citizen, guest, error, refetch } = useRequireCitizen(CITIZEN_PROFILE, { requirePasswordChanged: true });
 
-  useEffect(() => {
-    if (mustChange) router.replace(CITIZEN_PASSWORD);
-  }, [mustChange, router]);
-
-  if (citizen && !mustChange) return <ProfileContent citizenId={citizen.id} />;
+  if (citizen) return <ProfileContent citizenId={citizen.id} />;
   if (error && !guest) return <LoadError message={error.message} onRetry={() => void refetch()} />;
   return <Skeleton className="h-64 w-full" />;
 }

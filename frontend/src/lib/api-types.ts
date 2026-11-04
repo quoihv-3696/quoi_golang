@@ -3636,6 +3636,417 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Hồ sơ của công dân
+         * @description Mới nộp trước. Trạng thái thay đổi khi cán bộ xử lý: client tự tải lại định kỳ (vd. 30 giây) để theo dõi.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Trang, mặc định 1 */
+                    page?: number;
+                    /** @description Số dòng mỗi trang, mặc định 20, tối đa 100 */
+                    size?: number;
+                    /** @description Lọc theo trạng thái */
+                    status?: "received" | "processing" | "supplement_required" | "approved" | "rejected";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.MyApplicationListResponse"];
+                    };
+                };
+                /** @description Chưa đăng nhập, token không còn hiệu lực, hoặc token cán bộ */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu trước (password_change_required) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tham số lọc / phân trang không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không kiểm tra được phiên đăng nhập (Redis) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/applications/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Chi tiết hồ sơ của công dân
+         * @description Thông tin dịch vụ, dữ liệu đã khai (nhãn theo bản chụp form lúc nộp), tài liệu, dòng thời gian (cũ trước; không có tên cán bộ và tin nhắn nội bộ), kết quả và thao tác công dân làm được. Hồ sơ của người khác hoặc không có đều là 404. Client tự tải lại định kỳ để theo dõi tiến trình.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Mã hồ sơ, vd. HS-20261102-000042 */
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.MyApplicationDetailResponse"];
+                    };
+                };
+                /** @description Chưa đăng nhập, token không còn hiệu lực, hoặc token cán bộ */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu trước (password_change_required) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không có hồ sơ này */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không kiểm tra được phiên đăng nhập (Redis) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/applications/{code}/documents/{docId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tải một tài liệu của hồ sơ
+         * @description Trả nội dung tệp (Content-Disposition: attachment, tên gốc). Tài liệu không thuộc hồ sơ của công dân này đều là 404.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Mã hồ sơ */
+                    code: string;
+                    /** @description ID tài liệu */
+                    docId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/octet-stream": string;
+                    };
+                };
+                /** @description Chưa đăng nhập, token không còn hiệu lực, hoặc token cán bộ */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/octet-stream": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu trước (password_change_required) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/octet-stream": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không có hồ sơ / tài liệu này */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/octet-stream": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không kiểm tra được phiên đăng nhập (Redis) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/octet-stream": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/applications/{code}/supplements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Công dân nộp bổ sung hồ sơ
+         * @description Chỉ khi hồ sơ đang "Yêu cầu bổ sung": thêm tài liệu bổ sung, hồ sơ chuyển "Đang xử lý" (cán bộ đang giữ không đổi). Cần ít nhất 1 tệp, tối đa 10 tệp, mỗi tệp ≤ MAX_UPLOAD_MB, chỉ pdf / jpg / png (kiểm theo nội dung). note tùy chọn, tối đa 2000 ký tự. Trả chi tiết hồ sơ mới.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Mã hồ sơ */
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "multipart/form-data": {
+                        /** @description Ghi chú gửi cán bộ */
+                        note?: string;
+                        /**
+                         * Format: binary
+                         * @description Tệp 1
+                         */
+                        file_1?: string;
+                        /**
+                         * Format: binary
+                         * @description Tệp 2
+                         */
+                        file_2?: string;
+                        /**
+                         * Format: binary
+                         * @description Tệp 3
+                         */
+                        file_3?: string;
+                        /**
+                         * Format: binary
+                         * @description Tệp 4
+                         */
+                        file_4?: string;
+                        /**
+                         * Format: binary
+                         * @description Tệp 5
+                         */
+                        file_5?: string;
+                        /**
+                         * Format: binary
+                         * @description Tệp 6
+                         */
+                        file_6?: string;
+                        /**
+                         * Format: binary
+                         * @description Tệp 7
+                         */
+                        file_7?: string;
+                        /**
+                         * Format: binary
+                         * @description Tệp 8
+                         */
+                        file_8?: string;
+                        /**
+                         * Format: binary
+                         * @description Tệp 9
+                         */
+                        file_9?: string;
+                        /**
+                         * Format: binary
+                         * @description Tệp 10
+                         */
+                        file_10?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.MyApplicationDetailResponse"];
+                    };
+                };
+                /** @description Body không phải multipart/form-data hợp lệ (chỉ báo khi hồ sơ của mình đang yêu cầu bổ sung; hồ sơ khác / sai trạng thái trả 404 / 409 trước khi đọc body) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Chưa đăng nhập, token không còn hiệu lực, hoặc token cán bộ */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu trước (password_change_required) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không có hồ sơ này */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Hồ sơ không ở trạng thái yêu cầu bổ sung */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tệp vượt MAX_UPLOAD_MB hoặc request quá lớn */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Thiếu tệp, tệp sai loại, ô tệp không hợp lệ (files / file_N) hoặc ghi chú quá dài (note) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không kiểm tra được phiên đăng nhập (Redis) */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/notification-settings": {
         parameters: {
             query?: never;
@@ -4533,6 +4944,37 @@ export interface components {
             status?: "active" | "locked";
             updated_at?: string;
         };
+        "dto.ApplicationDocumentResponse": {
+            created_at?: string;
+            /** @example ct01_form */
+            field_key?: string | null;
+            /** @example to-khai-ct01.pdf */
+            file_name?: string;
+            /** @example 31 */
+            id?: number;
+            /**
+             * @example submission
+             * @enum {string}
+             */
+            kind?: "submission" | "supplement" | "response";
+            /** @example application/pdf */
+            mime_type?: string;
+            /** @example 183245 */
+            size_bytes?: number;
+        };
+        "dto.ApplicationEventResponse": {
+            /**
+             * @example submit
+             * @enum {string}
+             */
+            action?: "submit" | "forward" | "request_supplement" | "supplement" | "approve" | "reject" | "return_result" | "upload_response";
+            created_at?: string;
+            /** @example supplement_required */
+            from_status?: string | null;
+            note?: string | null;
+            /** @example processing */
+            to_status?: string | null;
+        };
         "dto.CategoryRef": {
             /** @example 1 */
             id?: number;
@@ -4668,6 +5110,45 @@ export interface components {
             email?: string;
             /** @example mat-khau-manh */
             password?: string;
+        };
+        "dto.MyApplicationDetailResponse": {
+            allowed_actions?: "supplement"[];
+            /** @example HS-20261102-000042 */
+            code?: string;
+            decided_at?: string | null;
+            documents?: components["schemas"]["dto.ApplicationDocumentResponse"][];
+            form_data?: {
+                [key: string]: unknown;
+            };
+            form_fields?: components["schemas"]["dto.PublicFormField"][];
+            /** @example 42 */
+            id?: number;
+            rejection_reason?: string | null;
+            result_note?: string | null;
+            returned_at?: string | null;
+            service?: components["schemas"]["dto.MyApplicationService"];
+            /**
+             * @example supplement_required
+             * @enum {string}
+             */
+            status?: "received" | "processing" | "supplement_required" | "approved" | "rejected";
+            /** @example Yêu cầu bổ sung */
+            status_name?: string;
+            submitted_at?: string;
+            timeline?: components["schemas"]["dto.ApplicationEventResponse"][];
+        };
+        "dto.MyApplicationListResponse": {
+            data?: components["schemas"]["dto.RecentApplicationResponse"][];
+            meta?: components["schemas"]["pagination.Meta"];
+        };
+        "dto.MyApplicationService": {
+            /** @example TP-KHAISINH */
+            code?: string;
+            department?: components["schemas"]["dto.PublicDepartment"];
+            /** @example 12 */
+            id?: number;
+            /** @example Đăng ký khai sinh */
+            name?: string;
         };
         "dto.NotificationListResponse": {
             data?: components["schemas"]["dto.NotificationResponse"][];
