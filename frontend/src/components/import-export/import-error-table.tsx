@@ -6,6 +6,9 @@ export function ImportErrorTable({ message, rows }: { message: string; rows: Imp
   return (
     <div className="flex flex-col gap-2" role="alert">
       <p className="text-destructive text-sm font-medium">{message}</p>
+      <p className="text-muted-foreground text-xs">
+        Chưa có dòng nào được ghi. Sửa tệp, lưu lại rồi chọn lại tệp để import.
+      </p>
       <div className="max-h-96 overflow-auto rounded-md border">
         <Table>
           <TableHeader>

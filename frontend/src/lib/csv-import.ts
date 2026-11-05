@@ -81,7 +81,10 @@ export async function importCsv(entity: ImportEntity, file: File): Promise<numbe
       bodySerializer: () => body,
     });
   } catch {
-    throw new ApiError("Không kết nối được máy chủ. Vui lòng thử lại.");
+    // Ngoài lỗi mạng, trình duyệt cũng chặn gửi khi tệp đã bị sửa trên đĩa sau lúc chọn (Chrome: ERR_UPLOAD_FILE_CHANGED).
+    throw new ApiError(
+      "Chưa gửi được tệp. Nếu vừa sửa tệp, hãy chọn lại tệp; nếu không, kiểm tra kết nối rồi thử lại.",
+    );
   }
   const { data, error, response } = result;
   if (!response.ok) {

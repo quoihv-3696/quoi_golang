@@ -83,6 +83,9 @@ export function ImportPanel() {
     if (!(err instanceof Error)) return toast.error("Chưa import được, vui lòng thử lại.");
     if (!(err instanceof ImportError)) return toast.error(err.message);
     if (err.status === 401) void queryClient.invalidateQueries({ queryKey: CURRENT_ADMIN_QUERY_KEY });
+    // Lỗi nội dung tệp: người dùng sẽ sửa tệp rồi import lại. Bỏ tệp đang chọn để họ chọn lại bản đã sửa — gửi lại File
+    // cũ sau khi tệp trên đĩa đã đổi thì trình duyệt chặn upload (Chrome: ERR_UPLOAD_FILE_CHANGED).
+    if (err.status === 422) resetFile();
     if (err.status === 422 && err.rows.length > 0) return setFailure({ message: err.message, rows: err.rows });
     if (err.status === 422 && err.fields.file) return setFileError(err.fields.file);
     toast.error(err.message);
