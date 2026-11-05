@@ -41,13 +41,13 @@ type ForwardValues = z.infer<typeof forwardSchema>;
 
 const label = (r: ForwardRecipient) => `${r.full_name}${r.role === "manager" ? " (Trưởng phòng)" : ""}`;
 
-// Danh sách API đã xếp theo phòng; nhóm liên tiếp cùng phòng, bỏ người đang giữ hồ sơ.
+// Danh sách API đã xếp theo phòng; nhóm theo id phòng (tên phòng có thể trùng), bỏ người đang giữ hồ sơ.
 function groupByDepartment(recipients: ForwardRecipient[], assigneeId?: number) {
-  const groups = new Map<string, { name: string; items: ForwardRecipient[] }>();
+  const groups = new Map<string, { id: string; name: string; items: ForwardRecipient[] }>();
   for (const r of recipients) {
     if (r.id === assigneeId) continue;
     const key = String(r.department?.id ?? "");
-    const group = groups.get(key) ?? { name: r.department?.name ?? "", items: [] };
+    const group = groups.get(key) ?? { id: key, name: r.department?.name ?? "", items: [] };
     group.items.push(r);
     groups.set(key, group);
   }
@@ -104,7 +104,7 @@ export function ForwardDialog({ id, assigneeId, open, onOpenChange }: Props) {
                   </SelectTrigger>
                   <SelectContent>
                     {groups.map((group) => (
-                      <SelectGroup key={group.name}>
+                      <SelectGroup key={group.id}>
                         <SelectLabel>{group.name}</SelectLabel>
                         {group.items.map((r) => (
                           <SelectItem key={r.id} value={String(r.id)}>
@@ -118,9 +118,15 @@ export function ForwardDialog({ id, assigneeId, open, onOpenChange }: Props) {
                 {recipients.isError && (
                   <p role="alert" className="text-destructive text-sm">
                     {recipients.error.message}{" "}
-                    <button type="button" className="underline" onClick={() => void recipients.refetch()}>
+                    <Button
+                      type="button"
+                      variant="link"
+                      size="sm"
+                      className="px-1"
+                      onClick={() => void recipients.refetch()}
+                    >
                       Thử lại
-                    </button>
+                    </Button>
                   </p>
                 )}
                 {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
