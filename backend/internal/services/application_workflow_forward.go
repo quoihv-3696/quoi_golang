@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"strings"
 
 	"github.com/awesome-academy/quoi_golang/backend/internal/apperr"
@@ -49,6 +50,9 @@ func (s *ApplicationWorkflowService) Forward(ctx context.Context, staff *models.
 	switch to := req.ToStaffAccountID; {
 	case to == 0:
 		fields["to_staff_account_id"] = msgPickRecipient
+	case to > math.MaxInt64:
+		// id là bigint có dấu: số lớn hơn không thể có cán bộ nào, và pgx không mã hóa được (sẽ thành 500).
+		fields["to_staff_account_id"] = msgRecipientInvalid
 	case to == staff.ID:
 		fields["to_staff_account_id"] = msgRecipientSelf
 	case app.AssigneeID != nil && *app.AssigneeID == to:

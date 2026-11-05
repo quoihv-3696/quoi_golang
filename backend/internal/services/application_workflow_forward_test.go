@@ -1,6 +1,7 @@
 package services_test
 
 import (
+	"math"
 	"strings"
 	"testing"
 
@@ -72,8 +73,9 @@ func TestWorkflowForward_RecipientValidation(t *testing.T) {
 	gone := testutil.Staff(t, f.db, "gone@dvc.local", models.RoleStaff, &f.kt.ID)
 	testutil.RequireOK(t, f.db.Model(locked).Update("status", models.AccountLocked))
 	testutil.RequireOK(t, f.db.Delete(gone))
+	// "vượt bigint": id lớn hơn MaxInt64 vẫn decode được vào uint nhưng pgx không mã hóa được (sẽ thành 500).
 	cases := map[string]uint{"không chọn": 0, "chính mình": f.staff.ID, "người đang giữ": f.staff.ID, "super admin": f.super.ID,
-		"chưa có phòng": noDept.ID, "bị khóa": locked.ID, "đã xóa": gone.ID, "không có": 999999}
+		"chưa có phòng": noDept.ID, "bị khóa": locked.ID, "đã xóa": gone.ID, "không có": 999999, "vượt bigint": math.MaxUint64}
 	for name, to := range cases {
 		_, err := f.wf.Forward(as(f.staff), f.staff, f.app.ID, dto.ForwardApplicationRequest{ToStaffAccountID: to})
 		if err == nil {
