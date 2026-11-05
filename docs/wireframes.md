@@ -104,9 +104,10 @@ Menu ẩn theo role (lấy role từ `GET /api/admin/me`; quyền thật vẫn k
 ![10 – Chi tiết hồ sơ](wireframes/10-application-detail.png)
 
 - Thông tin người nộp, dữ liệu theo biểu mẫu dịch vụ, tệp đính kèm (nộp / bổ sung / phản hồi), timeline lịch sử chuyển tiếp.
-- Panel thao tác chỉ hiện nút có trong `allowed_actions`: Chuyển tiếp (người nhận + tin nhắn), Yêu cầu bổ sung, Từ chối (lý do), Duyệt (manager / super_admin), Trả kết quả (tải tệp phản hồi).
+- Panel thao tác chỉ hiện nút có trong `allowed_actions`: Chuyển tiếp (người nhận + tin nhắn), Yêu cầu bổ sung, Từ chối (lý do), Duyệt (manager / super_admin), Trả kết quả, tải tài liệu phản hồi. Ảnh vẽ panel dạng form dọc ở cột phải; bản đã làm khác bố cục, xem dòng phase 16 bên dưới.
 - Frame cao 1280×1220 vì nội dung dài; trang tự làm mới mỗi 20 giây.
-- Đã làm ở phase 15 (`/admin/applications/:id`, chỉ phần xem): người nộp, dữ liệu đã khai, tài liệu tải về, dòng thời gian đầy đủ, thông báo chỉ xem khi không còn giữ; super_admin có nút Xóa khi hồ sơ đã trả kết quả. Panel thao tác chuyển trạng thái làm ở phase 16. Mở trang là đánh dấu đã xem.
+- Đã làm ở phase 15 (`/admin/applications/:id`, chỉ phần xem): người nộp, dữ liệu đã khai, tài liệu tải về, dòng thời gian đầy đủ, thông báo chỉ xem khi không còn giữ; super_admin có nút Xóa khi hồ sơ đã trả kết quả. Phần thao tác: xem dòng phase 16. Mở trang là đánh dấu đã xem.
+- Đã làm ở phase 16 (ảnh chưa vẽ lại): thay panel dạng form bằng thanh thao tác theo `allowed_actions` và các dialog. Dialog Chuyển hồ sơ: chọn người nhận (nhóm theo phòng ban, loại người đang giữ) + tin nhắn nội bộ tùy chọn. Dialog ghi chú: Yêu cầu bổ sung và Từ chối bắt buộc nhập, Duyệt và Trả kết quả tùy chọn; bộ đếm `n/2000` tính chuỗi đã trim theo code point Unicode. Dialog riêng "Tải tài liệu phản hồi": 1–10 tệp pdf / jpg / png + ghi chú tùy chọn, công dân thấy ngay khi tải lên.
 
 ## 11. Nhật ký hoạt động
 
