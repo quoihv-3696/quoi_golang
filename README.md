@@ -149,7 +149,7 @@ pnpm format:check && pnpm lint && pnpm typecheck && API_ORIGIN=http://localhost:
 - Export / import CSV (phase 17 + 18, chỉ token cán bộ đã đổi mật khẩu; entity `citizens` / `staff` / `departments` / `service-types`):
   - Export tải về `text/csv` (UTF-8 BOM, `Cache-Control: no-store`, tên `<entity>-YYYYMMDD.csv` theo giờ VN): `GET /api/admin/export/applications.csv` (manager / super admin; chỉ hồ sơ trong phạm vi và nhận cùng bộ lọc `tab`, `status`, `service_type_id`, `citizen_q`, `from`, `to` như danh sách hồ sơ), `GET /api/admin/export/{citizens,staff,departments,service-types}.csv` (super admin). Lỗi quyền / bộ lọc trả JSON như thường; mỗi lần export ghi activity log `<entity>.export`.
   - Import (super admin): `GET /api/admin/import/:entity/template` tải file mẫu; `POST /api/admin/import/:entity` (`multipart/form-data`, trường `file`) → 200 `{imported}`. Entity lạ → 404.
-  - Giới hạn: ≤ 5 MB, ≤ 5000 dòng dữ liệu, báo tối đa 100 lỗi. Tất cả hoặc không: có lỗi thì không ghi dòng nào. File sai nội dung → 422 `import_invalid` kèm `rows: [{row, column, message}]` (message "File có N lỗi, hiện M lỗi đầu" khi quá 100); trùng với dữ liệu có sẵn hoặc đụng nhau lúc ghi → 409; `DEFAULT_USER_PASSWORD` trống / yếu thì import công dân / cán bộ trả 503. Chi tiết: D55–D59 trong [docs/database-erd.md](docs/database-erd.md).
+  - Giới hạn: ≤ 5 MB, ≤ 5000 dòng dữ liệu, báo tối đa 100 lỗi. Tất cả hoặc không: có lỗi thì không ghi dòng nào. File sai nội dung → 422 `import_invalid` kèm `rows: [{row, column, message}]` (message "File có N lỗi, hiện M lỗi đầu" khi quá 100); trùng với dữ liệu có sẵn hoặc đụng nhau lúc ghi → 409; `DEFAULT_USER_PASSWORD` trống / yếu / còn là giá trị mẫu `change-me…` thì import công dân / cán bộ trả 503. File có ký tự NUL (vd. lưu dạng UTF-16) → 422 `fields.file`. Chi tiết: D55–D59 trong [docs/database-erd.md](docs/database-erd.md).
 - Nộp hồ sơ (`POST /api/applications`, chỉ token công dân đã đổi mật khẩu; staff token → 401): `multipart/form-data` gồm `service_type_id`, `form_data` (JSON object theo `key` trường), `service_version` (tùy chọn) và tệp `file_1`..`file_10`; dịch vụ tắt / đã xóa / không có → 404.
   - Trường file trong `form_data` trỏ tới tên ô tệp: `{"ct01_form":"file_1","residence_proof":["file_2","file_3"]}` (mảng khi trường `multiple`).
   - `service_version` = `updated_at` lấy từ `GET /api/services/:id` lúc tải form; khác bản đang lưu → 409 `stale_update` (bỏ trống thì không kiểm).
@@ -164,9 +164,9 @@ pnpm format:check && pnpm lint && pnpm typecheck && API_ORIGIN=http://localhost:
 ## Dùng CSV với Excel (export / import)
 
 - Lưu file bằng "CSV UTF-8"; file dùng `;` làm dấu phân cách cũng được nhận. Cột lạ bị bỏ qua, cột thiếu là lỗi file.
-- Export bọc CCCD / SĐT / mã dạng `="…"` để Excel giữ số 0 đầu; tự gõ file thì định dạng cột là Text. Ô `="…"` phải nằm trong cặp nháy CSV như Excel lưu.
+- Export bọc CCCD / SĐT / mã / ngày sinh dạng `="…"` để Excel giữ số 0 đầu và không đổi ngày sinh sang định dạng ngày của máy (import chỉ nhận `YYYY-MM-DD`); tự gõ file thì định dạng các cột này là Text. Ô `="…"` phải nằm trong cặp nháy CSV như Excel lưu, và chỉ được gỡ khi bên trong là chữ số / dấu `-`.
 - Thứ tự import: phòng ban → cán bộ (bắt buộc `department_code`); lĩnh vực phải có sẵn trước khi import dịch vụ.
-- Tài khoản import dùng mật khẩu `DEFAULT_USER_PASSWORD` (`backend/.env`; trống hoặc yếu thì import tài khoản bị 503) và phải đổi mật khẩu ở lần đăng nhập đầu. Dịch vụ import ở trạng thái tắt.
+- Tài khoản import dùng mật khẩu `DEFAULT_USER_PASSWORD` (`backend/.env`; trống, yếu hoặc còn là giá trị mẫu `change-me…` thì import tài khoản bị 503 — đặt mật khẩu riêng vì công dân đăng nhập bằng CCCD) và phải đổi mật khẩu ở lần đăng nhập đầu. Dịch vụ import ở trạng thái tắt.
 - File export cán bộ có dòng super_admin và cán bộ chưa có phòng ban: muốn import lại thì bỏ các dòng đó.
 
 Thiết kế cơ sở dữ liệu: [docs/database-erd.md](docs/database-erd.md).
