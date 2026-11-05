@@ -13,3 +13,8 @@ var (
 	CitizenTimeline   = citizenTimeline
 	SupplementAllowed = supplementAllowed
 )
+
+// SetWorkflowTxTimeout rút ngắn hạn transaction xử lý hồ sơ để test không phải chờ submitTxTimeout.
+func SetWorkflowTxTimeout(s *ApplicationWorkflowService, d time.Duration) {
+	s.txTimeout = d
+}

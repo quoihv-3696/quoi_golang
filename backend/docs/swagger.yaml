@@ -512,6 +512,12 @@ definitions:
         type: string
         x-nullable: true
     type: object
+  dto.ApplicationNoteRequest:
+    properties:
+      note:
+        example: Vui lòng bổ sung bản sao giấy chứng nhận kết hôn
+        type: string
+    type: object
   dto.CategoryRef:
     properties:
       id:
@@ -710,6 +716,39 @@ definitions:
         type: integer
       updated_at:
         type: string
+    type: object
+  dto.ForwardApplicationRequest:
+    properties:
+      message:
+        example: Nhờ phòng Địa chính xác minh thửa đất
+        type: string
+      to_staff_account_id:
+        example: 12
+        type: integer
+    type: object
+  dto.ForwardRecipient:
+    properties:
+      department:
+        $ref: '#/definitions/dto.NamedRef'
+      full_name:
+        example: Lê Thị Hoa
+        type: string
+      id:
+        example: 12
+        type: integer
+      role:
+        enum:
+        - staff
+        - manager
+        example: staff
+        type: string
+    type: object
+  dto.ForwardRecipientListResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/dto.ForwardRecipient'
+        type: array
     type: object
   dto.LoginCitizenRequest:
     properties:
@@ -1161,6 +1200,12 @@ definitions:
         type: string
       phone:
         example: "0912345678"
+        type: string
+    type: object
+  dto.RejectApplicationRequest:
+    properties:
+      reason:
+        example: Giấy tờ tùy thân đã hết hạn
         type: string
     type: object
   dto.ResetPasswordRequest:
@@ -2013,6 +2058,169 @@ paths:
       summary: Chi tiết hồ sơ phía cán bộ
       tags:
       - Admin Applications
+  /admin/applications/{id}/approve:
+    post:
+      consumes:
+      - application/json
+      description: Manager đang giữ hoặc super admin (staff → 403); hồ sơ "Đã tiếp
+        nhận" / "Đang xử lý". note tùy chọn, thành ghi chú kết quả gửi công dân. Hồ
+        sơ chuyển "Đã duyệt"; công dân nhận thông báo và email (nếu bật).
+      parameters:
+      - description: ID hồ sơ
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Ghi chú kết quả
+        in: body
+        name: body
+        schema:
+          $ref: '#/definitions/dto.ApplicationNoteRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.AdminApplicationDetailResponse'
+        "400":
+          description: Body không phải JSON hợp lệ (kiểm trước mọi lỗi khác, kể cả
+            404 / 403 / 409)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Không được duyệt hồ sơ này, tài khoản bị khóa (account_locked)
+            hoặc phải đổi mật khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "404":
+          description: Không có hồ sơ này trong phạm vi của bạn
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "409":
+          description: Trạng thái hồ sơ không cho duyệt, hồ sơ đã trả kết quả hoặc
+            vừa được người khác cập nhật
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "422":
+          description: Ghi chú quá dài (note)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Duyệt hồ sơ
+      tags:
+      - Admin Applications
+  /admin/applications/{id}/documents:
+    post:
+      consumes:
+      - multipart/form-data
+      description: Chỉ người đang giữ, hồ sơ chưa trả kết quả (mọi trạng thái). Cần
+        ít nhất 1 tệp, tối đa 10 tệp, mỗi tệp ≤ MAX_UPLOAD_MB, chỉ pdf / jpg / png
+        (kiểm theo nội dung). note tùy chọn, tối đa 2000 ký tự, công dân thấy. Công
+        dân xem và tải được ngay. Trả chi tiết hồ sơ mới.
+      parameters:
+      - description: ID hồ sơ
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Ghi chú gửi công dân
+        in: formData
+        name: note
+        type: string
+      - description: Tệp 1
+        in: formData
+        name: file_1
+        type: file
+      - description: Tệp 2
+        in: formData
+        name: file_2
+        type: file
+      - description: Tệp 3
+        in: formData
+        name: file_3
+        type: file
+      - description: Tệp 4
+        in: formData
+        name: file_4
+        type: file
+      - description: Tệp 5
+        in: formData
+        name: file_5
+        type: file
+      - description: Tệp 6
+        in: formData
+        name: file_6
+        type: file
+      - description: Tệp 7
+        in: formData
+        name: file_7
+        type: file
+      - description: Tệp 8
+        in: formData
+        name: file_8
+        type: file
+      - description: Tệp 9
+        in: formData
+        name: file_9
+        type: file
+      - description: Tệp 10
+        in: formData
+        name: file_10
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.AdminApplicationDetailResponse'
+        "400":
+          description: Body không phải multipart/form-data hợp lệ (chỉ báo khi được
+            tải; ngoài phạm vi / sai người / hồ sơ đã đóng trả 404 / 403 / 409 trước
+            khi đọc body)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Không phải người đang giữ, tài khoản bị khóa (account_locked)
+            hoặc phải đổi mật khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "404":
+          description: Không có hồ sơ này trong phạm vi của bạn
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "409":
+          description: Hồ sơ đã trả kết quả hoặc vừa được người khác cập nhật
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "413":
+          description: Tệp vượt MAX_UPLOAD_MB hoặc request quá lớn
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "422":
+          description: Thiếu tệp, tệp sai loại, ô tệp không hợp lệ (files / file_N)
+            hoặc ghi chú quá dài (note)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "503":
+          description: Chưa cấu hình nơi lưu tệp hoặc hệ thống đang bận
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Tải tài liệu phản hồi cho công dân
+      tags:
+      - Admin Applications
   /admin/applications/{id}/documents/{docId}:
     get:
       description: Như phía công dân (attachment, tên gốc UTF-8, nosniff); hồ sơ ngoài
@@ -2052,6 +2260,239 @@ paths:
       summary: Tải một tài liệu của hồ sơ (cán bộ)
       tags:
       - Admin Applications
+  /admin/applications/{id}/forward:
+    post:
+      consumes:
+      - application/json
+      description: 'Người đang giữ, manager của phòng hồ sơ, manager của phòng người
+        đang giữ, super admin; hồ sơ chưa đóng. Người nhận: staff / manager đang hoạt
+        động, đã thuộc phòng ban, khác người gửi và người đang giữ. Hồ sơ "Đã tiếp
+        nhận" chuyển "Đang xử lý", trạng thái khác giữ nguyên; người nhận thấy hồ
+        sơ là "mới". message là tin nhắn nội bộ, công dân không thấy.'
+      parameters:
+      - description: ID hồ sơ
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Người nhận và tin nhắn
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.ForwardApplicationRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.AdminApplicationDetailResponse'
+        "400":
+          description: Body không phải JSON hợp lệ (kiểm trước mọi lỗi khác, kể cả
+            404 / 403 / 409)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Không được chuyển hồ sơ này, tài khoản bị khóa (account_locked)
+            hoặc phải đổi mật khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "404":
+          description: Không có hồ sơ này trong phạm vi của bạn
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "409":
+          description: Hồ sơ đã trả kết quả hoặc vừa được người khác cập nhật
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "422":
+          description: Người nhận không hợp lệ (to_staff_account_id) hoặc tin nhắn
+            quá dài (message)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Chuyển hồ sơ cho cán bộ khác
+      tags:
+      - Admin Applications
+  /admin/applications/{id}/reject:
+    post:
+      consumes:
+      - application/json
+      description: Người đang giữ (staff hoặc manager) hoặc super admin; hồ sơ "Đã
+        tiếp nhận" / "Đang xử lý" / "Yêu cầu bổ sung". reason bắt buộc, gửi công dân.
+        Hồ sơ chuyển "Bị từ chối"; công dân nhận thông báo và email (nếu bật).
+      parameters:
+      - description: ID hồ sơ
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Lý do từ chối
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.RejectApplicationRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.AdminApplicationDetailResponse'
+        "400":
+          description: Body không phải JSON hợp lệ (kiểm trước mọi lỗi khác, kể cả
+            404 / 403 / 409)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Không được từ chối hồ sơ này, tài khoản bị khóa (account_locked)
+            hoặc phải đổi mật khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "404":
+          description: Không có hồ sơ này trong phạm vi của bạn
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "409":
+          description: Trạng thái hồ sơ không cho từ chối, hồ sơ đã trả kết quả hoặc
+            vừa được người khác cập nhật
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "422":
+          description: Thiếu hoặc lý do quá dài (reason)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Từ chối hồ sơ
+      tags:
+      - Admin Applications
+  /admin/applications/{id}/request-supplement:
+    post:
+      consumes:
+      - application/json
+      description: Chỉ người đang giữ, hồ sơ "Đã tiếp nhận" / "Đang xử lý". note bắt
+        buộc (nội dung cần bổ sung, gửi công dân). Hồ sơ chuyển "Yêu cầu bổ sung";
+        công dân nhận thông báo và email (nếu bật).
+      parameters:
+      - description: ID hồ sơ
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Nội dung cần bổ sung
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/dto.ApplicationNoteRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.AdminApplicationDetailResponse'
+        "400":
+          description: Body không phải JSON hợp lệ (kiểm trước mọi lỗi khác, kể cả
+            404 / 403 / 409)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Không phải người đang giữ, tài khoản bị khóa (account_locked)
+            hoặc phải đổi mật khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "404":
+          description: Không có hồ sơ này trong phạm vi của bạn
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "409":
+          description: Trạng thái hồ sơ không cho yêu cầu bổ sung, hồ sơ đã trả kết
+            quả hoặc vừa được người khác cập nhật
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "422":
+          description: Thiếu hoặc ghi chú quá dài (note)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Yêu cầu công dân bổ sung hồ sơ
+      tags:
+      - Admin Applications
+  /admin/applications/{id}/return-result:
+    post:
+      consumes:
+      - application/json
+      description: Chỉ người đang giữ; hồ sơ "Đã duyệt" / "Bị từ chối". Ghi lúc trả
+        kết quả, sau đó hồ sơ không còn thao tác nào. note tùy chọn, công dân thấy
+        trên dòng thời gian. Không tạo thông báo mới.
+      parameters:
+      - description: ID hồ sơ
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Ghi chú khi trả kết quả
+        in: body
+        name: body
+        schema:
+          $ref: '#/definitions/dto.ApplicationNoteRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.AdminApplicationDetailResponse'
+        "400":
+          description: Body không phải JSON hợp lệ (kiểm trước mọi lỗi khác, kể cả
+            404 / 403 / 409)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Không phải người đang giữ, tài khoản bị khóa (account_locked)
+            hoặc phải đổi mật khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "404":
+          description: Không có hồ sơ này trong phạm vi của bạn
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "409":
+          description: Hồ sơ chưa có quyết định, đã trả kết quả hoặc vừa được người
+            khác cập nhật
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "422":
+          description: Ghi chú quá dài (note)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Trả kết quả, đóng hồ sơ
+      tags:
+      - Admin Applications
   /admin/applications/{id}/seen:
     post:
       description: Chỉ người đang giữ hồ sơ mới ghi nhận (lần đầu mở); người khác
@@ -2080,6 +2521,31 @@ paths:
       security:
       - BearerAuth: []
       summary: Đánh dấu đã xem hồ sơ mới
+      tags:
+      - Admin Applications
+  /admin/applications/forward-recipients:
+    get:
+      description: Staff / manager đang hoạt động, đã thuộc phòng ban, trừ chính người
+        gọi; theo tên phòng, manager trước, rồi họ tên; không phân trang. Chỉ có họ
+        tên, vai trò, phòng. Mọi role cán bộ dùng được (cho dialog chuyển hồ sơ).
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.ForwardRecipientListResponse'
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Cán bộ nhận được hồ sơ chuyển tới
       tags:
       - Admin Applications
   /admin/applications/service-options:

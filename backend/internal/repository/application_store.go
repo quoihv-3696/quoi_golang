@@ -11,6 +11,7 @@ type ApplicationStore struct {
 	db           *gorm.DB
 	Citizens     *CitizenRepository
 	Departments  *DepartmentRepository
+	Staff        *StaffAccountRepository
 	Services     *ServiceTypeRepository
 	Applications *ApplicationRepository
 	Submissions  *ApplicationSubmissionRepository
@@ -21,6 +22,7 @@ func NewApplicationStore(db *gorm.DB) *ApplicationStore {
 		db:           db,
 		Citizens:     NewCitizenRepository(db),
 		Departments:  NewDepartmentRepository(db),
+		Staff:        NewStaffAccountRepository(db),
 		Services:     NewServiceTypeRepository(db),
 		Applications: NewApplicationRepository(db),
 		Submissions:  NewApplicationSubmissionRepository(db),

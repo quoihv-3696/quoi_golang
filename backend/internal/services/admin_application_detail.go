@@ -56,8 +56,8 @@ func newAdminApplicationDetail(d *repository.AdminApplicationDetail, staff *mode
 		docs[i] = dto.ApplicationDocumentResponse{ID: doc.ID, Kind: string(doc.Kind), FieldKey: doc.FieldKey, FileName: doc.FileName,
 			MimeType: doc.MimeType, SizeBytes: doc.SizeBytes, CreatedAt: doc.CreatedAt}
 	}
-	state := workflow.State{Status: d.Status, AssigneeID: d.AssigneeID, DepartmentID: d.DepartmentID, CitizenID: d.CitizenID,
-		Returned: d.ReturnedAt != nil}
+	state := workflow.State{Status: d.Status, AssigneeID: d.AssigneeID, AssigneeDepartmentID: d.AssigneeDepartmentID,
+		DepartmentID: d.DepartmentID, CitizenID: d.CitizenID, Returned: d.ReturnedAt != nil}
 	allowed := []string{}
 	for _, a := range workflow.AllowedActions(workflow.StaffActor(staff.ID, staff.Role, staff.DepartmentID), state) {
 		allowed = append(allowed, string(a))

@@ -334,6 +334,43 @@ const docTemplate = `{
                 }
             }
         },
+        "/admin/applications/forward-recipients": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Staff / manager đang hoạt động, đã thuộc phòng ban, trừ chính người gọi; theo tên phòng, manager trước, rồi họ tên; không phân trang. Chỉ có họ tên, vai trò, phòng. Mọi role cán bộ dùng được (cho dialog chuyển hồ sơ).",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Applications"
+                ],
+                "summary": "Cán bộ nhận được hồ sơ chuyển tới",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ForwardRecipientListResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/admin/applications/service-options": {
             "get": {
                 "security": [
@@ -510,6 +547,238 @@ const docTemplate = `{
                 }
             }
         },
+        "/admin/applications/{id}/approve": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Manager đang giữ hoặc super admin (staff → 403); hồ sơ \"Đã tiếp nhận\" / \"Đang xử lý\". note tùy chọn, thành ghi chú kết quả gửi công dân. Hồ sơ chuyển \"Đã duyệt\"; công dân nhận thông báo và email (nếu bật).",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Applications"
+                ],
+                "summary": "Duyệt hồ sơ",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID hồ sơ",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Ghi chú kết quả",
+                        "name": "body",
+                        "in": "body",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ApplicationNoteRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.AdminApplicationDetailResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Body không phải JSON hợp lệ (kiểm trước mọi lỗi khác, kể cả 404 / 403 / 409)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Không được duyệt hồ sơ này, tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Không có hồ sơ này trong phạm vi của bạn",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "Trạng thái hồ sơ không cho duyệt, hồ sơ đã trả kết quả hoặc vừa được người khác cập nhật",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Ghi chú quá dài (note)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/applications/{id}/documents": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Chỉ người đang giữ, hồ sơ chưa trả kết quả (mọi trạng thái). Cần ít nhất 1 tệp, tối đa 10 tệp, mỗi tệp ≤ MAX_UPLOAD_MB, chỉ pdf / jpg / png (kiểm theo nội dung). note tùy chọn, tối đa 2000 ký tự, công dân thấy. Công dân xem và tải được ngay. Trả chi tiết hồ sơ mới.",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Applications"
+                ],
+                "summary": "Tải tài liệu phản hồi cho công dân",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID hồ sơ",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Ghi chú gửi công dân",
+                        "name": "note",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Tệp 1",
+                        "name": "file_1",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Tệp 2",
+                        "name": "file_2",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Tệp 3",
+                        "name": "file_3",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Tệp 4",
+                        "name": "file_4",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Tệp 5",
+                        "name": "file_5",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Tệp 6",
+                        "name": "file_6",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Tệp 7",
+                        "name": "file_7",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Tệp 8",
+                        "name": "file_8",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Tệp 9",
+                        "name": "file_9",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Tệp 10",
+                        "name": "file_10",
+                        "in": "formData"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.AdminApplicationDetailResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Body không phải multipart/form-data hợp lệ (chỉ báo khi được tải; ngoài phạm vi / sai người / hồ sơ đã đóng trả 404 / 403 / 409 trước khi đọc body)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Không phải người đang giữ, tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Không có hồ sơ này trong phạm vi của bạn",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "Hồ sơ đã trả kết quả hoặc vừa được người khác cập nhật",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "413": {
+                        "description": "Tệp vượt MAX_UPLOAD_MB hoặc request quá lớn",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Thiếu tệp, tệp sai loại, ô tệp không hợp lệ (files / file_N) hoặc ghi chú quá dài (note)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "503": {
+                        "description": "Chưa cấu hình nơi lưu tệp hoặc hệ thống đang bận",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/admin/applications/{id}/documents/{docId}": {
             "get": {
                 "security": [
@@ -562,6 +831,333 @@ const docTemplate = `{
                     },
                     "404": {
                         "description": "Không có hồ sơ / tài liệu này trong phạm vi của bạn",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/applications/{id}/forward": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Người đang giữ, manager của phòng hồ sơ, manager của phòng người đang giữ, super admin; hồ sơ chưa đóng. Người nhận: staff / manager đang hoạt động, đã thuộc phòng ban, khác người gửi và người đang giữ. Hồ sơ \"Đã tiếp nhận\" chuyển \"Đang xử lý\", trạng thái khác giữ nguyên; người nhận thấy hồ sơ là \"mới\". message là tin nhắn nội bộ, công dân không thấy.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Applications"
+                ],
+                "summary": "Chuyển hồ sơ cho cán bộ khác",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID hồ sơ",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Người nhận và tin nhắn",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.ForwardApplicationRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.AdminApplicationDetailResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Body không phải JSON hợp lệ (kiểm trước mọi lỗi khác, kể cả 404 / 403 / 409)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Không được chuyển hồ sơ này, tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Không có hồ sơ này trong phạm vi của bạn",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "Hồ sơ đã trả kết quả hoặc vừa được người khác cập nhật",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Người nhận không hợp lệ (to_staff_account_id) hoặc tin nhắn quá dài (message)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/applications/{id}/reject": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Người đang giữ (staff hoặc manager) hoặc super admin; hồ sơ \"Đã tiếp nhận\" / \"Đang xử lý\" / \"Yêu cầu bổ sung\". reason bắt buộc, gửi công dân. Hồ sơ chuyển \"Bị từ chối\"; công dân nhận thông báo và email (nếu bật).",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Applications"
+                ],
+                "summary": "Từ chối hồ sơ",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID hồ sơ",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Lý do từ chối",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.RejectApplicationRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.AdminApplicationDetailResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Body không phải JSON hợp lệ (kiểm trước mọi lỗi khác, kể cả 404 / 403 / 409)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Không được từ chối hồ sơ này, tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Không có hồ sơ này trong phạm vi của bạn",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "Trạng thái hồ sơ không cho từ chối, hồ sơ đã trả kết quả hoặc vừa được người khác cập nhật",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Thiếu hoặc lý do quá dài (reason)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/applications/{id}/request-supplement": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Chỉ người đang giữ, hồ sơ \"Đã tiếp nhận\" / \"Đang xử lý\". note bắt buộc (nội dung cần bổ sung, gửi công dân). Hồ sơ chuyển \"Yêu cầu bổ sung\"; công dân nhận thông báo và email (nếu bật).",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Applications"
+                ],
+                "summary": "Yêu cầu công dân bổ sung hồ sơ",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID hồ sơ",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Nội dung cần bổ sung",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.ApplicationNoteRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.AdminApplicationDetailResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Body không phải JSON hợp lệ (kiểm trước mọi lỗi khác, kể cả 404 / 403 / 409)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Không phải người đang giữ, tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Không có hồ sơ này trong phạm vi của bạn",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "Trạng thái hồ sơ không cho yêu cầu bổ sung, hồ sơ đã trả kết quả hoặc vừa được người khác cập nhật",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Thiếu hoặc ghi chú quá dài (note)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/applications/{id}/return-result": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Chỉ người đang giữ; hồ sơ \"Đã duyệt\" / \"Bị từ chối\". Ghi lúc trả kết quả, sau đó hồ sơ không còn thao tác nào. note tùy chọn, công dân thấy trên dòng thời gian. Không tạo thông báo mới.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Applications"
+                ],
+                "summary": "Trả kết quả, đóng hồ sơ",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID hồ sơ",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Ghi chú khi trả kết quả",
+                        "name": "body",
+                        "in": "body",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ApplicationNoteRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.AdminApplicationDetailResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Body không phải JSON hợp lệ (kiểm trước mọi lỗi khác, kể cả 404 / 403 / 409)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Không phải người đang giữ, tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Không có hồ sơ này trong phạm vi của bạn",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "Hồ sơ chưa có quyết định, đã trả kết quả hoặc vừa được người khác cập nhật",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Ghi chú quá dài (note)",
                         "schema": {
                             "$ref": "#/definitions/apperr.Response"
                         }
@@ -5066,6 +5662,15 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.ApplicationNoteRequest": {
+            "type": "object",
+            "properties": {
+                "note": {
+                    "type": "string",
+                    "example": "Vui lòng bổ sung bản sao giấy chứng nhận kết hôn"
+                }
+            }
+        },
         "dto.CategoryRef": {
             "type": "object",
             "properties": {
@@ -5343,6 +5948,54 @@ const docTemplate = `{
                 },
                 "updated_at": {
                     "type": "string"
+                }
+            }
+        },
+        "dto.ForwardApplicationRequest": {
+            "type": "object",
+            "properties": {
+                "message": {
+                    "type": "string",
+                    "example": "Nhờ phòng Địa chính xác minh thửa đất"
+                },
+                "to_staff_account_id": {
+                    "type": "integer",
+                    "example": 12
+                }
+            }
+        },
+        "dto.ForwardRecipient": {
+            "type": "object",
+            "properties": {
+                "department": {
+                    "$ref": "#/definitions/dto.NamedRef"
+                },
+                "full_name": {
+                    "type": "string",
+                    "example": "Lê Thị Hoa"
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 12
+                },
+                "role": {
+                    "type": "string",
+                    "enum": [
+                        "staff",
+                        "manager"
+                    ],
+                    "example": "staff"
+                }
+            }
+        },
+        "dto.ForwardRecipientListResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.ForwardRecipient"
+                    }
                 }
             }
         },
@@ -5976,6 +6629,15 @@ const docTemplate = `{
                 "phone": {
                     "type": "string",
                     "example": "0912345678"
+                }
+            }
+        },
+        "dto.RejectApplicationRequest": {
+            "type": "object",
+            "properties": {
+                "reason": {
+                    "type": "string",
+                    "example": "Giấy tờ tùy thân đã hết hạn"
                 }
             }
         },
