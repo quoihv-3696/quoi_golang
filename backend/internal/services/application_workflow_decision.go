@@ -103,7 +103,7 @@ func noteFieldError(label, note string, required bool) string {
 	case !validText(note):
 		return "Nội dung chứa ký tự không hợp lệ"
 	case utf8.RuneCountInString(note) > maxWorkflowNoteLen:
-		return "Nội dung tối đa 2000 ký tự"
+		return fmt.Sprintf("Nội dung tối đa %d ký tự", maxWorkflowNoteLen)
 	}
 	return ""
 }
