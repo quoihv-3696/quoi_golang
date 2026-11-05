@@ -3,40 +3,46 @@ package models
 // Action của activity log có dạng entity.verb. Phase nào thêm thao tác thì thêm hằng và nhãn vào đây:
 // GET /api/admin/activity-logs/actions trả đúng danh mục này cho bộ lọc và nhãn trên UI.
 const (
-	ActionAuthLogin             = "auth.login"
-	ActionAuthLoginFailed       = "auth.login_failed"
-	ActionAuthLogout            = "auth.logout"
-	ActionAuthPasswordChange    = "auth.password_change"
-	ActionActivityLogPurge      = "activity_log.purge"
-	ActionDepartmentCreate      = "department.create"
-	ActionDepartmentUpdate      = "department.update"
-	ActionDepartmentDelete      = "department.delete"
-	ActionStaffAssign           = "staff.assign"
-	ActionStaffUnassign         = "staff.unassign"
-	ActionServiceCategoryCreate = "service_category.create"
-	ActionServiceCategoryUpdate = "service_category.update"
-	ActionServiceCategoryDelete = "service_category.delete"
-	ActionServiceTypeCreate     = "service_type.create"
-	ActionServiceTypeUpdate     = "service_type.update"
-	ActionServiceTypeDelete     = "service_type.delete"
-	ActionServiceAssign         = "service.assign"
-	ActionServiceUnassign       = "service.unassign"
-	ActionCitizenCreate         = "citizen.create"
-	ActionCitizenUpdate         = "citizen.update"
-	ActionCitizenLock           = "citizen.lock"
-	ActionCitizenUnlock         = "citizen.unlock"
-	ActionCitizenPasswordReset  = "citizen.password_reset"
-	ActionCitizenDelete         = "citizen.delete"
-	ActionStaffAccountCreate    = "staff_account.create"
-	ActionStaffAccountUpdate    = "staff_account.update"
-	ActionStaffAccountLock      = "staff_account.lock"
-	ActionStaffAccountUnlock    = "staff_account.unlock"
-	ActionStaffAccountReset     = "staff_account.password_reset"
-	ActionStaffAccountDelete    = "staff_account.delete"
-	ActionApplicationSubmit     = "application.submit"
-	ActionApplicationSupplement = "application.supplement"
-	ActionApplicationDelete     = "application.delete"
-	ActionCitizenNotifySettings = "citizen.notification_settings"
+	ActionAuthLogin                    = "auth.login"
+	ActionAuthLoginFailed              = "auth.login_failed"
+	ActionAuthLogout                   = "auth.logout"
+	ActionAuthPasswordChange           = "auth.password_change"
+	ActionActivityLogPurge             = "activity_log.purge"
+	ActionDepartmentCreate             = "department.create"
+	ActionDepartmentUpdate             = "department.update"
+	ActionDepartmentDelete             = "department.delete"
+	ActionStaffAssign                  = "staff.assign"
+	ActionStaffUnassign                = "staff.unassign"
+	ActionServiceCategoryCreate        = "service_category.create"
+	ActionServiceCategoryUpdate        = "service_category.update"
+	ActionServiceCategoryDelete        = "service_category.delete"
+	ActionServiceTypeCreate            = "service_type.create"
+	ActionServiceTypeUpdate            = "service_type.update"
+	ActionServiceTypeDelete            = "service_type.delete"
+	ActionServiceAssign                = "service.assign"
+	ActionServiceUnassign              = "service.unassign"
+	ActionCitizenCreate                = "citizen.create"
+	ActionCitizenUpdate                = "citizen.update"
+	ActionCitizenLock                  = "citizen.lock"
+	ActionCitizenUnlock                = "citizen.unlock"
+	ActionCitizenPasswordReset         = "citizen.password_reset"
+	ActionCitizenDelete                = "citizen.delete"
+	ActionStaffAccountCreate           = "staff_account.create"
+	ActionStaffAccountUpdate           = "staff_account.update"
+	ActionStaffAccountLock             = "staff_account.lock"
+	ActionStaffAccountUnlock           = "staff_account.unlock"
+	ActionStaffAccountReset            = "staff_account.password_reset"
+	ActionStaffAccountDelete           = "staff_account.delete"
+	ActionApplicationSubmit            = "application.submit"
+	ActionApplicationSupplement        = "application.supplement"
+	ActionApplicationDelete            = "application.delete"
+	ActionApplicationForward           = "application.forward"
+	ActionApplicationRequestSupplement = "application.request_supplement"
+	ActionApplicationReject            = "application.reject"
+	ActionApplicationApprove           = "application.approve"
+	ActionApplicationReturnResult      = "application.return_result"
+	ActionApplicationUploadResponse    = "application.upload_response"
+	ActionCitizenNotifySettings        = "citizen.notification_settings"
 )
 
 // Loại đối tượng (entity_type) của activity log: tên bảng ở số ít.
@@ -91,6 +97,12 @@ func ActivityActions() []ActivityAction {
 		{ActionApplicationSubmit, "Nộp hồ sơ"},
 		{ActionApplicationSupplement, "Nộp bổ sung hồ sơ"},
 		{ActionApplicationDelete, "Xóa hồ sơ"},
+		{ActionApplicationForward, "Chuyển hồ sơ"},
+		{ActionApplicationRequestSupplement, "Yêu cầu bổ sung hồ sơ"},
+		{ActionApplicationReject, "Từ chối hồ sơ"},
+		{ActionApplicationApprove, "Duyệt hồ sơ"},
+		{ActionApplicationReturnResult, "Trả kết quả hồ sơ"},
+		{ActionApplicationUploadResponse, "Tải tài liệu phản hồi"},
 		{ActionCitizenNotifySettings, "Đổi cài đặt email thông báo"},
 	}
 }

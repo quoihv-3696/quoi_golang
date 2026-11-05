@@ -10,10 +10,11 @@ import (
 )
 
 const (
-	deptID      uint = 10
-	otherDeptID uint = 20
-	citizenID   uint = 7
-	assigneeID  uint = 100
+	deptID       uint = 10
+	otherDeptID  uint = 20
+	holderDeptID uint = 30 // phòng của người khác đang giữ hồ sơ (đã chuyển sang phòng ban liên quan)
+	citizenID    uint = 7
+	assigneeID   uint = 100
 )
 
 var allStatuses = []models.StatusCode{models.StatusReceived, models.StatusProcessing, models.StatusSupplementRequired,
@@ -29,7 +30,7 @@ type actorCase struct {
 func ptr(v uint) *uint { return &v }
 
 // actorCases phủ mọi loại người: chủ hồ sơ, công dân khác, staff / manager / super admin (đang giữ hoặc không; manager
-// cùng phòng hoặc phòng khác), cán bộ chưa thuộc phòng nào.
+// cùng phòng hồ sơ, cùng phòng người đang giữ hoặc phòng khác), cán bộ chưa thuộc phòng nào.
 var actorCases = []actorCase{
 	{"công dân chủ hồ sơ", workflow.CitizenActor(citizenID), false},
 	{"công dân khác", workflow.CitizenActor(citizenID + 1), false},
@@ -40,6 +41,8 @@ var actorCases = []actorCase{
 	{"manager phòng khác không giữ", workflow.StaffActor(103, models.RoleManager, ptr(otherDeptID)), false},
 	{"manager đang giữ khác phòng", workflow.StaffActor(assigneeID, models.RoleManager, ptr(otherDeptID)), true},
 	{"manager chưa thuộc phòng", workflow.StaffActor(104, models.RoleManager, nil), false},
+	{"manager phòng người giữ không giữ", workflow.StaffActor(106, models.RoleManager, ptr(holderDeptID)), false},
+	{"staff phòng người giữ không giữ", workflow.StaffActor(107, models.RoleStaff, ptr(holderDeptID)), false},
 	{"super admin không giữ", workflow.StaffActor(105, models.RoleSuperAdmin, nil), false},
 	{"super admin đang giữ", workflow.StaffActor(assigneeID, models.RoleSuperAdmin, nil), true},
 }
@@ -47,9 +50,9 @@ var actorCases = []actorCase{
 func (c actorCase) state(status models.StatusCode, returned bool) workflow.State {
 	s := workflow.State{Status: status, DepartmentID: deptID, CitizenID: citizenID, Returned: returned}
 	if c.assignee {
-		s.AssigneeID = ptr(assigneeID)
+		s.AssigneeID, s.AssigneeDepartmentID = ptr(assigneeID), c.actor.DepartmentID
 	} else {
-		s.AssigneeID = ptr(999) // người khác đang giữ
+		s.AssigneeID, s.AssigneeDepartmentID = ptr(999), ptr(holderDeptID) // người khác (phòng holderDeptID) đang giữ
 	}
 	return s
 }
@@ -64,14 +67,14 @@ type rule struct {
 
 var rules = []rule{
 	{workflow.Forward, []string{"staff đang giữ", "manager đang giữ", "manager cùng phòng không giữ", "manager đang giữ khác phòng",
-		"super admin không giữ", "super admin đang giữ"}, allStatuses},
+		"manager phòng người giữ không giữ", "super admin không giữ", "super admin đang giữ"}, allStatuses},
 	{workflow.RequestSupplement, []string{"staff đang giữ", "manager đang giữ", "manager đang giữ khác phòng", "super admin đang giữ"},
 		[]models.StatusCode{models.StatusReceived, models.StatusProcessing}},
 	{workflow.Supplement, []string{"công dân chủ hồ sơ"}, []models.StatusCode{models.StatusSupplementRequired}},
 	{workflow.Reject, []string{"staff đang giữ", "manager đang giữ", "manager đang giữ khác phòng", "super admin không giữ",
-		"super admin đang giữ"}, []models.StatusCode{models.StatusReceived, models.StatusProcessing}},
+		"super admin đang giữ"}, []models.StatusCode{models.StatusReceived, models.StatusProcessing, models.StatusSupplementRequired}},
 	{workflow.Approve, []string{"manager đang giữ", "manager đang giữ khác phòng", "super admin không giữ", "super admin đang giữ"},
-		[]models.StatusCode{models.StatusProcessing}},
+		[]models.StatusCode{models.StatusReceived, models.StatusProcessing}},
 	{workflow.ReturnResult, []string{"staff đang giữ", "manager đang giữ", "manager đang giữ khác phòng", "super admin đang giữ"},
 		[]models.StatusCode{models.StatusApproved, models.StatusRejected}},
 	{workflow.UploadResponse, []string{"staff đang giữ", "manager đang giữ", "manager đang giữ khác phòng", "super admin đang giữ"}, allStatuses},
@@ -121,6 +124,11 @@ func TestCan_UnassignedApplicationHasNoAssignee(t *testing.T) {
 	state := workflow.State{Status: models.StatusProcessing, DepartmentID: deptID, CitizenID: citizenID}
 	if err := workflow.Can(staff, state, workflow.RequestSupplement); !errors.Is(err, workflow.ErrNotAllowed) {
 		t.Errorf("hồ sơ chưa giao: Can = %v; muốn ErrNotAllowed", err)
+	}
+	// Chưa giao thì không có phòng người giữ: manager phòng khác không được điều phối.
+	other := workflow.StaffActor(106, models.RoleManager, ptr(holderDeptID))
+	if err := workflow.Can(other, state, workflow.Forward); !errors.Is(err, workflow.ErrNotAllowed) {
+		t.Errorf("hồ sơ chưa giao, manager phòng khác forward: Can = %v; muốn ErrNotAllowed", err)
 	}
 }
 

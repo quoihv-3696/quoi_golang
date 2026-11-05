@@ -67,13 +67,16 @@ func TestMyApplicationSupplement_ConcurrentDoubleSubmitOnlyOneWins(t *testing.T)
 }
 
 // waitUntilWaitingForLocks chờ đủ want truy vấn của database này đang đợi khóa (hai bên cùng đợi dòng hồ sơ: bên thứ
-// hai xếp sau bên thứ nhất nên pg_blocking_pids của người giữ khóa không đếm được).
+// hai xếp sau bên thứ nhất nên pg_blocking_pids của người giữ khóa không đếm được). Bỏ qua người đợi advisory lock:
+// khi chạy cả suite, package test khác chờ advisory lock của testutil.DB (cùng database) cũng là wait_event_type
+// 'Lock'; đếm cả họ thì hàm trả về trước khi goroutine của test tới được khóa dòng (test đồng thời fail ngẫu nhiên
+// hoặc không còn ép được thứ tự).
 func waitUntilWaitingForLocks(t *testing.T, f *myAppFixture, want int) {
 	t.Helper()
 	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
 		var waiting int
-		if err := f.db.Raw("SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'").
-			Scan(&waiting).Error; err != nil {
+		if err := f.db.Raw("SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() " +
+			"AND wait_event_type = 'Lock' AND wait_event <> 'advisory'").Scan(&waiting).Error; err != nil {
 			t.Fatal(err)
 		}
 		if waiting >= want {

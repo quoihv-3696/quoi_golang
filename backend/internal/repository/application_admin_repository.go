@@ -17,7 +17,9 @@ type AdminApplicationDetail struct {
 	CitizenPhone    string
 	CitizenEmail    string
 	AssigneeName    *string
-	StaffNames      map[uint]string `gorm:"-"`
+	// AssigneeDepartmentID là phòng hiện tại của người đang giữ (nil khi chưa giao hoặc người giữ không thuộc phòng nào).
+	AssigneeDepartmentID *uint
+	StaffNames           map[uint]string `gorm:"-"`
 }
 
 // FindAdminDetail đọc chi tiết hồ sơ id trong phạm vi của a; ngoài phạm vi / đã xóa / không có → ErrNotFound. JOIN thô
@@ -28,7 +30,7 @@ func (r *ApplicationRepository) FindAdminDetail(ctx context.Context, a ScopeActo
 		Select("applications.*, application_statuses.name AS status_name, service_types.code AS service_code, "+
 			"service_types.name AS service_name, departments.name AS department_name, departments.address AS department_address, "+
 			"citizens.full_name AS citizen_name, citizens.citizen_id_number AS citizen_id_number, citizens.phone AS citizen_phone, "+
-			"citizens.email AS citizen_email, assignee.full_name AS assignee_name").
+			"citizens.email AS citizen_email, assignee.full_name AS assignee_name, assignee.department_id AS assignee_department_id").
 		Joins("JOIN application_statuses ON application_statuses.code = applications.status").
 		Joins("JOIN service_types ON service_types.id = applications.service_type_id").
 		Joins("JOIN departments ON departments.id = applications.department_id").

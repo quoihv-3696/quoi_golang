@@ -27,6 +27,14 @@ func (r *ApplicationRepository) CountUnreturnedByAssignee(ctx context.Context, s
 	return r.countUnreturned(ctx, "assignee_id = ?", staffID)
 }
 
+// CountUnreturnedByAssignees đếm hồ sơ chưa đóng mà một trong các cán bộ staffIDs đang giữ.
+func (r *ApplicationRepository) CountUnreturnedByAssignees(ctx context.Context, staffIDs []uint) (int64, error) {
+	if len(staffIDs) == 0 {
+		return 0, nil
+	}
+	return r.countUnreturned(ctx, "assignee_id IN ?", staffIDs)
+}
+
 // CountUnreturnedByDepartment đếm hồ sơ chưa đóng của phòng ban.
 func (r *ApplicationRepository) CountUnreturnedByDepartment(ctx context.Context, departmentID uint) (int64, error) {
 	return r.countUnreturned(ctx, "department_id = ?", departmentID)
