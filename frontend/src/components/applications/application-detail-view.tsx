@@ -5,6 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 
+import { ApplicationActionBar } from "@/components/applications/actions/application-action-bar";
 import { ApplicationHeader, CitizenCard, ResultBlock } from "@/components/applications/application-detail-parts";
 import { ApplicationStaffTimeline } from "@/components/applications/application-staff-timeline";
 import { DeleteApplicationButton } from "@/components/applications/delete-application-button";
@@ -109,7 +110,7 @@ export function AdminApplicationDetailView({ id }: { id: number }) {
           Bạn chỉ có quyền xem hồ sơ này, không thể thao tác.
         </p>
       )}
-      {/* Phase 16: nút thao tác theo allowed_actions (chuyển, yêu cầu bổ sung, duyệt, từ chối, trả kết quả). */}
+      <ApplicationActionBar id={id} assigneeId={data.assignee?.id} allowed={data.allowed_actions ?? []} />
       <ResultBlock data={data} />
       <CitizenCard citizen={data.citizen} />
       <ApplicationFormData fields={data.form_fields ?? []} data={data.form_data ?? {}} />

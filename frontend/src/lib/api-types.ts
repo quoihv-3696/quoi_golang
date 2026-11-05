@@ -311,6 +311,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/applications/forward-recipients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cán bộ nhận được hồ sơ chuyển tới
+         * @description Staff / manager đang hoạt động, đã thuộc phòng ban, trừ chính người gọi; theo tên phòng, manager trước, rồi họ tên; không phân trang. Chỉ có họ tên, vai trò, phòng. Mọi role cán bộ dùng được (cho dialog chuyển hồ sơ).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.ForwardRecipientListResponse"];
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/applications/service-options": {
         parameters: {
             query?: never;
@@ -554,6 +611,278 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/applications/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Duyệt hồ sơ
+         * @description Manager đang giữ hoặc super admin (staff → 403); hồ sơ "Đã tiếp nhận" / "Đang xử lý". note tùy chọn, thành ghi chú kết quả gửi công dân. Hồ sơ chuyển "Đã duyệt"; công dân nhận thông báo và email (nếu bật).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description ID hồ sơ */
+                    id: number;
+                };
+                cookie?: never;
+            };
+            /** @description Ghi chú kết quả */
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["dto.ApplicationNoteRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.AdminApplicationDetailResponse"];
+                    };
+                };
+                /** @description Body không phải JSON hợp lệ (kiểm trước mọi lỗi khác, kể cả 404 / 403 / 409) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không được duyệt hồ sơ này, tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không có hồ sơ này trong phạm vi của bạn */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Trạng thái hồ sơ không cho duyệt, hồ sơ đã trả kết quả hoặc vừa được người khác cập nhật */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Ghi chú quá dài (note) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/applications/{id}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tải tài liệu phản hồi cho công dân
+         * @description Chỉ người đang giữ, hồ sơ chưa trả kết quả (mọi trạng thái). Cần ít nhất 1 tệp, tối đa 10 tệp, mỗi tệp ≤ MAX_UPLOAD_MB, chỉ pdf / jpg / png (kiểm theo nội dung). note tùy chọn, tối đa 2000 ký tự, công dân thấy. Công dân xem và tải được ngay. Trả chi tiết hồ sơ mới.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description ID hồ sơ */
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "multipart/form-data": {
+                        /** @description Ghi chú gửi công dân */
+                        note?: string;
+                        /**
+                         * Format: binary
+                         * @description Tệp 1
+                         */
+                        file_1?: string;
+                        /**
+                         * Format: binary
+                         * @description Tệp 2
+                         */
+                        file_2?: string;
+                        /**
+                         * Format: binary
+                         * @description Tệp 3
+                         */
+                        file_3?: string;
+                        /**
+                         * Format: binary
+                         * @description Tệp 4
+                         */
+                        file_4?: string;
+                        /**
+                         * Format: binary
+                         * @description Tệp 5
+                         */
+                        file_5?: string;
+                        /**
+                         * Format: binary
+                         * @description Tệp 6
+                         */
+                        file_6?: string;
+                        /**
+                         * Format: binary
+                         * @description Tệp 7
+                         */
+                        file_7?: string;
+                        /**
+                         * Format: binary
+                         * @description Tệp 8
+                         */
+                        file_8?: string;
+                        /**
+                         * Format: binary
+                         * @description Tệp 9
+                         */
+                        file_9?: string;
+                        /**
+                         * Format: binary
+                         * @description Tệp 10
+                         */
+                        file_10?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.AdminApplicationDetailResponse"];
+                    };
+                };
+                /** @description Body không phải multipart/form-data hợp lệ (chỉ báo khi được tải; ngoài phạm vi / sai người / hồ sơ đã đóng trả 404 / 403 / 409 trước khi đọc body) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không phải người đang giữ, tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không có hồ sơ này trong phạm vi của bạn */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Hồ sơ đã trả kết quả hoặc vừa được người khác cập nhật */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tệp vượt MAX_UPLOAD_MB hoặc request quá lớn */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Thiếu tệp, tệp sai loại, ô tệp không hợp lệ (files / file_N) hoặc ghi chú quá dài (note) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Chưa cấu hình nơi lưu tệp hoặc hệ thống đang bận */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/applications/{id}/documents/{docId}": {
         parameters: {
             query?: never;
@@ -619,6 +948,410 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/applications/{id}/forward": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Chuyển hồ sơ cho cán bộ khác
+         * @description Người đang giữ, manager của phòng hồ sơ, manager của phòng người đang giữ, super admin; hồ sơ chưa đóng. Người nhận: staff / manager đang hoạt động, đã thuộc phòng ban, khác người gửi và người đang giữ. Hồ sơ "Đã tiếp nhận" chuyển "Đang xử lý", trạng thái khác giữ nguyên; người nhận thấy hồ sơ là "mới". message là tin nhắn nội bộ, công dân không thấy.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description ID hồ sơ */
+                    id: number;
+                };
+                cookie?: never;
+            };
+            /** @description Người nhận và tin nhắn */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["dto.ForwardApplicationRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.AdminApplicationDetailResponse"];
+                    };
+                };
+                /** @description Body không phải JSON hợp lệ (kiểm trước mọi lỗi khác, kể cả 404 / 403 / 409) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không được chuyển hồ sơ này, tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không có hồ sơ này trong phạm vi của bạn */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Hồ sơ đã trả kết quả hoặc vừa được người khác cập nhật */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Người nhận không hợp lệ (to_staff_account_id) hoặc tin nhắn quá dài (message) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/applications/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Từ chối hồ sơ
+         * @description Người đang giữ (staff hoặc manager) hoặc super admin; hồ sơ "Đã tiếp nhận" / "Đang xử lý" / "Yêu cầu bổ sung". reason bắt buộc, gửi công dân. Hồ sơ chuyển "Bị từ chối"; công dân nhận thông báo và email (nếu bật).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description ID hồ sơ */
+                    id: number;
+                };
+                cookie?: never;
+            };
+            /** @description Lý do từ chối */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["dto.RejectApplicationRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.AdminApplicationDetailResponse"];
+                    };
+                };
+                /** @description Body không phải JSON hợp lệ (kiểm trước mọi lỗi khác, kể cả 404 / 403 / 409) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không được từ chối hồ sơ này, tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không có hồ sơ này trong phạm vi của bạn */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Trạng thái hồ sơ không cho từ chối, hồ sơ đã trả kết quả hoặc vừa được người khác cập nhật */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Thiếu hoặc lý do quá dài (reason) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/applications/{id}/request-supplement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Yêu cầu công dân bổ sung hồ sơ
+         * @description Chỉ người đang giữ, hồ sơ "Đã tiếp nhận" / "Đang xử lý". note bắt buộc (nội dung cần bổ sung, gửi công dân). Hồ sơ chuyển "Yêu cầu bổ sung"; công dân nhận thông báo và email (nếu bật).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description ID hồ sơ */
+                    id: number;
+                };
+                cookie?: never;
+            };
+            /** @description Nội dung cần bổ sung */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["dto.ApplicationNoteRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.AdminApplicationDetailResponse"];
+                    };
+                };
+                /** @description Body không phải JSON hợp lệ (kiểm trước mọi lỗi khác, kể cả 404 / 403 / 409) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không phải người đang giữ, tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không có hồ sơ này trong phạm vi của bạn */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Trạng thái hồ sơ không cho yêu cầu bổ sung, hồ sơ đã trả kết quả hoặc vừa được người khác cập nhật */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Thiếu hoặc ghi chú quá dài (note) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/applications/{id}/return-result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Trả kết quả, đóng hồ sơ
+         * @description Chỉ người đang giữ; hồ sơ "Đã duyệt" / "Bị từ chối". Ghi lúc trả kết quả, sau đó hồ sơ không còn thao tác nào. note tùy chọn, công dân thấy trên dòng thời gian. Không tạo thông báo mới.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description ID hồ sơ */
+                    id: number;
+                };
+                cookie?: never;
+            };
+            /** @description Ghi chú khi trả kết quả */
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["dto.ApplicationNoteRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.AdminApplicationDetailResponse"];
+                    };
+                };
+                /** @description Body không phải JSON hợp lệ (kiểm trước mọi lỗi khác, kể cả 404 / 403 / 409) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không phải người đang giữ, tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không có hồ sơ này trong phạm vi của bạn */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Hồ sơ chưa có quyết định, đã trả kết quả hoặc vừa được người khác cập nhật */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Ghi chú quá dài (note) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -5535,6 +6268,10 @@ export interface components {
             /** @example processing */
             to_status?: string | null;
         };
+        "dto.ApplicationNoteRequest": {
+            /** @example Vui lòng bổ sung bản sao giấy chứng nhận kết hôn */
+            note?: string;
+        };
         "dto.CategoryRef": {
             /** @example 1 */
             id?: number;
@@ -5658,6 +6395,27 @@ export interface components {
             /** @example 3 */
             staff_count?: number;
             updated_at?: string;
+        };
+        "dto.ForwardApplicationRequest": {
+            /** @example Nhờ phòng Địa chính xác minh thửa đất */
+            message?: string;
+            /** @example 12 */
+            to_staff_account_id?: number;
+        };
+        "dto.ForwardRecipient": {
+            department?: components["schemas"]["dto.NamedRef"];
+            /** @example Lê Thị Hoa */
+            full_name?: string;
+            /** @example 12 */
+            id?: number;
+            /**
+             * @example staff
+             * @enum {string}
+             */
+            role?: "staff" | "manager";
+        };
+        "dto.ForwardRecipientListResponse": {
+            data?: components["schemas"]["dto.ForwardRecipient"][];
         };
         "dto.LoginCitizenRequest": {
             /** @example 001090000123 */
@@ -5915,6 +6673,10 @@ export interface components {
             permanent_address?: string;
             /** @example 0912345678 */
             phone?: string;
+        };
+        "dto.RejectApplicationRequest": {
+            /** @example Giấy tờ tùy thân đã hết hạn */
+            reason?: string;
         };
         "dto.ResetPasswordRequest": {
             /** @example mat-khau-tam-thoi */
