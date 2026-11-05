@@ -97,7 +97,9 @@ Menu ẩn theo role (lấy role từ `GET /api/admin/me`; quyền thật vẫn k
 - Mọi role, dữ liệu theo phạm vi: staff = đang giữ + đã từng xử lý; manager = phòng ban mình; super_admin = tất cả.
 - Lọc trạng thái, dịch vụ, khoảng ngày, tìm theo mã / người nộp; cột mã `HS-YYYYMMDD-000123`, trạng thái, người đang giữ.
 - Tab Đang xử lý / Đã xử lý (staff); nút Export CSV (manager, super_admin) xuất đúng bộ lọc đang chọn.
-- Đã làm ở phase 15 (`/admin/applications`, ảnh chưa vẽ lại): mọi role có tab Đang xử lý / Đã xử lý, manager và super_admin thêm tab Tất cả; lọc trạng thái, dịch vụ, người nộp (họ tên / email / CCCD), khoảng ngày nộp, trên URL; chưa có lọc theo người đang giữ trên UI (API có `assignee_id`). Hồ sơ mình đang giữ mà chưa mở xem in đậm kèm nhãn "Mới"; sidebar "Hồ sơ" có badge số hồ sơ mới. Export CSV chưa làm (phase 17).
+- Đã làm ở phase 15 (`/admin/applications`, ảnh chưa vẽ lại): mọi role có tab Đang xử lý / Đã xử lý, manager và super_admin thêm tab Tất cả; lọc trạng thái, dịch vụ, người nộp (họ tên / email / CCCD), khoảng ngày nộp, trên URL; chưa có lọc theo người đang giữ trên UI (API có `assignee_id`). Hồ sơ mình đang giữ mà chưa mở xem in đậm kèm nhãn "Mới"; sidebar "Hồ sơ" có badge số hồ sơ mới.
+- Phase 17: nút "Export CSV" ở trang hồ sơ (manager, super_admin) đã làm, xuất đúng tab và bộ lọc đang chọn (chỉ hồ sơ trong phạm vi); ảnh chưa vẽ lại.
+
 
 ## 10. Chi tiết hồ sơ + thao tác
 
@@ -124,6 +126,9 @@ Menu ẩn theo role (lấy role từ `GET /api/admin/me`; quyền thật vẫn k
 - Import (**super_admin**): chọn loại công dân / cán bộ / phòng ban / dịch vụ → tải file mẫu → upload CSV → bảng lỗi theo dòng / cột.
 - Import kiểu tất cả hoặc không: có lỗi thì không ghi dòng nào.
 - Export: nút tải CSV cho từng loại; hồ sơ có bộ lọc. **manager** chỉ thấy export hồ sơ (theo phạm vi phòng ban).
+- Đã làm ở phase 17 + 18 (`/admin/import-export`, ảnh chưa vẽ lại, không vẽ lại PNG / `wireframes.html`):
+  - Tab Export theo role: super_admin có 5 nút (hồ sơ, công dân, cán bộ, phòng ban, dịch vụ); manager chỉ có nút hồ sơ kèm gợi ý lọc ở trang Hồ sơ.
+  - Tab Import (super_admin): chọn loại, gợi ý thứ tự "phòng ban → cán bộ; lĩnh vực phải có sẵn", nút "Tải file mẫu", chọn file `.csv` (≤ 5 MB), import. Thành công hiện toast "Đã import N …"; lỗi 422 hiện bảng Dòng / Cột / Lỗi kèm tổng số lỗi (tối đa 100 dòng).
 
 ## 13. Trang chủ công dân
 
