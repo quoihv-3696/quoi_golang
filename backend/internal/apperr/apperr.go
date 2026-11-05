@@ -22,6 +22,8 @@ const (
 	CodeInternal         = "internal_error"
 	CodeUnavailable      = "service_unavailable"
 	CodeNotImplemented   = "not_implemented"
+	// CodeImportInvalid: file import có dòng lỗi; chi tiết từng dòng nằm ở error.rows.
+	CodeImportInvalid = "import_invalid"
 	// CodePasswordChangeRequired: tài khoản phải đổi mật khẩu trước khi dùng chức năng khác.
 	CodePasswordChangeRequired = "password_change_required"
 	// CodeAccountLocked: tài khoản bị super admin khóa; client đăng xuất người dùng và báo lý do ở trang đăng nhập.
@@ -41,8 +43,18 @@ type Error struct {
 	Code    string
 	Message string
 	Fields  map[string]string
+	// Rows liệt kê lỗi từng dòng của file import (nil với mọi lỗi khác).
+	Rows []RowError
 	// RetryAfter > 0 thì Handler gửi kèm header Retry-After (giây), vd. khi bị giới hạn đăng nhập sai.
 	RetryAfter time.Duration
+}
+
+// RowError là một lỗi của một ô trong file import: Row là số dòng trong file (dòng 1 là header), Column là tên cột
+// (rỗng nếu lỗi cả dòng).
+type RowError struct {
+	Row     int    `json:"row" example:"3"`
+	Column  string `json:"column" example:"email"`
+	Message string `json:"message" example:"Email không hợp lệ"`
 }
 
 func New(status int, code, message string) *Error {
@@ -136,4 +148,14 @@ func Validation(fields map[string]string) *Error {
 // Invalid là lối tắt cho lỗi validate của một trường.
 func Invalid(field, reason string) *Error {
 	return Validation(map[string]string{field: reason})
+}
+
+// ImportInvalid là 422 mã import_invalid cho file import có dòng lỗi. total là tổng số lỗi tìm được, rows là phần
+// được trả về (đã cắt bớt); total > len(rows) thì thông báo cho biết chỉ hiện các lỗi đầu.
+func ImportInvalid(total int, rows []RowError) *Error {
+	msg := fmt.Sprintf("File có %d lỗi", total)
+	if total > len(rows) {
+		msg += fmt.Sprintf(", hiện %d lỗi đầu", len(rows))
+	}
+	return &Error{Status: http.StatusUnprocessableEntity, Code: CodeImportInvalid, Message: msg, Rows: rows}
 }

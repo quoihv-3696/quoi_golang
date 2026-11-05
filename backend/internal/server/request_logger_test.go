@@ -6,10 +6,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/labstack/echo/v5"
@@ -97,5 +99,51 @@ func TestServer_ClientCanceledIsLoggedAsInfo499(t *testing.T) {
 	if rec.Code != 499 || len(lines) != 1 || lines[0]["level"] != "INFO" || lines[0]["status"] != float64(499) ||
 		lines[0]["msg"] != "client đã hủy request" {
 		t.Errorf("status %d, log %s; muốn 499 và một dòng INFO", rec.Code, buf.String())
+	}
+}
+
+// syncBuffer cho phép handler (goroutine của httptest.Server) ghi log trong khi test đọc.
+type syncBuffer struct {
+	mu  sync.Mutex
+	buf bytes.Buffer
+}
+
+func (b *syncBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.Write(p)
+}
+
+func (b *syncBuffer) snapshot() *bytes.Buffer {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return bytes.NewBuffer(append([]byte(nil), b.buf.Bytes()...))
+}
+
+// Handler panic http.ErrAbortHandler giữa chừng (export đứt sau khi đã commit 200): vẫn có đúng một dòng log WARN với
+// status đã commit và lỗi, panic đi tiếp nên client nhận kết nối bị cắt.
+func TestServer_AbortedRequestIsStillLogged(t *testing.T) {
+	e := server.New(server.Deps{DB: testutil.DB(t), MaxUploadBytes: 1 << 20})
+	var logs syncBuffer
+	e.Logger = slog.New(slog.NewJSONHandler(&logs, nil))
+	e.GET("/abort", func(c *echo.Context) error {
+		_ = c.String(http.StatusOK, "một phần")
+		c.Response().(http.Flusher).Flush()
+		panic(http.ErrAbortHandler)
+	})
+	srv := httptest.NewServer(e)
+	defer srv.Close()
+	resp, err := srv.Client().Get(srv.URL + "/abort")
+	if err == nil {
+		_, err = io.ReadAll(resp.Body)
+		_ = resp.Body.Close()
+	}
+	if err == nil {
+		t.Fatal("muốn kết nối bị cắt")
+	}
+	lines := logLines(t, logs.snapshot())
+	if len(lines) != 1 || lines[0]["level"] != "WARN" || lines[0]["status"] != float64(http.StatusOK) ||
+		lines[0]["uri"] != "/abort" || !strings.Contains(fmt.Sprint(lines[0]["error"]), "ngắt giữa chừng") || lines[0]["request_id"] == "" {
+		t.Errorf("log = %v; muốn một dòng WARN status 200 kèm lỗi và request_id", lines)
 	}
 }

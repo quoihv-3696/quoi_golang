@@ -10,7 +10,7 @@ import (
 	"github.com/labstack/echo/v5"
 )
 
-// Response là định dạng lỗi chung của mọi API: {"error": {"code", "message", "fields"?}}.
+// Response là định dạng lỗi chung của mọi API: {"error": {"code", "message", "fields"?, "rows"?}}.
 type Response struct {
 	Error Body `json:"error"`
 }
@@ -19,6 +19,8 @@ type Body struct {
 	Code    string            `json:"code" example:"not_found"`
 	Message string            `json:"message" example:"Không tìm thấy"`
 	Fields  map[string]string `json:"fields,omitempty"`
+	// Rows chỉ có ở lỗi import_invalid: lỗi theo từng dòng của file.
+	Rows []RowError `json:"rows,omitempty"`
 }
 
 // codeByStatus đổi mã HTTP của lỗi framework (route không tồn tại, body quá lớn...) sang mã lỗi chung.
@@ -62,7 +64,7 @@ func Handler(c *echo.Context, err error) {
 			// Làm tròn lên: còn 1.2 giây thì báo 2, client chờ đủ là chắc chắn được thử lại.
 			c.Response().Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(appErr.RetryAfter.Seconds()))))
 		}
-		_ = c.JSON(appErr.Status, Response{Error: Body{Code: appErr.Code, Message: appErr.Message, Fields: appErr.Fields}})
+		_ = c.JSON(appErr.Status, Response{Error: Body{Code: appErr.Code, Message: appErr.Message, Fields: appErr.Fields, Rows: appErr.Rows}})
 		return
 	}
 

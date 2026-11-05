@@ -12,11 +12,28 @@ definitions:
       message:
         example: Không tìm thấy
         type: string
+      rows:
+        description: 'Rows chỉ có ở lỗi import_invalid: lỗi theo từng dòng của file.'
+        items:
+          $ref: '#/definitions/apperr.RowError'
+        type: array
     type: object
   apperr.Response:
     properties:
       error:
         $ref: '#/definitions/apperr.Body'
+    type: object
+  apperr.RowError:
+    properties:
+      column:
+        example: email
+        type: string
+      message:
+        example: Email không hợp lệ
+        type: string
+      row:
+        example: 3
+        type: integer
     type: object
   dto.ActivityActionListResponse:
     properties:
@@ -749,6 +766,12 @@ definitions:
         items:
           $ref: '#/definitions/dto.ForwardRecipient'
         type: array
+    type: object
+  dto.ImportResultResponse:
+    properties:
+      imported:
+        example: 120
+        type: integer
     type: object
   dto.LoginCitizenRequest:
     properties:
@@ -3361,6 +3384,300 @@ paths:
       summary: Gỡ cán bộ khỏi phòng ban
       tags:
       - Admin Department
+  /admin/export/applications.csv:
+    get:
+      description: 'Xuất hồ sơ trong phạm vi của cán bộ (manager: phòng mình; super
+        admin: tất cả) theo đúng tab và bộ lọc của danh sách hồ sơ. Tab mặc định theo
+        vai trò, giống danh sách hồ sơ (super admin: all; còn lại: holding); staff
+        không gọi được. Trả tệp CSV UTF-8 có BOM, ô bắt đầu bằng = + - @ được thêm
+        dấu '' chống CSV injection, CCCD / số điện thoại / mã dạng ="…" để Excel giữ
+        số 0 đầu. Tên tệp applications-YYYYMMDD.csv (giờ Việt Nam). Lỗi bộ lọc là
+        JSON 4xx, lỗi giữa chừng làm đứt luồng.'
+      parameters:
+      - description: Tab
+        enum:
+        - holding
+        - handled
+        - all
+        in: query
+        name: tab
+        type: string
+      - description: Lọc theo trạng thái
+        enum:
+        - received
+        - processing
+        - supplement_required
+        - approved
+        - rejected
+        in: query
+        name: status
+        type: string
+      - description: Lọc theo dịch vụ
+        in: query
+        name: service_type_id
+        type: integer
+      - description: Lọc theo người đang giữ
+        in: query
+        name: assignee_id
+        type: integer
+      - description: Họ tên (không dấu) / email / CCCD người nộp chứa chuỗi này
+        in: query
+        name: citizen_q
+        type: string
+      - description: Nộp từ ngày (YYYY-MM-DD)
+        in: query
+        name: from
+        type: string
+      - description: Nộp đến hết ngày (YYYY-MM-DD)
+        in: query
+        name: to
+        type: string
+      produces:
+      - text/csv
+      - application/json
+      responses:
+        "200":
+          description: Tệp CSV
+          schema:
+            type: string
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Không đủ quyền (staff), tài khoản bị khóa hoặc phải đổi mật
+            khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "422":
+          description: Tham số lọc / tab không hợp lệ
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Xuất CSV hồ sơ
+      tags:
+      - Admin Import Export
+  /admin/export/citizens.csv:
+    get:
+      description: Chỉ super admin. Xuất toàn bộ công dân chưa xóa, không gồm mật
+        khẩu. Trả tệp CSV UTF-8 có BOM, chống CSV injection và giữ số 0 đầu như xuất
+        hồ sơ. Tên tệp citizens-YYYYMMDD.csv (giờ Việt Nam).
+      produces:
+      - text/csv
+      - application/json
+      responses:
+        "200":
+          description: Tệp CSV
+          schema:
+            type: string
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Không phải super admin, tài khoản bị khóa hoặc phải đổi mật
+            khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Xuất CSV công dân
+      tags:
+      - Admin Import Export
+  /admin/export/departments.csv:
+    get:
+      description: Chỉ super admin. Xuất toàn bộ phòng ban chưa xóa. Trả tệp CSV UTF-8
+        có BOM, chống CSV injection và giữ số 0 đầu như xuất hồ sơ. Tên tệp departments-YYYYMMDD.csv
+        (giờ Việt Nam).
+      produces:
+      - text/csv
+      - application/json
+      responses:
+        "200":
+          description: Tệp CSV
+          schema:
+            type: string
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Không phải super admin, tài khoản bị khóa hoặc phải đổi mật
+            khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Xuất CSV phòng ban
+      tags:
+      - Admin Import Export
+  /admin/export/service-types.csv:
+    get:
+      description: Chỉ super admin. Xuất toàn bộ dịch vụ chưa xóa. Trả tệp CSV UTF-8
+        có BOM, chống CSV injection và giữ số 0 đầu như xuất hồ sơ. Tên tệp service-types-YYYYMMDD.csv
+        (giờ Việt Nam).
+      produces:
+      - text/csv
+      - application/json
+      responses:
+        "200":
+          description: Tệp CSV
+          schema:
+            type: string
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Không phải super admin, tài khoản bị khóa hoặc phải đổi mật
+            khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Xuất CSV dịch vụ
+      tags:
+      - Admin Import Export
+  /admin/export/staff.csv:
+    get:
+      description: Chỉ super admin. Xuất toàn bộ cán bộ (tài khoản staff / manager
+        / super admin) chưa xóa, không gồm mật khẩu. Trả tệp CSV UTF-8 có BOM, chống
+        CSV injection và giữ số 0 đầu như xuất hồ sơ. Tên tệp staff-YYYYMMDD.csv (giờ
+        Việt Nam).
+      produces:
+      - text/csv
+      - application/json
+      responses:
+        "200":
+          description: Tệp CSV
+          schema:
+            type: string
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Không phải super admin, tài khoản bị khóa hoặc phải đổi mật
+            khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Xuất CSV cán bộ (tài khoản staff / manager / super admin)
+      tags:
+      - Admin Import Export
+  /admin/import/{entity}:
+    post:
+      consumes:
+      - multipart/form-data
+      description: 'Chỉ super admin. Nhận multipart/form-data với ô file (.csv UTF-8,
+        tối đa 5 MB, tối đa 5000 dòng dữ liệu; dấu phân cách , hoặc ; nhận theo dòng
+        header). Kiểm tra toàn bộ file rồi tạo trong một giao dịch: có lỗi thì không
+        tạo gì. Lỗi từng dòng trả 422 mã import_invalid kèm error.rows (tối đa 100
+        dòng lỗi đầu); lỗi cả file (sai định dạng, thiếu cột, rỗng, quá số dòng) là
+        422 validation_failed với fields.file. Tài khoản tạo mới dùng mật khẩu mặc
+        định và bị buộc đổi ở lần đăng nhập đầu.'
+      parameters:
+      - description: Loại dữ liệu
+        enum:
+        - citizens
+        - staff
+        - departments
+        - service-types
+        in: path
+        name: entity
+        required: true
+        type: string
+      - description: Tệp CSV
+        in: formData
+        name: file
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.ImportResultResponse'
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Không phải super admin, tài khoản bị khóa hoặc phải đổi mật
+            khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "404":
+          description: Loại dữ liệu không tồn tại
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "409":
+          description: Dữ liệu trùng với bản ghi đã có (tranh chấp lúc ghi)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "413":
+          description: Tệp quá lớn
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "422":
+          description: Tệp sai định dạng (fields.file) hoặc có dòng lỗi (import_invalid,
+            kèm rows)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "503":
+          description: Chưa cấu hình mật khẩu mặc định đủ mạnh, hoặc giao dịch quá
+            hạn
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Import CSV
+      tags:
+      - Admin Import Export
+  /admin/import/{entity}/template:
+    get:
+      description: Chỉ super admin. Trả tệp CSV UTF-8 có BOM chỉ gồm dòng header của
+        loại dữ liệu. Tên tệp <entity>-template.csv.
+      parameters:
+      - description: Loại dữ liệu
+        enum:
+        - citizens
+        - staff
+        - departments
+        - service-types
+        in: path
+        name: entity
+        required: true
+        type: string
+      produces:
+      - text/csv
+      - application/json
+      responses:
+        "200":
+          description: Tệp CSV
+          schema:
+            type: string
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Không phải super admin, tài khoản bị khóa hoặc phải đổi mật
+            khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "404":
+          description: Loại dữ liệu không tồn tại
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Tải template CSV để import
+      tags:
+      - Admin Import Export
   /admin/me:
     get:
       description: Gọi được cả khi chưa đổi mật khẩu bắt buộc (UI đọc must_change_password

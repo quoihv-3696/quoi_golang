@@ -33,11 +33,11 @@ func TestAdminRBAC_RouteMatrix(t *testing.T) {
 		{http.MethodPost, "/api/admin/service-types", models.RoleManager, http.StatusForbidden},
 		{http.MethodPost, "/api/admin/service-categories", models.RoleManager, http.StatusForbidden},
 		{http.MethodPost, "/api/admin/import/citizens", models.RoleManager, http.StatusForbidden},
-		{http.MethodGet, "/api/admin/export/applications", models.RoleManager, http.StatusNotImplemented},
+		{http.MethodGet, "/api/admin/export/applications.csv", models.RoleManager, http.StatusOK},
 		{http.MethodGet, "/api/admin/staff-accounts", models.RoleSuperAdmin, http.StatusOK},
 		{http.MethodGet, "/api/admin/staff-accounts", models.RoleManager, http.StatusForbidden},
 		{http.MethodPatch, "/api/admin/staff-accounts/5/lock", models.RoleStaff, http.StatusForbidden},
-		{http.MethodGet, "/api/admin/import/citizens", models.RoleSuperAdmin, http.StatusNotImplemented},
+		{http.MethodGet, "/api/admin/import/citizens/template", models.RoleSuperAdmin, http.StatusOK},
 	}
 	for _, tc := range cases {
 		res := testutil.Do(t, s.e, tc.method, tc.path, testutil.WithBearer(tokens[tc.role]))
@@ -72,7 +72,7 @@ func TestAdminRoutes_UnknownPathIsNotFoundForEveryone(t *testing.T) {
 		}
 	}
 	// Đường dẫn con của module đã khai báo vẫn qua đủ middleware quyền.
-	if res := testutil.Do(t, s.e, http.MethodGet, "/api/admin/import/citizens", staff); res.Status != http.StatusForbidden {
+	if res := testutil.Do(t, s.e, http.MethodGet, "/api/admin/import/citizens/template", staff); res.Status != http.StatusForbidden {
 		t.Errorf("cán bộ gọi đường dẫn con của module chỉ super admin: %d; muốn 403", res.Status)
 	}
 }
