@@ -110,6 +110,38 @@ func TestStaffAccountRepository_ListForwardRecipientsOrderAndExclusions(t *testi
 	}
 }
 
+// Tên phòng ban không unique (chỉ mã unique): hai phòng trùng tên vẫn ra liền khối từng phòng (theo id), không xen kẽ
+// người của hai phòng theo họ tên, để giao diện nhóm được theo phòng.
+func TestStaffAccountRepository_ListForwardRecipientsKeepsSameNameDepartmentsApart(t *testing.T) {
+	db := testutil.DB(t)
+	repo := repository.NewStaffAccountRepository(db)
+	first, second := testutil.Department(t, db, "C"), testutil.Department(t, db, "D")
+	testutil.RequireOK(t, db.Model(&models.Department{}).Where("id IN ?", []uint{first.ID, second.ID}).
+		Update("name", "Phòng trùng tên"))
+	named := func(email, name string, deptID uint) *models.StaffAccount {
+		s := testutil.Staff(t, db, email, models.RoleStaff, &deptID)
+		testutil.RequireOK(t, db.Model(s).Update("full_name", name))
+		return s
+	}
+	anSecond := named("an@dvc.local", "An", second.ID)
+	binhFirst := named("binh@dvc.local", "Bình", first.ID)
+	cuongSecond := named("cuong@dvc.local", "Cường", second.ID)
+
+	rows, err := repo.ListForwardRecipients(context.Background(), 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []uint{binhFirst.ID, anSecond.ID, cuongSecond.ID}
+	if len(rows) != len(want) {
+		t.Fatalf("%d người nhận (%+v); muốn %d", len(rows), rows, len(want))
+	}
+	for i, r := range rows {
+		if r.ID != want[i] {
+			t.Errorf("vị trí %d: %d (phòng %d), muốn %d", i, r.ID, r.DepartmentID, want[i])
+		}
+	}
+}
+
 func TestStaffAccountRepository_DepartmentIDOf(t *testing.T) {
 	db := testutil.DB(t)
 	repo := repository.NewStaffAccountRepository(db)

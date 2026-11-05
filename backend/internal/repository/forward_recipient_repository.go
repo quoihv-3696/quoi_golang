@@ -18,7 +18,8 @@ type ForwardRecipientRow struct {
 }
 
 // ListForwardRecipients trả cán bộ staff / manager đang hoạt động, chưa xóa, đã thuộc phòng ban (chưa xóa), trừ
-// exceptID; theo tên phòng, manager trước, rồi họ tên.
+// exceptID; theo tên phòng, manager trước, rồi họ tên. Tên phòng không unique nên xếp thêm theo id phòng ngay sau tên:
+// người của mỗi phòng luôn liền khối.
 func (r *StaffAccountRepository) ListForwardRecipients(ctx context.Context, exceptID uint) ([]ForwardRecipientRow, error) {
 	var rows []ForwardRecipientRow
 	err := r.db.WithContext(ctx).Model(&models.StaffAccount{}).
@@ -27,7 +28,7 @@ func (r *StaffAccountRepository) ListForwardRecipients(ctx context.Context, exce
 		Joins("JOIN departments ON departments.id = staff_accounts.department_id AND departments.deleted_at IS NULL").
 		Where("staff_accounts.status = ? AND staff_accounts.role IN ? AND staff_accounts.id <> ?",
 			models.AccountActive, []models.StaffRole{models.RoleStaff, models.RoleManager}, exceptID).
-		Order("departments.name, (staff_accounts.role = 'manager') DESC, staff_accounts.full_name, staff_accounts.id").
+		Order("departments.name, departments.id, (staff_accounts.role = 'manager') DESC, staff_accounts.full_name, staff_accounts.id").
 		Scan(&rows).Error
 	return rows, err
 }
