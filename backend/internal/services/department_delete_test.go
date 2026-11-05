@@ -36,6 +36,28 @@ func TestDepartmentDelete_BlockedByUnreturnedApplications(t *testing.T) {
 	wantAppErr(t, f.svc.Delete(context.Background(), tp.ID), 409) // đã duyệt nhưng chưa trả vẫn là chưa đóng
 }
 
+// Thành viên còn giữ hồ sơ chưa trả của phòng khác (được chuyển tới) cũng chặn xóa, không đổi gì; trả xong thì xóa được.
+func TestDepartmentDelete_BlockedByMembersHoldingOtherDepartmentsApplications(t *testing.T) {
+	f := newDepartmentFixture(t)
+	tp, other := testutil.Department(t, f.db, "TP"), testutil.Department(t, f.db, "QLDT")
+	nam := testutil.Staff(t, f.db, "nam@dvc.local", models.RoleStaff, &tp.ID)
+	app := testutil.Application(t, f.db, testutil.ServiceType(t, f.db, "XD", other.ID), &nam.ID, false)
+
+	err := f.svc.Delete(context.Background(), tp.ID)
+	if appErr := wantAppErr(t, err, 409); !strings.Contains(appErr.Message, "giữ 1 hồ sơ") {
+		t.Errorf("thông báo %q phải nêu số hồ sơ thành viên đang giữ", appErr.Message)
+	}
+	reload(t, f.db, tp, tp.ID)
+	reload(t, f.db, nam, nam.ID)
+	if tp.DeletedAt.Valid || nam.DepartmentID == nil || *nam.DepartmentID != tp.ID {
+		t.Errorf("bị chặn thì không đổi gì: deleted %v, nam %v", tp.DeletedAt.Valid, nam.DepartmentID)
+	}
+	testutil.RequireOK(t, f.db.Model(app).Update("returned_at", app.SubmittedAt))
+	if err := f.svc.Delete(context.Background(), tp.ID); err != nil {
+		t.Errorf("hồ sơ đã trả: %v; muốn xóa được", err)
+	}
+}
+
 func TestDepartmentDelete_DetachesMembersAndDeactivatesServices(t *testing.T) {
 	f := newDepartmentFixture(t)
 	ctx := context.Background()

@@ -115,8 +115,9 @@ func (s *DepartmentService) Update(ctx context.Context, id uint, full dto.Update
 	return s.store.Departments.Find(ctx, id)
 }
 
-// Delete xóa mềm phòng ban. Còn hồ sơ chưa trả kết quả → 409. Không còn thì cùng transaction: gỡ mọi thành viên (và
-// phân công dịch vụ của họ), bỏ trống trưởng phòng, tắt dịch vụ của phòng (giữ dịch vụ, không nhận hồ sơ mới).
+// Delete xóa mềm phòng ban. Còn hồ sơ chưa trả kết quả của phòng, hoặc thành viên còn giữ hồ sơ chưa trả (hồ sơ phòng
+// khác chuyển tới) → 409. Không còn thì cùng transaction: gỡ mọi thành viên (và phân công dịch vụ của họ), bỏ trống
+// trưởng phòng, tắt dịch vụ của phòng (giữ dịch vụ, không nhận hồ sơ mới).
 func (s *DepartmentService) Delete(ctx context.Context, id uint) error {
 	var department *models.Department
 	var detached []models.StaffAccount
@@ -137,6 +138,19 @@ func (s *DepartmentService) Delete(ctx context.Context, id uint) error {
 		// đang được chuyển sang phòng khác cùng lúc.
 		if detached, err = tx.Members.DetachAll(ctx, id); err != nil {
 			return err
+		}
+		// Đếm SAU khi gỡ, như chuyển phòng cán bộ: DetachAll sửa dòng cán bộ nên chờ transaction chuyển hồ sơ đang khóa
+		// người nhận (FOR SHARE) commit xong rồi mới đếm; chuyển hồ sơ tới sau thì thấy cán bộ đã hết phòng (422).
+		ids := make([]uint, len(detached))
+		for i, m := range detached {
+			ids[i] = m.ID
+		}
+		held, err := tx.Applications.CountUnreturnedByAssignees(ctx, ids)
+		if err != nil {
+			return err
+		}
+		if held > 0 {
+			return apperr.Conflict(fmt.Sprintf("Cán bộ của phòng còn giữ %d hồ sơ chưa trả kết quả: chuyển các hồ sơ này cho người khác rồi mới xóa", held))
 		}
 		if deactivated, err = tx.Departments.DeactivateServices(ctx, id); err != nil {
 			return err
