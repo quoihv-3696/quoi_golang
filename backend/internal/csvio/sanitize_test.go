@@ -62,6 +62,12 @@ func TestExcelText(t *testing.T) {
 		{"+84", "+84"},
 		{"1 2", "1 2"},
 		{"١٢٣", "١٢٣"},
+		// Excel đổi các chuỗi này thành ngày rồi lưu lại theo định dạng của máy: phải bọc như số.
+		{"2001-05-03", `="2001-05-03"`},
+		{"01-02", `="01-02"`},
+		// Bắt đầu bằng '-' là việc của Sanitize (thêm '), không bọc.
+		{"-12", "-12"},
+		{"-", "-"},
 	}
 	for _, tc := range cases {
 		if got := csvio.ExcelText(tc.in); got != tc.want {
@@ -73,8 +79,12 @@ func TestExcelText(t *testing.T) {
 func TestUnwrapExcelText(t *testing.T) {
 	cases := []struct{ in, want string }{
 		{`="0123"`, "0123"},
-		{`=""`, ""},
-		{`="abc"`, "abc"},
+		{`="2001-05-03"`, "2001-05-03"},
+		// Chỉ gỡ đúng dạng ExcelText sinh ra: nội dung khác giữ nguyên để validator báo, không đổi âm thầm.
+		{`=""`, `=""`},
+		{`="abc"`, `="abc"`},
+		{`="=HYPERLINK(""x"")"`, `="=HYPERLINK(""x"")"`},
+		{`="-1"`, `="-1"`},
 		{`=`, "="},
 		{`="0123`, `="0123`},
 		{"0123", "0123"},
@@ -85,7 +95,7 @@ func TestUnwrapExcelText(t *testing.T) {
 			t.Errorf("UnwrapExcelText(%q) = %q; muốn %q", tc.in, got, tc.want)
 		}
 	}
-	for _, s := range []string{"0123", "9", "0000000000"} {
+	for _, s := range []string{"0123", "9", "0000000000", "2001-05-03", "01-02"} {
 		if got := csvio.UnwrapExcelText(csvio.ExcelText(s)); got != s {
 			t.Errorf("round-trip ExcelText %q = %q", s, got)
 		}

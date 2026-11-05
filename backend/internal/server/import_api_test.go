@@ -139,6 +139,10 @@ func TestImportAPI_SuccessWritesOneActivityLog(t *testing.T) {
 	if len(logs) != 1 || logs[0].Description != "Nhập CSV 2 phòng ban" || logs[0].ActorType == nil || *logs[0].ActorType != models.ActorStaff {
 		t.Errorf("logs = %+v", logs)
 	}
+	// Cùng entity_type với export phòng ban: lọc nhật ký theo đối tượng thấy cả import.
+	if len(logs) == 1 && (logs[0].EntityType == nil || *logs[0].EntityType != models.EntityDepartment) {
+		t.Errorf("entity_type = %v; muốn %q", logs[0].EntityType, models.EntityDepartment)
+	}
 }
 
 // exportCSV dựng file đúng định dạng export: BOM, cột import rồi cột chỉ đọc, ô số bọc ="…", ô công thức thêm '.

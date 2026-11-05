@@ -131,7 +131,7 @@ func TestExportAPI_ExcelTextAndInjection(t *testing.T) {
 	row := recs[i+1]
 	get := func(col string) string { return row[slices.Index(recs[0], col)] }
 	want := map[string]string{"citizen_id_number": `="012345678901"`, "phone": `="0987654321"`, "full_name": "'=cmd|' /C calc'!A0",
-		"permanent_address": "'+Hà Nội", "date_of_birth": "1991-02-03", "gender": "other", "status": "locked", "submitted_count": "0"}
+		"permanent_address": "'+Hà Nội", "date_of_birth": `="1991-02-03"`, "gender": "other", "status": "locked", "submitted_count": "0"}
 	for col, w := range want {
 		if got := get(col); got != w {
 			t.Errorf("%s = %q; muốn %q", col, got, w)

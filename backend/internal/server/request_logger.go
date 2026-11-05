@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"net/url"
+	"strings"
 	"time"
 
 	"github.com/labstack/echo/v5"
@@ -71,11 +73,42 @@ func abortedValues(c *echo.Context, start time.Time, panicked any) middleware.Re
 	}
 }
 
+// sensitiveQueryParams là ô tìm kiếm tự do có thể chứa CCCD / họ tên / email (danh sách công dân, cán bộ, hồ sơ và
+// export hồ sơ). Request log chỉ ghi là có lọc, không ghi nội dung, như activity log của export.
+var sensitiveQueryParams = []string{"q", "citizen_q"}
+
+// redactedValue thay nội dung tham số nhạy cảm trong log.
+const redactedValue = "redacted"
+
+// redactURI thay giá trị của sensitiveQueryParams bằng redactedValue. Query không đọc được thì bỏ cả query (không biết
+// phần nào nhạy cảm); không có tham số nhạy cảm thì giữ nguyên URI.
+func redactURI(uri string) string {
+	path, rawQuery, ok := strings.Cut(uri, "?")
+	if !ok {
+		return uri
+	}
+	query, err := url.ParseQuery(rawQuery)
+	if err != nil {
+		return path
+	}
+	redacted := false
+	for _, key := range sensitiveQueryParams {
+		if query.Has(key) {
+			query.Set(key, redactedValue)
+			redacted = true
+		}
+	}
+	if !redacted {
+		return uri
+	}
+	return path + "?" + query.Encode()
+}
+
 // logRequest ghi dòng log của request. aborted: handler panic nên ghi mức WARN dù status đã commit là 200.
 func logRequest(c *echo.Context, v middleware.RequestLoggerValues, aborted bool) {
 	attrs := []slog.Attr{
 		slog.String("method", v.Method),
-		slog.String("uri", v.URI),
+		slog.String("uri", redactURI(v.URI)),
 		slog.Int("status", v.Status),
 		slog.Duration("latency", v.Latency),
 		slog.String("remote_ip", v.RemoteIP),

@@ -140,6 +140,9 @@ func TestRead_FileErrors(t *testing.T) {
 		"ngoặc kép giữa ô":          {"code,name\nA,ab\"c\n", "Dòng 2"},
 		"ngoặc kép hỏng ở header":   {"code,\"name\nA,B\n", "Dòng 1"},
 		"ngoặc kép giữa ô ở header": {"co\"de,name\nA,B\n", "Dòng 1"},
+		// NUL hợp lệ với UTF-8 nhưng Postgres từ chối: phải dừng ở đây, không xuống tới truy vấn tra mã (500).
+		"ký tự NUL":        {"code,name\nA,B\nA\x00,x\n", "Dòng 3 chứa ký tự NUL"},
+		"UTF-16 không BOM": {"c\x00o\x00d\x00e\x00\n\x00", "Dòng 1 chứa ký tự NUL"},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {

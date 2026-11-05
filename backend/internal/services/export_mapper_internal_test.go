@@ -61,8 +61,8 @@ func TestFmtExportTime_VietnamLayout(t *testing.T) {
 }
 
 func TestExportColumns_TextFlagsAndOrder(t *testing.T) {
-	wantText := map[string]bool{"citizen_id_number": true, "phone": true, "code": true, "category_code": true,
-		"department_code": true, "service_type_code": true}
+	wantText := map[string]bool{"citizen_id_number": true, "phone": true, "date_of_birth": true, "code": true,
+		"category_code": true, "department_code": true, "service_type_code": true}
 	var all []csvio.Column
 	for _, cols := range [][]csvio.Column{citizenExportCols, staffExportCols, deptExportCols, serviceExportCols, appExportCols} {
 		all = append(all, cols...)

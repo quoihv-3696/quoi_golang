@@ -7,7 +7,8 @@ import (
 	"io"
 )
 
-// Column là một cột của file CSV. Text = true: ô toàn chữ số (CCCD, SĐT, mã) được bọc ="…" để Excel không đổi thành số.
+// Column là một cột của file CSV. Text = true: ô chỉ gồm chữ số và '-' (CCCD, SĐT, mã, ngày sinh) được bọc ="…" để
+// Excel không đổi thành số hay ngày.
 type Column struct {
 	Name string
 	Text bool

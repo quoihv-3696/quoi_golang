@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/awesome-academy/quoi_golang/backend/internal/apperr"
-	"github.com/awesome-academy/quoi_golang/backend/internal/auth"
 	"github.com/awesome-academy/quoi_golang/backend/internal/csvio"
 	"github.com/awesome-academy/quoi_golang/backend/internal/dto"
 	"github.com/awesome-academy/quoi_golang/backend/internal/models"
@@ -55,11 +54,12 @@ type importPlan struct {
 // importer mô tả một loại import: cột bắt buộc, có tạo tài khoản không, nhãn log và hàm kiểm file thành importPlan
 // (ghi lỗi từng dòng vào errs; plan nil khi có lỗi).
 type importer struct {
-	columns  []string
-	accounts bool
-	action   string
-	label    string
-	prepare  func(ctx context.Context, rows []csvio.Row, errs *rowErrors) (*importPlan, error)
+	columns    []string
+	accounts   bool
+	action     string
+	entityType string // entity_type của activity log, như export cùng loại (lọc nhật ký theo đối tượng thấy cả hai)
+	label      string
+	prepare    func(ctx context.Context, rows []csvio.Row, errs *rowErrors) (*importPlan, error)
 }
 
 // importColumns là header của từng loại (file mẫu và cột bắt buộc của file import).
@@ -79,17 +79,17 @@ func (s *ImportService) importerFor(entity string) (*importer, bool) {
 	columns := importColumns[entity]
 	switch entity {
 	case dto.EntityCitizens:
-		return &importer{columns: columns, accounts: true, action: models.ActionCitizenImport, label: "công dân",
-			prepare: s.prepareCitizens}, true
+		return &importer{columns: columns, accounts: true, action: models.ActionCitizenImport,
+			entityType: models.EntityCitizen, label: "công dân", prepare: s.prepareCitizens}, true
 	case dto.EntityStaff:
-		return &importer{columns: columns, accounts: true, action: models.ActionStaffAccountImport, label: "cán bộ",
-			prepare: s.prepareStaff}, true
+		return &importer{columns: columns, accounts: true, action: models.ActionStaffAccountImport,
+			entityType: models.EntityStaffAccount, label: "cán bộ", prepare: s.prepareStaff}, true
 	case dto.EntityDepartments:
-		return &importer{columns: columns, action: models.ActionDepartmentImport, label: "phòng ban",
-			prepare: s.prepareDepartments}, true
+		return &importer{columns: columns, action: models.ActionDepartmentImport, entityType: models.EntityDepartment,
+			label: "phòng ban", prepare: s.prepareDepartments}, true
 	case dto.EntityServiceTypes:
-		return &importer{columns: columns, action: models.ActionServiceTypeImport, label: "dịch vụ",
-			prepare: s.prepareServiceTypes}, true
+		return &importer{columns: columns, action: models.ActionServiceTypeImport, entityType: models.EntityServiceType,
+			label: "dịch vụ", prepare: s.prepareServiceTypes}, true
 	}
 	return nil, false
 }
@@ -102,7 +102,7 @@ func (s *ImportService) Import(ctx context.Context, entity string, r io.Reader) 
 		return 0, apperr.NotFound("Không có loại dữ liệu này")
 	}
 	if imp.accounts {
-		if reason := auth.ValidatePassword(s.defaultPassword); reason != "" {
+		if reason := defaultPasswordProblem(s.defaultPassword); reason != "" {
 			return 0, apperr.Unavailable("Chưa cấu hình mật khẩu mặc định đủ mạnh (DEFAULT_USER_PASSWORD): " + reason)
 		}
 	}
@@ -132,7 +132,8 @@ func (s *ImportService) Import(ctx context.Context, entity string, r io.Reader) 
 	if err := s.commit(ctx, plan, hash); err != nil {
 		return 0, err
 	}
-	s.activity.Log(ctx, ActivityEntry{Action: imp.action, Description: fmt.Sprintf("Nhập CSV %d %s", plan.count, imp.label)})
+	s.activity.Log(ctx, ActivityEntry{Action: imp.action, EntityType: imp.entityType,
+		Description: fmt.Sprintf("Nhập CSV %d %s", plan.count, imp.label)})
 	return plan.count, nil
 }
 

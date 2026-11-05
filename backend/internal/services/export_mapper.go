@@ -22,9 +22,11 @@ func fmtExportTime(t *time.Time) string {
 
 func fmtExportBool(b bool) string { return strconv.FormatBool(b) }
 
-// isTextColumn: cột mà Excel dễ đổi thành số (CCCD, SĐT, mọi mã) nên bọc ="…" khi toàn chữ số.
+// isTextColumn: cột import mà Excel dễ đổi kiểu (CCCD, SĐT, mọi mã thành số; ngày sinh thành ngày theo định dạng của
+// máy) nên bọc ="…" (csvio.ExcelText), để mở bằng Excel, sửa rồi lưu lại vẫn import được.
 func isTextColumn(name string) bool {
-	return name == "citizen_id_number" || name == "phone" || name == "code" || strings.HasSuffix(name, "_code")
+	return name == "citizen_id_number" || name == "phone" || name == "date_of_birth" || name == "code" ||
+		strings.HasSuffix(name, "_code")
 }
 
 // exportColumns là cột dùng chung với import trước (đúng thứ tự), rồi tới các cột chỉ đọc của export.

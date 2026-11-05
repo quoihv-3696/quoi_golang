@@ -79,7 +79,8 @@ func countRows(t *testing.T, db *gorm.DB, model any) int64 {
 }
 
 func TestImportAccounts_NeedStrongDefaultPassword(t *testing.T) {
-	for name, password := range map[string]string{"trống": "", "yếu": "ngan"} {
+	for name, password := range map[string]string{"trống": "", "yếu": "ngan", "giá trị mẫu của .env.example": "change-me-import-password",
+		"giá trị mẫu viết hoa": " Change-Me-123456"} {
 		t.Run(name, func(t *testing.T) {
 			f := newImportFixtureWith(t, password)
 			for _, entity := range []string{dto.EntityCitizens, dto.EntityStaff} {
@@ -110,6 +111,20 @@ func TestImport_FileErrorsAreFieldFile(t *testing.T) {
 			_, err := f.run(dto.EntityDepartments, content)
 			if appErr := wantAppErr(t, err, 422); appErr.Fields["file"] == "" || appErr.Code == apperr.CodeImportInvalid {
 				t.Errorf("err = %+v; muốn 422 fields.file", appErr)
+			}
+		})
+	}
+	// NUL trong ô mã từng lọt xuống truy vấn tra mã / kiểm trùng (chạy trước validator): Postgres từ chối 0x00 → 500.
+	nul := map[string]string{
+		dto.EntityDepartments:  deptHeader + "TP\x00,Phòng,\n",
+		dto.EntityStaff:        staffHeader + "a@example.com,An,,,staff,TP\x00\n",
+		dto.EntityServiceTypes: serviceHeader + "DV\x00,Dịch vụ,LV\x00,TP\x00,5,0,,\n",
+	}
+	for entity, content := range nul {
+		t.Run("NUL trong mã "+entity, func(t *testing.T) {
+			_, err := f.run(entity, content)
+			if appErr := wantAppErr(t, err, 422); !strings.Contains(appErr.Fields["file"], "NUL") {
+				t.Errorf("err = %+v; muốn 422 fields.file báo NUL", appErr)
 			}
 		})
 	}

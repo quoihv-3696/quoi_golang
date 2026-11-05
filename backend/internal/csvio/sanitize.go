@@ -29,23 +29,37 @@ func Unsanitize(s string) string {
 	return s
 }
 
-// ExcelText bọc chuỗi toàn chữ số ASCII thành ="s" để Excel giữ nguyên (không mất số 0 đầu, không đổi sang dạng khoa học).
-func ExcelText(s string) string {
-	if s == "" {
-		return s
+// excelConvertible: chuỗi Excel tự đổi kiểu khi mở CSV mà ExcelText phải giữ nguyên, gồm chữ số ASCII và '-', bắt đầu
+// bằng chữ số: CCCD / SĐT (mất số 0 đầu, thành dạng E+11), ngày YYYY-MM-DD hay mã kiểu "01-02" (thành ngày, lưu lại
+// theo định dạng ngày của máy nên import không đọc được). Không gồm ký tự " nên bọc ="…" không cần escape.
+func excelConvertible(s string) bool {
+	if s == "" || s[0] < '0' || s[0] > '9' {
+		return false
 	}
 	for i := 0; i < len(s); i++ {
-		if s[i] < '0' || s[i] > '9' {
-			return s
+		if (s[i] < '0' || s[i] > '9') && s[i] != '-' {
+			return false
 		}
 	}
-	return `="` + s + `"`
+	return true
 }
 
-// UnwrapExcelText gỡ dạng ="…" về nội dung bên trong; chuỗi khác giữ nguyên.
+// ExcelText bọc chuỗi excelConvertible thành ="s" để Excel giữ nguyên dạng chữ; chuỗi khác giữ nguyên.
+func ExcelText(s string) string {
+	if excelConvertible(s) {
+		return `="` + s + `"`
+	}
+	return s
+}
+
+// UnwrapExcelText là nghịch đảo của ExcelText: chỉ gỡ ="…" khi nội dung bên trong đúng là thứ ExcelText bọc, nên ô gõ
+// tay kiểu ="=HYPERLINK(…)" hay ="" được giữ nguyên như người dùng nhập thay vì bị đổi âm thầm (export sau đó vẫn
+// Sanitize nên không thành công thức).
 func UnwrapExcelText(s string) string {
-	if len(s) >= 3 && strings.HasPrefix(s, `="`) && strings.HasSuffix(s, `"`) {
-		return s[2 : len(s)-1]
+	if inner, ok := strings.CutPrefix(s, `="`); ok {
+		if inner, ok = strings.CutSuffix(inner, `"`); ok && excelConvertible(inner) {
+			return inner
+		}
 	}
 	return s
 }

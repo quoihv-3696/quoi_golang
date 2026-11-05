@@ -27,9 +27,9 @@ type Row struct {
 	Cells map[string]string
 }
 
-// Read đọc file import: bỏ BOM, kiểm UTF-8, nhận dấu phân cách ';' hoặc ',' từ dòng header, kiểm header chứa đủ
-// required (so khớp chính xác, chữ thường; không được trùng cột; cột lạ bị bỏ qua) rồi trả các dòng dữ liệu, bỏ dòng
-// trống hoàn toàn. Số dòng lấy từ csv.Reader.FieldPos nên ô nhiều dòng vẫn báo đúng dòng bắt đầu của bản ghi. Mọi lỗi
+// Read đọc file import: bỏ BOM, kiểm UTF-8 và không có NUL, nhận dấu phân cách ';' hoặc ',' từ dòng header, kiểm
+// header chứa đủ required (so khớp chính xác, chữ thường; không được trùng cột; cột lạ bị bỏ qua) rồi trả các dòng dữ
+// liệu, bỏ dòng trống hoàn toàn. Số dòng lấy từ csv.Reader.FieldPos nên ô nhiều dòng vẫn báo đúng dòng bắt đầu của bản ghi. Mọi lỗi
 // của file là *FileError; lỗi đọc từ r giữ nguyên.
 func Read(r io.Reader, required []string, maxRows int) ([]Row, error) {
 	data, err := io.ReadAll(r)
@@ -39,6 +39,12 @@ func Read(r io.Reader, required []string, maxRows int) ([]Row, error) {
 	data = bytes.TrimPrefix(data, []byte(BOM))
 	if !utf8.Valid(data) {
 		return nil, fileErrorf("File phải là CSV mã hóa UTF-8")
+	}
+	// NUL là UTF-8 hợp lệ nhưng Postgres không nhận trong text: lọt xuống truy vấn tra mã / kiểm trùng (chạy trước
+	// validator) là 500. Gặp NUL gần như chắc chắn là file nhị phân hoặc UTF-16 nên báo lỗi cả file.
+	if i := bytes.IndexByte(data, 0); i >= 0 {
+		line := bytes.Count(data[:i], []byte("\n")) + 1
+		return nil, fileErrorf("Dòng %d chứa ký tự NUL: file phải là CSV văn bản mã hóa UTF-8", line)
 	}
 	cr := csv.NewReader(bytes.NewReader(data))
 	cr.Comma = detectDelimiter(data)
