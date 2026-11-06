@@ -17,7 +17,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
-import { NOTE_MAX, runeCount, uploadResponseDocuments } from "@/lib/admin-application-actions";
+import { uploadResponseDocuments } from "@/lib/admin-application-actions";
+import { NOTE_MAX, runeCount } from "@/lib/text-length";
 
 const uploadSchema = z.object({
   files: z.array(z.custom<File>()).min(1, "Vui lòng chọn ít nhất một tệp."),

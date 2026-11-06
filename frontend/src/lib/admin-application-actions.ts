@@ -3,16 +3,12 @@ import { useQuery } from "@tanstack/react-query";
 import { api, apiRequest } from "@/lib/api-client";
 import type { AdminApplicationDetail } from "@/lib/admin-applications";
 import type { components } from "@/lib/api-types";
+import { goTrimSpace } from "@/lib/text-length";
 
 // Thao tác của cán bộ trên hồ sơ (phase 16). Mọi POST trả chi tiết hồ sơ mới (kèm allowed_actions).
 
 export type ApplicationAction = NonNullable<AdminApplicationDetail["allowed_actions"]>[number];
 export type ForwardRecipient = components["schemas"]["dto.ForwardRecipient"];
-
-export const NOTE_MAX = 2000;
-// Đếm như server: trên chuỗi đã trim (thứ được gửi đi), theo ký tự Unicode (rune) — emoji / chữ ngoài BMP tính 1,
-// không phải 2 đơn vị UTF-16.
-export const runeCount = (text: string) => [...text.trim()].length;
 
 export const FORWARD_RECIPIENTS_QUERY_KEY = ["admin", "application-forward-recipients"] as const;
 
@@ -39,7 +35,7 @@ export function forwardApplication(id: number, toStaffAccountId: number, message
     () =>
       api.POST("/admin/applications/{id}/forward", {
         params: { path: { id } },
-        body: { to_staff_account_id: toStaffAccountId, message: message.trim() || undefined },
+        body: { to_staff_account_id: toStaffAccountId, message: goTrimSpace(message) || undefined },
       }),
     "Chưa chuyển được hồ sơ, vui lòng thử lại.",
   );
@@ -50,7 +46,7 @@ export function requestSupplement(id: number, note: string) {
     () =>
       api.POST("/admin/applications/{id}/request-supplement", {
         params: { path: { id } },
-        body: { note: note.trim() },
+        body: { note: goTrimSpace(note) },
       }),
     "Chưa yêu cầu được bổ sung, vui lòng thử lại.",
   );
@@ -58,7 +54,8 @@ export function requestSupplement(id: number, note: string) {
 
 export function rejectApplication(id: number, reason: string) {
   return apiRequest(
-    () => api.POST("/admin/applications/{id}/reject", { params: { path: { id } }, body: { reason: reason.trim() } }),
+    () =>
+      api.POST("/admin/applications/{id}/reject", { params: { path: { id } }, body: { reason: goTrimSpace(reason) } }),
     "Chưa từ chối được hồ sơ, vui lòng thử lại.",
   );
 }
@@ -68,7 +65,7 @@ export function approveApplication(id: number, note: string) {
     () =>
       api.POST("/admin/applications/{id}/approve", {
         params: { path: { id } },
-        body: { note: note.trim() || undefined },
+        body: { note: goTrimSpace(note) || undefined },
       }),
     "Chưa duyệt được hồ sơ, vui lòng thử lại.",
   );
@@ -79,7 +76,7 @@ export function returnApplicationResult(id: number, note: string) {
     () =>
       api.POST("/admin/applications/{id}/return-result", {
         params: { path: { id } },
-        body: { note: note.trim() || undefined },
+        body: { note: goTrimSpace(note) || undefined },
       }),
     "Chưa trả được kết quả, vui lòng thử lại.",
   );
@@ -88,7 +85,8 @@ export function returnApplicationResult(id: number, note: string) {
 // Tài liệu phản hồi (multipart): note tùy chọn + các phần file_1..file_N.
 export function uploadResponseDocuments(id: number, files: File[], note: string) {
   const body = new FormData();
-  if (note.trim()) body.append("note", note.trim());
+  const trimmed = goTrimSpace(note);
+  if (trimmed) body.append("note", trimmed);
   files.forEach((file, i) => body.append(`file_${i + 1}`, file));
   return apiRequest(
     () =>

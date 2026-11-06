@@ -11,11 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { type ApplicationDetail, submitSupplement } from "@/lib/citizen-applications";
-
-const NOTE_MAX = 2000;
-
-// Đếm theo ký tự Unicode như server (rune): emoji / chữ ngoài BMP tính 1, không phải 2 đơn vị UTF-16.
-const runeCount = (text: string) => [...text].length;
+import { NOTE_MAX, runeCount } from "@/lib/text-length";
 
 const supplementSchema = z.object({
   files: z.array(z.custom<File>()).min(1, "Vui lòng chọn ít nhất một tệp bổ sung."),

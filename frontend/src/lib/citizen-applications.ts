@@ -2,6 +2,7 @@ import { apiErrorCode, apiErrorFields, apiErrorMessage, apiRequest, type ListMet
 import type { components } from "@/lib/api-types";
 import { APPLICATION_STATUS_LABELS, APPLICATION_STATUSES } from "@/lib/application-status";
 import { citizenApi } from "@/lib/citizen-session";
+import { goTrimSpace } from "@/lib/text-length";
 
 // Hồ sơ của công dân qua API phase 14: danh sách, chi tiết kèm tiến trình, tải tài liệu, nộp bổ sung.
 
@@ -73,7 +74,8 @@ const TOO_LARGE = "Tệp tải lên vượt quá dung lượng cho phép, vui l�
 // Nộp bổ sung (multipart): note tùy chọn + các phần file_1..file_N. Lỗi theo từng phần file_N được gộp vào ô "files".
 export async function submitSupplement(code: string, files: File[], note: string): Promise<SupplementOutcome> {
   const body = new FormData();
-  if (note.trim()) body.append("note", note.trim());
+  const trimmed = goTrimSpace(note); // trim như server (Go TrimSpace), khớp bộ đếm của form
+  if (trimmed) body.append("note", trimmed);
   files.forEach((file, i) => body.append(`file_${i + 1}`, file));
   let result;
   try {
