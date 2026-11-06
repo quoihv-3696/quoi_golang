@@ -56,8 +56,9 @@ func TestApplicationRepository_UnseenCountAndMarkSeen(t *testing.T) {
 	if again := load(); again.AssigneeSeenAt == nil || !again.AssigneeSeenAt.Equal(*first) {
 		t.Errorf("gọi lại đổi seen_at: %v -> %v", first, again.AssigneeSeenAt)
 	}
-	if err := repo.ResetAssigneeSeen(ctx, f.A1.ID); err != nil {
-		t.Fatal(err)
+	status := load().Status // đặt lại "chưa xem" như nộp bổ sung / chuyển hồ sơ: cùng câu UPDATE, giữ trạng thái
+	if ok, err := repo.UpdateStatusFields(ctx, f.A1.ID, status, status, map[string]any{"assignee_seen_at": nil}); err != nil || !ok {
+		t.Fatalf("đặt lại chưa xem: ok = %v, err = %v", ok, err)
 	}
 	if got := count(f.StaffA1); got != 1 {
 		t.Errorf("sau reset: count = %d, muốn 1", got)

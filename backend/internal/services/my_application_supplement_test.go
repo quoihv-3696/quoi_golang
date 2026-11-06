@@ -13,7 +13,7 @@ import (
 func TestMyApplicationSupplement_HappyPath(t *testing.T) {
 	f := newMyAppFixture(t)
 	f.requireSupplement(t)
-	d, err := f.my.Supplement(asCitizen(f.citizen), f.citizen, f.app.Code, "  Em gửi bổ sung CT01  ", supplementParts())
+	d, err := f.supplementBy(f.citizen, f.app.Code, "  Em gửi bổ sung CT01  ", supplementParts())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -87,7 +87,7 @@ func TestMyApplicationSupplement_OtherCitizenGets404WrongStateGets409(t *testing
 
 	f.requireSupplement(t)
 	stranger := &models.Citizen{ID: f.citizen.ID + 1000, FullName: "Người lạ"}
-	_, err := f.my.Supplement(asCitizen(stranger), stranger, f.app.Code, "", supplementParts())
+	_, err := f.supplementBy(stranger, f.app.Code, "", supplementParts())
 	wantAppErr(t, err, 404)
 	f.wantUnchanged(t, models.StatusSupplementRequired)
 

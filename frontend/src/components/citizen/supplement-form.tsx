@@ -11,11 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { type ApplicationDetail, submitSupplement } from "@/lib/citizen-applications";
-
-const NOTE_MAX = 2000;
-
-// Đếm theo ký tự Unicode như server (rune): emoji / chữ ngoài BMP tính 1, không phải 2 đơn vị UTF-16.
-const runeCount = (text: string) => [...text].length;
+import { NOTE_MAX, runeCount } from "@/lib/text-length";
 
 const supplementSchema = z.object({
   files: z.array(z.custom<File>()).min(1, "Vui lòng chọn ít nhất một tệp bổ sung."),
@@ -27,13 +23,14 @@ type SupplementValues = z.infer<typeof supplementSchema>;
 type Props = {
   code: string;
   onSubmitted: (detail: ApplicationDetail) => void;
-  // 409 (hồ sơ không còn yêu cầu bổ sung) hoặc 404: nơi gọi tải lại hồ sơ.
+  // 409 (hồ sơ không còn yêu cầu bổ sung), 404, lỗi mạng hoặc 5xx: nơi gọi tải lại hồ sơ.
   onStale: () => void;
   onPasswordRequired: () => void;
 };
 
 // Form nộp bổ sung: ít nhất 1 tệp (pdf/jpg/png), ghi chú tùy chọn. Lỗi 422 của server gắn vào đúng ô (setError); 409 thì
-// tải lại hồ sơ vì cán bộ / hệ thống đã đổi trạng thái.
+// tải lại hồ sơ vì cán bộ / hệ thống đã đổi trạng thái; lỗi mạng / 5xx cũng tải lại (có thể bổ sung đã được ghi nhận) nhưng
+// giữ tệp và ghi chú đang nhập.
 export function SupplementForm({ code, onSubmitted, onStale, onPasswordRequired }: Props) {
   const form = useForm<SupplementValues>({
     resolver: zodResolver(supplementSchema),
@@ -53,6 +50,11 @@ export function SupplementForm({ code, onSubmitted, onStale, onPasswordRequired 
       case "conflict":
       case "gone":
         toast.error(outcome.message);
+        return onStale();
+      case "unavailable":
+        toast.error(outcome.message, {
+          description: "Đang tải lại hồ sơ để kiểm tra; nội dung bạn nhập vẫn được giữ.",
+        });
         return onStale();
     }
     // 422 / 413 / lỗi khác: giữ tệp và ghi chú đã nhập, gắn lỗi vào đúng ô, thông báo chung bằng toast.
@@ -81,8 +83,16 @@ export function SupplementForm({ code, onSubmitted, onStale, onPasswordRequired 
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel htmlFor="supplement-files">Tệp bổ sung</FieldLabel>
-                  <FileUpload id="supplement-files" value={field.value} onChange={field.onChange} disabled={sending} />
-                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  <FileUpload
+                    id="supplement-files"
+                    ref={field.ref}
+                    value={field.value}
+                    onChange={field.onChange}
+                    disabled={sending}
+                    invalid={fieldState.invalid}
+                    errorId="supplement-files-error"
+                  />
+                  {fieldState.invalid && <FieldError id="supplement-files-error" errors={[fieldState.error]} />}
                 </Field>
               )}
             />

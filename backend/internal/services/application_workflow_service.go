@@ -58,6 +58,16 @@ type stepResult struct {
 	history models.ApplicationHistory
 	notice  *noticeSpec
 	log     ActivityEntry
+	// reachedCommit (tùy chọn) được đặt true khi callback của transaction chạy hết, ngay trước COMMIT: lỗi sau đó là
+	// lỗi lúc COMMIT (không rõ kết quả) nên nơi gọi giữ tệp đã lưu thay vì xóa.
+	reachedCommit *bool
+}
+
+// markReachedCommit đánh dấu callback của transaction đã chạy hết (xem stepResult.reachedCommit).
+func (r *stepResult) markReachedCommit() {
+	if r.reachedCommit != nil {
+		*r.reachedCommit = true
+	}
 }
 
 // step là phần riêng của một thao tác, chạy sau khi perform đã khóa dòng hồ sơ và hỏi lại workflow.
@@ -150,6 +160,7 @@ func (s *ApplicationWorkflowService) perform(ctx context.Context, staff *models.
 			return err
 		}
 		if res.notice == nil {
+			res.markReachedCommit()
 			return nil
 		}
 		if citizen, err = tx.Citizens.FindByID(txCtx, app.CitizenID); err != nil {
@@ -161,7 +172,11 @@ func (s *ApplicationWorkflowService) perform(ctx context.Context, staff *models.
 		}
 		title, body := res.notice.build(d.ServiceName, d.Code, note)
 		notice = models.Notification{CitizenID: app.CitizenID, ApplicationID: &id, Type: res.notice.typ, Title: title, Body: body}
-		return tx.Submissions.CreateNotification(txCtx, &notice)
+		if err := tx.Submissions.CreateNotification(txCtx, &notice); err != nil {
+			return err
+		}
+		res.markReachedCommit()
+		return nil
 	})
 	if errors.Is(err, context.DeadlineExceeded) {
 		slog.WarnContext(ctx, "transaction xử lý hồ sơ quá hạn", slog.Uint64("application_id", uint64(id)),

@@ -139,6 +139,7 @@ func TestMigrate_CreatesPartialAndCompositeIndexes(t *testing.T) {
 		{"idx_applications_citizen_submitted", "(citizen_id, submitted_at DESC)"},
 		{"idx_notifications_citizen_created", "(citizen_id, created_at DESC)"},
 		{"idx_applications_assignee_status", "(assignee_id, status)"},
+		{"idx_applications_citizen_idempotency", "UNIQUE INDEX idx_applications_citizen_idempotency ON public.applications USING btree (citizen_id, idempotency_key) WHERE (idempotency_key IS NOT NULL)"},
 		{"idx_application_histories_timeline", "(application_id, created_at)"},
 	}
 	for _, tc := range cases {

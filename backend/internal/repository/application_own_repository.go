@@ -31,6 +31,15 @@ func (r *ApplicationRepository) FindOwnByCode(ctx context.Context, citizenID uin
 	return &app, asErrNotFound(err)
 }
 
+// FindByIdempotencyKey đọc hồ sơ công dân đã nộp với Idempotency-Key này. Tìm cả hồ sơ đã xóa mềm vì unique index
+// idx_applications_citizen_idempotency tính cả chúng: gặp 23505 thì dòng gây xung đột phải tìm thấy được. ErrNotFound
+// khi chưa có.
+func (r *ApplicationRepository) FindByIdempotencyKey(ctx context.Context, citizenID uint, key string) (*models.Application, error) {
+	var app models.Application
+	err := r.db.WithContext(ctx).Unscoped().Where("citizen_id = ? AND idempotency_key = ?", citizenID, key).Take(&app).Error
+	return &app, asErrNotFound(err)
+}
+
 // FindOwnDetail đọc chi tiết hồ sơ của công dân theo mã; ErrNotFound như FindOwnByCode.
 func (r *ApplicationRepository) FindOwnDetail(ctx context.Context, citizenID uint, code string) (*ApplicationDetail, error) {
 	var d ApplicationDetail
@@ -77,12 +86,6 @@ func (r *ApplicationRepository) LockForUpdate(ctx context.Context, id uint) (*mo
 	var app models.Application
 	err := r.db.WithContext(ctx).Clauses(clause.Locking{Strength: "UPDATE"}).Take(&app, id).Error
 	return &app, asErrNotFound(err)
-}
-
-// UpdateStatusIf đổi trạng thái hồ sơ từ from sang to chỉ khi hồ sơ đang ở from; false nghĩa là đã có người đổi trước.
-func (r *ApplicationRepository) UpdateStatusIf(ctx context.Context, id uint, from, to models.StatusCode) (bool, error) {
-	res := r.db.WithContext(ctx).Model(&models.Application{}).Where("id = ? AND status = ?", id, from).Update("status", to)
-	return res.RowsAffected > 0, res.Error
 }
 
 func asErrNotFound(err error) error {

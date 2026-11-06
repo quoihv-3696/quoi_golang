@@ -19,13 +19,12 @@ import {
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import {
   approveApplication,
-  NOTE_MAX,
   rejectApplication,
   requestSupplement,
   returnApplicationResult,
-  runeCount,
 } from "@/lib/admin-application-actions";
 import type { AdminApplicationDetail } from "@/lib/admin-applications";
+import { goTrimSpace, NOTE_MAX, runeCount } from "@/lib/text-length";
 
 export type NoteAction = "request_supplement" | "reject" | "approve" | "return_result";
 
@@ -48,7 +47,7 @@ const textSchema = (required: boolean, message: string) =>
   z.object({
     text: z
       .string()
-      .refine((text) => !required || text.trim() !== "", message)
+      .refine((text) => !required || goTrimSpace(text) !== "", message)
       .refine((text) => runeCount(text) <= NOTE_MAX, `Tối đa ${NOTE_MAX} ký tự.`),
   });
 const optionalSchema = textSchema(false, "");

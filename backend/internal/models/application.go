@@ -34,6 +34,8 @@ type Application struct {
 	ReturnedAt      *time.Time
 	// AssigneeSeenAt: lúc người đang giữ mở xem hồ sơ; null = chưa xem (hồ sơ "mới" với người giữ).
 	AssigneeSeenAt *time.Time
+	// IdempotencyKey là UUID client gửi ở header Idempotency-Key khi nộp; null = không gửi. Duy nhất theo (citizen_id, key).
+	IdempotencyKey *string
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
 	DeletedAt      gorm.DeletedAt

@@ -142,7 +142,7 @@ func (h *AdminApplicationHandler) Get(c *echo.Context) error {
 // Document godoc
 //
 //	@Summary		Tải một tài liệu của hồ sơ (cán bộ)
-//	@Description	Như phía công dân (attachment, tên gốc UTF-8, nosniff); hồ sơ ngoài phạm vi / tài liệu không thuộc hồ sơ → 404.
+//	@Description	Như phía công dân (attachment, tên gốc UTF-8, nosniff); hồ sơ ngoài phạm vi / tài liệu không thuộc hồ sơ → 404. Response có Cache-Control: private, no-store.
 //	@Tags			Admin Applications
 //	@Produce		application/octet-stream
 //	@Security		BearerAuth
@@ -172,6 +172,7 @@ func (h *AdminApplicationHandler) Document(c *echo.Context) error {
 	header := c.Response().Header()
 	header.Set("Content-Disposition", attachmentDisposition(file.Document.FileName))
 	header.Set("X-Content-Type-Options", "nosniff")
+	header.Set("Cache-Control", "private, no-store")
 	if file.Document.SizeBytes > 0 {
 		header.Set("Content-Length", strconv.FormatInt(file.Document.SizeBytes, 10))
 	}

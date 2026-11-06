@@ -15,10 +15,13 @@ import (
 // create chạy transaction nộp hồ sơ. Thứ tự khóa dòng: công dân → phòng ban của dịch vụ → cán bộ được giao → dịch vụ
 // (cùng thứ tự phòng ban → cán bộ → dịch vụ với các thao tác quản trị, không tạo vòng chờ). Mọi khóa là FOR SHARE nên các
 // lần nộp song song không chờ nhau, chỉ chờ thao tác xóa / khóa / sửa. validated là dịch vụ đã đọc lúc kiểm form: đổi
-// phòng hay sửa sau đó thì 409 để công dân tải lại form. Trả thêm thông báo đã tạo và công dân vừa khóa (bản mới nhất,
+// phòng hay sửa sau đó thì 409 để công dân tải lại form. INSERT hồ sơ kèm idempotencyKey: unique index mới chỉ làm hai
+// transaction CÙNG (công dân, key) chờ nhau ở dòng index, mà hai transaction đó đều chỉ giữ các khóa FOR SHARE tương
+// thích nhau ở bốn bước đầu nên không tạo vòng chờ mới (bên chờ chỉ chờ bên kia commit / rollback). *reachedCommit đặt
+// true ở cuối callback: sau đó chỉ còn COMMIT, lỗi lúc đó là kết quả không rõ. Trả thêm thông báo đã tạo và công dân vừa khóa (bản mới nhất,
 // cho email).
 func (s *ApplicationSubmitService) create(ctx context.Context, citizenID uint, validated *models.ServiceType,
-	sub formschema.Submission, saved []savedFile) (*SubmitResult, models.Notification, *models.Citizen, error) {
+	sub formschema.Submission, saved []savedFile, idempotencyKey string, reachedCommit *bool) (*SubmitResult, models.Notification, *models.Citizen, error) {
 	var (
 		result  *SubmitResult
 		notice  models.Notification
@@ -65,7 +68,7 @@ func (s *ApplicationSubmitService) create(ctx context.Context, citizenID uint, v
 		if err != nil {
 			return err
 		}
-		app, err := newApplication(code, citizen.ID, svc, assignee, sub, submittedAt)
+		app, err := newApplication(code, citizen.ID, svc, assignee, sub, submittedAt, idempotencyKey)
 		if err != nil {
 			return err
 		}
@@ -91,6 +94,7 @@ func (s *ApplicationSubmitService) create(ctx context.Context, citizenID uint, v
 			return err
 		}
 		result = &SubmitResult{ID: app.ID, Code: code, Status: received, StatusName: statusName, SubmittedAt: submittedAt}
+		*reachedCommit = true
 		return nil
 	})
 	return result, notice, citizen, err
@@ -99,7 +103,7 @@ func (s *ApplicationSubmitService) create(ctx context.Context, citizenID uint, v
 // newApplication dựng hồ sơ mới: form_data là giá trị đã chuẩn hóa của trường không phải file, form_fields là bản chụp
 // các trường đang bật để hồ sơ vẫn đọc được khi admin sửa form sau này.
 func newApplication(code string, citizenID uint, svc *models.ServiceType, assignee *uint, sub formschema.Submission,
-	submittedAt time.Time) (*models.Application, error) {
+	submittedAt time.Time, idempotencyKey string) (*models.Application, error) {
 	data, err := json.Marshal(sub.Values)
 	if err != nil {
 		return nil, err
@@ -108,7 +112,11 @@ func newApplication(code string, citizenID uint, svc *models.ServiceType, assign
 	if err != nil {
 		return nil, err
 	}
-	return &models.Application{Code: code, CitizenID: citizenID, ServiceTypeID: svc.ID, DepartmentID: svc.DepartmentID,
+	var key *string
+	if idempotencyKey != "" {
+		key = &idempotencyKey
+	}
+	return &models.Application{IdempotencyKey: key, Code: code, CitizenID: citizenID, ServiceTypeID: svc.ID, DepartmentID: svc.DepartmentID,
 		AssigneeID: assignee, Status: models.StatusReceived, FormData: data, FormFields: snapshot, SubmittedAt: submittedAt}, nil
 }
 

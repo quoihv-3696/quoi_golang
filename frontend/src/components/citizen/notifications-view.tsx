@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useNotificationRead } from "@/hooks/use-notification-read";
+import { useIsSessionExpired } from "@/hooks/use-session-expired";
 import { useRequireCitizen } from "@/hooks/use-require-citizen";
 import { useTableSearchParams } from "@/hooks/use-table-search-params";
 import { fetchNotifications, notificationListKey } from "@/lib/citizen-notifications";
@@ -25,7 +26,7 @@ export function NotificationsView() {
   const query = useSearchParams().toString();
   const { citizen, guest, error, refetch } = useRequireCitizen(
     query ? `${CITIZEN_NOTIFICATIONS}?${query}` : CITIZEN_NOTIFICATIONS,
-    { requirePasswordChanged: true },
+    { requirePasswordChanged: true, keepOnSessionExpired: true },
   );
 
   if (citizen) return <NotificationsContent citizenId={citizen.id} />;
@@ -37,10 +38,12 @@ function NotificationsContent({ citizenId }: { citizenId: number }) {
   const { page, size, get, setParams } = useTableSearchParams();
   const unreadOnly = get("unread") === "1";
 
+  const expired = useIsSessionExpired();
   const list = useQuery({
     queryKey: notificationListKey(citizenId, unreadOnly, page, size),
     queryFn: () => fetchNotifications({ page, size, unreadOnly }),
     retry: false,
+    enabled: !expired, // hết phiên: dừng gọi (và tự dừng refetch khi lấy lại focus) tới khi đăng nhập lại
     placeholderData: keepPreviousData,
     refetchOnWindowFocus: "always",
   });

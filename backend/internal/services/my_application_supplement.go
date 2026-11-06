@@ -21,13 +21,9 @@ const maxSupplementNoteLen = 2000
 
 // CheckSupplement kiểm công dân được nộp bổ sung hồ sơ code chưa (404 không phải chủ / không có, 409 sai trạng thái,
 // 503 chưa có nơi lưu tệp) mà chưa đọc body: handler gọi trước khi đọc multipart để mã của người khác không bắt server
-// đệm cả body. Supplement kiểm lại trong transaction nên kết quả này chỉ là cổng sớm.
-func (s *MyApplicationService) CheckSupplement(ctx context.Context, citizenID uint, code string) error {
-	_, err := s.supplementTarget(ctx, citizenID, code)
-	return err
-}
-
-func (s *MyApplicationService) supplementTarget(ctx context.Context, citizenID uint, code string) (*models.Application, error) {
+// đệm cả body. Trả hồ sơ đã đọc để handler truyền cho Supplement (chỉ đọc một lần trước transaction); Supplement kiểm lại
+// trên dòng đã khóa trong transaction nên kết quả này chỉ là cổng sớm.
+func (s *MyApplicationService) CheckSupplement(ctx context.Context, citizenID uint, code string) (*models.Application, error) {
 	if !applicationCodePattern.MatchString(code) {
 		return nil, apperr.NotFound(msgApplicationNotFound)
 	}
@@ -48,15 +44,13 @@ func (s *MyApplicationService) supplementTarget(ctx context.Context, citizenID u
 }
 
 // Supplement để công dân nộp bổ sung hồ sơ code đang "yêu cầu bổ sung": thêm tài liệu kind supplement, hồ sơ sang
-// "đang xử lý" (người giữ không đổi), ghi lịch sử. Thứ tự: CheckSupplement (404 / 409 / 503) → note và tệp (422) → lưu
+// "đang xử lý" (người giữ không đổi), ghi lịch sử. app là kết quả CheckSupplement do handler gọi trước khi đọc body (không
+// đọc lại hồ sơ ở đây). Thứ tự: CheckSupplement (404 / 409 / 503) → note và tệp (422) → lưu
 // tệp (sai loại 422 ở ô tệp, quá lớn 413) → transaction (quá hạn 503). Chi tiết hồ sơ mới đọc ngay trong transaction nên
 // sau COMMIT không còn bước nào có thể lỗi: hoặc commit hết và trả chi tiết, hoặc không gì được ghi. Lỗi ở bước nào thì
 // xóa mọi tệp đã lưu, không để rác.
-func (s *MyApplicationService) Supplement(ctx context.Context, citizen *models.Citizen, code, note string, parts []SubmitPart) (*dto.MyApplicationDetailResponse, error) {
-	app, err := s.supplementTarget(ctx, citizen.ID, code)
-	if err != nil {
-		return nil, err
-	}
+func (s *MyApplicationService) Supplement(ctx context.Context, citizenID uint, app *models.Application, note string,
+	parts []SubmitPart) (*dto.MyApplicationDetailResponse, error) {
 	note = strings.TrimSpace(note)
 	if err := checkSupplement(note, parts); err != nil {
 		return nil, err
@@ -66,26 +60,26 @@ func (s *MyApplicationService) Supplement(ctx context.Context, citizen *models.C
 	if err != nil {
 		return nil, err
 	}
-	committed := false
-	defer func() {
-		if !committed {
-			deleteStored(s.storage, saved)
-		}
-	}()
+	// Lỗi lúc COMMIT (đã chạy hết callback) thì giữ tệp, xem finishFiles.
+	committed, reachedCommit := false, false
+	defer func() { finishFiles(ctx, s.storage, saved, "supplement", committed, reachedCommit) }()
 	// Như nộp hồ sơ: transaction không hủy theo client nhưng có hạn riêng.
 	txCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), s.txTimeout)
 	defer cancel()
 	var detail dto.MyApplicationDetailResponse
 	err = s.store.Transaction(txCtx, func(tx *repository.ApplicationStore) error {
-		if err := addSupplement(txCtx, tx, citizen.ID, app.ID, note, saved); err != nil {
+		if err := addSupplement(txCtx, tx, citizenID, app.ID, note, saved); err != nil {
 			return err
 		}
-		d, err := tx.Applications.FindOwnDetail(txCtx, citizen.ID, app.Code)
+		d, err := tx.Applications.FindOwnDetail(txCtx, citizenID, app.Code)
 		if err != nil {
 			return err
 		}
-		detail, err = newMyApplicationDetail(d, citizen.ID)
-		return err
+		if detail, err = newMyApplicationDetail(d, citizenID); err != nil {
+			return err
+		}
+		reachedCommit = true
+		return nil
 	})
 	if errors.Is(err, context.DeadlineExceeded) {
 		slog.WarnContext(ctx, "transaction nộp bổ sung quá hạn", slog.Uint64("application_id", uint64(app.ID)), slog.Any("error", err))
@@ -123,16 +117,16 @@ func addSupplement(ctx context.Context, tx *repository.ApplicationStore, citizen
 	if err := tx.Submissions.AddDocuments(ctx, docs); err != nil {
 		return err
 	}
-	ok, err := tx.Applications.UpdateStatusIf(ctx, id, models.StatusSupplementRequired, models.StatusProcessing)
+	// Một câu UPDATE cho trạng thái và "chưa xem" (hồ sơ quay lại người đang giữ như việc mới, badge của cán bộ): sửa
+	// dòng hồ sơ lần thứ hai trong cùng transaction làm Postgres kiểm lại mọi khóa ngoại của dòng (FOR KEY SHARE phòng
+	// ban, dịch vụ, công dân, người giữ) → chờ / deadlock với thao tác admin khóa các dòng đó FOR UPDATE (D52).
+	ok, err := tx.Applications.UpdateStatusFields(ctx, id, models.StatusSupplementRequired, models.StatusProcessing,
+		map[string]any{"assignee_seen_at": nil})
 	if err != nil {
 		return err
 	}
 	if !ok {
 		return apperr.Conflict(msgNotSupplementState)
-	}
-	// Hồ sơ quay lại người đang giữ như việc mới (badge "hồ sơ mới" của cán bộ).
-	if err := tx.Applications.ResetAssigneeSeen(ctx, id); err != nil {
-		return err
 	}
 	from, to := models.StatusSupplementRequired, models.StatusProcessing
 	h := &models.ApplicationHistory{ApplicationID: id, Action: models.ActionSupplement, FromStatus: &from, ToStatus: &to}

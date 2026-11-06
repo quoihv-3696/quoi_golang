@@ -101,25 +101,27 @@ func TestApplicationRepository_FindOwnDocument(t *testing.T) {
 	}
 }
 
-func TestApplicationRepository_UpdateStatusIf_OnlyFromExpectedStatus(t *testing.T) {
+// Nộp bổ sung đổi trạng thái và đặt lại "chưa xem" trong một câu UPDATE, chỉ khi hồ sơ còn ở supplement_required.
+func TestApplicationRepository_UpdateStatusFields_OnlyFromExpectedStatus(t *testing.T) {
 	f := newOwnFixture(t)
 	ctx := context.Background()
 	app := f.mine[0]
-	if ok, err := f.repo.UpdateStatusIf(ctx, app.ID, models.StatusSupplementRequired, models.StatusProcessing); err != nil || ok {
+	unseen := map[string]any{"assignee_seen_at": nil}
+	if ok, err := f.repo.UpdateStatusFields(ctx, app.ID, models.StatusSupplementRequired, models.StatusProcessing, unseen); err != nil || ok {
 		t.Fatalf("hồ sơ received: ok = %v, err = %v; muốn false", ok, err)
 	}
-	f.db.Model(app).Update("status", models.StatusSupplementRequired)
-	if ok, err := f.repo.UpdateStatusIf(ctx, app.ID, models.StatusSupplementRequired, models.StatusProcessing); err != nil || !ok {
+	f.db.Model(app).Updates(map[string]any{"status": models.StatusSupplementRequired, "assignee_seen_at": time.Now()})
+	if ok, err := f.repo.UpdateStatusFields(ctx, app.ID, models.StatusSupplementRequired, models.StatusProcessing, unseen); err != nil || !ok {
 		t.Fatalf("hồ sơ supplement_required: ok = %v, err = %v; muốn true", ok, err)
 	}
 	var got models.Application
 	if err := f.db.First(&got, app.ID).Error; err != nil {
 		t.Fatal(err)
 	}
-	if got.Status != models.StatusProcessing {
-		t.Errorf("status = %s", got.Status)
+	if got.Status != models.StatusProcessing || got.AssigneeSeenAt != nil {
+		t.Errorf("status = %s, seen_at = %v; muốn processing, NULL", got.Status, got.AssigneeSeenAt)
 	}
-	if ok, _ := f.repo.UpdateStatusIf(ctx, app.ID, models.StatusSupplementRequired, models.StatusProcessing); ok {
+	if ok, _ := f.repo.UpdateStatusFields(ctx, app.ID, models.StatusSupplementRequired, models.StatusProcessing, unseen); ok {
 		t.Error("lần đổi thứ hai vẫn ok")
 	}
 }
@@ -131,5 +133,28 @@ func TestApplicationRepository_LockForUpdate(t *testing.T) {
 	}
 	if _, err := f.repo.LockForUpdate(context.Background(), 999999); !errors.Is(err, repository.ErrNotFound) {
 		t.Errorf("hồ sơ không có: err = %v", err)
+	}
+}
+
+func TestApplicationRepository_FindByIdempotencyKey_ScopedToCitizenIncludesSoftDeleted(t *testing.T) {
+	f := newOwnFixture(t)
+	ctx := context.Background()
+	const key = "6f1c1c0e-5b7e-4f6e-9d55-0b1b2a3c4d5e"
+	app := f.mine[0]
+	if _, err := f.repo.FindByIdempotencyKey(ctx, f.citizen.ID, key); !errors.Is(err, repository.ErrNotFound) {
+		t.Fatalf("chưa có key: err = %v; muốn ErrNotFound", err)
+	}
+	if err := f.db.Model(app).Update("idempotency_key", key).Error; err != nil {
+		t.Fatal(err)
+	}
+	if got, err := f.repo.FindByIdempotencyKey(ctx, f.citizen.ID, key); err != nil || got.ID != app.ID {
+		t.Fatalf("của chủ = %v, %v", got, err)
+	}
+	if _, err := f.repo.FindByIdempotencyKey(ctx, f.other.CitizenID, key); !errors.Is(err, repository.ErrNotFound) {
+		t.Errorf("công dân khác: err = %v; muốn ErrNotFound", err)
+	}
+	f.db.Delete(app)
+	if got, err := f.repo.FindByIdempotencyKey(ctx, f.citizen.ID, key); err != nil || got.ID != app.ID {
+		t.Errorf("hồ sơ xóa mềm vẫn chiếm key, phải tìm thấy: %v, %v", got, err)
 	}
 }

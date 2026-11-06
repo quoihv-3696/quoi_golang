@@ -105,12 +105,6 @@ func (r *ApplicationRepository) MarkSeen(ctx context.Context, staffID, id uint) 
 		UpdateColumn("assignee_seen_at", gorm.Expr("now()")).Error
 }
 
-// ResetAssigneeSeen đặt lại "chưa xem" để người đang giữ thấy hồ sơ là mới (nộp bổ sung, chuyển hồ sơ).
-func (r *ApplicationRepository) ResetAssigneeSeen(ctx context.Context, id uint) error {
-	return r.db.WithContext(ctx).Model(&models.Application{}).Where("id = ?", id).
-		UpdateColumn("assignee_seen_at", nil).Error
-}
-
 // CountUnseen đếm hồ sơ cán bộ staffID đang giữ mà chưa xem, chưa trả kết quả, chưa xóa (badge "Hồ sơ").
 func (r *ApplicationRepository) CountUnseen(ctx context.Context, staffID uint) (int64, error) {
 	var n int64

@@ -41,12 +41,10 @@ func (s *ApplicationWorkflowService) UploadResponse(ctx context.Context, staff *
 	if err != nil {
 		return nil, err
 	}
-	committed := false
-	defer func() {
-		if !committed {
-			deleteStored(s.storage, saved)
-		}
-	}()
+	// Lỗi lúc COMMIT (không rõ kết quả) thì giữ tệp (finishFiles): perform đặt reachedCommit khi callback của
+	// transaction chạy hết; lỗi trước đó là rollback chắc chắn nên xóa tệp.
+	committed, reachedCommit := false, false
+	defer func() { finishFiles(ctx, s.storage, saved, "upload_response", committed, reachedCommit) }()
 	detail, err := s.perform(ctx, staff, id, workflow.UploadResponse,
 		func(ctx context.Context, tx *repository.ApplicationStore, app *models.Application) (*stepResult, error) {
 			docs := make([]models.ApplicationDocument, len(saved))
@@ -57,7 +55,7 @@ func (s *ApplicationWorkflowService) UploadResponse(ctx context.Context, staff *
 			if err := tx.Applications.AddDocuments(ctx, docs); err != nil {
 				return nil, err
 			}
-			return &stepResult{history: models.ApplicationHistory{Note: optionalText(note)}, log: ActivityEntry{
+			return &stepResult{reachedCommit: &reachedCommit, history: models.ApplicationHistory{Note: optionalText(note)}, log: ActivityEntry{
 				Action: models.ActionApplicationUploadResponse, EntityType: models.EntityApplication, EntityID: app.ID,
 				Description: fmt.Sprintf("Tải %d tài liệu phản hồi cho hồ sơ %s", len(docs), app.Code)}}, nil
 		})

@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
@@ -17,7 +18,9 @@ import (
 	"github.com/awesome-academy/quoi_golang/backend/internal/cache"
 	"github.com/awesome-academy/quoi_golang/backend/internal/config"
 	"github.com/awesome-academy/quoi_golang/backend/internal/database"
+	"github.com/awesome-academy/quoi_golang/backend/internal/jobs"
 	"github.com/awesome-academy/quoi_golang/backend/internal/mailer"
+	"github.com/awesome-academy/quoi_golang/backend/internal/ratelimit"
 	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
 	"github.com/awesome-academy/quoi_golang/backend/internal/server"
 	"github.com/awesome-academy/quoi_golang/backend/internal/services"
@@ -66,6 +69,10 @@ func main() {
 	if err != nil {
 		log.Fatalf("cấu hình email: %v", err)
 	}
+	storageRoot, err := filepath.Abs(cfg.StorageDir) // cùng cách storage.NewLocal chuẩn hóa thư mục gốc
+	if err != nil {
+		log.Fatalf("cấu hình lưu trữ tệp: %v", err)
+	}
 	emails := services.NewNotificationEmailer(smtp, repository.NewApplicationSubmissionRepository(db))
 
 	e := server.New(server.Deps{
@@ -76,6 +83,7 @@ func main() {
 		JWT:            jwt,
 		Blacklist:      auth.NewRedisBlacklist(rdb),
 		LoginThrottle:  auth.NewRedisLoginThrottle(rdb),
+		UploadGuard:    ratelimit.NewRedisUploadGuard(rdb),
 		CookieSecure:   cfg.CookieSecure,
 		TrustedProxies: cfg.TrustedProxies,
 
@@ -84,6 +92,10 @@ func main() {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+
+	// Việc dọn tệp mồ côi chạy nền, dừng cùng server.
+	sweepCtx, stopSweep := context.WithCancel(context.Background())
+	go jobs.NewStorageSweeper(db, storageRoot).Run(sweepCtx)
 
 	log.Printf("Swagger: http://localhost:%s/docs", cfg.Port)
 	sc := echo.StartConfig{
@@ -95,7 +107,11 @@ func main() {
 		},
 	}
 	err = sc.Start(ctx, e)
-	emails.Wait() // chờ email xác nhận đang gửi trước khi đóng kết nối
+	stopSweep()
+	// Chờ email xác nhận đang gửi trước khi đóng kết nối, tối đa 15s.
+	shutdownCtx, cancelShutdown := context.WithTimeout(context.Background(), 15*time.Second)
+	emails.Close(shutdownCtx)
+	cancelShutdown()
 	_ = rdb.Close()
 	if sqlDB, dbErr := db.DB(); dbErr == nil {
 		_ = sqlDB.Close()

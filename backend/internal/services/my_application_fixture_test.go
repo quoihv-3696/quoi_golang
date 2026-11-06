@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/awesome-academy/quoi_golang/backend/internal/dto"
 	"github.com/awesome-academy/quoi_golang/backend/internal/models"
 	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
 	"github.com/awesome-academy/quoi_golang/backend/internal/services"
@@ -57,8 +58,17 @@ func (f *myAppFixture) requireSupplement(t *testing.T) {
 }
 
 func (f *myAppFixture) supplement(note string, parts []services.SubmitPart) error {
-	_, err := f.my.Supplement(asCitizen(f.citizen), f.citizen, f.app.Code, note, parts)
+	_, err := f.supplementBy(f.citizen, f.app.Code, note, parts)
 	return err
+}
+
+// supplementBy chạy như handler: CheckSupplement trước khi đọc body, rồi Supplement với hồ sơ đã đọc.
+func (f *myAppFixture) supplementBy(c *models.Citizen, code, note string, parts []services.SubmitPart) (*dto.MyApplicationDetailResponse, error) {
+	app, err := f.my.CheckSupplement(asCitizen(c), c.ID, code)
+	if err != nil {
+		return nil, err
+	}
+	return f.my.Supplement(asCitizen(c), c.ID, app, note, parts)
 }
 
 func supplementParts() []services.SubmitPart {

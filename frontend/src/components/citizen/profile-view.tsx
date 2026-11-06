@@ -16,6 +16,7 @@ import { GENDER_OPTIONS } from "@/components/users/citizen-schema";
 import { staleDescription } from "@/components/users/form-errors";
 import { InfoList } from "@/components/users/info-list";
 import { CURRENT_CITIZEN_QUERY_KEY } from "@/hooks/use-current-citizen";
+import { useIsSessionExpired } from "@/hooks/use-session-expired";
 import { useRequireCitizen } from "@/hooks/use-require-citizen";
 import { formatDate, formatDateTimeMinute } from "@/lib/activity-logs";
 import type { ApiError } from "@/lib/api-client";
@@ -27,7 +28,10 @@ const genderLabel = (gender: string | undefined) => GENDER_OPTIONS.find((o) => o
 // Trang hồ sơ cá nhân: khách về đăng nhập; tài khoản phải đổi mật khẩu (cờ must_change_password của /api/me) được
 // chuyển sang trang đổi mật khẩu trước khi gọi API hồ sơ (API đó sẽ trả 403 password_change_required).
 export function ProfileView() {
-  const { citizen, guest, error, refetch } = useRequireCitizen(CITIZEN_PROFILE, { requirePasswordChanged: true });
+  const { citizen, guest, error, refetch } = useRequireCitizen(CITIZEN_PROFILE, {
+    requirePasswordChanged: true,
+    keepOnSessionExpired: true,
+  });
 
   if (citizen) return <ProfileContent citizenId={citizen.id} />;
   if (error && !guest) return <LoadError message={error.message} onRetry={() => void refetch()} />;
@@ -37,7 +41,8 @@ export function ProfileView() {
 function ProfileContent({ citizenId }: { citizenId: number }) {
   const queryClient = useQueryClient();
   const key = citizenProfileKey(citizenId);
-  const profile = useQuery({ queryKey: key, queryFn: fetchCitizenProfile, retry: false });
+  const expired = useIsSessionExpired();
+  const profile = useQuery({ queryKey: key, queryFn: fetchCitizenProfile, retry: false, enabled: !expired });
   const [editing, setEditing] = useState(false);
   // Tăng khi cần dựng lại form từ dữ liệu mới (409 stale_update).
   const [formVersion, setFormVersion] = useState(0);

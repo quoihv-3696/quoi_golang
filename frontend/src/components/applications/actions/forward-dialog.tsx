@@ -25,13 +25,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  forwardApplication,
-  type ForwardRecipient,
-  NOTE_MAX,
-  runeCount,
-  useForwardRecipients,
-} from "@/lib/admin-application-actions";
+import { forwardApplication, type ForwardRecipient, useForwardRecipients } from "@/lib/admin-application-actions";
+import { NOTE_MAX, runeCount } from "@/lib/text-length";
 
 const forwardSchema = z.object({
   recipient: z.string().min(1, "Vui lòng chọn người nhận."),

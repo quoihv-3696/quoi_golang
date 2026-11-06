@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"io"
+	"maps"
+	"slices"
 )
 
 var (
@@ -35,4 +37,9 @@ var allowedTypes = map[string]string{
 	"application/pdf": ".pdf",
 	"image/jpeg":      ".jpg",
 	"image/png":       ".png",
+}
+
+// AllowedTypes trả các MIME type được nhận, đã sắp xếp; nguồn cho GET /upload-limits.
+func AllowedTypes() []string {
+	return slices.Sorted(maps.Keys(allowedTypes))
 }

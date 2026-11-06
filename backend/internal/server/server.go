@@ -10,6 +10,7 @@ import (
 	"github.com/awesome-academy/quoi_golang/backend/internal/apperr"
 	"github.com/awesome-academy/quoi_golang/backend/internal/auth"
 	"github.com/awesome-academy/quoi_golang/backend/internal/handlers"
+	"github.com/awesome-academy/quoi_golang/backend/internal/ratelimit"
 	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
 	"github.com/awesome-academy/quoi_golang/backend/internal/services"
 	"github.com/awesome-academy/quoi_golang/backend/internal/storage"
@@ -30,6 +31,8 @@ type Deps struct {
 	LoginThrottle auth.LoginThrottle
 	// CookieSecure bật cờ Secure cho cookie đăng nhập admin_token / citizen_token (chạy sau HTTPS).
 	CookieSecure bool
+	// UploadGuard giới hạn tần suất / số request upload đồng thời của công dân (nộp hồ sơ, nộp bổ sung); nil = không giới hạn.
+	UploadGuard ratelimit.UploadGuard
 	// DefaultUserPassword là mật khẩu gán cho tài khoản tạo bằng import CSV; trống hoặc yếu thì import tài khoản trả 503.
 	DefaultUserPassword string
 	// TrustedProxies là dải IP proxy được tin X-Forwarded-For; rỗng = IP kết nối trực tiếp (xem clientIPExtractor).

@@ -90,7 +90,7 @@ func (f *submitFixture) submit(formData string, parts []services.SubmitPart) (*s
 
 // submitVersion nộp kèm service_version (rỗng = không kiểm).
 func (f *submitFixture) submitVersion(formData, version string, parts []services.SubmitPart) (*services.SubmitResult, error) {
-	return f.svc.Submit(asCitizen(f.citizen), f.citizen, f.service.ID, formData, version, parts)
+	return f.svc.Submit(asCitizen(f.citizen), f.citizen, f.service.ID, formData, version, "", parts)
 }
 
 // storedFiles là đường dẫn mọi tệp đang nằm trong thư mục lưu trữ.

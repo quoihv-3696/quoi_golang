@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"testing"
 
 	"github.com/awesome-academy/quoi_golang/backend/internal/storage"
@@ -151,5 +152,12 @@ func TestLocalStorage_DeleteIsIdempotent(t *testing.T) {
 	}
 	if _, err := s.Open(got.Path); !errors.Is(err, os.ErrNotExist) {
 		t.Errorf("Open tệp đã xóa: err = %v, muốn not exist", err)
+	}
+}
+
+func TestAllowedTypes_SortedAndMatchesSaveableTypes(t *testing.T) {
+	want := []string{"application/pdf", "image/jpeg", "image/png"}
+	if got := storage.AllowedTypes(); !slices.Equal(got, want) {
+		t.Errorf("AllowedTypes = %v, muốn %v", got, want)
 	}
 }

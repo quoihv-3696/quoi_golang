@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
+import { useIsSessionExpired } from "@/hooks/use-session-expired";
 import {
   fetchNotificationSettings,
   notificationSettingsKey,
@@ -20,7 +21,8 @@ export function NotificationSettingsCard({ citizenId }: { citizenId: number }) {
   const queryClient = useQueryClient();
   const switchId = useId();
   const key = notificationSettingsKey(citizenId);
-  const settings = useQuery({ queryKey: key, queryFn: fetchNotificationSettings, retry: false });
+  const expired = useIsSessionExpired();
+  const settings = useQuery({ queryKey: key, queryFn: fetchNotificationSettings, retry: false, enabled: !expired });
 
   const update = useMutation({
     mutationFn: updateNotificationSettings,

@@ -2,6 +2,8 @@ import { apiErrorCode, apiErrorFields, apiErrorMessage, apiRequest, type ListMet
 import type { components } from "@/lib/api-types";
 import { APPLICATION_STATUS_LABELS, APPLICATION_STATUSES } from "@/lib/application-status";
 import { citizenApi } from "@/lib/citizen-session";
+import { goTrimSpace } from "@/lib/text-length";
+import { tooManyRequestsMessage } from "@/lib/upload-limits";
 
 // Hồ sơ của công dân qua API phase 14: danh sách, chi tiết kèm tiến trình, tải tài liệu, nộp bổ sung.
 
@@ -61,8 +63,9 @@ export const documentDownloadUrl = (code: string, docId: number) =>
   `/api/me/applications/${encodeURIComponent(code)}/documents/${docId}`;
 
 // conflict: 409, hồ sơ không còn ở trạng thái yêu cầu bổ sung; validation: 422 (fields: files / note); password: 403
-// phải đổi mật khẩu; gone: 404; other: 413, lỗi mạng, ...
-export type SupplementFailureKind = "conflict" | "validation" | "password" | "gone" | "other";
+// phải đổi mật khẩu; gone: 404; unavailable: lỗi mạng hoặc 5xx (chưa rõ máy chủ đã nhận bổ sung hay chưa); other: 413,
+// 429, ...
+export type SupplementFailureKind = "conflict" | "validation" | "password" | "gone" | "unavailable" | "other";
 export type SupplementOutcome =
   | { ok: true; data: ApplicationDetail }
   | { ok: false; kind: SupplementFailureKind; message: string; fields: { files?: string; note?: string } };
@@ -73,7 +76,8 @@ const TOO_LARGE = "Tệp tải lên vượt quá dung lượng cho phép, vui l�
 // Nộp bổ sung (multipart): note tùy chọn + các phần file_1..file_N. Lỗi theo từng phần file_N được gộp vào ô "files".
 export async function submitSupplement(code: string, files: File[], note: string): Promise<SupplementOutcome> {
   const body = new FormData();
-  if (note.trim()) body.append("note", note.trim());
+  const trimmed = goTrimSpace(note); // trim như server (Go TrimSpace), khớp bộ đếm của form
+  if (trimmed) body.append("note", trimmed);
   files.forEach((file, i) => body.append(`file_${i + 1}`, file));
   let result;
   try {
@@ -84,15 +88,15 @@ export async function submitSupplement(code: string, files: File[], note: string
       bodySerializer: () => body,
     });
   } catch {
-    return { ok: false, kind: "other", message: NETWORK_ERROR, fields: {} };
+    return { ok: false, kind: "unavailable", message: NETWORK_ERROR, fields: {} };
   }
   const { response, data, error } = result;
   if (response.ok && data) return { ok: true, data };
 
-  const message = apiErrorMessage(
-    error,
-    response.status === 413 ? TOO_LARGE : "Chưa nộp được bổ sung, vui lòng thử lại.",
-  );
+  const message =
+    response.status === 429
+      ? tooManyRequestsMessage(response, error)
+      : apiErrorMessage(error, response.status === 413 ? TOO_LARGE : "Chưa nộp được bổ sung, vui lòng thử lại.");
   const raw = apiErrorFields(error);
   const fileErrors = Object.entries(raw).filter(([name]) => name === "files" || /^file_\d+$/.test(name));
   const fields = { files: fileErrors[0]?.[1], note: raw.note };
@@ -101,5 +105,6 @@ export async function submitSupplement(code: string, files: File[], note: string
   if (response.status === 409) return fail("conflict");
   if (response.status === 404) return fail("gone");
   if (response.status === 403 && apiErrorCode(error) === "password_change_required") return fail("password");
+  if (response.status >= 500) return fail("unavailable");
   return fail("other");
 }
