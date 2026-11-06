@@ -3,6 +3,7 @@ import type { components } from "@/lib/api-types";
 import type { ApplyValues } from "@/lib/application-schema";
 import { citizenApi } from "@/lib/citizen-session";
 import type { ServiceFormField } from "@/lib/service-catalog";
+import { tooManyRequestsMessage } from "@/lib/upload-limits";
 
 // Nộp hồ sơ dịch vụ (POST /api/applications, multipart/form-data): form_data là JSON giá trị các trường (đúng kiểu), tệp
 // gửi thành các phần file_1..file_N, trường kiểu file ghi tên phần của mình ("file_1" hoặc ["file_2","file_3"]).
@@ -69,17 +70,32 @@ function mapFields(raw: Record<string, string>, owners: Record<string, string>, 
   return { fields, general: general.join(" ") };
 }
 
+// newIdempotencyKey sinh UUID v4 cho header Idempotency-Key. crypto.randomUUID chỉ có ở ngữ cảnh an toàn (https /
+// localhost); chỗ khác dựng từ getRandomValues.
+export function newIdempotencyKey(): string {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
+// idempotencyKey: cùng một khóa gửi lại (kể cả khi lần trước không nhận được phản hồi) trả hồ sơ đã tạo; 201 của lần
+// gửi lại (header Idempotent-Replayed) cũng là thành công.
 export async function submitApplication(
   serviceId: number,
   serviceVersion: string,
   fields: readonly ServiceFormField[],
   values: ApplyValues,
+  idempotencyKey: string,
 ): Promise<SubmitOutcome> {
   const { body, owners } = buildSubmission(serviceId, serviceVersion, fields, values);
   let result;
   try {
     // bodySerializer trả nguyên FormData: trình duyệt tự đặt Content-Type kèm boundary.
     result = await citizenApi.POST("/applications", {
+      params: { header: { "Idempotency-Key": idempotencyKey } },
       body: { service_type_id: serviceId, form_data: "" },
       bodySerializer: () => body,
     });
@@ -98,6 +114,7 @@ export async function submitApplication(
     message: text,
     fields: mapped.fields,
   });
+  if (response.status === 429) return fail("other", tooManyRequestsMessage(response, error));
   if (response.status === 422) return fail("validation", mapped.general || message);
   if (response.status === 409 && code === "stale_update") return fail("stale");
   if (response.status === 404) return fail("gone");

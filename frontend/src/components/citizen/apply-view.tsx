@@ -19,12 +19,14 @@ import { CITIZEN_PASSWORD, publicServicePath, serviceApplyPath } from "@/lib/cit
 import { CITIZEN_PROFILE_QUERY_PREFIX } from "@/lib/citizen-profile";
 import { fetchService, SERVICE_CATALOG_QUERY_KEY } from "@/lib/service-catalog";
 
-// Trang nộp hồ sơ: khách về đăng nhập (quay lại đúng trang này sau đó); tài khoản phải đổi mật khẩu (cờ
+// Trang nộp hồ sơ: khách về đăng nhập (quay lại đúng trang này sau đó), phiên hết hạn giữa chừng thì đăng nhập lại tại chỗ; tài khoản phải đổi mật khẩu (cờ
 // must_change_password của /api/me) được chuyển sang trang đổi mật khẩu trước khi dựng form.
 export function ApplyView() {
   const { id } = useParams<{ id: string }>();
   const { citizen, guest, error, refetch } = useRequireCitizen(serviceApplyPath(id), {
     requirePasswordChanged: true,
+    // Phiên hết hạn giữa lúc đang nhập: giữ form, hộp thoại đăng nhập lại ở layout.
+    keepOnSessionExpired: true,
   });
 
   if (citizen) return <ApplyContent serviceId={Number(id)} />;

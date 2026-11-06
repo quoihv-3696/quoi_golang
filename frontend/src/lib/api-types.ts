@@ -892,7 +892,7 @@ export interface paths {
         };
         /**
          * Tải một tài liệu của hồ sơ (cán bộ)
-         * @description Như phía công dân (attachment, tên gốc UTF-8, nosniff); hồ sơ ngoài phạm vi / tài liệu không thuộc hồ sơ → 404.
+         * @description Như phía công dân (attachment, tên gốc UTF-8, nosniff); hồ sơ ngoài phạm vi / tài liệu không thuộc hồ sơ → 404. Response có Cache-Control: private, no-store.
          */
         get: {
             parameters: {
@@ -4866,7 +4866,10 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description UUID; gửi lại cùng key → trả hồ sơ đã tạo (201, header Idempotent-Replayed), kể cả khi payload khác */
+                    "Idempotency-Key"?: string;
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -4936,13 +4939,15 @@ export interface paths {
                 /** @description Created */
                 201: {
                     headers: {
+                        /** @description true khi trả lại hồ sơ đã tạo trước đó với cùng Idempotency-Key */
+                        "Idempotent-Replayed"?: string;
                         [name: string]: unknown;
                     };
                     content: {
                         "application/json": components["schemas"]["dto.SubmitApplicationResponse"];
                     };
                 };
-                /** @description Body không phải multipart/form-data hợp lệ */
+                /** @description Body không phải multipart/form-data hợp lệ, hoặc Idempotency-Key không phải UUID */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -4978,7 +4983,7 @@ export interface paths {
                         "application/json": components["schemas"]["apperr.Response"];
                     };
                 };
-                /** @description Dịch vụ vừa được sửa sau lúc tải form (stale_update) hoặc vừa chuyển phòng ban (conflict) */
+                /** @description Dịch vụ vừa được sửa sau lúc tải form (stale_update) hoặc vừa chuyển phòng ban (conflict), hoặc hồ sơ gửi bằng Idempotency-Key này đã bị xóa (conflict) */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -4999,6 +5004,17 @@ export interface paths {
                 /** @description Dữ liệu không hợp lệ: fields theo key trường của form, form_data, service_type_id hoặc file_N */
                 422: {
                     headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Đang có một request upload khác hoặc quá 10 lần trong 10 phút */
+                429: {
+                    headers: {
+                        /** @description Số giây chờ trước khi thử lại */
+                        "Retry-After"?: number;
                         [name: string]: unknown;
                     };
                     content: {
@@ -5517,7 +5533,7 @@ export interface paths {
         };
         /**
          * Tải một tài liệu của hồ sơ
-         * @description Trả nội dung tệp (Content-Disposition: attachment, tên gốc). Tài liệu không thuộc hồ sơ của công dân này đều là 404.
+         * @description Trả nội dung tệp (Content-Disposition: attachment, tên gốc). Tài liệu không thuộc hồ sơ của công dân này đều là 404. Response có Cache-Control: private, no-store.
          */
         get: {
             parameters: {
@@ -5736,6 +5752,17 @@ export interface paths {
                 /** @description Thiếu tệp, tệp sai loại, ô tệp không hợp lệ (files / file_N) hoặc ghi chú quá dài (note) */
                 422: {
                     headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Đang có một request upload khác hoặc quá 10 lần trong 10 phút */
+                429: {
+                    headers: {
+                        /** @description Số giây chờ trước khi thử lại */
+                        "Retry-After"?: number;
                         [name: string]: unknown;
                     };
                     content: {
@@ -6481,6 +6508,45 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/upload-limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Giới hạn tệp đính kèm
+         * @description Dung lượng tối đa một tệp (MAX_UPLOAD_MB), số tệp tối đa mỗi lần nộp và các MIME type được nhận. Công khai, không cần đăng nhập.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.UploadLimitsResponse"];
                     };
                 };
             };
@@ -7503,6 +7569,27 @@ export interface components {
             role?: "staff" | "manager" | "super_admin";
             /** @example 2026-10-29T09:30:00.123456+07:00 */
             updated_at?: string;
+        };
+        "dto.UploadLimitsResponse": {
+            /**
+             * @description AllowedTypes là các MIME type được nhận (kiểm theo nội dung tệp), đã sắp xếp.
+             * @example [
+             *       "application/pdf",
+             *       "image/jpeg",
+             *       "image/png"
+             *     ]
+             */
+            allowed_types?: string[];
+            /**
+             * @description MaxFileBytes là dung lượng tối đa một tệp (MAX_UPLOAD_MB).
+             * @example 10485760
+             */
+            max_file_bytes?: number;
+            /**
+             * @description MaxFiles là số tệp tối đa mỗi lần nộp / bổ sung hồ sơ.
+             * @example 10
+             */
+            max_files?: number;
         };
         "formschema.Field": {
             /** @example true */

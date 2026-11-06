@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { CitizenHeader } from "@/components/citizen/citizen-header";
+import { SessionExpiredDialog } from "@/components/citizen/session-expired-dialog";
 import { ADMIN_LOGIN } from "@/lib/admin-paths";
 
 // Khung trang công dân (công khai): header, nội dung, footer. Header đọc URL hiện tại (usePathname) nên nằm trong
@@ -11,6 +12,10 @@ export default function CitizenLayout({ children }: { children: React.ReactNode 
     <div className="flex min-h-svh flex-col">
       <Suspense fallback={<div className="h-14 border-b" />}>
         <CitizenHeader />
+      </Suspense>
+      {/* Một hộp thoại đăng nhập lại dùng chung cho mọi trang cần đăng nhập; usePathname nên cũng nằm trong Suspense. */}
+      <Suspense fallback={null}>
+        <SessionExpiredDialog />
       </Suspense>
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-8">{children}</main>
       <footer className="text-muted-foreground border-t">

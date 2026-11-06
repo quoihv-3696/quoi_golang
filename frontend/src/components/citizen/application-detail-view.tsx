@@ -14,6 +14,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useIsSessionExpired } from "@/hooks/use-session-expired";
 import { useRequireCitizen } from "@/hooks/use-require-citizen";
 import { formatDateTimeMinute } from "@/lib/activity-logs";
 import {
@@ -43,9 +44,15 @@ function decodeCode(raw: string | string[] | undefined): string {
 // trang đổi mật khẩu trước khi gọi API.
 export function ApplicationDetailView() {
   const code = decodeCode(useParams<{ code: string }>().code);
-  const { citizen, guest, error, refetch } = useRequireCitizen(applicationPath(code), { requirePasswordChanged: true });
+  // keepOnSessionExpired: phiên hết hạn giữa lúc nhập bổ sung thì giữ nguyên trang (và form), hộp thoại đăng nhập lại ở layout.
+  const { citizen, guest, error, refetch } = useRequireCitizen(applicationPath(code), {
+    requirePasswordChanged: true,
+    keepOnSessionExpired: true,
+  });
 
-  if (citizen) return <DetailContent citizenId={citizen.id} code={code} />;
+  if (citizen) {
+    return <DetailContent key={citizen.id} citizenId={citizen.id} code={code} />;
+  }
   if (error && !guest) return <LoadError message={error.message} onRetry={() => void refetch()} />;
   return <Skeleton className="h-80 w-full" />;
 }
@@ -60,6 +67,7 @@ function BackLink() {
 }
 
 function DetailContent({ citizenId, code }: { citizenId: number; code: string }) {
+  const expired = useIsSessionExpired();
   const router = useRouter();
   const queryClient = useQueryClient();
   const key = applicationDetailKey(citizenId, code);
@@ -67,6 +75,8 @@ function DetailContent({ citizenId, code }: { citizenId: number; code: string })
     queryKey: key,
     queryFn: () => fetchMyApplication(code),
     retry: false,
+    // Hết phiên: dừng gọi (kể cả refetchInterval / lấy lại focus) tới khi đăng nhập lại.
+    enabled: !expired,
     refetchInterval: REFETCH_MS, // mặc định không chạy khi tab ẩn
     refetchOnWindowFocus: "always",
   });

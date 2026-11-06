@@ -22,7 +22,7 @@ import { safeNextPath } from "@/lib/safe-next-path";
 export function CitizenPasswordView() {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { citizen, guest, error, refetch } = useRequireCitizen(CITIZEN_PASSWORD);
+  const { citizen, guest, error, refetch } = useRequireCitizen(CITIZEN_PASSWORD, { keepOnSessionExpired: true });
 
   async function submit(values: ChangePasswordValues) {
     const result = await changeCitizenPassword({

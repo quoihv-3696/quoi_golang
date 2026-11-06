@@ -1,11 +1,13 @@
 "use client";
 
-import { type Control, Controller } from "react-hook-form";
+import { type Control, Controller, useWatch } from "react-hook-form";
 
 import { FormInputField, FormSelectField, RequiredMark } from "@/components/form-fields";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
-import { applyInputId, type ApplyValues } from "@/lib/application-schema";
+import { Input } from "@/components/ui/input";
+import { applyInputId, type ApplyValues, textMaxLength } from "@/lib/application-schema";
 import type { ServiceFormField } from "@/lib/service-catalog";
+import { runeCount } from "@/lib/text-length";
 
 const TEXTAREA_CLASS =
   "min-h-24 w-full rounded-lg border border-input bg-transparent px-2.5 py-2 text-base outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30";
@@ -34,38 +36,70 @@ export function ApplyField({ control, field }: { control: Control<ApplyValues>; 
     case "phone":
       return <FormInputField {...common} type="tel" autoComplete="tel" inputMode="tel" />;
     case "textarea":
-      return <ApplyTextarea control={control} field={field} />;
+      return <ApplyText control={control} field={field} multiline />;
     case "checkbox":
       return <ApplyCheckbox control={control} field={field} />;
     default:
-      return <FormInputField {...common} type="text" maxLength={field.max_length} />;
+      return <ApplyText control={control} field={field} />;
   }
 }
 
-function ApplyTextarea({ control, field: f }: { control: Control<ApplyValues>; field: ServiceFormField }) {
+// Bộ đếm ký tự theo cách server đếm (sau trim, theo rune). Không đặt maxLength trên ô nhập vì nó đếm theo UTF-16 nên cắt
+// sớm các ký tự ngoài BMP (emoji); vượt giới hạn thì schema báo lỗi khi nộp.
+function CharCounter({ control, name, max }: { control: Control<ApplyValues>; name: string; max: number }) {
+  const value = useWatch({ control, name });
+  const length = runeCount(typeof value === "string" ? value : "");
+  return (
+    <span className={length > max ? "text-destructive" : undefined}>
+      {length}/{max}
+    </span>
+  );
+}
+
+// Ô text / textarea: nhãn, ô nhập, mô tả, bộ đếm ký tự và lỗi.
+function ApplyText({
+  control,
+  field: f,
+  multiline = false,
+}: {
+  control: Control<ApplyValues>;
+  field: ServiceFormField;
+  multiline?: boolean;
+}) {
+  const id = applyInputId(f.key);
+  const max = textMaxLength(f);
   return (
     <Controller
       control={control}
       name={f.key}
-      render={({ field, fieldState }) => (
-        <Field data-invalid={fieldState.invalid}>
-          <FieldLabel htmlFor={applyInputId(f.key)}>
-            {f.label}
-            {f.required && <RequiredMark />}
-          </FieldLabel>
-          <textarea
-            {...field}
-            id={applyInputId(f.key)}
-            value={typeof field.value === "string" ? field.value : ""}
-            maxLength={f.max_length}
-            rows={4}
-            className={TEXTAREA_CLASS}
-            aria-invalid={fieldState.invalid}
-          />
-          {f.help && <FieldDescription>{f.help}</FieldDescription>}
-          {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-        </Field>
-      )}
+      render={({ field, fieldState }) => {
+        const value = typeof field.value === "string" ? field.value : "";
+        return (
+          <Field data-invalid={fieldState.invalid}>
+            <FieldLabel htmlFor={id}>
+              {f.label}
+              {f.required && <RequiredMark />}
+            </FieldLabel>
+            {multiline ? (
+              <textarea
+                {...field}
+                id={id}
+                value={value}
+                rows={4}
+                className={TEXTAREA_CLASS}
+                aria-invalid={fieldState.invalid}
+              />
+            ) : (
+              <Input {...field} id={id} type="text" value={value} aria-invalid={fieldState.invalid} />
+            )}
+            <FieldDescription className="flex justify-between gap-2">
+              <span>{f.help}</span>
+              <CharCounter control={control} name={f.key} max={max} />
+            </FieldDescription>
+            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+          </Field>
+        );
+      }}
     />
   );
 }

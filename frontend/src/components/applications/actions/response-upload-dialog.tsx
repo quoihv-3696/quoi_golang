@@ -28,7 +28,7 @@ type UploadValues = z.infer<typeof uploadSchema>;
 
 type Props = { id: number; open: boolean; onOpenChange: (open: boolean) => void };
 
-// Tải tài liệu phản hồi cho công dân: 1-10 tệp (pdf/jpg/png) + ghi chú tùy chọn; công dân xem và tải được ngay.
+// Tải tài liệu phản hồi cho công dân: nhiều tệp (số tệp và kiểu tệp theo giới hạn của hệ thống) + ghi chú tùy chọn; công dân xem và tải được ngay.
 export function ResponseUploadDialog({ id, open, onOpenChange }: Props) {
   const { succeed, fail } = useApplicationActionResult(id);
   const form = useForm<UploadValues>({ resolver: zodResolver(uploadSchema), defaultValues: { files: [], note: "" } });
@@ -58,8 +58,16 @@ export function ResponseUploadDialog({ id, open, onOpenChange }: Props) {
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
                 <FieldLabel htmlFor="response-files">Tệp tài liệu</FieldLabel>
-                <FileUpload id="response-files" value={field.value} onChange={field.onChange} disabled={sending} />
-                {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                <FileUpload
+                  id="response-files"
+                  ref={field.ref}
+                  value={field.value}
+                  onChange={field.onChange}
+                  disabled={sending}
+                  invalid={fieldState.invalid}
+                  errorId="response-files-error"
+                />
+                {fieldState.invalid && <FieldError id="response-files-error" errors={[fieldState.error]} />}
               </Field>
             )}
           />

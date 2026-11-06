@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useIsSessionExpired } from "@/hooks/use-session-expired";
 import { useRequireCitizen } from "@/hooks/use-require-citizen";
 import { useTableSearchParams } from "@/hooks/use-table-search-params";
 import { formatDateTimeMinute } from "@/lib/activity-logs";
@@ -30,7 +31,7 @@ export function MyApplicationsView() {
   const query = useSearchParams().toString();
   const { citizen, guest, error, refetch } = useRequireCitizen(
     query ? `${CITIZEN_APPLICATIONS}?${query}` : CITIZEN_APPLICATIONS,
-    { requirePasswordChanged: true },
+    { requirePasswordChanged: true, keepOnSessionExpired: true },
   );
 
   if (citizen) return <MyApplicationsContent citizenId={citizen.id} />;
@@ -42,10 +43,12 @@ function MyApplicationsContent({ citizenId }: { citizenId: number }) {
   const { page, size, get, setParams } = useTableSearchParams();
   const status = parseStatusFilter(get("status"));
 
+  const expired = useIsSessionExpired();
   const list = useQuery({
     queryKey: applicationListKey(citizenId, status ?? "", page, size),
     queryFn: () => fetchMyApplications({ page, size, status }),
     retry: false,
+    enabled: !expired, // hết phiên: dừng gọi (và tự dừng refetch khi lấy lại focus) tới khi đăng nhập lại
     placeholderData: keepPreviousData,
     refetchOnWindowFocus: "always",
   });

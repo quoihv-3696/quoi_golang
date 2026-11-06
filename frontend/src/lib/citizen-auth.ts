@@ -7,7 +7,13 @@ import { citizenApi, emitCitizenSession } from "@/lib/citizen-session";
 
 const NETWORK_ERROR = "Không kết nối được máy chủ. Vui lòng thử lại.";
 
-export type CurrentCitizen = { id: number; full_name: string; must_change_password: boolean };
+// citizen_id_number: hộp thoại đăng nhập lại điền sẵn và khóa ô CCCD bằng giá trị này.
+export type CurrentCitizen = {
+  id: number;
+  full_name: string;
+  citizen_id_number: string;
+  must_change_password: boolean;
+};
 
 export type AuthResult =
   { ok: true; fullName: string } | { ok: false; message: string; fields: Record<string, string>; registered?: boolean };
@@ -26,7 +32,12 @@ export async function fetchCurrentCitizen(): Promise<CurrentCitizen | null> {
   const { data, error, response } = result;
   if (response.status === 401) return null;
   if (!data?.id) throw new Error(apiErrorMessage(error, "Không tải được thông tin tài khoản."));
-  return { id: data.id, full_name: data.full_name ?? "", must_change_password: data.must_change_password ?? false };
+  return {
+    id: data.id,
+    full_name: data.full_name ?? "",
+    citizen_id_number: data.citizen_id_number ?? "",
+    must_change_password: data.must_change_password ?? false,
+  };
 }
 
 // loginCitizen: API đặt cookie phiên khi đăng nhập được (token trong body chỉ dành cho Swagger, không lưu); 401 sai thông tin, 403 bị khóa, 429 sai quá nhiều lần đều trả thông báo
@@ -71,6 +82,12 @@ export async function registerCitizen(body: RegisterBody): Promise<AuthResult> {
   return login.ok ? login : { ...login, registered: true };
 }
 
+// Đang đăng xuất do người dùng bấm (khác 401 do phiên hết hạn): các trang cần đăng nhập đọc cờ này trong lúc nghe
+// "signed-out" để chuyển về /login thay vì mở hộp thoại đăng nhập lại. Người nghe được gọi đồng bộ nên cờ chỉ bật trong
+// lúc phát sự kiện.
+let deliberateSignOut = false;
+export const isDeliberateSignOut = () => deliberateSignOut;
+
 // logoutCitizen thu hồi phiên trên máy chủ (API xóa cookie, kể cả khi token đã chết và trả 401) rồi luôn đưa giao diện
 // về khách. Trả false khi máy chủ chưa thu hồi được (mạng / 503): cookie còn đó, phiên cũ còn hiệu lực tới khi hết hạn.
 export async function logoutCitizen(): Promise<boolean> {
@@ -78,7 +95,14 @@ export async function logoutCitizen(): Promise<boolean> {
     const { response } = await citizenApi.POST("/auth/logout");
     // 401: phiên đã hết hiệu lực từ trước, coi như đã đăng xuất.
     const revoked = response.ok || response.status === 401;
-    if (revoked) emitCitizenSession("signed-out");
+    if (revoked) {
+      deliberateSignOut = true;
+      try {
+        emitCitizenSession("signed-out");
+      } finally {
+        deliberateSignOut = false;
+      }
+    }
     return revoked;
   } catch {
     return false;

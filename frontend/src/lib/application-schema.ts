@@ -1,12 +1,12 @@
 import { z } from "zod";
 
 import type { ServiceFormField } from "@/lib/service-catalog";
+import { runeCount } from "@/lib/text-length";
 
 // Kiểm tra form nộp hồ sơ ở phía trình duyệt, dựng từ danh sách trường của dịch vụ. Khớp luật backend (backend vẫn kiểm
 // lại và là nơi quyết định): bắt buộc, độ dài, khoảng số, giá trị chọn, email, SĐT, ngày; tệp: số lượng theo trường.
 
-// Giới hạn tổng số tệp của một hồ sơ (dto.MaxApplicationFiles).
-export const MAX_APPLICATION_FILES = 10;
+// Giới hạn tổng số tệp của một hồ sơ lấy từ API (lib/upload-limits).
 const DEFAULT_TEXT_MAX = 255;
 const DEFAULT_TEXTAREA_MAX = 2000;
 
@@ -36,6 +36,10 @@ function isValidDate(v: string): boolean {
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
 }
 
+// Số ký tự tối đa của ô text / textarea: max_length của trường, không có thì mặc định như server.
+export const textMaxLength = (f: ServiceFormField) =>
+  f.max_length ?? (f.type === "textarea" ? DEFAULT_TEXTAREA_MAX : DEFAULT_TEXT_MAX);
+
 // Trả thông báo lỗi của một giá trị chuỗi đã có nội dung, hoặc null nếu hợp lệ.
 function textError(f: ServiceFormField, v: string): string | null {
   switch (f.type) {
@@ -56,8 +60,9 @@ function textError(f: ServiceFormField, v: string): string | null {
     case "phone":
       return PHONE.test(normalizePhone(v)) ? null : "Số điện thoại không hợp lệ";
     default: {
-      const max = f.max_length ?? (f.type === "textarea" ? DEFAULT_TEXTAREA_MAX : DEFAULT_TEXT_MAX);
-      return [...v].length > max ? `Tối đa ${max} ký tự` : null;
+      // Server trim rồi đếm theo ký tự Unicode (rune), không phải đơn vị UTF-16 như maxLength của ô nhập.
+      const max = textMaxLength(f);
+      return runeCount(v) > max ? `Tối đa ${max} ký tự` : null;
     }
   }
 }

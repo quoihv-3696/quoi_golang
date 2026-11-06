@@ -10,14 +10,10 @@ import { ApplyFileField } from "@/components/citizen/apply-file-field";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { FieldGroup } from "@/components/ui/field";
-import {
-  type ApplyValues,
-  buildApplyDefaults,
-  buildApplySchema,
-  MAX_APPLICATION_FILES,
-} from "@/lib/application-schema";
-import { type SubmittedApplication, submitApplication } from "@/lib/application-submit";
+import { type ApplyValues, buildApplyDefaults, buildApplySchema } from "@/lib/application-schema";
+import { newIdempotencyKey, type SubmittedApplication, submitApplication } from "@/lib/application-submit";
 import type { ServiceDetail, ServiceFormField } from "@/lib/service-catalog";
+import { formatLimitMB, typeListLabel, useUploadLimits } from "@/lib/upload-limits";
 
 type ApplyFormProps = {
   service: ServiceDetail;
@@ -42,6 +38,10 @@ export function ApplyForm({
   onPasswordRequired,
 }: ApplyFormProps) {
   const [service] = useState(loaded);
+  // Một khóa cho mỗi lần dựng form: nộp lại sau lỗi mạng / bấm đúp trả về đúng hồ sơ đã tạo thay vì tạo bản thứ hai. Form
+  // dựng lại (formVersion đổi) là một lần nộp mới nên có khóa mới.
+  const [idempotencyKey] = useState(newIdempotencyKey);
+  const limits = useUploadLimits();
   const fields = service.form_fields;
   const schema = useMemo(() => buildApplySchema(fields), [fields]);
   const form = useForm<ApplyValues>({
@@ -58,11 +58,11 @@ export function ApplyForm({
   const totalFiles = fileFields.reduce((sum, f) => sum + fileCount(f), 0);
 
   async function submit(values: ApplyValues) {
-    if (totalFiles > MAX_APPLICATION_FILES) {
-      toast.error(`Mỗi hồ sơ chỉ được đính kèm tối đa ${MAX_APPLICATION_FILES} tệp.`);
+    if (totalFiles > limits.maxFiles) {
+      toast.error(`Mỗi hồ sơ chỉ được đính kèm tối đa ${limits.maxFiles} tệp.`);
       return;
     }
-    const outcome = await submitApplication(service.id, service.updated_at, fields, values);
+    const outcome = await submitApplication(service.id, service.updated_at, fields, values, idempotencyKey);
     if (outcome.ok) return onSubmitted(outcome.data);
     switch (outcome.kind) {
       case "stale":
@@ -86,8 +86,9 @@ export function ApplyForm({
       <CardHeader>
         <CardTitle>Nộp hồ sơ: {service.name}</CardTitle>
         <CardDescription>
-          Các ô có dấu <span className="text-destructive">*</span> là bắt buộc. Tệp đính kèm là PDF, JPG hoặc PNG, tối
-          đa {MAX_APPLICATION_FILES} tệp mỗi hồ sơ.
+          Các ô có dấu <span className="text-destructive">*</span> là bắt buộc. Tệp đính kèm là{" "}
+          {typeListLabel(limits.allowedTypes)}, tối đa {limits.maxFiles} tệp mỗi hồ sơ, mỗi tệp không quá{" "}
+          {formatLimitMB(limits.maxFileBytes)}MB.
         </CardDescription>
       </CardHeader>
       <CardContent>
