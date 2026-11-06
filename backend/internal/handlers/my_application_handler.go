@@ -82,7 +82,7 @@ func (h *MyApplicationHandler) Get(c *echo.Context) error {
 // Document godoc
 //
 //	@Summary		Tải một tài liệu của hồ sơ
-//	@Description	Trả nội dung tệp (Content-Disposition: attachment, tên gốc). Tài liệu không thuộc hồ sơ của công dân này đều là 404.
+//	@Description	Trả nội dung tệp (Content-Disposition: attachment, tên gốc). Tài liệu không thuộc hồ sơ của công dân này đều là 404. Response có Cache-Control: private, no-store.
 //	@Tags			Citizen Applications
 //	@Produce		application/octet-stream
 //	@Security		BearerAuth
@@ -113,6 +113,7 @@ func (h *MyApplicationHandler) Document(c *echo.Context) error {
 	header := c.Response().Header()
 	header.Set("Content-Disposition", attachmentDisposition(file.Document.FileName))
 	header.Set("X-Content-Type-Options", "nosniff")
+	header.Set("Cache-Control", "private, no-store")
 	if file.Document.SizeBytes > 0 {
 		header.Set("Content-Length", strconv.FormatInt(file.Document.SizeBytes, 10))
 	}
@@ -146,6 +147,8 @@ func (h *MyApplicationHandler) Document(c *echo.Context) error {
 //	@Failure		404		{object}	apperr.Response	"Không có hồ sơ này"
 //	@Failure		409		{object}	apperr.Response	"Hồ sơ không ở trạng thái yêu cầu bổ sung"
 //	@Failure		413		{object}	apperr.Response	"Tệp vượt MAX_UPLOAD_MB hoặc request quá lớn"
+//	@Failure		429		{object}	apperr.Response	"Đang có một request upload khác hoặc quá 10 lần trong 10 phút"
+//	@Header			429		{integer}	Retry-After	"Số giây chờ trước khi thử lại"
 //	@Failure		422		{object}	apperr.Response	"Thiếu tệp, tệp sai loại, ô tệp không hợp lệ (files / file_N) hoặc ghi chú quá dài (note)"
 //	@Failure		503		{object}	apperr.Response	"Không kiểm tra được phiên đăng nhập (Redis)"
 //	@Router			/me/applications/{code}/supplements [post]
@@ -155,7 +158,8 @@ func (h *MyApplicationHandler) Supplement(c *echo.Context) error {
 		return err
 	}
 	// Kiểm chủ hồ sơ và trạng thái trước khi đọc body: mã của người khác không làm server đệm cả multipart.
-	if err := h.svc.CheckSupplement(c.Request().Context(), citizen.ID, c.Param("code")); err != nil {
+	app, err := h.svc.CheckSupplement(c.Request().Context(), citizen.ID, c.Param("code"))
+	if err != nil {
 		return err
 	}
 	form, err := parseSupplementForm(c.Request())
@@ -163,7 +167,7 @@ func (h *MyApplicationHandler) Supplement(c *echo.Context) error {
 		return err
 	}
 	defer form.close()
-	detail, err := h.svc.Supplement(c.Request().Context(), citizen, c.Param("code"), form.note, form.parts)
+	detail, err := h.svc.Supplement(c.Request().Context(), citizen.ID, app, form.note, form.parts)
 	if err != nil {
 		return err
 	}

@@ -39,7 +39,11 @@ func registerClientRoutes(api *echo.Group, deps Deps, activity *services.Activit
 		submitSvc = services.NewApplicationSubmitService(repository.NewApplicationStore(deps.DB), deps.Storage, activity, deps.Emails)
 	}
 	submit := handlers.NewApplicationSubmitHandler(submitSvc)
-	api.POST("/applications", submit.Submit, citizen, requirePasswordChanged, UploadLimits(deps.MaxUploadBytes))
+	api.POST("/applications", submit.Submit, citizen, requirePasswordChanged,
+		UploadGuard(deps.UploadGuard), UploadLimits(deps.MaxUploadBytes))
+
+	// Giới hạn tệp hiện hành cho client (công khai, không cần đăng nhập).
+	api.GET("/upload-limits", handlers.NewUploadLimitsHandler(deps.MaxUploadBytes).Get)
 
 	// Danh mục dịch vụ công khai, không cần đăng nhập.
 	catalog := handlers.NewServiceCatalogHandler(services.NewServiceCatalogService(repository.NewServiceTypeStore(deps.DB)))
@@ -62,5 +66,6 @@ func registerClientRoutes(api *echo.Group, deps Deps, activity *services.Activit
 	me.GET("/applications", myApps.List, requirePasswordChanged)
 	me.GET("/applications/:code", myApps.Get, requirePasswordChanged)
 	me.GET("/applications/:code/documents/:docId", myApps.Document, requirePasswordChanged)
-	me.POST("/applications/:code/supplements", myApps.Supplement, requirePasswordChanged, UploadLimits(deps.MaxUploadBytes))
+	me.POST("/applications/:code/supplements", myApps.Supplement, requirePasswordChanged,
+		UploadGuard(deps.UploadGuard), UploadLimits(deps.MaxUploadBytes))
 }

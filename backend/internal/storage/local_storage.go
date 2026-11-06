@@ -60,7 +60,7 @@ func (s *LocalStorage) Save(ctx context.Context, fileName string, r io.Reader) (
 		return Stored{}, err
 	}
 
-	tmp, err := os.CreateTemp(filepath.Dir(dst), ".upload-*")
+	tmp, err := os.CreateTemp(filepath.Dir(dst), tempPrefix+"*")
 	if err != nil {
 		return Stored{}, err
 	}
@@ -103,6 +103,37 @@ func (s *LocalStorage) Delete(path string) error {
 		return err
 	}
 	return nil
+}
+
+// tempPrefix là tiền tố tệp tạm của Save; tệp mang tiền tố này mà còn nằm lại là do tiến trình chết giữa chừng.
+const tempPrefix = ".upload-"
+
+// Walk duyệt mọi tệp thường dưới thư mục gốc, kể cả tệp tạm .upload-*. rel là đường dẫn tương đối dạng "/" (đúng
+// dạng ghi trong DB). Tệp biến mất giữa lúc duyệt thì bỏ qua; fn trả lỗi thì dừng và trả lỗi đó.
+func (s *LocalStorage) Walk(fn func(rel string, modTime time.Time, isTemp bool) error) error {
+	return filepath.WalkDir(s.root, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			if errors.Is(err, fs.ErrNotExist) {
+				return nil
+			}
+			return err
+		}
+		if !d.Type().IsRegular() {
+			return nil
+		}
+		info, err := d.Info()
+		if err != nil {
+			if errors.Is(err, fs.ErrNotExist) {
+				return nil
+			}
+			return err
+		}
+		rel, err := filepath.Rel(s.root, path)
+		if err != nil {
+			return err
+		}
+		return fn(filepath.ToSlash(rel), info.ModTime(), strings.HasPrefix(d.Name(), tempPrefix))
+	})
 }
 
 // resolve chặn đường dẫn tuyệt đối và "..", bảo đảm chỉ đọc / xóa được tệp trong thư mục gốc.

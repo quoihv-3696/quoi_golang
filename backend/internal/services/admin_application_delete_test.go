@@ -65,7 +65,7 @@ func TestMyApplicationSupplement_ResetsAssigneeSeen(t *testing.T) {
 	f := newMyAppFixture(t)
 	f.requireSupplement(t)
 	testutil.RequireOK(t, f.db.Model(&f.app).Update("assignee_seen_at", f.app.SubmittedAt))
-	if _, err := f.my.Supplement(asCitizen(f.citizen), f.citizen, f.app.Code, "bổ sung", supplementParts()); err != nil {
+	if _, err := f.supplementBy(f.citizen, f.app.Code, "bổ sung", supplementParts()); err != nil {
 		t.Fatal(err)
 	}
 	var app models.Application

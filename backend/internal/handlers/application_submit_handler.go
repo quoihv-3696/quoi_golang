@@ -2,6 +2,8 @@ package handlers
 
 import (
 	"net/http"
+	"regexp"
+	"strings"
 
 	"github.com/labstack/echo/v5"
 
@@ -32,6 +34,7 @@ func NewApplicationSubmitHandler(svc *services.ApplicationSubmitService) *Applic
 //	@Param			service_type_id	formData	int		true	"ID dịch vụ"
 //	@Param			form_data		formData	string	true	"JSON dữ liệu form kèm ánh xạ trường file → ô tệp"
 //	@Param			service_version	formData	string	false	"updated_at của dịch vụ lúc tải form (GET /services/{id}); khác bản đang lưu → 409 stale_update. Bỏ trống thì không kiểm"
+//	@Param			Idempotency-Key	header		string	false	"UUID; gửi lại cùng key → trả hồ sơ đã tạo (201, header Idempotent-Replayed), kể cả khi payload khác"
 //	@Param			file_1			formData	file	false	"Tệp 1"
 //	@Param			file_2			formData	file	false	"Tệp 2"
 //	@Param			file_3			formData	file	false	"Tệp 3"
@@ -43,13 +46,16 @@ func NewApplicationSubmitHandler(svc *services.ApplicationSubmitService) *Applic
 //	@Param			file_9			formData	file	false	"Tệp 9"
 //	@Param			file_10			formData	file	false	"Tệp 10"
 //	@Success		201				{object}	dto.SubmitApplicationResponse
-//	@Failure		400				{object}	apperr.Response	"Body không phải multipart/form-data hợp lệ"
+//	@Header			201				{string}	Idempotent-Replayed	"true khi trả lại hồ sơ đã tạo trước đó với cùng Idempotency-Key"
+//	@Failure		400				{object}	apperr.Response	"Body không phải multipart/form-data hợp lệ, hoặc Idempotency-Key không phải UUID"
 //	@Failure		401				{object}	apperr.Response	"Chưa đăng nhập, token không còn hiệu lực, hoặc token cán bộ"
 //	@Failure		403				{object}	apperr.Response	"Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu trước (password_change_required)"
 //	@Failure		404				{object}	apperr.Response	"Dịch vụ không có hoặc không nhận hồ sơ"
-//	@Failure		409				{object}	apperr.Response	"Dịch vụ vừa được sửa sau lúc tải form (stale_update) hoặc vừa chuyển phòng ban (conflict)"
+//	@Failure		409				{object}	apperr.Response	"Dịch vụ vừa được sửa sau lúc tải form (stale_update) hoặc vừa chuyển phòng ban (conflict), hoặc hồ sơ gửi bằng Idempotency-Key này đã bị xóa (conflict)"
 //	@Failure		413				{object}	apperr.Response	"Tệp vượt MAX_UPLOAD_MB, form_data quá 1MB hoặc request quá lớn"
 //	@Failure		422				{object}	apperr.Response	"Dữ liệu không hợp lệ: fields theo key trường của form, form_data, service_type_id hoặc file_N"
+//	@Failure		429				{object}	apperr.Response	"Đang có một request upload khác hoặc quá 10 lần trong 10 phút"
+//	@Header			429				{integer}	Retry-After	"Số giây chờ trước khi thử lại"
 //	@Failure		503				{object}	apperr.Response	"Không kiểm tra được phiên đăng nhập (Redis), hoặc hệ thống bận nên chưa ghi được hồ sơ"
 //	@Router			/applications [post]
 func (h *ApplicationSubmitHandler) Submit(c *echo.Context) error {
@@ -60,16 +66,52 @@ func (h *ApplicationSubmitHandler) Submit(c *echo.Context) error {
 	if h.svc == nil {
 		return apperr.Unavailable("Chưa cấu hình nơi lưu tệp đính kèm")
 	}
+	key, err := idempotencyKey(c.Request())
+	if err != nil {
+		return err
+	}
+	// Có key thì tìm trước khi đọc body: gửi lại một hồ sơ đã tạo không phải đọc lại cả form và tệp.
+	if key != "" {
+		replay, err := h.svc.Replay(c.Request().Context(), citizen.ID, key)
+		if err != nil {
+			return err
+		}
+		if replay != nil {
+			return respondSubmitted(c, replay)
+		}
+	}
 	form, err := parseSubmitForm(c.Request())
 	if err != nil {
 		return err
 	}
 	defer form.close()
 
-	result, err := h.svc.Submit(c.Request().Context(), citizen, form.serviceID, form.formData, form.serviceVersion, form.parts)
+	result, err := h.svc.Submit(c.Request().Context(), citizen, form.serviceID, form.formData, form.serviceVersion, key, form.parts)
 	if err != nil {
 		return err
+	}
+	return respondSubmitted(c, result)
+}
+
+// respondSubmitted trả 201; hồ sơ tạo từ lần gửi trước (cùng Idempotency-Key) kèm header Idempotent-Replayed: true.
+func respondSubmitted(c *echo.Context, result *services.SubmitResult) error {
+	if result.Replayed {
+		c.Response().Header().Set("Idempotent-Replayed", "true")
 	}
 	return c.JSON(http.StatusCreated, dto.SubmitApplicationResponse{ID: result.ID, Code: result.Code,
 		Status: string(result.Status), StatusName: result.StatusName, SubmittedAt: result.SubmittedAt})
 }
+
+// idempotencyKey đọc header Idempotency-Key (tùy chọn): có gửi mà không phải UUID thì 400. Trả key chuẩn hóa chữ thường.
+func idempotencyKey(r *http.Request) (string, error) {
+	raw := strings.TrimSpace(r.Header.Get("Idempotency-Key"))
+	if raw == "" {
+		return "", nil
+	}
+	if !uuidPattern.MatchString(raw) {
+		return "", apperr.BadRequest("Idempotency-Key phải là UUID")
+	}
+	return strings.ToLower(raw), nil
+}
+
+var uuidPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)

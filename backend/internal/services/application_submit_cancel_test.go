@@ -45,7 +45,7 @@ func TestApplicationSubmit_ClientCancelAfterUploadStillCommitsWithFiles(t *testi
 		cancelAfterSaves{Storage: local, cancel: cancel, n: len(parts), saved: &saved},
 		services.NewActivityLogService(repository.NewActivityLogRepository(f.db)), f.emails)
 
-	result, err := svc.Submit(ctx, f.citizen, f.service.ID, validFormData, "", parts)
+	result, err := svc.Submit(ctx, f.citizen, f.service.ID, validFormData, "", "", parts)
 	if err != nil {
 		t.Fatalf("nộp khi client vừa ngắt: %v", err)
 	}

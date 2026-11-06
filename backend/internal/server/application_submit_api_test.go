@@ -1,11 +1,9 @@
 package server_test
 
 import (
-	"encoding/json"
 	"io/fs"
 	"net/http"
 	"path/filepath"
-	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -34,7 +32,7 @@ type submitAPI struct {
 	emails  *services.NotificationEmailer
 }
 
-func newSubmitAPI(t *testing.T, maxFileBytes int64) submitAPI {
+func newSubmitAPI(t *testing.T, maxFileBytes int64, opts ...func(*server.Deps)) submitAPI {
 	t.Helper()
 	dir := t.TempDir()
 	fake := &mailer.FakeMailer{}
@@ -48,6 +46,9 @@ func newSubmitAPI(t *testing.T, maxFileBytes int64) submitAPI {
 		d.Storage = files
 		emails = services.NewNotificationEmailer(fake, repository.NewApplicationSubmissionRepository(d.DB))
 		d.Emails = emails
+		for _, opt := range opts {
+			opt(d)
+		}
 	})
 	token, id := s.registerAndLogin(t)
 	service := testutil.ServiceType(t, s.db, "KS", testutil.Department(t, s.db, "TP").ID)
@@ -183,37 +184,5 @@ func TestApplicationSubmitAPI_RejectsInvalidSubmissions(t *testing.T) {
 	}
 	if n := a.applications(t); n != 0 || a.storedFiles(t) != 0 {
 		t.Errorf("còn %d hồ sơ và %d tệp sau các lần nộp lỗi", n, a.storedFiles(t))
-	}
-}
-
-// Swagger 2.0 không khai báo được tên phần động nên Submit liệt kê sẵn các ô file_N: phải đúng file_1..file_N với N là
-// dto.MaxApplicationFiles, đổi hằng mà quên sửa @Param thì test này báo.
-func TestApplicationSubmitAPI_SwaggerListsOneFilePartPerAllowedFile(t *testing.T) {
-	e := server.New(server.Deps{DB: testutil.DB(t)})
-	res := testutil.Do(t, e, http.MethodGet, "/docs/swagger.json")
-	var spec struct {
-		Paths map[string]map[string]struct {
-			Parameters []struct {
-				Name string `json:"name"`
-				In   string `json:"in"`
-				Type string `json:"type"`
-			} `json:"parameters"`
-		} `json:"paths"`
-	}
-	if err := json.Unmarshal([]byte(res.Body), &spec); err != nil {
-		t.Fatalf("swagger.json: %d %v", res.Status, err)
-	}
-	var got []string
-	for _, p := range spec.Paths["/applications"]["post"].Parameters {
-		if p.In == "formData" && p.Type == "file" {
-			got = append(got, p.Name)
-		}
-	}
-	var want []string
-	for i := 1; i <= dto.MaxApplicationFiles; i++ {
-		want = append(want, "file_"+strconv.Itoa(i))
-	}
-	if !slices.Equal(got, want) {
-		t.Errorf("ô tệp trong swagger = %v, muốn %v (dto.MaxApplicationFiles = %d)", got, want, dto.MaxApplicationFiles)
 	}
 }

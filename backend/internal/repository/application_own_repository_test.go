@@ -135,3 +135,26 @@ func TestApplicationRepository_LockForUpdate(t *testing.T) {
 		t.Errorf("hồ sơ không có: err = %v", err)
 	}
 }
+
+func TestApplicationRepository_FindByIdempotencyKey_ScopedToCitizenIncludesSoftDeleted(t *testing.T) {
+	f := newOwnFixture(t)
+	ctx := context.Background()
+	const key = "6f1c1c0e-5b7e-4f6e-9d55-0b1b2a3c4d5e"
+	app := f.mine[0]
+	if _, err := f.repo.FindByIdempotencyKey(ctx, f.citizen.ID, key); !errors.Is(err, repository.ErrNotFound) {
+		t.Fatalf("chưa có key: err = %v; muốn ErrNotFound", err)
+	}
+	if err := f.db.Model(app).Update("idempotency_key", key).Error; err != nil {
+		t.Fatal(err)
+	}
+	if got, err := f.repo.FindByIdempotencyKey(ctx, f.citizen.ID, key); err != nil || got.ID != app.ID {
+		t.Fatalf("của chủ = %v, %v", got, err)
+	}
+	if _, err := f.repo.FindByIdempotencyKey(ctx, f.other.CitizenID, key); !errors.Is(err, repository.ErrNotFound) {
+		t.Errorf("công dân khác: err = %v; muốn ErrNotFound", err)
+	}
+	f.db.Delete(app)
+	if got, err := f.repo.FindByIdempotencyKey(ctx, f.citizen.ID, key); err != nil || got.ID != app.ID {
+		t.Errorf("hồ sơ xóa mềm vẫn chiếm key, phải tìm thấy: %v, %v", got, err)
+	}
+}

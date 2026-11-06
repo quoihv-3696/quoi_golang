@@ -34,6 +34,8 @@ type SubmitResult struct {
 	Status      models.StatusCode
 	StatusName  string
 	SubmittedAt time.Time
+	// Replayed là true khi đây là hồ sơ đã tạo từ lần gửi trước với cùng Idempotency-Key (không tạo thêm).
+	Replayed bool
 }
 
 // ApplicationSubmitService để công dân nộp hồ sơ dịch vụ: kiểm form động, lưu tệp, tạo hồ sơ + tài liệu + lịch sử +
@@ -57,9 +59,10 @@ func NewApplicationSubmitService(store *repository.ApplicationStore, files stora
 // serviceVersion (tùy chọn, RFC 3339) là updated_at của dịch vụ lúc công dân tải form: khác bản đang lưu → 409
 // stale_update, bỏ trống thì không kiểm. parts là các ô tệp đã nhận. Thứ tự: kiểm form (422) → lưu tệp (sai loại 422,
 // quá lớn 413) → transaction (quá hạn txTimeout 503). Lỗi ở bước nào sau khi đã lưu tệp thì xóa mọi tệp đã lưu, không
-// để rác.
-func (s *ApplicationSubmitService) Submit(ctx context.Context, citizen *models.Citizen, serviceID uint, rawFormData, serviceVersion string,
-	parts []SubmitPart) (*SubmitResult, error) {
+// để rác. idempotencyKey (UUID, rỗng = không dùng) được ghi cùng hồ sơ: gặp xung đột unique (một request cùng key vừa
+// commit) thì xóa tệp và trả hồ sơ đó (Replayed). Transaction lỗi lúc COMMIT thì giữ tệp (xem finishFiles).
+func (s *ApplicationSubmitService) Submit(ctx context.Context, citizen *models.Citizen, serviceID uint, rawFormData, serviceVersion,
+	idempotencyKey string, parts []SubmitPart) (*SubmitResult, error) {
 	row, err := s.store.Services.Find(ctx, serviceID)
 	if errors.Is(err, repository.ErrNotFound) || (err == nil && !row.IsActive) {
 		return nil, apperr.NotFound(msgServiceNotAccepting)
@@ -91,18 +94,17 @@ func (s *ApplicationSubmitService) Submit(ctx context.Context, citizen *models.C
 	if err != nil {
 		return nil, err
 	}
-	// Chưa commit (lỗi hoặc panic) thì mọi tệp đã lưu bị xóa.
-	committed := false
-	defer func() {
-		if !committed {
-			s.deleteFiles(saved)
-		}
-	}()
+	// Chưa commit (lỗi hoặc panic) thì mọi tệp đã lưu bị xóa, trừ khi lỗi xảy ra lúc COMMIT (finishFiles).
+	committed, reachedCommit := false, false
+	defer func() { finishFiles(ctx, s.storage, saved, "submit", committed, reachedCommit) }()
 	// Transaction không hủy theo client (ngắt kết nối giữa lúc COMMIT không được để lại hồ sơ đã commit mà tệp đã bị xóa)
 	// nhưng có hạn riêng txTimeout, như ActivityLogService.Log.
 	txCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), s.txTimeout)
 	defer cancel()
-	result, notice, citizenNow, err := s.create(txCtx, citizen.ID, svc, sub, saved)
+	result, notice, citizenNow, err := s.create(txCtx, citizen.ID, svc, sub, saved, idempotencyKey, &reachedCommit)
+	if idempotencyKey != "" && isIdempotencyConflict(err) {
+		return s.replayAfterConflict(ctx, citizen.ID, idempotencyKey)
+	}
 	if errors.Is(err, context.DeadlineExceeded) {
 		slog.WarnContext(ctx, "transaction nộp hồ sơ quá hạn", slog.Uint64("service_type_id", uint64(svc.ID)),
 			slog.Any("error", err))

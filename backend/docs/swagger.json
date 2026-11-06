@@ -779,7 +779,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Như phía công dân (attachment, tên gốc UTF-8, nosniff); hồ sơ ngoài phạm vi / tài liệu không thuộc hồ sơ → 404.",
+                "description": "Như phía công dân (attachment, tên gốc UTF-8, nosniff); hồ sơ ngoài phạm vi / tài liệu không thuộc hồ sơ → 404. Response có Cache-Control: private, no-store.",
                 "produces": [
                     "application/octet-stream"
                 ],
@@ -4089,6 +4089,12 @@
                         "in": "formData"
                     },
                     {
+                        "type": "string",
+                        "description": "UUID; gửi lại cùng key → trả hồ sơ đã tạo (201, header Idempotent-Replayed), kể cả khi payload khác",
+                        "name": "Idempotency-Key",
+                        "in": "header"
+                    },
+                    {
                         "type": "file",
                         "description": "Tệp 1",
                         "name": "file_1",
@@ -4154,10 +4160,16 @@
                         "description": "Created",
                         "schema": {
                             "$ref": "#/definitions/dto.SubmitApplicationResponse"
+                        },
+                        "headers": {
+                            "Idempotent-Replayed": {
+                                "type": "string",
+                                "description": "true khi trả lại hồ sơ đã tạo trước đó với cùng Idempotency-Key"
+                            }
                         }
                     },
                     "400": {
-                        "description": "Body không phải multipart/form-data hợp lệ",
+                        "description": "Body không phải multipart/form-data hợp lệ, hoặc Idempotency-Key không phải UUID",
                         "schema": {
                             "$ref": "#/definitions/apperr.Response"
                         }
@@ -4181,7 +4193,7 @@
                         }
                     },
                     "409": {
-                        "description": "Dịch vụ vừa được sửa sau lúc tải form (stale_update) hoặc vừa chuyển phòng ban (conflict)",
+                        "description": "Dịch vụ vừa được sửa sau lúc tải form (stale_update) hoặc vừa chuyển phòng ban (conflict), hoặc hồ sơ gửi bằng Idempotency-Key này đã bị xóa (conflict)",
                         "schema": {
                             "$ref": "#/definitions/apperr.Response"
                         }
@@ -4196,6 +4208,18 @@
                         "description": "Dữ liệu không hợp lệ: fields theo key trường của form, form_data, service_type_id hoặc file_N",
                         "schema": {
                             "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "429": {
+                        "description": "Đang có một request upload khác hoặc quá 10 lần trong 10 phút",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        },
+                        "headers": {
+                            "Retry-After": {
+                                "type": "integer",
+                                "description": "Số giây chờ trước khi thử lại"
+                            }
                         }
                     },
                     "503": {
@@ -4563,7 +4587,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Trả nội dung tệp (Content-Disposition: attachment, tên gốc). Tài liệu không thuộc hồ sơ của công dân này đều là 404.",
+                "description": "Trả nội dung tệp (Content-Disposition: attachment, tên gốc). Tài liệu không thuộc hồ sơ của công dân này đều là 404. Response có Cache-Control: private, no-store.",
                 "produces": [
                     "application/octet-stream"
                 ],
@@ -4761,6 +4785,18 @@
                         "description": "Thiếu tệp, tệp sai loại, ô tệp không hợp lệ (files / file_N) hoặc ghi chú quá dài (note)",
                         "schema": {
                             "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "429": {
+                        "description": "Đang có một request upload khác hoặc quá 10 lần trong 10 phút",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        },
+                        "headers": {
+                            "Retry-After": {
+                                "type": "integer",
+                                "description": "Số giây chờ trước khi thử lại"
+                            }
                         }
                     },
                     "503": {
@@ -5325,6 +5361,26 @@
                         "description": "Không có dịch vụ hoặc dịch vụ đang tắt",
                         "schema": {
                             "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/upload-limits": {
+            "get": {
+                "description": "Dung lượng tối đa một tệp (MAX_UPLOAD_MB), số tệp tối đa mỗi lần nộp và các MIME type được nhận. Công khai, không cần đăng nhập.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "System"
+                ],
+                "summary": "Giới hạn tệp đính kèm",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.UploadLimitsResponse"
                         }
                     }
                 }
@@ -7742,6 +7798,33 @@
                 "updated_at": {
                     "type": "string",
                     "example": "2026-10-29T09:30:00.123456+07:00"
+                }
+            }
+        },
+        "dto.UploadLimitsResponse": {
+            "type": "object",
+            "properties": {
+                "allowed_types": {
+                    "description": "AllowedTypes là các MIME type được nhận (kiểm theo nội dung tệp), đã sắp xếp.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "example": [
+                        "application/pdf",
+                        "image/jpeg",
+                        "image/png"
+                    ]
+                },
+                "max_file_bytes": {
+                    "description": "MaxFileBytes là dung lượng tối đa một tệp (MAX_UPLOAD_MB).",
+                    "type": "integer",
+                    "example": 10485760
+                },
+                "max_files": {
+                    "description": "MaxFiles là số tệp tối đa mỗi lần nộp / bổ sung hồ sơ.",
+                    "type": "integer",
+                    "example": 10
                 }
             }
         },
