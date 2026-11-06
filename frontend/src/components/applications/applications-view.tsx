@@ -4,6 +4,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import { ApplicationFilters, APPLICATION_FILTER_KEYS } from "@/components/applications/application-filters";
 import { applicationColumns } from "@/components/applications/application-columns";
+import { ExportApplicationsButton } from "@/components/applications/export-applications-button";
 import { ApplicationsTabs } from "@/components/applications/applications-tabs";
 import { DataTable } from "@/components/data-table/data-table";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -48,7 +49,10 @@ function ApplicationsTable({ role }: { role: StaffRole }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <ApplicationsTabs tabs={tabsFor(role)} current={tab} />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <ApplicationsTabs tabs={tabsFor(role)} current={tab} />
+        {role !== "staff" && <ExportApplicationsButton params={params} role={role} />}
+      </div>
       <ApplicationFilters />
       {applications.error && <p className="text-destructive text-sm">{applications.error.message}</p>}
       <DataTable

@@ -2769,6 +2769,519 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/export/applications.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Xuất CSV hồ sơ
+         * @description Xuất hồ sơ trong phạm vi của cán bộ (manager: phòng mình; super admin: tất cả) theo đúng tab và bộ lọc của danh sách hồ sơ. Tab mặc định theo vai trò, giống danh sách hồ sơ (super admin: all; còn lại: holding); staff không gọi được. Trả tệp CSV UTF-8 có BOM, ô bắt đầu bằng = + - @ được thêm dấu ' chống CSV injection, CCCD / số điện thoại / mã dạng ="…" để Excel giữ số 0 đầu. Tên tệp applications-YYYYMMDD.csv (giờ Việt Nam). Lỗi bộ lọc là JSON 4xx, lỗi giữa chừng làm đứt luồng.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Tab */
+                    tab?: "holding" | "handled" | "all";
+                    /** @description Lọc theo trạng thái */
+                    status?: "received" | "processing" | "supplement_required" | "approved" | "rejected";
+                    /** @description Lọc theo dịch vụ */
+                    service_type_id?: number;
+                    /** @description Lọc theo người đang giữ */
+                    assignee_id?: number;
+                    /** @description Họ tên (không dấu) / email / CCCD người nộp chứa chuỗi này */
+                    citizen_q?: string;
+                    /** @description Nộp từ ngày (YYYY-MM-DD) */
+                    from?: string;
+                    /** @description Nộp đến hết ngày (YYYY-MM-DD) */
+                    to?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tệp CSV */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": string;
+                        "application/json": string;
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": components["schemas"]["apperr.Response"];
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không đủ quyền (staff), tài khoản bị khóa hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": components["schemas"]["apperr.Response"];
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tham số lọc / tab không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": components["schemas"]["apperr.Response"];
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/export/citizens.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Xuất CSV công dân
+         * @description Chỉ super admin. Xuất toàn bộ công dân chưa xóa, không gồm mật khẩu. Trả tệp CSV UTF-8 có BOM, chống CSV injection và giữ số 0 đầu như xuất hồ sơ. Tên tệp citizens-YYYYMMDD.csv (giờ Việt Nam).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tệp CSV */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": string;
+                        "application/json": string;
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": components["schemas"]["apperr.Response"];
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không phải super admin, tài khoản bị khóa hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": components["schemas"]["apperr.Response"];
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/export/departments.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Xuất CSV phòng ban
+         * @description Chỉ super admin. Xuất toàn bộ phòng ban chưa xóa. Trả tệp CSV UTF-8 có BOM, chống CSV injection và giữ số 0 đầu như xuất hồ sơ. Tên tệp departments-YYYYMMDD.csv (giờ Việt Nam).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tệp CSV */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": string;
+                        "application/json": string;
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": components["schemas"]["apperr.Response"];
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không phải super admin, tài khoản bị khóa hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": components["schemas"]["apperr.Response"];
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/export/service-types.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Xuất CSV dịch vụ
+         * @description Chỉ super admin. Xuất toàn bộ dịch vụ chưa xóa. Trả tệp CSV UTF-8 có BOM, chống CSV injection và giữ số 0 đầu như xuất hồ sơ. Tên tệp service-types-YYYYMMDD.csv (giờ Việt Nam).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tệp CSV */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": string;
+                        "application/json": string;
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": components["schemas"]["apperr.Response"];
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không phải super admin, tài khoản bị khóa hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": components["schemas"]["apperr.Response"];
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/export/staff.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Xuất CSV cán bộ (tài khoản staff / manager / super admin)
+         * @description Chỉ super admin. Xuất toàn bộ cán bộ (tài khoản staff / manager / super admin) chưa xóa, không gồm mật khẩu. Trả tệp CSV UTF-8 có BOM, chống CSV injection và giữ số 0 đầu như xuất hồ sơ. Tên tệp staff-YYYYMMDD.csv (giờ Việt Nam).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tệp CSV */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": string;
+                        "application/json": string;
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": components["schemas"]["apperr.Response"];
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không phải super admin, tài khoản bị khóa hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": components["schemas"]["apperr.Response"];
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/import/{entity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import CSV
+         * @description Chỉ super admin. Nhận multipart/form-data với ô file (.csv UTF-8, tối đa 5 MB, tối đa 5000 dòng dữ liệu; dấu phân cách , hoặc ; nhận theo dòng header). Kiểm tra toàn bộ file rồi tạo trong một giao dịch: có lỗi thì không tạo gì. Lỗi từng dòng trả 422 mã import_invalid kèm error.rows (tối đa 100 dòng lỗi đầu); lỗi cả file (sai định dạng, thiếu cột, rỗng, quá số dòng) là 422 validation_failed với fields.file. Tài khoản tạo mới dùng mật khẩu mặc định và bị buộc đổi ở lần đăng nhập đầu.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Loại dữ liệu */
+                    entity: "citizens" | "staff" | "departments" | "service-types";
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /**
+                         * Format: binary
+                         * @description Tệp CSV
+                         */
+                        file: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.ImportResultResponse"];
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không phải super admin, tài khoản bị khóa hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Loại dữ liệu không tồn tại */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Dữ liệu trùng với bản ghi đã có (tranh chấp lúc ghi) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tệp quá lớn */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tệp sai định dạng (fields.file) hoặc có dòng lỗi (import_invalid, kèm rows) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Chưa cấu hình mật khẩu mặc định đủ mạnh, hoặc giao dịch quá hạn */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/import/{entity}/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tải template CSV để import
+         * @description Chỉ super admin. Trả tệp CSV UTF-8 có BOM chỉ gồm dòng header của loại dữ liệu. Tên tệp <entity>-template.csv.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Loại dữ liệu */
+                    entity: "citizens" | "staff" | "departments" | "service-types";
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tệp CSV */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": string;
+                        "application/json": string;
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": components["schemas"]["apperr.Response"];
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không phải super admin, tài khoản bị khóa hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": components["schemas"]["apperr.Response"];
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Loại dữ liệu không tồn tại */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": components["schemas"]["apperr.Response"];
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/me": {
         parameters: {
             query?: never;
@@ -5992,9 +6505,19 @@ export interface components {
             };
             /** @example Không tìm thấy */
             message?: string;
+            /** @description Rows chỉ có ở lỗi import_invalid: lỗi theo từng dòng của file. */
+            rows?: components["schemas"]["apperr.RowError"][];
         };
         "apperr.Response": {
             error?: components["schemas"]["apperr.Body"];
+        };
+        "apperr.RowError": {
+            /** @example email */
+            column?: string;
+            /** @example Email không hợp lệ */
+            message?: string;
+            /** @example 3 */
+            row?: number;
         };
         "dto.ActivityActionListResponse": {
             data?: components["schemas"]["dto.ActivityActionResponse"][];
@@ -6416,6 +6939,10 @@ export interface components {
         };
         "dto.ForwardRecipientListResponse": {
             data?: components["schemas"]["dto.ForwardRecipient"][];
+        };
+        "dto.ImportResultResponse": {
+            /** @example 120 */
+            imported?: number;
         };
         "dto.LoginCitizenRequest": {
             /** @example 001090000123 */

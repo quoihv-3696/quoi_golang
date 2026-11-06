@@ -3,7 +3,6 @@ package server
 import (
 	"github.com/labstack/echo/v5"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/apperr"
 	"github.com/awesome-academy/quoi_golang/backend/internal/handlers"
 	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
 	"github.com/awesome-academy/quoi_golang/backend/internal/services"
@@ -29,14 +28,13 @@ func registerAdminRoutes(api *echo.Group, deps Deps, activity *services.Activity
 	me.GET("", h.Me)
 	me.PUT("/password", h.ChangePassword)
 
-	// Module làm ở phase 06–18 trả 501 tới khi có route thật, nhưng đã chặn đúng role và tài khoản chưa đổi mật khẩu.
+	// Mọi route dưới protected đã chặn đúng role và tài khoản chưa đổi mật khẩu.
 	protected := admin.Group("", staff, requirePasswordChanged)
 	allStaff := protected.Group("", requireRoles(m.RoleStaff, m.RoleManager, m.RoleSuperAdmin))
 	managers := protected.Group("", requireRoles(m.RoleManager, m.RoleSuperAdmin))
-	notImplemented(managers, "/export")
 	superAdmin := protected.Group("", requireRoles(m.RoleSuperAdmin))
-	notImplemented(superAdmin, "/import")
 
+	registerImportExportRoutes(managers, superAdmin, deps, activity)
 	registerDepartmentRoutes(managers, superAdmin, deps, activity)
 	registerServiceTypeRoutes(managers, superAdmin, deps, activity)
 	registerAccountRoutes(superAdmin, deps, activity)
@@ -46,14 +44,4 @@ func registerAdminRoutes(api *echo.Group, deps Deps, activity *services.Activity
 	superAdmin.GET("/activity-logs", logs.List)
 	superAdmin.GET("/activity-logs/actions", logs.Actions)
 	superAdmin.DELETE("/activity-logs", logs.Purge)
-}
-
-// notImplemented giữ chỗ cho module chưa làm: mọi method, cả đường dẫn gốc lẫn đường dẫn con, trả 501.
-// Phase làm module nào thì xóa đường dẫn đó khỏi đây và đăng ký route thật vào group cùng quyền.
-func notImplemented(g *echo.Group, prefixes ...string) {
-	h := func(*echo.Context) error { return apperr.NotImplemented() }
-	for _, p := range prefixes {
-		g.Any(p, h)
-		g.Any(p+"/*", h)
-	}
 }

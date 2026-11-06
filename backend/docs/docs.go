@@ -2325,6 +2325,409 @@ const docTemplate = `{
                 }
             }
         },
+        "/admin/export/applications.csv": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Xuất hồ sơ trong phạm vi của cán bộ (manager: phòng mình; super admin: tất cả) theo đúng tab và bộ lọc của danh sách hồ sơ. Tab mặc định theo vai trò, giống danh sách hồ sơ (super admin: all; còn lại: holding); staff không gọi được. Trả tệp CSV UTF-8 có BOM, ô bắt đầu bằng = + - @ được thêm dấu ' chống CSV injection, CCCD / số điện thoại / mã dạng =\"…\" để Excel giữ số 0 đầu. Tên tệp applications-YYYYMMDD.csv (giờ Việt Nam). Lỗi bộ lọc là JSON 4xx, lỗi giữa chừng làm đứt luồng.",
+                "produces": [
+                    "text/csv",
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Import Export"
+                ],
+                "summary": "Xuất CSV hồ sơ",
+                "parameters": [
+                    {
+                        "enum": [
+                            "holding",
+                            "handled",
+                            "all"
+                        ],
+                        "type": "string",
+                        "description": "Tab",
+                        "name": "tab",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "received",
+                            "processing",
+                            "supplement_required",
+                            "approved",
+                            "rejected"
+                        ],
+                        "type": "string",
+                        "description": "Lọc theo trạng thái",
+                        "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Lọc theo dịch vụ",
+                        "name": "service_type_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Lọc theo người đang giữ",
+                        "name": "assignee_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Họ tên (không dấu) / email / CCCD người nộp chứa chuỗi này",
+                        "name": "citizen_q",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Nộp từ ngày (YYYY-MM-DD)",
+                        "name": "from",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Nộp đến hết ngày (YYYY-MM-DD)",
+                        "name": "to",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Tệp CSV",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Không đủ quyền (staff), tài khoản bị khóa hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Tham số lọc / tab không hợp lệ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/export/citizens.csv": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Chỉ super admin. Xuất toàn bộ công dân chưa xóa, không gồm mật khẩu. Trả tệp CSV UTF-8 có BOM, chống CSV injection và giữ số 0 đầu như xuất hồ sơ. Tên tệp citizens-YYYYMMDD.csv (giờ Việt Nam).",
+                "produces": [
+                    "text/csv",
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Import Export"
+                ],
+                "summary": "Xuất CSV công dân",
+                "responses": {
+                    "200": {
+                        "description": "Tệp CSV",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Không phải super admin, tài khoản bị khóa hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/export/departments.csv": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Chỉ super admin. Xuất toàn bộ phòng ban chưa xóa. Trả tệp CSV UTF-8 có BOM, chống CSV injection và giữ số 0 đầu như xuất hồ sơ. Tên tệp departments-YYYYMMDD.csv (giờ Việt Nam).",
+                "produces": [
+                    "text/csv",
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Import Export"
+                ],
+                "summary": "Xuất CSV phòng ban",
+                "responses": {
+                    "200": {
+                        "description": "Tệp CSV",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Không phải super admin, tài khoản bị khóa hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/export/service-types.csv": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Chỉ super admin. Xuất toàn bộ dịch vụ chưa xóa. Trả tệp CSV UTF-8 có BOM, chống CSV injection và giữ số 0 đầu như xuất hồ sơ. Tên tệp service-types-YYYYMMDD.csv (giờ Việt Nam).",
+                "produces": [
+                    "text/csv",
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Import Export"
+                ],
+                "summary": "Xuất CSV dịch vụ",
+                "responses": {
+                    "200": {
+                        "description": "Tệp CSV",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Không phải super admin, tài khoản bị khóa hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/export/staff.csv": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Chỉ super admin. Xuất toàn bộ cán bộ (tài khoản staff / manager / super admin) chưa xóa, không gồm mật khẩu. Trả tệp CSV UTF-8 có BOM, chống CSV injection và giữ số 0 đầu như xuất hồ sơ. Tên tệp staff-YYYYMMDD.csv (giờ Việt Nam).",
+                "produces": [
+                    "text/csv",
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Import Export"
+                ],
+                "summary": "Xuất CSV cán bộ (tài khoản staff / manager / super admin)",
+                "responses": {
+                    "200": {
+                        "description": "Tệp CSV",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Không phải super admin, tài khoản bị khóa hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/import/{entity}": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Chỉ super admin. Nhận multipart/form-data với ô file (.csv UTF-8, tối đa 5 MB, tối đa 5000 dòng dữ liệu; dấu phân cách , hoặc ; nhận theo dòng header). Kiểm tra toàn bộ file rồi tạo trong một giao dịch: có lỗi thì không tạo gì. Lỗi từng dòng trả 422 mã import_invalid kèm error.rows (tối đa 100 dòng lỗi đầu); lỗi cả file (sai định dạng, thiếu cột, rỗng, quá số dòng) là 422 validation_failed với fields.file. Tài khoản tạo mới dùng mật khẩu mặc định và bị buộc đổi ở lần đăng nhập đầu.",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Import Export"
+                ],
+                "summary": "Import CSV",
+                "parameters": [
+                    {
+                        "enum": [
+                            "citizens",
+                            "staff",
+                            "departments",
+                            "service-types"
+                        ],
+                        "type": "string",
+                        "description": "Loại dữ liệu",
+                        "name": "entity",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "file",
+                        "description": "Tệp CSV",
+                        "name": "file",
+                        "in": "formData",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ImportResultResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Không phải super admin, tài khoản bị khóa hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Loại dữ liệu không tồn tại",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "Dữ liệu trùng với bản ghi đã có (tranh chấp lúc ghi)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "413": {
+                        "description": "Tệp quá lớn",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Tệp sai định dạng (fields.file) hoặc có dòng lỗi (import_invalid, kèm rows)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "503": {
+                        "description": "Chưa cấu hình mật khẩu mặc định đủ mạnh, hoặc giao dịch quá hạn",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/import/{entity}/template": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Chỉ super admin. Trả tệp CSV UTF-8 có BOM chỉ gồm dòng header của loại dữ liệu. Tên tệp \u003centity\u003e-template.csv.",
+                "produces": [
+                    "text/csv",
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Import Export"
+                ],
+                "summary": "Tải template CSV để import",
+                "parameters": [
+                    {
+                        "enum": [
+                            "citizens",
+                            "staff",
+                            "departments",
+                            "service-types"
+                        ],
+                        "type": "string",
+                        "description": "Loại dữ liệu",
+                        "name": "entity",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Tệp CSV",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Không phải super admin, tài khoản bị khóa hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Loại dữ liệu không tồn tại",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/admin/me": {
             "get": {
                 "security": [
@@ -4952,6 +5355,13 @@ const docTemplate = `{
                 "message": {
                     "type": "string",
                     "example": "Không tìm thấy"
+                },
+                "rows": {
+                    "description": "Rows chỉ có ở lỗi import_invalid: lỗi theo từng dòng của file.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/apperr.RowError"
+                    }
                 }
             }
         },
@@ -4960,6 +5370,23 @@ const docTemplate = `{
             "properties": {
                 "error": {
                     "$ref": "#/definitions/apperr.Body"
+                }
+            }
+        },
+        "apperr.RowError": {
+            "type": "object",
+            "properties": {
+                "column": {
+                    "type": "string",
+                    "example": "email"
+                },
+                "message": {
+                    "type": "string",
+                    "example": "Email không hợp lệ"
+                },
+                "row": {
+                    "type": "integer",
+                    "example": 3
                 }
             }
         },
@@ -5996,6 +6423,15 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/dto.ForwardRecipient"
                     }
+                }
+            }
+        },
+        "dto.ImportResultResponse": {
+            "type": "object",
+            "properties": {
+                "imported": {
+                    "type": "integer",
+                    "example": 120
                 }
             }
         },

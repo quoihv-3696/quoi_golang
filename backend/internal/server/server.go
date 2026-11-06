@@ -30,6 +30,8 @@ type Deps struct {
 	LoginThrottle auth.LoginThrottle
 	// CookieSecure bật cờ Secure cho cookie đăng nhập admin_token / citizen_token (chạy sau HTTPS).
 	CookieSecure bool
+	// DefaultUserPassword là mật khẩu gán cho tài khoản tạo bằng import CSV; trống hoặc yếu thì import tài khoản trả 503.
+	DefaultUserPassword string
 	// TrustedProxies là dải IP proxy được tin X-Forwarded-For; rỗng = IP kết nối trực tiếp (xem clientIPExtractor).
 	TrustedProxies []*net.IPNet
 }

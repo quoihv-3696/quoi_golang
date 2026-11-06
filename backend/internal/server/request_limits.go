@@ -71,6 +71,22 @@ func UploadLimits(maxUploadBytes int64) echo.MiddlewareFunc {
 	}
 }
 
+// ImportLimits dành cho route import CSV: nâng giới hạn của RequestLimits lên dto.MaxImportBytes cộng phần form,
+// hạn đọc UploadReadTimeout. Cùng cơ chế với UploadLimits nên gắn ở route nào cũng được.
+func ImportLimits() echo.MiddlewareFunc {
+	const limit = dto.MaxImportBytes + formOverheadBytes
+	return func(next echo.HandlerFunc) echo.HandlerFunc {
+		return func(c *echo.Context) error {
+			if body, ok := c.Request().Body.(*limitedBody); ok {
+				if err := body.apply(limit, UploadReadTimeout); err != nil {
+					return err
+				}
+			}
+			return next(c)
+		}
+	}
+}
+
 // limitedBody đếm số byte đã đọc và quản lý hạn đọc của kết nối cho một request.
 type limitedBody struct {
 	body          io.ReadCloser

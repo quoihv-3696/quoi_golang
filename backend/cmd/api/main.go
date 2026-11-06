@@ -78,6 +78,8 @@ func main() {
 		LoginThrottle:  auth.NewRedisLoginThrottle(rdb),
 		CookieSecure:   cfg.CookieSecure,
 		TrustedProxies: cfg.TrustedProxies,
+
+		DefaultUserPassword: cfg.DefaultUserPassword,
 	})
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

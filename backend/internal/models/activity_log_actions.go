@@ -43,6 +43,15 @@ const (
 	ActionApplicationReturnResult      = "application.return_result"
 	ActionApplicationUploadResponse    = "application.upload_response"
 	ActionCitizenNotifySettings        = "citizen.notification_settings"
+	ActionCitizenExport                = "citizen.export"
+	ActionCitizenImport                = "citizen.import"
+	ActionStaffAccountExport           = "staff_account.export"
+	ActionStaffAccountImport           = "staff_account.import"
+	ActionDepartmentExport             = "department.export"
+	ActionDepartmentImport             = "department.import"
+	ActionServiceTypeExport            = "service_type.export"
+	ActionServiceTypeImport            = "service_type.import"
+	ActionApplicationExport            = "application.export"
 )
 
 // Loại đối tượng (entity_type) của activity log: tên bảng ở số ít.
@@ -104,5 +113,14 @@ func ActivityActions() []ActivityAction {
 		{ActionApplicationReturnResult, "Trả kết quả hồ sơ"},
 		{ActionApplicationUploadResponse, "Tải tài liệu phản hồi"},
 		{ActionCitizenNotifySettings, "Đổi cài đặt email thông báo"},
+		{ActionCitizenExport, "Xuất CSV công dân"},
+		{ActionCitizenImport, "Nhập CSV công dân"},
+		{ActionStaffAccountExport, "Xuất CSV cán bộ"},
+		{ActionStaffAccountImport, "Nhập CSV cán bộ"},
+		{ActionDepartmentExport, "Xuất CSV phòng ban"},
+		{ActionDepartmentImport, "Nhập CSV phòng ban"},
+		{ActionServiceTypeExport, "Xuất CSV dịch vụ"},
+		{ActionServiceTypeImport, "Nhập CSV dịch vụ"},
+		{ActionApplicationExport, "Xuất CSV hồ sơ"},
 	}
 }

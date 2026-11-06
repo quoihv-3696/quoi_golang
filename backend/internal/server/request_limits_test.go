@@ -73,6 +73,22 @@ func TestUploadLimits_RaisesLimitUnderAPI(t *testing.T) {
 	}
 }
 
+// Route import nâng giới hạn lên dto.MaxImportBytes cộng phần form, vượt thì 413.
+func TestImportLimits_RaisesLimitUnderAPI(t *testing.T) {
+	e := server.New(server.Deps{DB: testutil.DB(t)})
+	e.Group("/api/imports", server.ImportLimits()).POST("", readBody)
+	limit := dto.MaxImportBytes + 1<<20
+
+	res := testutil.Do(t, e, http.MethodPost, "/api/imports", testutil.WithJSON(strings.Repeat("x", limit)))
+	if res.Status != http.StatusOK || res.Body != strconv.Itoa(limit) {
+		t.Errorf("import đúng %d byte: %d %.80s; muốn 200 nhận đủ", limit, res.Status, res.Body)
+	}
+	res = testutil.Do(t, e, http.MethodPost, "/api/imports", testutil.WithJSON(strings.Repeat("x", limit+1)))
+	if res.Status != http.StatusRequestEntityTooLarge {
+		t.Errorf("import %d byte: %d; muốn 413", limit+1, res.Status)
+	}
+}
+
 // dripPost gửi 5 mẩu body cách nhau 150ms (~750ms) để mô phỏng client gửi chậm.
 func dripPost(url string) (int, string, error) {
 	body, w := io.Pipe()

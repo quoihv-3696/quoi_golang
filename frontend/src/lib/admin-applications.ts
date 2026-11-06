@@ -55,25 +55,31 @@ const toDate = (raw: string | undefined) => {
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(raw) ? raw : undefined;
 };
 
-// Gửi bộ lọc trên URL sang API; giá trị lạ (status, id, ngày sai, khoảng ngày ngược) bị bỏ để không dính 422 vì link
-// cũ hoặc URL sửa tay.
-export async function fetchAdminApplications(
-  params: Record<string, string>,
-  tab: ApplicationTab,
-): Promise<AdminApplicationList> {
+// Bộ lọc trên URL đã làm sạch: giá trị lạ (status, id, ngày sai, khoảng ngày ngược) bị bỏ để không dính 422 vì link
+// cũ hoặc URL sửa tay. Danh sách và export CSV dùng chung để hai bên luôn lọc giống nhau.
+export function applicationListFilters(params: Record<string, string>) {
   const from = toDate(params.from);
   const to = toDate(params.to);
   const reversed = from !== undefined && to !== undefined && from > to;
-  const query: ListQuery = {
-    tab,
-    page: Number(params.page),
-    size: Number(params.size),
+  return {
     status: parseStatusFilter(params.status ?? ""),
     service_type_id: toId(params.service_type_id),
     citizen_q: params.citizen_q || undefined,
     assignee_id: toId(params.assignee_id),
     from: reversed ? undefined : from,
     to: reversed ? undefined : to,
+  } satisfies ListQuery;
+}
+
+export async function fetchAdminApplications(
+  params: Record<string, string>,
+  tab: ApplicationTab,
+): Promise<AdminApplicationList> {
+  const query: ListQuery = {
+    tab,
+    page: Number(params.page),
+    size: Number(params.size),
+    ...applicationListFilters(params),
   };
   const data = await apiRequest(
     () => api.GET("/admin/applications", { params: { query } }),
