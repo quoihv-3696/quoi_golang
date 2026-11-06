@@ -73,6 +73,9 @@ func (s *CitizenAuthService) Register(ctx context.Context, req dto.RegisterCitiz
 		}
 		return nil, err
 	}
+	// Người thực hiện chính là công dân vừa tạo; mô tả chỉ có họ tên và CCCD đã che (như citizen.create).
+	s.activity.Log(ctx, accountEntry(models.ActionCitizenRegister, models.ActorCitizen, models.EntityCitizen, citizen.ID,
+		citizen.FullName, fmt.Sprintf("Công dân tự đăng ký tài khoản %s (CCCD %s)", citizen.FullName, maskCitizenID(citizen.CitizenIDNumber))))
 	return citizen, nil
 }
 

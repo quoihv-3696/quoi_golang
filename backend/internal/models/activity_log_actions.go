@@ -21,6 +21,7 @@ const (
 	ActionServiceTypeDelete            = "service_type.delete"
 	ActionServiceAssign                = "service.assign"
 	ActionServiceUnassign              = "service.unassign"
+	ActionCitizenRegister              = "citizen.register"
 	ActionCitizenCreate                = "citizen.create"
 	ActionCitizenUpdate                = "citizen.update"
 	ActionCitizenLock                  = "citizen.lock"
@@ -91,6 +92,7 @@ func ActivityActions() []ActivityAction {
 		{ActionServiceTypeDelete, "Xóa dịch vụ"},
 		{ActionServiceAssign, "Gán cán bộ phụ trách dịch vụ"},
 		{ActionServiceUnassign, "Bỏ cán bộ phụ trách dịch vụ"},
+		{ActionCitizenRegister, "Công dân tự đăng ký"},
 		{ActionCitizenCreate, "Tạo tài khoản công dân"},
 		{ActionCitizenUpdate, "Sửa tài khoản công dân"},
 		{ActionCitizenLock, "Khóa tài khoản công dân"},
