@@ -79,12 +79,6 @@ func (r *ApplicationRepository) LockForUpdate(ctx context.Context, id uint) (*mo
 	return &app, asErrNotFound(err)
 }
 
-// UpdateStatusIf đổi trạng thái hồ sơ từ from sang to chỉ khi hồ sơ đang ở from; false nghĩa là đã có người đổi trước.
-func (r *ApplicationRepository) UpdateStatusIf(ctx context.Context, id uint, from, to models.StatusCode) (bool, error) {
-	res := r.db.WithContext(ctx).Model(&models.Application{}).Where("id = ? AND status = ?", id, from).Update("status", to)
-	return res.RowsAffected > 0, res.Error
-}
-
 func asErrNotFound(err error) error {
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return ErrNotFound

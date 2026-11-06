@@ -101,25 +101,27 @@ func TestApplicationRepository_FindOwnDocument(t *testing.T) {
 	}
 }
 
-func TestApplicationRepository_UpdateStatusIf_OnlyFromExpectedStatus(t *testing.T) {
+// Nộp bổ sung đổi trạng thái và đặt lại "chưa xem" trong một câu UPDATE, chỉ khi hồ sơ còn ở supplement_required.
+func TestApplicationRepository_UpdateStatusFields_OnlyFromExpectedStatus(t *testing.T) {
 	f := newOwnFixture(t)
 	ctx := context.Background()
 	app := f.mine[0]
-	if ok, err := f.repo.UpdateStatusIf(ctx, app.ID, models.StatusSupplementRequired, models.StatusProcessing); err != nil || ok {
+	unseen := map[string]any{"assignee_seen_at": nil}
+	if ok, err := f.repo.UpdateStatusFields(ctx, app.ID, models.StatusSupplementRequired, models.StatusProcessing, unseen); err != nil || ok {
 		t.Fatalf("hồ sơ received: ok = %v, err = %v; muốn false", ok, err)
 	}
-	f.db.Model(app).Update("status", models.StatusSupplementRequired)
-	if ok, err := f.repo.UpdateStatusIf(ctx, app.ID, models.StatusSupplementRequired, models.StatusProcessing); err != nil || !ok {
+	f.db.Model(app).Updates(map[string]any{"status": models.StatusSupplementRequired, "assignee_seen_at": time.Now()})
+	if ok, err := f.repo.UpdateStatusFields(ctx, app.ID, models.StatusSupplementRequired, models.StatusProcessing, unseen); err != nil || !ok {
 		t.Fatalf("hồ sơ supplement_required: ok = %v, err = %v; muốn true", ok, err)
 	}
 	var got models.Application
 	if err := f.db.First(&got, app.ID).Error; err != nil {
 		t.Fatal(err)
 	}
-	if got.Status != models.StatusProcessing {
-		t.Errorf("status = %s", got.Status)
+	if got.Status != models.StatusProcessing || got.AssigneeSeenAt != nil {
+		t.Errorf("status = %s, seen_at = %v; muốn processing, NULL", got.Status, got.AssigneeSeenAt)
 	}
-	if ok, _ := f.repo.UpdateStatusIf(ctx, app.ID, models.StatusSupplementRequired, models.StatusProcessing); ok {
+	if ok, _ := f.repo.UpdateStatusFields(ctx, app.ID, models.StatusSupplementRequired, models.StatusProcessing, unseen); ok {
 		t.Error("lần đổi thứ hai vẫn ok")
 	}
 }

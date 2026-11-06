@@ -123,16 +123,16 @@ func addSupplement(ctx context.Context, tx *repository.ApplicationStore, citizen
 	if err := tx.Submissions.AddDocuments(ctx, docs); err != nil {
 		return err
 	}
-	ok, err := tx.Applications.UpdateStatusIf(ctx, id, models.StatusSupplementRequired, models.StatusProcessing)
+	// Một câu UPDATE cho trạng thái và "chưa xem" (hồ sơ quay lại người đang giữ như việc mới, badge của cán bộ): sửa
+	// dòng hồ sơ lần thứ hai trong cùng transaction làm Postgres kiểm lại mọi khóa ngoại của dòng (FOR KEY SHARE phòng
+	// ban, dịch vụ, công dân, người giữ) → chờ / deadlock với thao tác admin khóa các dòng đó FOR UPDATE (D52).
+	ok, err := tx.Applications.UpdateStatusFields(ctx, id, models.StatusSupplementRequired, models.StatusProcessing,
+		map[string]any{"assignee_seen_at": nil})
 	if err != nil {
 		return err
 	}
 	if !ok {
 		return apperr.Conflict(msgNotSupplementState)
-	}
-	// Hồ sơ quay lại người đang giữ như việc mới (badge "hồ sơ mới" của cán bộ).
-	if err := tx.Applications.ResetAssigneeSeen(ctx, id); err != nil {
-		return err
 	}
 	from, to := models.StatusSupplementRequired, models.StatusProcessing
 	h := &models.ApplicationHistory{ApplicationID: id, Action: models.ActionSupplement, FromStatus: &from, ToStatus: &to}
