@@ -4,7 +4,7 @@
 
 Wireframe **low-fi** cho admin web app (kèm trang chủ công dân, màn 13): chỉ chốt **bố cục, trường dữ liệu và thao tác** của từng màn trước khi code, không phải thiết kế giao diện cuối cùng (mentor: UI không quan trọng → khi code dùng block có sẵn của shadcn/ui). Vì vậy ảnh chỉ có thang xám, khung chữ nhật, một màu nhấn trung tính; dữ liệu mẫu là giả định. Các khung nét đứt in nghiêng là **ghi chú nghiệp vụ**, không phải UI.
 
-Trường, quyền và luồng lấy từ [database-erd.md](database-erd.md) và các phase 05–08, 10, 15–18 trong `plans/261026-1617-public-service-management-system/`.
+Trường, quyền và luồng lấy từ [database-erd.md](database-erd.md) và kế hoạch triển khai các phase 05–08, 10, 15–18 (tài liệu nội bộ, không nằm trong repo).
 
 ## Bố cục chung
 
