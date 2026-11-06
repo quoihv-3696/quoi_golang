@@ -1,0 +1,175 @@
+# Luồng E2E của hệ thống dịch vụ công: công dân nộp hồ sơ, cán bộ xử lý, công dân nhận kết quả.
+#
+# Chạy bằng `make e2e` (tự sinh cccd / email / phone ngẫu nhiên nên chạy lại bao nhiêu lần cũng được). Cần API chạy với
+# SEED_DEMO=true và biến: base, cccd, email, phone, password (xem Makefile). cccd và phone phải bọc nháy kép như dưới
+# đây, nếu không Hurl hiểu là số và bỏ số 0 đầu. Chạy tay:
+#   hurl --test --variable base=http://localhost:8080 --variable 'cccd="001234567890"' \
+#        --variable email=e2e@example.com --variable 'phone="0912345678"' --variable password=password123 \
+#        tests/hurl/demo_flow.hurl
+#
+# Dịch vụ dùng: CT-XACNHAN "Xác nhận thông tin về cư trú" (phòng CAP, Công an phường). Dịch vụ này chỉ có một cán bộ
+# phụ trách là staff.congan1 nên hồ sơ luôn được giao cho người đó; trưởng phòng CAP là manager.congan. Mật khẩu chung
+# của tài khoản demo là password123.
+#
+# Luồng: đăng ký -> đăng nhập -> nộp hồ sơ (PDF + Idempotency-Key) -> staff chuyển cho trưởng phòng -> trưởng phòng duyệt
+# -> trưởng phòng chuyển cho staff trả kết quả -> staff trả kết quả -> công dân thấy approved, đã trả và có thông báo.
+
+# --- 1. Công dân đăng ký tài khoản mới (không cần mật khẩu đổi lần đầu) ---
+POST {{base}}/api/auth/register
+Content-Type: application/json
+{
+  "citizen_id_number": "{{cccd}}",
+  "password": "{{password}}",
+  "full_name": "Công dân E2E",
+  "date_of_birth": "1990-05-20",
+  "gender": "male",
+  "permanent_address": "12 Lý Thường Kiệt, Hoàn Kiếm, Hà Nội",
+  "phone": "{{phone}}",
+  "email": "{{email}}"
+}
+HTTP 201
+[Asserts]
+jsonpath "$.citizen_id_number" == "{{cccd}}"
+jsonpath "$.status" == "active"
+
+# --- 2. Công dân đăng nhập bằng CCCD, lấy token ---
+POST {{base}}/api/auth/login
+Content-Type: application/json
+{
+  "citizen_id_number": "{{cccd}}",
+  "password": "{{password}}"
+}
+HTTP 200
+[Captures]
+citizen_token: jsonpath "$.token"
+[Asserts]
+jsonpath "$.token" isString
+jsonpath "$.citizen.must_change_password" == false
+
+# --- 3. Tìm id dịch vụ CT-XACNHAN trong danh mục công khai ---
+GET {{base}}/api/services?q=CT-XACNHAN
+HTTP 200
+[Captures]
+service_id: jsonpath "$.data[0].id"
+[Asserts]
+jsonpath "$.data[0].code" == "CT-XACNHAN"
+
+# --- 4. Công dân nộp hồ sơ: multipart có form_data khớp schema (purpose + ct01_form) và tệp PDF mẫu ---
+# Idempotency-Key là UUID mới mỗi lần; hồ sơ được tự giao cho staff.congan1 (cán bộ phụ trách duy nhất).
+POST {{base}}/api/applications
+Authorization: Bearer {{citizen_token}}
+Idempotency-Key: {{newUuid}}
+[MultipartFormData]
+service_type_id: {{service_id}}
+form_data: {"purpose":"Xin xác nhận cư trú để làm thủ tục vay vốn","ct01_form":"file_1"}
+file_1: file,fixtures/sample.pdf; application/pdf
+HTTP 201
+[Captures]
+app_id: jsonpath "$.id"
+app_code: jsonpath "$.code"
+[Asserts]
+jsonpath "$.code" startsWith "HS-"
+jsonpath "$.status" == "received"
+
+# --- 5. Cán bộ trưởng phòng đăng nhập trước để lấy id (người nhận khi chuyển hồ sơ) ---
+POST {{base}}/api/admin/auth/login
+Content-Type: application/json
+{
+  "email": "manager.congan@dvc.local",
+  "password": "{{password}}"
+}
+HTTP 200
+[Captures]
+manager_token: jsonpath "$.token"
+manager_id: jsonpath "$.staff.id"
+[Asserts]
+jsonpath "$.staff.role" == "manager"
+
+# --- 6. Cán bộ được giao (staff.congan1) đăng nhập ---
+POST {{base}}/api/admin/auth/login
+Content-Type: application/json
+{
+  "email": "staff.congan1@dvc.local",
+  "password": "{{password}}"
+}
+HTTP 200
+[Captures]
+staff_token: jsonpath "$.token"
+staff_id: jsonpath "$.staff.id"
+[Asserts]
+jsonpath "$.staff.role" == "staff"
+
+# --- 7. Staff mở hồ sơ: đang được giao cho mình và là hồ sơ mới ---
+GET {{base}}/api/admin/applications/{{app_id}}
+Authorization: Bearer {{staff_token}}
+HTTP 200
+[Asserts]
+jsonpath "$.code" == "{{app_code}}"
+jsonpath "$.assignee.id" == {{staff_id}}
+jsonpath "$.allowed_actions" contains "forward"
+
+# --- 8. Staff chuyển hồ sơ cho trưởng phòng ---
+POST {{base}}/api/admin/applications/{{app_id}}/forward
+Authorization: Bearer {{staff_token}}
+Content-Type: application/json
+{
+  "to_staff_account_id": {{manager_id}},
+  "message": "Hồ sơ đủ giấy tờ, trình trưởng phòng duyệt"
+}
+HTTP 200
+[Asserts]
+jsonpath "$.assignee.id" == {{manager_id}}
+
+# --- 9. Trưởng phòng duyệt hồ sơ (công dân nhận thông báo "approved") ---
+POST {{base}}/api/admin/applications/{{app_id}}/approve
+Authorization: Bearer {{manager_token}}
+Content-Type: application/json
+{
+  "note": "Đã xác nhận, nhận kết quả tại quầy một cửa"
+}
+HTTP 200
+[Asserts]
+jsonpath "$.status" == "approved"
+jsonpath "$.decided_at" isString
+
+# --- 10. Trưởng phòng chuyển hồ sơ đã duyệt cho staff trả kết quả ---
+POST {{base}}/api/admin/applications/{{app_id}}/forward
+Authorization: Bearer {{manager_token}}
+Content-Type: application/json
+{
+  "to_staff_account_id": {{staff_id}},
+  "message": "Nhờ anh trả kết quả cho công dân"
+}
+HTTP 200
+[Asserts]
+jsonpath "$.status" == "approved"
+jsonpath "$.assignee.id" == {{staff_id}}
+
+# --- 11. Staff trả kết quả: hồ sơ đóng ---
+POST {{base}}/api/admin/applications/{{app_id}}/return-result
+Authorization: Bearer {{staff_token}}
+Content-Type: application/json
+{}
+HTTP 200
+[Asserts]
+jsonpath "$.status" == "approved"
+jsonpath "$.returned_at" isString
+
+# --- 12. Công dân xem chi tiết: approved, đã trả kết quả, có ghi chú kết quả ---
+GET {{base}}/api/me/applications/{{app_code}}
+Authorization: Bearer {{citizen_token}}
+HTTP 200
+[Asserts]
+jsonpath "$.status" == "approved"
+jsonpath "$.result_note" contains "quầy một cửa"
+jsonpath "$.returned_at" isString
+jsonpath "$.allowed_actions" count == 0
+
+# --- 13. Công dân có thông báo hồ sơ vừa duyệt trong /me/notifications ---
+GET {{base}}/api/me/notifications?unread_only=true
+Authorization: Bearer {{citizen_token}}
+HTTP 200
+[Asserts]
+jsonpath "$.unread_count" >= 2
+jsonpath "$.data[?(@.application_code=='{{app_code}}' && @.type=='approved')].id" exists
+jsonpath "$.data[?(@.application_code=='{{app_code}}' && @.type=='received')].id" exists
