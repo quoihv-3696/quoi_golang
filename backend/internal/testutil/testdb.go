@@ -32,7 +32,7 @@ func DB(t *testing.T) *gorm.DB {
 
 	db, err := database.Open(dsn, logger.Silent)
 	if err != nil {
-		t.Fatalf("không kết nối được DB test %s: %v\nĐã chạy `make up` chưa? Báo database \"public_service_test\" does not exist thì chạy `docker compose down -v` rồi up lại.", redactDSN(dsn), err)
+		t.Fatalf("không kết nối được DB test %s: %v\nĐã chạy `make up` chưa? Báo database \"public_service_test\" does not exist thì tạo: docker compose exec postgres psql -U public_service -c 'CREATE DATABASE public_service_test OWNER public_service' (đừng down -v: xóa hết dữ liệu dev).", redactDSN(dsn), err)
 	}
 	sqlDB, err := db.DB()
 	if err != nil {

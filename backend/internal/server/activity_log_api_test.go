@@ -39,10 +39,13 @@ func TestActivityLogAPI_LoginsAppearNewestFirst(t *testing.T) {
 	token := s.staffToken(t, "admin@dvc.local")
 
 	logs := listLogs(t, s, token, "")
-	if len(logs) != 3 {
-		t.Fatalf("có %d dòng; muốn 3: %v", len(logs), logs)
+	if len(logs) != 4 {
+		t.Fatalf("có %d dòng; muốn 4: %v", len(logs), logs)
 	}
-	adminLogin, failed, citizenLogin := logs[0], logs[1], logs[2]
+	adminLogin, failed, citizenLogin, register := logs[0], logs[1], logs[2], logs[3]
+	if register["action"] != models.ActionCitizenRegister || register["actor_type"] != "citizen" || register["actor_id"] != float64(citizenID) {
+		t.Errorf("đăng ký công dân: %v", register)
+	}
 	if adminLogin["action"] != models.ActionAuthLogin || adminLogin["actor_type"] != "staff" ||
 		adminLogin["actor_id"] != float64(admin.ID) || adminLogin["actor_name"] != admin.FullName {
 		t.Errorf("đăng nhập admin: %v", adminLogin)

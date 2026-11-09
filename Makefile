@@ -5,7 +5,7 @@ SWAG := go run github.com/swaggo/swag/cmd/swag@v1.16.6
 GOLANGCI_LINT := go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
 MIGRATE := go run -tags pgx5 github.com/golang-migrate/migrate/v4/cmd/migrate@v4.20.1
 
-.PHONY: up down run test vet lint swag gen-api migrate-new migrate-force mock erd
+.PHONY: up down run test cover vet lint swag gen-api migrate-new migrate-force mock erd e2e
 
 up:
 	docker compose up -d --wait
@@ -19,6 +19,10 @@ run:
 
 test:
 	cd $(BACKEND) && go test -race -count=1 $(GO_PKGS)
+
+# Coverage theo package (cần Postgres + Redis của make up). handlers chỉ được kiểm qua test của server nên số riêng của nó thấp.
+cover:
+	cd $(BACKEND) && go test -race -count=1 -cover $(GO_PKGS)
 
 vet:
 	cd $(BACKEND) && go vet $(GO_PKGS)
@@ -56,3 +60,20 @@ erd:
 	awk '/^```mermaid/{f=1;next} f&&/^```/{exit} f' docs/database-erd.md > $$src; \
 	npx -y -p @mermaid-js/mermaid-cli mmdc -i $$src -o docs/images/database-erd.png -s 3 -b white; \
 	status=$$?; rm -f $$src; exit $$status
+
+# E2E luồng nộp - xử lý - trả kết quả bằng Hurl (cần API đang chạy với SEED_DEMO=true). Mỗi lần chạy tự sinh công dân
+# mới (CCCD 12 số, email, SĐT 09 + 8 số) nên chạy lại được. Đổi API đích bằng E2E_BASE (mặc định http://localhost:8080),
+# mật khẩu tài khoản demo bằng E2E_PASSWORD (mặc định password123). Không nằm trong CI.
+# cccd và phone bọc nháy kép để Hurl không hiểu là số rồi bỏ số 0 đầu.
+e2e:
+	@command -v hurl >/dev/null 2>&1 || { echo "Chưa cài hurl. Cài bằng: brew install hurl (hoặc xem https://hurl.dev/docs/installation.html)"; exit 1; }
+	@set -e; \
+	digits() { LC_ALL=C tr -dc '0-9' </dev/urandom | head -c "$$1"; }; \
+	cccd="$$(digits 12)"; phone="09$$(digits 8)"; mail="e2e-$$(digits 10)@example.com"; \
+	hurl --test \
+		--variable "base=$${E2E_BASE:-http://localhost:8080}" \
+		--variable "password=$${E2E_PASSWORD:-password123}" \
+		--variable "cccd=\"$$cccd\"" \
+		--variable "email=$$mail" \
+		--variable "phone=\"$$phone\"" \
+		tests/hurl/demo_flow.hurl

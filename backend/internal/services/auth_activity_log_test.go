@@ -36,6 +36,7 @@ func TestCitizenLogin_WritesActivityLogs(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	clearActivityLogs(t, f.db) // dòng citizen.register có test riêng
 	login := func(number, password string) error {
 		_, err := f.svc.Login(ctx, dto.LoginCitizenRequest{CitizenIDNumber: number, Password: password}, testIP)
 		return err
@@ -82,6 +83,7 @@ func TestLogin_ThrottledAttemptsAreNotLogged(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	clearActivityLogs(t, f.db)
 	for range auth.LoginMaxFailures + 1 {
 		_, _ = f.staffSvc.Login(ctx, dto.LoginStaffRequest{Email: "can.bo@dvc.local", Password: "sai-mat-khau"}, testIP)
 		_, _ = f.svc.Login(ctx, dto.LoginCitizenRequest{CitizenIDNumber: "001090000123", Password: "sai-mat-khau"}, testIP)
@@ -150,6 +152,7 @@ func TestCitizenChangePassword_WritesActivityLogOnlyOnSuccess(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	clearActivityLogs(t, f.db)
 	ctx := auth.WithActor(requestCtx(), auth.Actor{Type: models.ActorCitizen, ID: c.ID, Name: c.FullName})
 
 	_, _ = f.svc.ChangePassword(ctx, c, dto.ChangePasswordRequest{CurrentPassword: "sai", NewPassword: "mat-khau-moi-manh"})
