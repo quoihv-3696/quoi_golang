@@ -38,13 +38,15 @@ type IssuedLoginBodyProps = {
   title: string;
   login: LoginId;
   password: string;
+  // Chỉ có khi vừa tạo tài khoản: backend cũng xếp email thông tin đăng nhập gửi tới địa chỉ này (bất đồng bộ).
+  emailTo?: string;
   onDone: () => void;
 };
 
 // Nội dung dialog sau khi API đã lưu mật khẩu: hiện thông tin đăng nhập (chỉ một lần) và nút chép cả cụm
 // "<nhãn>: … / Mật khẩu: …" để gửi cho người dùng. Clipboard API cần HTTPS hoặc localhost; không chép được thì báo để admin
 // tự bôi đen chép (hai ô có select-all).
-export function IssuedLoginBody({ title, login, password, onDone }: IssuedLoginBodyProps) {
+export function IssuedLoginBody({ title, login, password, emailTo, onDone }: IssuedLoginBodyProps) {
   const [copied, setCopied] = useState(false);
 
   async function copy() {
@@ -71,6 +73,7 @@ export function IssuedLoginBody({ title, login, password, onDone }: IssuedLoginB
         <dt className="text-muted-foreground">Mật khẩu</dt>
         <dd className="font-mono break-all select-all">{password}</dd>
       </dl>
+      {emailTo && <p className="text-muted-foreground text-sm">Thông tin đăng nhập cũng được gửi tới {emailTo}.</p>}
       <DialogFooter>
         <Button type="button" variant="outline" onClick={copy}>
           {copied ? <Check /> : <Copy />}

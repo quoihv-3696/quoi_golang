@@ -178,6 +178,7 @@ export function StaffForm({ staff, isSelf = false, onRebuild }: StaffFormProps) 
           title="Đã tạo tài khoản cán bộ"
           login={{ label: "Email", value: created.email }}
           password={created.password}
+          emailTo={created.email}
           onClose={() => {
             setCreated(null);
             router.push(staffPath(created.id));

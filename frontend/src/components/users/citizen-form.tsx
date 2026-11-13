@@ -53,7 +53,7 @@ export function CitizenForm({ citizen, onRebuild }: { citizen?: AdminCitizenDeta
   const editing = Boolean(citizen?.id);
   const [loadedUpdatedAt] = useState(() => citizen?.updated_at ?? "");
   // Tài khoản vừa tạo: hiện dialog thông tin đăng nhập để sao chép, đóng dialog mới sang trang chi tiết.
-  const [created, setCreated] = useState<{ id: number; cccd: string; password: string } | null>(null);
+  const [created, setCreated] = useState<{ id: number; cccd: string; email: string; password: string } | null>(null);
   const form = useForm<CitizenValues>({
     resolver: zodResolver(editing ? editCitizenSchema : createCitizenSchema),
     defaultValues: {
@@ -102,7 +102,12 @@ export function CitizenForm({ citizen, onRebuild }: { citizen?: AdminCitizenDeta
       await queryClient.invalidateQueries({ queryKey: CITIZEN_ADMIN_QUERY_KEY });
       toast.success("Đã tạo tài khoản công dân.");
       if (res.id) {
-        setCreated({ id: res.id, cccd: res.citizen_id_number ?? v.citizen_id_number, password: v.password });
+        setCreated({
+          id: res.id,
+          cccd: res.citizen_id_number ?? v.citizen_id_number,
+          email: res.email ?? v.email,
+          password: v.password,
+        });
       }
     } catch (err) {
       if (applyFieldErrors(form, err, FIELDS)) {
@@ -164,6 +169,7 @@ export function CitizenForm({ citizen, onRebuild }: { citizen?: AdminCitizenDeta
           title="Đã tạo tài khoản công dân"
           login={{ label: "Số CCCD", value: created.cccd }}
           password={created.password}
+          emailTo={created.email}
           onClose={() => {
             setCreated(null);
             router.push(citizenPath(created.id));
