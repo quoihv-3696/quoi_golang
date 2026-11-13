@@ -9,7 +9,7 @@ Mục lục: [Chuẩn bị](#chuẩn-bị-trước-demo) · [Dùng Swagger dự 
 1. Chạy theo README: `make up`, `make run`, `pnpm dev` trong `frontend/`. Cần `SEED_DEMO=true` trong `backend/.env` để có cán bộ, công dân và hồ sơ mẫu (mật khẩu chung `password123`, chỉ dùng dev).
 2. Seed demo chỉ chạy khi DB chưa có phòng ban nào (kể cả đã xóa mềm). Muốn dữ liệu sạch cho buổi demo, **tạo một database mới** rồi chạy API trỏ vào đó; cách này không đụng dữ liệu đang dùng. Ví dụ: `docker compose exec postgres psql -U public_service -c 'CREATE DATABASE public_service_demo'`, sau đó `DATABASE_URL='postgres://public_service:public_service@localhost:5434/public_service_demo?sslmode=disable' make run` (biến môi trường được ưu tiên hơn `backend/.env`; đặt `SEED_DEMO=true` như trên). Chỉ khi chắc chắn bỏ được toàn bộ dữ liệu local mới dùng `docker compose down -v` (lệnh **xóa vĩnh viễn** dữ liệu postgres và redis của docker-compose); không chạy lệnh này trên DB đang dùng.
 3. Mở sẵn 4 cửa sổ trình duyệt ẩn danh (hoặc 4 profile) để giữ song song 4 phiên: công dân, staff, manager, super admin. Cookie đăng nhập của công dân và cán bộ là hai cookie khác nhau nhưng cùng origin, dùng chung một cửa sổ dễ nhầm.
-4. Mở sẵn Mailpit `http://localhost:8025` để xem email thông báo.
+4. Mở sẵn Mailpit `http://localhost:8025` để xem email thông báo (HTML, có nút "Xem hồ sơ") và email thông tin đăng nhập khi super admin tạo tài khoản.
 5. Chuẩn bị một tệp PDF nhỏ (≤ 10 MB) để nộp, vd. `tests/hurl/fixtures/sample.pdf`.
 6. Kiểm nhanh: `curl http://localhost:8080/api/health` trả OK; đăng nhập thử `manager.congan@dvc.local` / `password123`.
 7. Super admin: dùng `SUPER_ADMIN_EMAIL` và mật khẩu `SUPER_ADMIN_PASSWORD` bạn đã đặt trong `backend/.env`.
