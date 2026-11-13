@@ -4,6 +4,7 @@ import { Ban, CheckCircle2, FilePlus2, FileWarning, type LucideIcon } from "luci
 
 import Link from "next/link";
 
+import { APPLICATION_STATUS_TONE } from "@/components/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { formatDateTimeMinute } from "@/lib/activity-logs";
 import type { CitizenNotification, NotificationType } from "@/lib/citizen-notifications";
@@ -14,24 +15,24 @@ const TYPE_STYLES: Record<NotificationType, { label: string; icon: LucideIcon; c
   received: {
     label: "Đã tiếp nhận",
     icon: FilePlus2,
-    className: "bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-200",
+    className: APPLICATION_STATUS_TONE.received,
   },
   supplement_required: {
     label: "Yêu cầu bổ sung",
     icon: FileWarning,
-    className: "bg-orange-100 text-orange-800 dark:bg-orange-950 dark:text-orange-200",
+    className: APPLICATION_STATUS_TONE.supplement_required,
   },
   approved: {
     label: "Đã duyệt",
     icon: CheckCircle2,
-    className: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200",
+    className: APPLICATION_STATUS_TONE.approved,
   },
-  rejected: { label: "Bị từ chối", icon: Ban, className: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200" },
+  rejected: { label: "Bị từ chối", icon: Ban, className: APPLICATION_STATUS_TONE.rejected },
 };
 
 type Props = { item: CitizenNotification; onRead: (id: number) => void };
 
-// Một thông báo: chưa đọc có chấm xanh, nền nhạt và tiêu đề đậm, là nút bấm để đánh dấu đã đọc (trình đọc màn hình
+// Một thông báo: chưa đọc có chấm đỏ, nền nhạt và tiêu đề đậm, là nút bấm để đánh dấu đã đọc (trình đọc màn hình
 // vẫn đọc đủ nội dung, kèm chữ ẩn "chưa đọc"). Đã đọc vẫn là chính nút đó nhưng aria-disabled và ra khỏi thứ tự Tab:
 // đổi sang thẻ khác thì React gỡ nút đang focus và người dùng bàn phím bị đẩy về đầu trang; giữ nút thì focus ở yên
 // chỗ vừa bấm, Tab tiếp theo sang thông báo chưa đọc kế. Mã hồ sơ là liên kết tới chi tiết hồ sơ, nằm ngoài nút (không

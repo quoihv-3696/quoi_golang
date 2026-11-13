@@ -57,7 +57,7 @@ export function DepartmentMembers({ department, canManage }: DepartmentMembersPr
       cell: (m) => (
         <span className="flex items-center gap-2">
           {m.full_name}
-          {m.is_leader && <Badge>Trưởng phòng</Badge>}
+          {m.is_leader && <Badge variant="secondary">Trưởng phòng</Badge>}
         </span>
       ),
     },

@@ -39,6 +39,26 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-soft-foreground: var(--primary-soft-foreground);
+  --color-primary-border: var(--primary-border);
+  --color-destructive-border: var(--destructive-border);
+  --color-status-received: var(--status-received);
+  --color-status-received-foreground: var(--status-received-foreground);
+  --color-status-received-border: var(--status-received-border);
+  --color-status-processing: var(--status-processing);
+  --color-status-processing-foreground: var(--status-processing-foreground);
+  --color-status-processing-border: var(--status-processing-border);
+  --color-status-supplement: var(--status-supplement);
+  --color-status-supplement-foreground: var(--status-supplement-foreground);
+  --color-status-supplement-border: var(--status-supplement-border);
+  --color-status-approved: var(--status-approved);
+  --color-status-approved-foreground: var(--status-approved-foreground);
+  --color-status-approved-border: var(--status-approved-border);
+  --color-status-rejected: var(--status-rejected);
+  --color-status-rejected-foreground: var(--status-rejected-foreground);
+  --color-status-rejected-border: var(--status-rejected-border);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -49,38 +69,60 @@
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  /* Palette A: đỏ son trầm + xám ấm stone (chỉ light mode) */
+  --background: #fafaf9;
+  --foreground: #1c1917;
+  --card: #ffffff;
+  --card-foreground: #1c1917;
+  --popover: #ffffff;
+  --popover-foreground: #1c1917;
+  --primary: #b3262e;
+  --primary-foreground: #ffffff;
+  --primary-hover: #94202a;
+  --primary-soft: #fdf0f0;
+  --primary-soft-foreground: #8f1e25;
+  --primary-border: #f3c9cb;
+  --secondary: #f5f5f4;
+  --secondary-foreground: #1c1917;
+  --muted: #f5f5f4;
+  --muted-foreground: #6b635e;
+  --accent: #f5f5f4;
+  --accent-foreground: #1c1917;
+  --destructive: #b42318;
+  --destructive-border: #d4736a; /* ≥ 3:1 on white (WCAG 1.4.11) */
+  --border: #e7e3e0;
+  --input: #e7e3e0;
+  --ring: #b3262e;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --sidebar: #ffffff;
+  --sidebar-foreground: #1c1917;
+  --sidebar-primary: #b3262e;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f5f5f4;
+  --sidebar-accent-foreground: #1c1917;
+  --sidebar-border: #e7e3e0;
+  --sidebar-ring: #b3262e;
+  /* Trạng thái hồ sơ: nền nhạt / chữ đậm / viền */
+  --status-received: #eff4ff;
+  --status-received-foreground: #1e429f;
+  --status-received-border: #c9d8fb;
+  --status-processing: #fff8e6;
+  --status-processing-foreground: #8a4b08;
+  --status-processing-border: #f6dca6;
+  --status-supplement: #fff3ea;
+  --status-supplement-foreground: #9a3412;
+  --status-supplement-border: #f9d2b5;
+  --status-approved: #effaf2;
+  --status-approved-foreground: #166534;
+  --status-approved-border: #bfe5c9;
+  --status-rejected: #f4f3f2;
+  --status-rejected-foreground: #57534e;
+  --status-rejected-border: #dcd7d3;
 }
 
 .dark {

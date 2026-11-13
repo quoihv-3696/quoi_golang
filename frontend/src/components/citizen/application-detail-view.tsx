@@ -165,9 +165,7 @@ function ResultBlock({ data }: { data: ApplicationDetail }) {
   if (!approved && !rejected) return null;
   const text = approved ? data.result_note : data.rejection_reason;
   return (
-    <Card
-      className={cn(approved ? "border-emerald-300 dark:border-emerald-800" : "border-red-300 dark:border-red-800")}
-    >
+    <Card className={cn(approved ? "border-status-approved-border" : "border-status-rejected-border")}>
       <CardHeader>
         <CardTitle>{approved ? "Kết quả: Đã duyệt" : "Kết quả: Bị từ chối"}</CardTitle>
       </CardHeader>
