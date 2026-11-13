@@ -23,7 +23,8 @@ import { cn } from "@/lib/utils";
 
 function navLinkClass(active: boolean) {
   return cn(
-    "focus-visible:ring-ring rounded-sm border-b-2 py-4 transition-colors outline-none focus-visible:ring-2",
+    // Link cao hết header + lấn 1px xuống để gạch đỏ đè đúng lên đường viền dưới của header.
+    "focus-visible:ring-ring -mb-px flex items-center border-b-2 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset",
     active ? "border-primary text-primary font-medium" : "hover:text-foreground border-transparent",
   );
 }
@@ -46,7 +47,7 @@ export function CitizenHeader() {
   }
 
   return (
-    <header className="bg-background/95 border-primary sticky top-0 z-20 border-t-4 border-b backdrop-blur">
+    <header className="bg-background/95 border-t-primary sticky top-0 z-20 border-t-4 border-b backdrop-blur">
       <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-3 px-4 sm:gap-6">
         <CitizenMobileNav signedIn={signedIn} mustChangePassword={!!citizen?.must_change_password} />
         {/* Màn hẹp chỉ hiện biểu tượng để tên công dân và nút đăng xuất đủ chỗ trên một dòng. */}
@@ -57,7 +58,7 @@ export function CitizenHeader() {
         >
           <BrandMark size="sm" className="[&>span:last-child]:hidden sm:[&>span:last-child]:inline" withText />
         </Link>
-        <nav className="text-muted-foreground hidden items-center gap-4 text-sm sm:flex">
+        <nav className="text-muted-foreground hidden gap-4 self-stretch text-sm sm:flex">
           {navLinks.map(({ href, label }) => (
             <Link
               key={href}
