@@ -32,7 +32,7 @@ func (s *ApplicationWorkflowService) Reject(ctx context.Context, staff *models.S
 	reason = strings.TrimSpace(reason)
 	return s.noteOnly(ctx, staff, id, workflow.Reject, "reason", "lý do từ chối", reason, true,
 		func(ctx context.Context, tx *repository.ApplicationStore, app *models.Application) (*stepResult, error) {
-			return changeStatus(ctx, tx, app, models.StatusRejected,
+			return s.decide(ctx, tx, app, models.StatusRejected,
 				map[string]any{"rejection_reason": reason, "decided_at": s.now()}, reason,
 				noticeSpec{models.NotificationRejected, rejectedNotice}, models.ActionApplicationReject, "Từ chối hồ sơ %s")
 		})
@@ -44,13 +44,15 @@ func (s *ApplicationWorkflowService) Approve(ctx context.Context, staff *models.
 	note = strings.TrimSpace(note)
 	return s.noteOnly(ctx, staff, id, workflow.Approve, "note", "ghi chú kết quả", note, false,
 		func(ctx context.Context, tx *repository.ApplicationStore, app *models.Application) (*stepResult, error) {
-			return changeStatus(ctx, tx, app, models.StatusApproved,
+			return s.decide(ctx, tx, app, models.StatusApproved,
 				map[string]any{"result_note": optionalText(note), "decided_at": s.now()}, note,
 				noticeSpec{models.NotificationApproved, approvedNotice}, models.ActionApplicationApprove, "Duyệt hồ sơ %s")
 		})
 }
 
-// ReturnResult trả kết quả, đóng hồ sơ id: ghi returned_at, trạng thái giữ nguyên, không tạo thông báo.
+// ReturnResult trả kết quả bằng tay, đóng hồ sơ id: ghi returned_at, trạng thái giữ nguyên, không tạo thông báo.
+// Là đường dự phòng: thường hồ sơ đã được tự trả (email kết quả gửi xong, hoặc công dân không nhận email), nút này
+// dùng khi email lỗi / hàng đợi đầy / worker không ghi được.
 func (s *ApplicationWorkflowService) ReturnResult(ctx context.Context, staff *models.StaffAccount, id uint,
 	note string) (*dto.AdminApplicationDetailResponse, error) {
 	note = strings.TrimSpace(note)

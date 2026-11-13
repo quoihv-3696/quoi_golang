@@ -73,7 +73,8 @@ func main() {
 	if err != nil {
 		log.Fatalf("cấu hình lưu trữ tệp: %v", err)
 	}
-	emails := services.NewNotificationEmailer(smtp, repository.NewApplicationSubmissionRepository(db))
+	emails := services.NewNotificationEmailer(smtp, repository.NewApplicationStore(db),
+		services.NewActivityLogService(repository.NewActivityLogRepository(db)))
 
 	e := server.New(server.Deps{
 		DB:             db,

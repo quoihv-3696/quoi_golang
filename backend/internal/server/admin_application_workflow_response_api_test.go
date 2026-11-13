@@ -70,7 +70,12 @@ func TestAdminApplicationWorkflowAPI_UploadResponseErrors(t *testing.T) {
 	if a.storedFiles(t) != 2 { // chỉ hai tệp lúc nộp
 		t.Errorf("%d tệp; muốn 2 (lỗi không để rác)", a.storedFiles(t))
 	}
-	a.setApp(t, map[string]any{"status": models.StatusApproved, "returned_at": a.db.NowFunc()})
+	// Đã duyệt nhưng chưa trả: không được tải thêm (kết quả có thể đã tự trả qua email).
+	a.setApp(t, map[string]any{"status": models.StatusApproved})
+	if res := a.upload(t, a.staffA, nil, pdfFile("file_1")); res.Status != http.StatusConflict {
+		t.Errorf("hồ sơ đã duyệt: %d", res.Status)
+	}
+	a.setApp(t, map[string]any{"returned_at": a.db.NowFunc()})
 	if res := a.upload(t, a.staffA, nil, pdfFile("file_1")); res.Status != http.StatusConflict {
 		t.Errorf("hồ sơ đã đóng: %d", res.Status)
 	}

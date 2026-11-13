@@ -45,34 +45,6 @@ func NewApplicationWorkflowService(store *repository.ApplicationStore, files sto
 		txTimeout: submitTxTimeout}
 }
 
-// noticeSpec là thông báo gửi công dân kèm thao tác; nội dung dựng bằng template phase 13 từ tên dịch vụ, mã hồ sơ và
-// ghi chú của thao tác.
-type noticeSpec struct {
-	typ   models.NotificationType
-	build func(serviceName, code, note string) (title, body string)
-}
-
-// stepResult là kết quả phần riêng của từng thao tác trong transaction: dòng history (perform điền hồ sơ và người thao
-// tác), thông báo (nếu có) và dòng activity log ghi sau commit.
-type stepResult struct {
-	history models.ApplicationHistory
-	notice  *noticeSpec
-	log     ActivityEntry
-	// reachedCommit (tùy chọn) được đặt true khi callback của transaction chạy hết, ngay trước COMMIT: lỗi sau đó là
-	// lỗi lúc COMMIT (không rõ kết quả) nên nơi gọi giữ tệp đã lưu thay vì xóa.
-	reachedCommit *bool
-}
-
-// markReachedCommit đánh dấu callback của transaction đã chạy hết (xem stepResult.reachedCommit).
-func (r *stepResult) markReachedCommit() {
-	if r.reachedCommit != nil {
-		*r.reachedCommit = true
-	}
-}
-
-// step là phần riêng của một thao tác, chạy sau khi perform đã khóa dòng hồ sơ và hỏi lại workflow.
-type step func(ctx context.Context, tx *repository.ApplicationStore, app *models.Application) (*stepResult, error)
-
 func workflowActor(staff *models.StaffAccount) workflow.Actor {
 	return workflow.StaffActor(staff.ID, staff.Role, staff.DepartmentID)
 }
@@ -152,6 +124,13 @@ func (s *ApplicationWorkflowService) perform(ctx context.Context, staff *models.
 		if err := tx.Submissions.AddHistory(txCtx, &h); err != nil {
 			return err
 		}
+		if res.autoReturn != nil {
+			entry, err := recordAutoReturn(txCtx, tx, app, staff.ID, *res.autoReturn, nil)
+			if err != nil {
+				return err
+			}
+			res.autoLog = &entry
+		}
 		d, err := tx.Applications.FindAdminDetail(txCtx, scopeOf(staff), id)
 		if err != nil {
 			return err
@@ -163,8 +142,10 @@ func (s *ApplicationWorkflowService) perform(ctx context.Context, staff *models.
 			res.markReachedCommit()
 			return nil
 		}
-		if citizen, err = tx.Citizens.FindByID(txCtx, app.CitizenID); err != nil {
-			return err
+		if citizen = res.citizen; citizen == nil {
+			if citizen, err = tx.Citizens.FindByID(txCtx, app.CitizenID); err != nil {
+				return err
+			}
 		}
 		note := ""
 		if h.Note != nil {
@@ -187,8 +168,11 @@ func (s *ApplicationWorkflowService) perform(ctx context.Context, staff *models.
 		return nil, err
 	}
 	if res.notice != nil {
-		s.emails.SendAfterCommit(citizen, notice)
+		s.emails.SendDecisionAfterCommit(citizen, notice, staff)
 	}
 	s.activity.Log(ctx, res.log)
+	if res.autoLog != nil {
+		s.activity.Log(ctx, *res.autoLog)
+	}
 	return &detail, nil
 }
