@@ -68,23 +68,22 @@ Dịch vụ dùng xuyên suốt: **Xác nhận thông tin về cư trú** (`CT-X
 - **UI:** mở lại hồ sơ, bấm "Chuyển hồ sơ", chọn người nhận "Phạm Quốc Huy (Trưởng phòng)", nhập tin nhắn nội bộ (công dân không thấy), xác nhận. Hồ sơ rời tab "Đang xử lý", sang tab "Đã xử lý" của staff (chỉ xem).
 - **Swagger dự phòng:** `GET /api/admin/applications/forward-recipients`, `POST /api/admin/applications/{id}/forward` (`{"to_staff_account_id":<id>,"message":"..."}`).
 
-### 7:00 - 8:30 Manager: duyệt, chuyển cán bộ trả kết quả, export hồ sơ
+### 7:00 - 8:30 Manager: duyệt, export hồ sơ
 
 - **Tài khoản:** `manager.congan@dvc.local` / `password123`.
 - **UI:**
-  1. Sidebar có badge hồ sơ mới; mở hồ sơ, bấm "Duyệt", nhập ghi chú kết quả rồi bấm "Duyệt hồ sơ" trong hộp thoại: trạng thái "Đã duyệt"; công dân nhận thông báo và email.
-  2. Bấm "Chuyển hồ sơ", chọn "Hoàng Minh Tuấn" (`staff.congan1`, không có nhãn Trưởng phòng) để trả kết quả (người đang giữ mới là người trả).
-  3. `/admin/applications` tab "Tất cả": bấm "Export CSV" để tải tệp CSV hồ sơ; mở bằng Excel (tiếng Việt hiển thị đúng).
+  1. Sidebar có badge hồ sơ mới; mở hồ sơ. Nếu có tài liệu kết quả: bấm "Tải tài liệu phản hồi" TRƯỚC (sau khi duyệt nút này biến mất). Bấm "Duyệt", nhập ghi chú kết quả rồi bấm "Duyệt hồ sơ" trong hộp thoại: trạng thái "Đã duyệt"; công dân nhận thông báo và email.
+  2. `/admin/applications` tab "Tất cả": bấm "Export CSV" để tải tệp CSV hồ sơ; mở bằng Excel (tiếng Việt hiển thị đúng).
 - **Swagger dự phòng:** `POST /api/admin/applications/{id}/approve` (`{"note":"..."}`), `POST /api/admin/applications/{id}/forward`, `GET /api/admin/export/applications.csv?tab=all`.
 - **Lưu ý:** staff không có quyền duyệt (nút "Duyệt" không hiện cho staff; gọi API trả 403). Có thể nhắc để minh họa phân quyền.
 
-### 8:30 - 9:30 Staff trả kết quả, công dân thấy kết quả
+### 8:30 - 9:30 Hồ sơ tự trả kết quả, công dân thấy kết quả
 
-- **Tài khoản:** `staff.congan1@dvc.local`, sau đó công dân.
+- **Tài khoản:** `manager.congan@dvc.local` (người duyệt, vẫn đang mở hồ sơ), sau đó công dân.
 - **UI:**
-  1. Staff mở hồ sơ vừa nhận (nhãn "Mới"), bấm "Tải tài liệu phản hồi" để đính kèm kết quả (tùy chọn), rồi bấm "Trả kết quả": hồ sơ đóng, chỉ còn xem.
+  1. Mở Mailpit `http://localhost:8025`: email kết quả đã tới. Trong vài giây hồ sơ tự "đã trả kết quả": nút "Trả kết quả" tự ẩn, dòng thời gian có "Tự động trả kết quả sau khi gửi email cho công dân" (không cần tải lại trang). Nút "Trả kết quả" chỉ là dự phòng khi email lỗi. Tab "Đã xử lý" của người duyệt hiển thị "Đã trả kết quả".
   2. Công dân vào `/applications/:code`: trạng thái "Đã duyệt", ghi chú kết quả, tài liệu phản hồi tải được, dòng thời gian đủ các bước.
-- **Swagger dự phòng:** `POST /api/admin/applications/{id}/documents` (multipart), `POST /api/admin/applications/{id}/return-result`, `GET /api/me/applications/{code}`, `GET /api/me/applications/{code}/documents/{docId}`.
+- **Swagger dự phòng:** `POST /api/admin/applications/{id}/documents` (multipart, trước khi duyệt), `POST /api/admin/applications/{id}/approve`, `GET /api/admin/applications/{id}`, `POST /api/admin/applications/{id}/return-result` (dự phòng, 409 nếu đã tự trả), `GET /api/me/applications/{code}`, `GET /api/me/applications/{code}/documents/{docId}`.
 
 ### 9:30 - 13:30 Super admin: quản trị, nhật ký, import / export
 
@@ -100,8 +99,8 @@ Dịch vụ dùng xuyên suốt: **Xác nhận thông tin về cư trú** (`CT-X
 ### 13:30 - 15:00 Chốt: chạy E2E
 
 - **Lệnh:** `make e2e` (cần `hurl`; biến `E2E_BASE` mặc định `http://localhost:8080`, `E2E_PASSWORD` mặc định `password123`; API phải chạy với `SEED_DEMO=true`).
-- **Nội dung:** `tests/hurl/demo_flow.hurl` chạy lại toàn bộ luồng bằng API qua 13 request: (1) đăng ký công dân mới, (2) đăng nhập, (3) tìm dịch vụ `CT-XACNHAN`, (4) nộp hồ sơ có tệp PDF và `Idempotency-Key` (tự giao cho `staff.congan1`), (5-6) đăng nhập `manager.congan` và `staff.congan1`, (7) staff mở hồ sơ, (8) staff chuyển cho trưởng phòng, (9) trưởng phòng duyệt, (10) trưởng phòng chuyển cho staff trả kết quả, (11) staff trả kết quả, (12) công dân thấy hồ sơ đã duyệt và đã trả kết quả, (13) công dân có thông báo hồ sơ vừa duyệt. CCCD, email, SĐT sinh ngẫu nhiên nên chạy lại nhiều lần được.
-- **Lưu ý khi giải thích:** thông báo cho công dân sinh ở bước duyệt (9), không phải khi trả kết quả; trả kết quả và tải tài liệu phản hồi không tạo thông báo (D54 ở [database-erd.md](database-erd.md)).
+- **Nội dung:** `tests/hurl/demo_flow.hurl` chạy lại toàn bộ luồng bằng API qua 13 request: (1) đăng ký công dân mới, (2) đăng nhập, (3) tìm dịch vụ `CT-XACNHAN`, (4) nộp hồ sơ có tệp PDF và `Idempotency-Key` (tự giao cho `staff.congan1`), (5-6) đăng nhập `manager.congan` và `staff.congan1`, (7) staff mở hồ sơ, (8) staff chuyển cho trưởng phòng, (9) trưởng phòng duyệt, (10) chờ hồ sơ tự trả kết quả sau email (thử lại tối đa 10 giây, cần mailpit), (11) bấm trả kết quả tay bị 409, (12) công dân thấy hồ sơ đã duyệt, đã trả và có dòng tự động, (13) công dân có thông báo hồ sơ vừa duyệt. CCCD, email, SĐT sinh ngẫu nhiên nên chạy lại nhiều lần được.
+- **Lưu ý khi giải thích:** thông báo cho công dân sinh ở bước duyệt (9), không phải khi trả kết quả; trả kết quả (tự động hay tay) và tải tài liệu phản hồi không tạo thông báo (D54 ở [database-erd.md](database-erd.md)).
 - Kết luận ngắn: đối chiếu từng mục requirement ở [requirement-traceability.md](requirement-traceability.md), kèm các điểm ngoài phạm vi (eID, realtime thay bằng polling).
 
 ## Sau demo

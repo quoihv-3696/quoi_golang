@@ -79,7 +79,7 @@ Một người có thể có **cả hai** tài khoản (cán bộ vẫn là côn
 | BR13 | Hồ sơ chuyển giữa cán bộ bằng thao tác chuyển tiếp: chọn người nhận + tin nhắn | `applications.assignee_id` = người đang giữ; `application_histories` (action forward, `recipient_id`, `note`) |
 | BR14 | Trưởng phòng là một tài khoản manager; mỗi manager làm trưởng tối đa 1 phòng (không tính phòng đã xóa) | `departments.leader_id` UNIQUE WHERE `deleted_at IS NULL`, FK staff_accounts |
 | BR15 | Hồ sơ mới tự giao cho staff phụ trách dịch vụ có ít hồ sơ đang mở nhất; không có → trưởng phòng | `service_assignments`, `departments.leader_id` |
-| BR16 | Sau khi duyệt / từ chối, người đang giữ trả kết quả (hồ sơ giấy) → hồ sơ đóng | `applications.returned_at` |
+| BR16 | Sau khi duyệt / từ chối, hồ sơ tự trả kết quả (email kết quả gửi xong, hoặc ngay nếu công dân không nhận email) → hồ sơ đóng; người đang giữ bấm trả kết quả chỉ là dự phòng (D65) | `applications.returned_at` |
 | BR17 | Cán bộ (staff / manager) thuộc tối đa 1 phòng ban; thêm người đang ở phòng khác = chuyển phòng; không gỡ / chuyển người còn giữ hồ sơ chưa trả kết quả hoặc đang là trưởng phòng cũ (D25) | `staff_accounts.department_id`; kiểm ở service, khóa `departments` rồi `staff_accounts` (`FOR UPDATE`) |
 | BR18 | Cán bộ phụ trách dịch vụ phải là staff / manager đang hoạt động của đúng phòng tiếp nhận dịch vụ; xóa dịch vụ hoặc chuyển dịch vụ sang phòng khác thì bỏ hết phụ trách (D28) | `service_assignments`; kiểm ở service, khóa theo thứ tự lĩnh vực / phòng ban (`FOR SHARE`) → cán bộ → dịch vụ (`FOR UPDATE`) (D29) |
 | BR19 | Định nghĩa form của dịch vụ có định dạng cố định, kiểm khi tạo / sửa dịch vụ; hồ sơ giữ phòng ban lúc nộp nên đổi phòng của dịch vụ không làm lệch hồ sơ cũ | `service_types.form_fields` (mục 4); `applications.department_id` (D8) |
@@ -426,7 +426,7 @@ Quy ước: mọi `id` là `bigserial` (bigint + sequence); thời gian dùng `t
 | title | varchar(255) | | |
 | body | text | | |
 | read_at | timestamptz | ✓ | null = chưa đọc |
-| emailed_at | timestamptz | ✓ | null = chưa / không gửi email |
+| emailed_at | timestamptz | ✓ | null = chưa / không gửi email; email kết quả (approved / rejected) gửi được thì cùng transaction ghi `returned_at` (D65) |
 | created_at | timestamptz | | |
 
 ### activity_logs — nhật ký hoạt động
@@ -493,8 +493,8 @@ Công dân nộp → [received] tự giao cho staff phụ trách (ít việc nh�
 | supplement | Công dân chủ hồ sơ | supplement_required | processing; người giữ không đổi |
 | reject (bắt buộc lý do) | Người đang giữ (staff khi tài liệu lỗi, hoặc manager); super admin | received, processing, supplement_required | rejected; thông báo + email |
 | approve (ghi chú tùy chọn → `result_note`) | Manager đang giữ; super admin | received, processing | approved; thông báo + email |
-| return_result | Người đang giữ | approved, rejected | ghi `returned_at`, đóng hồ sơ |
-| upload_response | Người đang giữ | hồ sơ chưa đóng | thêm tài liệu kind response; công dân thấy và tải được ngay khi tải lên |
+| return_result | Người đang giữ (nút tay là dự phòng; thường hồ sơ đã tự trả, D65) | approved, rejected, chưa trả | ghi `returned_at`, đóng hồ sơ |
+| upload_response | Người đang giữ | hồ sơ chưa quyết định (received / processing / supplement_required) | thêm tài liệu kind response; công dân thấy và tải được ngay khi tải lên |
 
 Người nhận forward: tài khoản staff / manager đang hoạt động, đã thuộc một phòng ban chưa xóa (bất kỳ), không phải người gửi, không phải người đang giữ (sai → 422 `to_staff_account_id`). API `GET /api/admin/applications/forward-recipients` liệt kê các người này (trừ người gọi).
 
@@ -637,6 +637,7 @@ Ràng buộc đặt sai loại → 422 đúng thuộc tính. Tối đa 20 trư�
 | D62 | Dọn tệp: chỉ xóa tệp đã lưu khi chắc chắn transaction rollback trước COMMIT; COMMIT lỗi mà không rõ kết quả thì giữ tệp (xóa nhầm tệp của hồ sơ đã commit là mất dữ liệu). Job dọn tệp mồ côi chạy 6 giờ một lần, giữ advisory lock Postgres (nhiều instance chỉ một chạy), chỉ động vào tệp đúng mẫu `yyyy/mm/<32hex>.<pdf|jpg|png>` và `.upload-*` cũ hơn 24 giờ không còn được tham chiếu, tối đa 1000 tệp mỗi lượt | Tệp thừa chỉ tốn chỗ, tệp mất là mất hồ sơ nên lệch về giữ lại; mẫu đường dẫn + tuổi + trần xóa giới hạn thiệt hại nếu cấu hình sai | CLI chạy tay: không ai nhớ chạy, tệp mồ côi tích tụ |
 | D63 | Email thông báo đi qua hàng đợi có giới hạn: 4 worker, sức chứa 256; đầy thì bỏ email và ghi WARN (thông báo trong ứng dụng vẫn còn, `emailed_at` NULL). Tắt server xả hàng đợi tối đa 15 giây | Gửi email không được giữ request hay tạo goroutine vô hạn khi SMTP chậm; email chỉ là kênh phụ | Outbox (bảng + worker bền): đúng hơn nhưng vượt phạm vi issue này |
 | D64 | Công dân tự đăng ký ghi activity log `citizen.register` (nhãn "Công dân tự đăng ký"; entity `citizen`; người thực hiện là chính công dân vừa tạo; mô tả chỉ có họ tên và CCCD đã che, không có mật khẩu), ghi sau khi `INSERT` thành công trong `CitizenAuthService.Register`; đăng ký bị từ chối (sai dữ liệu, trùng liên hệ) không có mutation nên không ghi. Mọi thao tác ghi dữ liệu đều ghi log; ngoại lệ chỉ có đánh dấu thông báo đã đọc (D43) và đánh dấu hồ sơ đã xem (D49) | Rà soát phase 19 phát hiện đăng ký là route ghi duy nhất của công dân chưa có log, trong khi công dân do admin tạo (`citizen.create`) đã có; requirement yêu cầu ghi toàn bộ hoạt động | Không ghi (tài khoản tự tạo lọt khỏi nhật ký); ghi với người thực hiện rỗng (không biết ai tạo) |
+| D65 | Email kết quả (approved / rejected) gửi thành công → worker trong một tx khóa hồ sơ, ghi `emailed_at` + `returned_at` + history `return_result` (actor = người quyết định, note tự động "Tự động trả kết quả sau khi gửi email cho công dân") + log `application.return_result` sau commit (best-effort, ngoài tx: history nằm trong tx còn log có thể mất, không atomic; D54 giữ nguyên ý này); công dân không nhận email → trả ngay trong tx quyết định (gộp vào UPDATE, D52, note "Tự động trả kết quả (công dân không nhận email)"); emailer nil → tắt tự động, chỉ trả tay; email lỗi / bị bỏ → nút tay dự phòng; tx worker lỗi (hoặc quá `autoReturnTimeout` 15s) → vẫn ghi `emailed_at` riêng, log ERROR (quá hạn `DeadlineExceeded` log WARN), không retry, hồ sơ chờ nút tay dự phòng. **D6:** quyết định là bước cuối, tài liệu phản hồi (`upload_response`) phải tải TRƯỚC khi duyệt / từ chối (chỉ khi received / processing / supplement_required); FE nhắc trong dialog duyệt / từ chối. Hệ quả: tab "đã xử lý" của người duyệt hiển thị "Đã trả kết quả" ngay sau khi hồ sơ tự trả; FE tự tải lại chi tiết 2s x 5 lần sau quyết định để nút "Trả kết quả" tự ẩn | Người dùng yêu cầu: gửi email xong là coi như trả kết quả, công dân đã nhận kết quả qua email; hồ sơ không còn kẹt ở approved / rejected | Bỏ hẳn nút trả tay (kẹt khi email lỗi); actor = system (vi phạm CHECK `chk_application_histories_actor`, cần migration); mốc = lúc xếp hàng đợi (email có thể không đi) |
 
 **Thay đổi schema:** tạo file mới bằng `make migrate-new NAME=...`, không sửa file đã merge. Thêm giá trị enum (vd. `HistoryAction` mới) phải kèm migration sửa CHECK tương ứng, nếu quên thì `TestSchema_EnumChecksMatchGoConstants` báo đỏ.
 
