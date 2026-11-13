@@ -1,35 +1,25 @@
 "use client";
 
-import Link from "next/link";
-
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { ApplicationStatusStatCards } from "@/components/dashboard/application-status-stat-cards";
+import { RoleShortcutCards } from "@/components/dashboard/role-shortcut-cards";
 import { useCurrentAdmin } from "@/hooks/use-current-admin";
-import { navigationFor } from "@/lib/admin-navigation";
-import { ADMIN_HOME } from "@/lib/admin-paths";
+import { STAFF_ROLE_LABELS } from "@/lib/admin-roles";
 
-// Trang chủ: lối tắt tới các chức năng mà role hiện tại được dùng.
+// Trang chủ: số liệu hồ sơ theo trạng thái trong phạm vi quyền + lối tắt tới chức năng của vai trò.
+// Tên trang (h1) do DashboardShell render nên lời chào chỉ là đoạn văn.
 export default function DashboardHomePage() {
   const { data: admin } = useCurrentAdmin();
   if (!admin) return null;
 
-  const shortcuts = navigationFor(admin.role).filter((item) => item.href !== ADMIN_HOME);
-
   return (
-    <div className="flex flex-col gap-4">
-      <p className="text-muted-foreground">Xin chào {admin.full_name}. Chọn chức năng để bắt đầu.</p>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {shortcuts.map((item) => (
-          <Link key={item.href} href={item.href} className="focus-visible:ring-ring rounded-xl focus-visible:ring-2">
-            <Card className="hover:bg-muted/50 h-full transition-colors">
-              <CardHeader>
-                <item.icon className="text-muted-foreground size-5" />
-                <CardTitle>{item.title}</CardTitle>
-                <CardDescription>{item.href}</CardDescription>
-              </CardHeader>
-            </Card>
-          </Link>
-        ))}
-      </div>
+    <div className="flex flex-col gap-6">
+      <p className="text-muted-foreground">
+        Xin chào <span className="text-foreground font-medium">{admin.full_name}</span> ·{" "}
+        {STAFF_ROLE_LABELS[admin.role]}
+        {admin.department && ` · ${admin.department.name}`}
+      </p>
+      <ApplicationStatusStatCards role={admin.role} />
+      <RoleShortcutCards role={admin.role} />
     </div>
   );
 }

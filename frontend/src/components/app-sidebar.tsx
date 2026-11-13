@@ -4,6 +4,7 @@ import { KeyRound, LogOut } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { BrandMark } from "@/components/brand-mark";
 import {
   Sidebar,
   SidebarContent,
@@ -33,9 +34,13 @@ export function AppSidebar({ admin }: { admin: CurrentAdmin }) {
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader>
-        <div className="flex flex-col px-2 py-1 group-data-[collapsible=icon]:hidden">
-          <span className="font-semibold">Dịch vụ công</span>
-          <span className="text-muted-foreground text-xs">Trang quản trị</span>
+        {/* Thu gọn (icon mode) chỉ còn ô DV; tên và nhãn quản trị ẩn đi. */}
+        <div className="flex items-center gap-2 px-1 py-1">
+          <BrandMark size="sm" />
+          <div className="flex min-w-0 flex-col group-data-[collapsible=icon]:hidden">
+            <span className="truncate text-sm font-semibold">Dịch vụ công</span>
+            <span className="text-muted-foreground text-xs">Trang quản trị</span>
+          </div>
         </div>
       </SidebarHeader>
       <SidebarContent>

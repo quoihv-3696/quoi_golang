@@ -6,12 +6,13 @@ import { usePathname } from "next/navigation";
 import { toast } from "sonner";
 
 import { BrandMark } from "@/components/brand-mark";
+import { CitizenMobileNav } from "@/components/citizen/citizen-mobile-nav";
 import { NotificationBell } from "@/components/citizen/notification-bell";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useCurrentCitizen } from "@/hooks/use-current-citizen";
 import { logoutCitizen } from "@/lib/citizen-auth";
+import { citizenNavLinks, isActive } from "@/lib/citizen-nav";
 import {
-  CITIZEN_APPLICATIONS,
   CITIZEN_AUTH_PAGES,
   CITIZEN_LOGIN,
   CITIZEN_PASSWORD,
@@ -19,12 +20,6 @@ import {
   CITIZEN_REGISTER,
 } from "@/lib/citizen-paths";
 import { cn } from "@/lib/utils";
-
-// Mục menu đang ở: "Danh mục dịch vụ" gồm trang chủ và trang dịch vụ, "Hồ sơ của tôi" khớp theo tiền tố.
-function isActive(pathname: string, href: string) {
-  if (href === "/") return pathname === "/" || pathname === "/services" || pathname.startsWith("/services/");
-  return pathname === href || pathname.startsWith(`${href}/`);
-}
 
 function navLinkClass(active: boolean) {
   return cn(
@@ -40,6 +35,10 @@ export function CitizenHeader() {
   const { signedIn, citizen, isLoading, error, refetch } = useCurrentCitizen();
   const next = CITIZEN_AUTH_PAGES.includes(pathname) || pathname === "/" ? "" : `?next=${encodeURIComponent(pathname)}`;
 
+  const navLinks = citizenNavLinks({ signedIn, mustChangePassword: !!citizen?.must_change_password }).filter(
+    (link) => link.inHeader,
+  );
+
   async function logout() {
     if (await logoutCitizen()) toast.success("Đã đăng xuất.");
     // Máy chủ chưa thu hồi được phiên (mạng / 503): cookie còn hiệu lực nên giao diện vẫn giữ trạng thái đăng nhập.
@@ -49,6 +48,7 @@ export function CitizenHeader() {
   return (
     <header className="bg-background/95 border-primary sticky top-0 z-20 border-t-4 border-b backdrop-blur">
       <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-3 px-4 sm:gap-6">
+        <CitizenMobileNav signedIn={signedIn} mustChangePassword={!!citizen?.must_change_password} />
         {/* Màn hẹp chỉ hiện biểu tượng để tên công dân và nút đăng xuất đủ chỗ trên một dòng. */}
         <Link
           href="/"
@@ -58,22 +58,16 @@ export function CitizenHeader() {
           <BrandMark size="sm" className="[&>span:last-child]:hidden sm:[&>span:last-child]:inline" withText />
         </Link>
         <nav className="text-muted-foreground hidden items-center gap-4 text-sm sm:flex">
-          <Link
-            href="/"
-            className={navLinkClass(isActive(pathname, "/"))}
-            aria-current={isActive(pathname, "/") ? "page" : undefined}
-          >
-            Danh mục dịch vụ
-          </Link>
-          {signedIn && !citizen?.must_change_password && (
+          {navLinks.map(({ href, label }) => (
             <Link
-              href={CITIZEN_APPLICATIONS}
-              className={navLinkClass(isActive(pathname, CITIZEN_APPLICATIONS))}
-              aria-current={isActive(pathname, CITIZEN_APPLICATIONS) ? "page" : undefined}
+              key={href}
+              href={href}
+              className={navLinkClass(isActive(pathname, href))}
+              aria-current={isActive(pathname, href) ? "page" : undefined}
             >
-              Hồ sơ của tôi
+              {label}
             </Link>
-          )}
+          ))}
         </nav>
         <div className="ml-auto flex min-w-0 items-center gap-2">
           {isLoading ? (
