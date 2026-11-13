@@ -71,6 +71,7 @@ export function StaffDetail({ id }: { id: number }) {
         </h2>
         <AccountActions
           name={name}
+          login={{ label: "Email", value: data.email ?? "" }}
           locked={locked}
           isSelf={isSelf}
           deleteDescription="Chỉ xóa được khi cán bộ không còn giữ hồ sơ chưa trả kết quả và không phải super admin cuối cùng. Không thể hoàn tác."

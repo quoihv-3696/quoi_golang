@@ -3,11 +3,13 @@
 import { Lock, LockOpen, Trash2 } from "lucide-react";
 
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import type { LoginId } from "@/components/users/issued-login-dialog";
 import { ResetPasswordDialog } from "@/components/users/reset-password-dialog";
 import { Button } from "@/components/ui/button";
 
 type AccountActionsProps = {
   name: string;
+  login: LoginId;
   locked: boolean;
   // true = chính tài khoản đang đăng nhập: ẩn khóa / cấp lại mật khẩu / xóa (API cũng chặn bằng 422); tự đổi mật khẩu ở
   // trang Đổi mật khẩu.
@@ -22,6 +24,7 @@ type AccountActionsProps = {
 // API được ConfirmDialog báo bằng toast nên hiện nguyên thông báo tiếng Việt.
 export function AccountActions({
   name,
+  login,
   locked,
   isSelf = false,
   onToggleLock,
@@ -49,7 +52,7 @@ export function AccountActions({
           </Button>
         }
       />
-      <ResetPasswordDialog name={name} onReset={onResetPassword} />
+      <ResetPasswordDialog name={name} login={login} onReset={onResetPassword} />
       <ConfirmDialog
         title={`Xóa ${name}?`}
         description={deleteDescription}
