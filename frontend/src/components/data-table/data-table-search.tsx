@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { Input } from "@/components/ui/input";
 import { useTableSearchParams } from "@/hooks/use-table-search-params";
+import { cn } from "@/lib/utils";
 
 const DEBOUNCE_MS = 400;
 
@@ -12,10 +13,18 @@ type DataTableSearchProps = {
   placeholder?: string;
   // Tên tham số trên URL và query string gửi API.
   param?: string;
+  // Lớp bổ sung cho ô nhập (vd. cao hơn ở hero) và cho khung bao ngoài (vd. rộng hơn max-w-xs mặc định).
+  className?: string;
+  wrapperClassName?: string;
 };
 
 // Ô tìm kiếm ghi vào URL (?q=) sau khi người dùng ngừng gõ, để không gọi API theo từng phím.
-export function DataTableSearch({ placeholder = "Tìm kiếm…", param = "q" }: DataTableSearchProps) {
+export function DataTableSearch({
+  placeholder = "Tìm kiếm…",
+  param = "q",
+  className,
+  wrapperClassName,
+}: DataTableSearchProps) {
   const { get, setParams } = useTableSearchParams();
   const current = get(param);
   const [text, setText] = useState(current);
@@ -51,14 +60,14 @@ export function DataTableSearch({ placeholder = "Tìm kiếm…", param = "q" }:
   }
 
   return (
-    <div className="relative w-full max-w-xs">
+    <div className={cn("relative w-full max-w-xs", wrapperClassName)}>
       <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
       <Input
         type="search"
         value={text}
         onChange={(event) => handleChange(event.target.value)}
         placeholder={placeholder}
-        className="pl-8"
+        className={cn("pl-8", className)}
         aria-label={placeholder}
       />
     </div>

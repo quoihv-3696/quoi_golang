@@ -50,32 +50,30 @@ export default function ChangePasswordPage() {
   }
 
   return (
-    <main className="bg-muted flex min-h-svh items-center justify-center p-4">
-      <Card className="w-full max-w-sm">
-        <CardHeader>
-          <CardTitle>Đổi mật khẩu</CardTitle>
-          <CardDescription>
-            {admin?.must_change_password
-              ? "Tài khoản của bạn cần đổi mật khẩu trước khi sử dụng."
-              : "Đặt mật khẩu mới cho tài khoản của bạn."}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ChangePasswordForm onSubmit={submit} />
-        </CardContent>
-        <CardFooter className="justify-center">
-          {/* Đang bị bắt đổi thì không vào được trang nào khác: vẫn phải thoát được (máy dùng chung, nhầm tài khoản). */}
-          {admin?.must_change_password ? (
-            <Button variant="ghost" onClick={logout}>
-              Đăng xuất
-            </Button>
-          ) : (
-            <Link href={ADMIN_HOME} className={buttonVariants({ variant: "ghost" })}>
-              Quay lại
-            </Link>
-          )}
-        </CardFooter>
-      </Card>
-    </main>
+    <Card className="w-full max-w-sm">
+      <CardHeader>
+        <CardTitle>Đổi mật khẩu</CardTitle>
+        <CardDescription>
+          {admin?.must_change_password
+            ? "Tài khoản của bạn cần đổi mật khẩu trước khi sử dụng."
+            : "Đặt mật khẩu mới cho tài khoản của bạn."}
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <ChangePasswordForm onSubmit={submit} />
+      </CardContent>
+      <CardFooter className="justify-center">
+        {/* Đang bị bắt đổi thì không vào được trang nào khác: vẫn phải thoát được (máy dùng chung, nhầm tài khoản). */}
+        {admin?.must_change_password ? (
+          <Button variant="ghost" onClick={logout}>
+            Đăng xuất
+          </Button>
+        ) : (
+          <Link href={ADMIN_HOME} className={buttonVariants({ variant: "ghost" })}>
+            Quay lại
+          </Link>
+        )}
+      </CardFooter>
+    </Card>
   );
 }
