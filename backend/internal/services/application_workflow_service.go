@@ -168,7 +168,7 @@ func (s *ApplicationWorkflowService) perform(ctx context.Context, staff *models.
 		return nil, err
 	}
 	if res.notice != nil {
-		s.emails.SendDecisionAfterCommit(citizen, notice, staff)
+		s.emails.SendDecisionAfterCommit(citizen, notice, staff, detail.Code)
 	}
 	s.activity.Log(ctx, res.log)
 	if res.autoLog != nil {

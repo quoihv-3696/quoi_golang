@@ -1,0 +1,6 @@
+{{define "content"}}{{.Title}}
+
+{{.Body}}
+
+Mã hồ sơ: {{.Code}}
+Xem hồ sơ: {{.URL}}{{end}}

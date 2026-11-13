@@ -44,7 +44,7 @@ func (f *workflowFixture) withGate(t *testing.T) (*services.ApplicationWorkflowS
 	}
 	f.emails.Wait() // email "đã nhận" của lúc nộp hồ sơ đã xong
 	g := newGateMailer()
-	e := services.NewNotificationEmailer(g, repository.NewApplicationStore(f.db), f.activity)
+	e := services.NewNotificationEmailer(services.NewEmailOutbox(g), testAppBaseURL, repository.NewApplicationStore(f.db), f.activity)
 	t.Cleanup(func() {
 		g.open()
 		e.Close(context.Background())

@@ -26,8 +26,8 @@ func newAccountAdminFixture(t *testing.T) accountAdminFixture {
 	db := testutil.DB(t)
 	activity := services.NewActivityLogService(repository.NewActivityLogRepository(db))
 	return accountAdminFixture{db: db,
-		citizens: services.NewCitizenAdminService(repository.NewCitizenStore(db), activity),
-		staff:    services.NewStaffAccountAdminService(repository.NewDepartmentStore(db), activity),
+		citizens: services.NewCitizenAdminService(repository.NewCitizenStore(db), activity, nil),
+		staff:    services.NewStaffAccountAdminService(repository.NewDepartmentStore(db), activity, nil),
 		admin:    testutil.Staff(t, db, "admin@dvc.local", models.RoleSuperAdmin, nil),
 		dept:     testutil.Department(t, db, "TP")}
 }

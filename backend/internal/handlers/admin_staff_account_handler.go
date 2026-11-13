@@ -87,7 +87,7 @@ func (h *AdminStaffAccountHandler) Get(c *echo.Context) error {
 // Create godoc
 //
 //	@Summary		Tạo cán bộ
-//	@Description	Chỉ super admin. Email lưu chữ thường. department_id bắt buộc với staff / manager (phòng ban phải tồn tại, chưa xóa), phải null với super_admin. Tài khoản bị bắt đổi mật khẩu ở lần đăng nhập đầu (must_change_password = true).
+//	@Description	Chỉ super admin. Email lưu chữ thường. department_id bắt buộc với staff / manager (phòng ban phải tồn tại, chưa xóa), phải null với super_admin. Tài khoản bị bắt đổi mật khẩu ở lần đăng nhập đầu (must_change_password = true). Sau khi tạo, backend xếp email thông tin đăng nhập (tên đăng nhập, mật khẩu tạm, link đăng nhập) gửi tới email tài khoản; gửi bất đồng bộ, lỗi gửi không ảnh hưởng response.
 //	@Tags			Admin Staff Account
 //	@Accept			json
 //	@Produce		json

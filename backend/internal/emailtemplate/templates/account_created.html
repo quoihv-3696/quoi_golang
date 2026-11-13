@@ -1,0 +1,11 @@
+{{define "content"}}<p style="margin:0 0 16px 0;">Tài khoản của bạn trên Cổng dịch vụ công đã được tạo. Thông tin đăng nhập:</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width:100%;background-color:#F4F1EE;border-radius:6px;margin:0 0 16px 0;">
+<tr><td style="padding:12px 16px 4px 16px;color:#7A6F6A;font-size:13px;">{{.LoginLabel}}</td></tr>
+<tr><td style="padding:0 16px 12px 16px;font-weight:600;">{{.LoginName}}</td></tr>
+<tr><td style="padding:4px 16px 4px 16px;color:#7A6F6A;font-size:13px;">Mật khẩu tạm</td></tr>
+<tr><td style="padding:0 16px 12px 16px;font-family:'SFMono-Regular',Menlo,Consolas,monospace;font-size:16px;font-weight:600;">{{.Password}}</td></tr>
+</table>
+<p style="margin:0 0 20px 0;">Vui lòng đổi mật khẩu ở lần đăng nhập đầu tiên và không chia sẻ mật khẩu này cho người khác.</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+<td style="background-color:#B3262E;border-radius:6px;"><a href="{{.URL}}" style="display:inline-block;padding:12px 24px;color:#FFFFFF;font-size:15px;font-weight:600;text-decoration:none;">Đăng nhập</a></td>
+</tr></table>{{end}}

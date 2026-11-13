@@ -5,11 +5,13 @@ import (
 	"sync"
 )
 
-// Message là email dạng văn bản thuần (UTF-8).
+// Message là email UTF-8. Body là bản văn bản thuần; HTML khác rỗng thì email gửi dạng multipart/alternative
+// (văn bản trước, HTML sau), rỗng thì chỉ có một phần text/plain.
 type Message struct {
 	To      []string
 	Subject string
 	Body    string
+	HTML    string
 }
 
 type Mailer interface {

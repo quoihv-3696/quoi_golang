@@ -38,8 +38,8 @@ func TestAutoReturn_WorkerTxFailureStillMarksEmailed(t *testing.T) {
 	testutil.RequireOK(t, f.db.Model(&models.Application{}).Where("id = ?", f.app.ID).Update("status", models.StatusApproved))
 	n := models.Notification{CitizenID: f.citizen.ID, ApplicationID: &f.app.ID, Type: models.NotificationApproved, Title: "t", Body: "b"}
 	testutil.RequireOK(t, f.db.Create(&n))
-	e := services.NewNotificationEmailer(&mailer.FakeMailer{}, repository.NewApplicationStore(f.db), f.activity)
-	e.SendDecisionAfterCommit(f.citizen, n, &models.StaffAccount{ID: 987654, FullName: "Ma"})
+	e := services.NewNotificationEmailer(services.NewEmailOutbox(&mailer.FakeMailer{}), testAppBaseURL, repository.NewApplicationStore(f.db), f.activity)
+	e.SendDecisionAfterCommit(f.citizen, n, &models.StaffAccount{ID: 987654, FullName: "Ma"}, "HS-1")
 	e.Wait()
 	var got models.Notification
 	testutil.RequireOK(t, f.db.First(&got, n.ID))

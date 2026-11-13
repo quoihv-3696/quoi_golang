@@ -65,7 +65,7 @@ func newSubmitFixture(t *testing.T, maxFileBytes int64) *submitFixture {
 	}
 	fake := &mailer.FakeMailer{}
 	activity := services.NewActivityLogService(repository.NewActivityLogRepository(db))
-	emails := services.NewNotificationEmailer(fake, repository.NewApplicationStore(db), activity)
+	emails := services.NewNotificationEmailer(services.NewEmailOutbox(fake), testAppBaseURL, repository.NewApplicationStore(db), activity)
 
 	t.Cleanup(emails.Wait) // worker email có thể ghi DB (tự trả kết quả): chờ xong trước khi đóng DB
 	dept := testutil.Department(t, db, "TP")

@@ -18,11 +18,12 @@ import (
 type CitizenAdminService struct {
 	store    *repository.CitizenStore
 	activity ActivityRecorder
+	emails   *AccountEmailer // nil → không gửi email tài khoản
 	now      func() time.Time
 }
 
-func NewCitizenAdminService(store *repository.CitizenStore, activity ActivityRecorder) *CitizenAdminService {
-	return &CitizenAdminService{store: store, activity: activity, now: time.Now}
+func NewCitizenAdminService(store *repository.CitizenStore, activity ActivityRecorder, emails *AccountEmailer) *CitizenAdminService {
+	return &CitizenAdminService{store: store, activity: activity, emails: emails, now: time.Now}
 }
 
 func (s *CitizenAdminService) List(ctx context.Context, q dto.CitizenListQuery, p pagination.Page) ([]models.Citizen, int64, error) {
@@ -49,7 +50,8 @@ func (s *CitizenAdminService) Get(ctx context.Context, id uint) (*models.Citizen
 	return citizen, total, open, err
 }
 
-// Create tạo công dân hộ: kiểm như tự đăng ký; tài khoản bị bắt đổi mật khẩu ở lần đăng nhập đầu.
+// Create tạo công dân hộ: kiểm như tự đăng ký; tài khoản bị bắt đổi mật khẩu ở lần đăng nhập đầu. Sau commit xếp
+// email thông tin đăng nhập (không chặn, không làm hỏng việc tạo).
 func (s *CitizenAdminService) Create(ctx context.Context, req dto.RegisterCitizenRequest) (*models.Citizen, error) {
 	normalizeRegister(&req)
 	fields, dob := validateRegister(req, s.now())
@@ -77,6 +79,7 @@ func (s *CitizenAdminService) Create(ctx context.Context, req dto.RegisterCitize
 		return nil, err
 	}
 	s.log(ctx, models.ActionCitizenCreate, citizen, "Tạo tài khoản công dân %s (CCCD %s)")
+	s.emails.SendCitizenCreated(citizen, req.Password)
 	return citizen, nil
 }
 

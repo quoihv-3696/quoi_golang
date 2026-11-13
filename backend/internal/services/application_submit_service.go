@@ -117,7 +117,7 @@ func (s *ApplicationSubmitService) Submit(ctx context.Context, citizen *models.C
 
 	s.activity.Log(ctx, ActivityEntry{Action: models.ActionApplicationSubmit, EntityType: models.EntityApplication,
 		EntityID: result.ID, Description: fmt.Sprintf("Nộp hồ sơ %s (%s)", result.Code, svc.Name)})
-	s.emails.SendAfterCommit(citizenNow, notice)
+	s.emails.SendAfterCommit(citizenNow, notice, result.Code)
 	return result, nil
 }
 
