@@ -622,7 +622,7 @@ export interface paths {
         put?: never;
         /**
          * Duyệt hồ sơ
-         * @description Manager đang giữ hoặc super admin (staff → 403); hồ sơ "Đã tiếp nhận" / "Đang xử lý". note tùy chọn, thành ghi chú kết quả gửi công dân. Hồ sơ chuyển "Đã duyệt"; công dân nhận thông báo và email (nếu bật).
+         * @description Manager đang giữ hoặc super admin (staff → 403); hồ sơ "Đã tiếp nhận" / "Đang xử lý". note tùy chọn, thành ghi chú kết quả gửi công dân. Hồ sơ chuyển "Đã duyệt"; công dân nhận thông báo và email (nếu bật). Email kết quả gửi xong thì hồ sơ tự được trả kết quả (returned_at, ghi vào dòng thời gian); công dân không nhận email thì trả ngay trong lần này.
          */
         post: {
             parameters: {
@@ -723,7 +723,7 @@ export interface paths {
         put?: never;
         /**
          * Tải tài liệu phản hồi cho công dân
-         * @description Chỉ người đang giữ, hồ sơ chưa trả kết quả (mọi trạng thái). Cần ít nhất 1 tệp, tối đa 10 tệp, mỗi tệp ≤ MAX_UPLOAD_MB, chỉ pdf / jpg / png (kiểm theo nội dung). note tùy chọn, tối đa 2000 ký tự, công dân thấy. Công dân xem và tải được ngay. Trả chi tiết hồ sơ mới.
+         * @description Chỉ người đang giữ, và chỉ trước khi quyết định: hồ sơ "Đã tiếp nhận" / "Đang xử lý" / "Yêu cầu bổ sung" (đã duyệt / từ chối thì 409, vì hồ sơ tự trả kết quả sau quyết định). Cần ít nhất 1 tệp, tối đa 10 tệp, mỗi tệp ≤ MAX_UPLOAD_MB, chỉ pdf / jpg / png (kiểm theo nội dung). note tùy chọn, tối đa 2000 ký tự, công dân thấy. Công dân xem và tải được ngay. Trả chi tiết hồ sơ mới.
          */
         post: {
             parameters: {
@@ -1066,7 +1066,7 @@ export interface paths {
         put?: never;
         /**
          * Từ chối hồ sơ
-         * @description Người đang giữ (staff hoặc manager) hoặc super admin; hồ sơ "Đã tiếp nhận" / "Đang xử lý" / "Yêu cầu bổ sung". reason bắt buộc, gửi công dân. Hồ sơ chuyển "Bị từ chối"; công dân nhận thông báo và email (nếu bật).
+         * @description Người đang giữ (staff hoặc manager) hoặc super admin; hồ sơ "Đã tiếp nhận" / "Đang xử lý" / "Yêu cầu bổ sung". reason bắt buộc, gửi công dân. Hồ sơ chuyển "Bị từ chối"; công dân nhận thông báo và email (nếu bật). Email kết quả gửi xong thì hồ sơ tự được trả kết quả (returned_at, ghi vào dòng thời gian); công dân không nhận email thì trả ngay trong lần này.
          */
         post: {
             parameters: {
@@ -1268,7 +1268,7 @@ export interface paths {
         put?: never;
         /**
          * Trả kết quả, đóng hồ sơ
-         * @description Chỉ người đang giữ; hồ sơ "Đã duyệt" / "Bị từ chối". Ghi lúc trả kết quả, sau đó hồ sơ không còn thao tác nào. note tùy chọn, công dân thấy trên dòng thời gian. Không tạo thông báo mới.
+         * @description Dự phòng khi hồ sơ chưa tự trả (email lỗi hoặc chưa gửi xong). Chỉ người đang giữ; hồ sơ "Đã duyệt" / "Bị từ chối" chưa trả (đã trả rồi thì 409). Ghi lúc trả kết quả, sau đó hồ sơ không còn thao tác nào. note tùy chọn, công dân thấy trên dòng thời gian. Không tạo thông báo mới.
          */
         post: {
             parameters: {

@@ -67,7 +67,8 @@ const CONFIG: Record<NoteAction, Config> = {
   },
   reject: {
     title: "Từ chối hồ sơ",
-    description: "Công dân sẽ thấy lý do từ chối. Sau khi từ chối, hồ sơ cần được trả kết quả để đóng.",
+    description:
+      "Công dân sẽ thấy lý do từ chối. Tải tài liệu phản hồi (nếu có) trước khi từ chối: sau khi quyết định, hồ sơ sẽ tự trả kết quả cho công dân.",
     label: "Lý do từ chối",
     required: true,
     submit: "Từ chối hồ sơ",
@@ -79,7 +80,8 @@ const CONFIG: Record<NoteAction, Config> = {
   },
   approve: {
     title: "Duyệt hồ sơ",
-    description: "Hồ sơ được ghi nhận là đã duyệt. Sau đó bạn trả kết quả cho công dân.",
+    description:
+      "Hồ sơ được ghi nhận là đã duyệt. Tải tài liệu phản hồi (nếu có) trước khi duyệt: sau khi quyết định, hồ sơ sẽ tự trả kết quả cho công dân.",
     label: "Ghi chú kết quả (không bắt buộc)",
     required: false,
     submit: "Duyệt hồ sơ",
