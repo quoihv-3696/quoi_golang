@@ -46,10 +46,12 @@ type CitizenResponse struct {
 	CreatedAt          time.Time  `json:"created_at"`
 }
 
+// CitizenLoginResponse: access token cùng refresh token (cookie citizen_refresh, không có trong JSON).
+// token trùng access_token, giữ cho client cũ (deprecated, sẽ bỏ khi frontend chuyển sang access_token).
 type CitizenLoginResponse struct {
-	Token     string          `json:"token" example:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."`
-	ExpiresAt time.Time       `json:"expires_at"`
-	Citizen   CitizenResponse `json:"citizen"`
+	AccessTokenResponse
+	Token   string          `json:"token" example:"eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9..."`
+	Citizen CitizenResponse `json:"citizen"`
 }
 
 func NewCitizenResponse(c *models.Citizen) CitizenResponse {

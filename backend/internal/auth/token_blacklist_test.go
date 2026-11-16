@@ -48,3 +48,50 @@ func TestRedisBlacklist_ReportsRedisErrors(t *testing.T) {
 		t.Error("Redis không chạy: Revoke phải trả lỗi")
 	}
 }
+
+func TestRedisBlacklist_SetAccountCutoff(t *testing.T) {
+	client := testutil.Redis(t)
+	b := auth.NewRedisBlacklist(client)
+	ctx := context.Background()
+	const id = 987654321 // id không trùng tài khoản thật của test khác
+	key := auth.AccountCutoffKey(auth.TokenStaff, id)
+	t.Cleanup(func() { client.Del(ctx, key) })
+
+	if err := b.SetAccountCutoff(ctx, auth.TokenStaff, id, 1_700_000_000_123_456, 15*time.Minute); err != nil {
+		t.Fatal(err)
+	}
+	if key != "auth:revoked-acct:staff:987654321" {
+		t.Errorf("key = %q", key)
+	}
+	if got := client.Get(ctx, key).Val(); got != "1700000000123456" {
+		t.Errorf("giá trị = %q, muốn mốc micro giây", got)
+	}
+	if ttl := client.TTL(ctx, key).Val(); ttl <= 14*time.Minute || ttl > 15*time.Minute {
+		t.Errorf("TTL = %v, muốn ~15m (= ACCESS_TOKEN_TTL)", ttl)
+	}
+}
+
+// Mốc chỉ tăng: ghi 200 rồi 100 vẫn là 200; ghi 300 thì lên 300 và TTL được đặt lại.
+func TestRedisBlacklist_SetAccountCutoffOnlyRaises(t *testing.T) {
+	client := testutil.Redis(t)
+	b := auth.NewRedisBlacklist(client)
+	ctx := context.Background()
+	const id = 987654322
+	key := auth.AccountCutoffKey(auth.TokenCitizen, id)
+	t.Cleanup(func() { client.Del(ctx, key) })
+
+	for _, step := range []struct {
+		write int64
+		want  string
+	}{{200, "200"}, {100, "200"}, {200, "200"}, {300, "300"}} {
+		if err := b.SetAccountCutoff(ctx, auth.TokenCitizen, id, step.write, 15*time.Minute); err != nil {
+			t.Fatal(err)
+		}
+		if got := client.Get(ctx, key).Val(); got != step.want {
+			t.Fatalf("sau khi ghi %d: giá trị = %q, muốn %q", step.write, got, step.want)
+		}
+	}
+	if ttl := client.TTL(ctx, key).Val(); ttl <= 14*time.Minute || ttl > 15*time.Minute {
+		t.Errorf("TTL = %v, muốn ~15m", ttl)
+	}
+}

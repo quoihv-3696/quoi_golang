@@ -9,11 +9,11 @@ import (
 )
 
 // registerAccountRoutes: quản lý tài khoản công dân và cán bộ, chỉ super admin.
-func registerAccountRoutes(superAdmin *echo.Group, deps Deps, activity *services.ActivityLogService) {
+func registerAccountRoutes(superAdmin *echo.Group, deps Deps, activity *services.ActivityLogService, revoker *services.AccountSessionRevoker) {
 	citizens := handlers.NewAdminCitizenHandler(
-		services.NewCitizenAdminService(repository.NewCitizenStore(deps.DB), activity, deps.AccountEmails))
+		services.NewCitizenAdminService(repository.NewCitizenStore(deps.DB), activity, deps.AccountEmails, revoker))
 	staff := handlers.NewAdminStaffAccountHandler(
-		services.NewStaffAccountAdminService(repository.NewDepartmentStore(deps.DB), activity, deps.AccountEmails))
+		services.NewStaffAccountAdminService(repository.NewDepartmentStore(deps.DB), activity, deps.AccountEmails, revoker))
 
 	superAdmin.GET("/citizens", citizens.List)
 	superAdmin.POST("/citizens", citizens.Create)

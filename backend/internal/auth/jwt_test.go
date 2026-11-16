@@ -1,6 +1,7 @@
 package auth_test
 
 import (
+	"crypto/ed25519"
 	"errors"
 	"strings"
 	"testing"
@@ -11,11 +12,18 @@ import (
 	"github.com/awesome-academy/quoi_golang/backend/internal/auth"
 )
 
-const testSecret = "test-secret-at-least-32-characters-long"
-
-func newJWT(t *testing.T, ttl time.Duration) *auth.JWT {
+func newKey(t *testing.T) ed25519.PrivateKey {
 	t.Helper()
-	j, err := auth.NewJWT(testSecret, ttl)
+	priv, _, err := auth.GenerateKeyPair()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return priv
+}
+
+func newJWT(t *testing.T, key ed25519.PrivateKey, ttl time.Duration) *auth.JWT {
+	t.Helper()
+	j, err := auth.NewJWT(key, ttl)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -23,7 +31,7 @@ func newJWT(t *testing.T, ttl time.Duration) *auth.JWT {
 }
 
 func TestJWT_SignAndParseRoundTrip(t *testing.T) {
-	j := newJWT(t, auth.TokenTTL)
+	j := newJWT(t, newKey(t), auth.DefaultAccessTTL)
 	token, claims, err := j.Sign(42, auth.TokenCitizen, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -35,8 +43,11 @@ func TestJWT_SignAndParseRoundTrip(t *testing.T) {
 	if id, _ := got.AccountID(); id != 42 || got.Type != auth.TokenCitizen || got.ID != claims.ID || got.ID == "" {
 		t.Errorf("claims = %+v, muốn sub 42, typ citizen, jti %q", got, claims.ID)
 	}
-	if ttl := time.Until(got.ExpiresAt.Time); ttl < auth.TokenTTL-time.Minute || ttl > auth.TokenTTL {
-		t.Errorf("hạn dùng còn %v, muốn ~%v", ttl, auth.TokenTTL)
+	if ttl := time.Until(got.ExpiresAt.Time); ttl < auth.DefaultAccessTTL-time.Minute || ttl > auth.DefaultAccessTTL {
+		t.Errorf("hạn dùng còn %v, muốn ~%v", ttl, auth.DefaultAccessTTL)
+	}
+	if j.TTL() != auth.DefaultAccessTTL {
+		t.Errorf("TTL() = %v, muốn %v", j.TTL(), auth.DefaultAccessTTL)
 	}
 
 	_, other, err := j.Sign(42, auth.TokenCitizen, nil)
@@ -46,40 +57,37 @@ func TestJWT_SignAndParseRoundTrip(t *testing.T) {
 }
 
 func TestJWT_RejectsBadTokens(t *testing.T) {
-	j := newJWT(t, time.Hour)
+	key := newKey(t)
+	j := newJWT(t, key, time.Hour)
 	good, _, err := j.Sign(1, auth.TokenCitizen, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	expired, _, err := newJWT(t, -time.Minute).Sign(1, auth.TokenCitizen, nil)
+	expired, _, err := newJWT(t, key, -time.Minute).Sign(1, auth.TokenCitizen, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	otherSecret, err := auth.NewJWT(strings.Repeat("x", 32), time.Hour)
-	if err != nil {
-		t.Fatal(err)
+	forged, _, _ := newJWT(t, newKey(t), time.Hour).Sign(1, auth.TokenCitizen, nil)
+	exp := time.Now().Add(time.Hour).Unix()
+	signWith := func(method jwt.SigningMethod, claims jwt.MapClaims, k any) string {
+		token, err := jwt.NewWithClaims(method, claims).SignedString(k)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return token
 	}
-	forged, _, _ := otherSecret.Sign(1, auth.TokenCitizen, nil)
+	valid := func() jwt.MapClaims { return jwt.MapClaims{"sub": "1", "typ": "citizen", "jti": "x", "exp": exp} }
 	// alg none: không có chữ ký, phải bị từ chối dù payload hợp lệ.
-	none, _ := jwt.NewWithClaims(jwt.SigningMethodNone, jwt.MapClaims{
-		"sub": "1", "typ": "citizen", "jti": "x", "exp": time.Now().Add(time.Hour).Unix(),
-	}).SignedString(jwt.UnsafeAllowNoneSignatureType)
-	// HS384 cùng secret: chỉ nhận HS256.
-	hs384, _ := jwt.NewWithClaims(jwt.SigningMethodHS384, jwt.MapClaims{
-		"sub": "1", "typ": "citizen", "jti": "x", "exp": time.Now().Add(time.Hour).Unix(),
-	}).SignedString([]byte(testSecret))
-	noJTI, _ := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
-		"sub": "1", "typ": "citizen", "exp": time.Now().Add(time.Hour).Unix(),
-	}).SignedString([]byte(testSecret))
-	noExp, _ := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
-		"sub": "1", "typ": "citizen", "jti": "x",
-	}).SignedString([]byte(testSecret))
-	unknownType, _ := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
-		"sub": "1", "typ": "admin", "jti": "x", "exp": time.Now().Add(time.Hour).Unix(),
-	}).SignedString([]byte(testSecret))
+	none := signWith(jwt.SigningMethodNone, valid(), jwt.UnsafeAllowNoneSignatureType)
+	// Token HS256 của bản cũ (ký bằng secret chung) không còn hợp lệ, kể cả khi ai đó dùng chính khóa công khai làm secret.
+	hs256 := signWith(jwt.SigningMethodHS256, valid(), []byte("test-secret-at-least-32-characters-long"))
+	hs256PubKey := signWith(jwt.SigningMethodHS256, valid(), []byte(key.Public().(ed25519.PublicKey)))
+	noJTI := signWith(jwt.SigningMethodEdDSA, jwt.MapClaims{"sub": "1", "typ": "citizen", "exp": exp}, key)
+	noExp := signWith(jwt.SigningMethodEdDSA, jwt.MapClaims{"sub": "1", "typ": "citizen", "jti": "x"}, key)
+	unknownType := signWith(jwt.SigningMethodEdDSA, jwt.MapClaims{"sub": "1", "typ": "admin", "jti": "x", "exp": exp}, key)
 
 	cases := map[string]string{
-		"hết hạn": expired, "sai secret": forged, "alg none": none, "HS384": hs384,
+		"hết hạn": expired, "sai khóa": forged, "alg none": none, "HS256 cũ": hs256, "HS256 bằng khóa công khai": hs256PubKey,
 		"thiếu jti": noJTI, "thiếu exp": noExp, "typ lạ": unknownType, "sửa payload": good[:len(good)-2] + "xx", "rác": "abc.def.ghi",
 	}
 	for name, token := range cases {
@@ -89,16 +97,18 @@ func TestJWT_RejectsBadTokens(t *testing.T) {
 	}
 }
 
-func TestNewJWT_RequiresLongSecret(t *testing.T) {
-	if _, err := auth.NewJWT(strings.Repeat("k", 31), time.Hour); err == nil {
-		t.Error("secret 31 byte phải bị từ chối")
+func TestNewJWT_RequiresValidPrivateKey(t *testing.T) {
+	for name, key := range map[string]ed25519.PrivateKey{"nil": nil, "ngắn": make(ed25519.PrivateKey, 31)} {
+		if _, err := auth.NewJWT(key, time.Hour); !errors.Is(err, auth.ErrInvalidPrivateKey) {
+			t.Errorf("khóa %s: err = %v, muốn ErrInvalidPrivateKey", name, err)
+		}
 	}
 }
 
 // Token mang mốc đổi mật khẩu lúc ký (pwv, micro giây): còn hiệu lực chỉ khi mốc hiện tại của tài khoản vẫn đúng mốc đó.
 // Đổi lần nữa (dù chỉ sau 1µs) thì bị thu hồi, không phụ thuộc token ký trước hay sau lần đổi.
 func TestClaims_RevokedByPasswordChange(t *testing.T) {
-	j := newJWT(t, time.Hour)
+	j := newJWT(t, newKey(t), time.Hour)
 	changedAt := time.Date(2026, 10, 28, 10, 0, 5, 123_456_000, time.UTC)
 	at := func(d time.Duration) *time.Time {
 		v := changedAt.Add(d)
@@ -135,20 +145,17 @@ func TestClaims_RevokedByPasswordChange(t *testing.T) {
 	}
 }
 
-// Ký tự cuối của chữ ký HS256 (base64url) có 2 bit thừa: sửa các bit đó không được ra một token khác vẫn hợp lệ.
+// Chữ ký Ed25519 dài 64 byte: ký tự cuối của base64url có 4 bit thừa. Sửa các bit đó không được ra một token khác vẫn hợp lệ.
 func TestJWT_RejectsSignatureWithNonZeroPaddingBits(t *testing.T) {
-	j, err := auth.NewJWT(testSecret, time.Hour)
-	if err != nil {
-		t.Fatal(err)
-	}
+	j := newJWT(t, newKey(t), time.Hour)
 	token, _, err := j.Sign(1, auth.TokenStaff, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
 	last := strings.IndexByte(alphabet, token[len(token)-1])
-	for bits := range 4 {
-		variant := last&^3 | bits
+	for bits := range 16 {
+		variant := last&^15 | bits
 		if variant == last {
 			continue
 		}

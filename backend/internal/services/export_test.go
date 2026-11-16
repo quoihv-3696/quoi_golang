@@ -18,3 +18,8 @@ var (
 func SetWorkflowTxTimeout(s *ApplicationWorkflowService, d time.Duration) {
 	s.txTimeout = d
 }
+
+// SetRefreshSessionClock thay đồng hồ của RefreshSessionService để test hạn token / dọn family mà không phải chờ.
+func SetRefreshSessionClock(s *RefreshSessionService, now func() time.Time) {
+	s.now = now
+}

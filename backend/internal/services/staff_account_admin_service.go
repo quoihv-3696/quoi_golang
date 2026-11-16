@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/awesome-academy/quoi_golang/backend/internal/apperr"
+	"github.com/awesome-academy/quoi_golang/backend/internal/auth"
 	"github.com/awesome-academy/quoi_golang/backend/internal/dto"
 	"github.com/awesome-academy/quoi_golang/backend/internal/models"
 	"github.com/awesome-academy/quoi_golang/backend/internal/pagination"
@@ -19,11 +20,14 @@ type StaffAccountAdminService struct {
 	store    *repository.DepartmentStore
 	activity ActivityRecorder
 	emails   *AccountEmailer // nil → không gửi email tài khoản
-	now      func() time.Time
+	// revoker thu hồi mọi phiên của cán bộ sau khi khóa / mở khóa / cấp lại mật khẩu / xóa.
+	revoker *AccountSessionRevoker
+	now     func() time.Time
 }
 
-func NewStaffAccountAdminService(store *repository.DepartmentStore, activity ActivityRecorder, emails *AccountEmailer) *StaffAccountAdminService {
-	return &StaffAccountAdminService{store: store, activity: activity, emails: emails, now: time.Now}
+func NewStaffAccountAdminService(store *repository.DepartmentStore, activity ActivityRecorder, emails *AccountEmailer,
+	revoker *AccountSessionRevoker) *StaffAccountAdminService {
+	return &StaffAccountAdminService{store: store, activity: activity, emails: emails, revoker: revoker, now: time.Now}
 }
 
 func (s *StaffAccountAdminService) List(ctx context.Context, q dto.StaffAccountListQuery, p pagination.Page) ([]repository.StaffAccountRow, int64, error) {
@@ -55,6 +59,7 @@ func (s *StaffAccountAdminService) Unlock(ctx context.Context, id uint) error {
 func (s *StaffAccountAdminService) setStatus(ctx context.Context, id uint, status models.AccountStatus, action, format string) error {
 	var staff *models.StaffAccount
 	var changed bool
+	revokedAt := revokedAtFor(status, s.now())
 	err := s.store.Transaction(ctx, func(tx *repository.DepartmentStore) error {
 		var last bool
 		var err error
@@ -68,11 +73,12 @@ func (s *StaffAccountAdminService) setStatus(ctx context.Context, id uint, statu
 			return apperr.Conflict(msgLastSuperAdmin)
 		}
 		changed = true
-		return tx.Staff.SetStatus(ctx, id, status, revokedAtFor(status, s.now()))
+		return tx.Staff.SetStatus(ctx, id, status, revokedAt)
 	})
 	if err != nil || !changed {
 		return err
 	}
+	revokeAfterStatusChange(ctx, s.revoker, auth.TokenStaff, id, revokedAt)
 	s.log(ctx, action, staff, format, staff.FullName, staff.Email)
 	return nil
 }
@@ -93,9 +99,11 @@ func (s *StaffAccountAdminService) ResetPassword(ctx context.Context, actorID, i
 		return notFoundAs(err, msgStaffNotFound)
 	}
 	// Cắt về micro giây như timestamptz: pwv của token phải khớp đúng mốc đọc lại từ DB.
-	if err := s.store.Staff.ResetPassword(ctx, id, hash, s.now().Truncate(time.Microsecond)); err != nil {
+	changedAt := s.now().Truncate(time.Microsecond)
+	if err := s.store.Staff.ResetPassword(ctx, id, hash, changedAt); err != nil {
 		return notFoundAs(err, msgStaffNotFound)
 	}
+	s.revoker.RevokeAll(ctx, auth.TokenStaff, id, changedAt.UnixMicro())
 	s.log(ctx, models.ActionStaffAccountReset, staff, "Cấp lại mật khẩu cho cán bộ %s (%s)", staff.FullName, staff.Email)
 	return nil
 }

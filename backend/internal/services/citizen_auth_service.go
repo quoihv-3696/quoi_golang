@@ -22,17 +22,16 @@ const msgBadCredentials = "Số CCCD hoặc mật khẩu không đúng"
 const msgContactTaken = "Thông tin đã được dùng cho tài khoản khác"
 
 type CitizenAuthService struct {
-	citizens  *repository.CitizenRepository
-	jwt       *auth.JWT
-	blacklist auth.TokenBlacklist
-	throttle  auth.LoginThrottle
-	activity  ActivityRecorder
-	now       func() time.Time
+	citizens *repository.CitizenRepository
+	sessions *RefreshSessionService
+	throttle auth.LoginThrottle
+	activity ActivityRecorder
+	now      func() time.Time
 }
 
-func NewCitizenAuthService(citizens *repository.CitizenRepository, jwt *auth.JWT, blacklist auth.TokenBlacklist,
+func NewCitizenAuthService(citizens *repository.CitizenRepository, sessions *RefreshSessionService,
 	throttle auth.LoginThrottle, activity ActivityRecorder) *CitizenAuthService {
-	return &CitizenAuthService{citizens: citizens, jwt: jwt, blacklist: blacklist, throttle: throttle, activity: activity, now: time.Now}
+	return &CitizenAuthService{citizens: citizens, sessions: sessions, throttle: throttle, activity: activity, now: time.Now}
 }
 
 // Register tạo tài khoản công dân tự đăng ký (không bắt đổi mật khẩu, nhận email thông báo).
@@ -111,10 +110,9 @@ func takenContactsError(taken repository.TakenContacts) error {
 	return apperr.ConflictFields(msgContactTaken, fields)
 }
 
-// LoginResult là token vừa cấp kèm tài khoản đăng nhập.
+// LoginResult là phiên vừa cấp (access + refresh token) kèm tài khoản đăng nhập.
 type LoginResult struct {
-	Token   string
-	Claims  *auth.Claims
+	*Session
 	Citizen *models.Citizen
 }
 
@@ -152,9 +150,9 @@ func (s *CitizenAuthService) Login(ctx context.Context, req dto.LoginCitizenRequ
 	if err := resetAttempts(ctx, s.throttle, key); err != nil {
 		return nil, err
 	}
-	token, claims, err := s.jwt.Sign(citizen.ID, auth.TokenCitizen, citizen.PasswordChangedAt)
+	session, err := s.sessions.Issue(ctx, auth.TokenCitizen, citizen.ID, citizen.PasswordChangedAt)
 	if err != nil {
-		return nil, fmt.Errorf("ký token: %w", err)
+		return nil, err
 	}
 	now := s.now()
 	if err := s.citizens.UpdateLastLogin(ctx, citizen.ID, now); err != nil {
@@ -163,25 +161,30 @@ func (s *CitizenAuthService) Login(ctx context.Context, req dto.LoginCitizenRequ
 	citizen.LastLoginAt = &now
 	s.activity.Log(ctx, accountEntry(models.ActionAuthLogin, models.ActorCitizen, models.EntityCitizen, citizen.ID,
 		citizen.FullName, "Công dân đăng nhập"))
-	return &LoginResult{Token: token, Claims: claims, Citizen: citizen}, nil
+	return &LoginResult{Session: session, Citizen: citizen}, nil
 }
 
-// Logout chặn token hiện tại tới khi nó hết hạn rồi ghi log; tên lấy cả khi tài khoản đã bị xóa (vẫn được đăng xuất).
-func (s *CitizenAuthService) Logout(ctx context.Context, claims *auth.Claims) error {
-	if err := revokeToken(ctx, s.blacklist, claims); err != nil {
-		return err
+// Logout thu hồi phiên (refresh token và access token nếu có) rồi ghi log; luôn thành công: bước nào lỗi thì chỉ ghi log
+// lỗi, không để người dùng kẹt ở trạng thái "không đăng xuất được". Tên lấy cả khi tài khoản đã bị xóa.
+func (s *CitizenAuthService) Logout(ctx context.Context, accessToken, refreshToken string) {
+	id := s.sessions.Logout(ctx, auth.TokenCitizen, accessToken, refreshToken)
+	if id == 0 {
+		return
 	}
-	id, _ := claims.AccountID() // tokenSession đã kiểm sub hợp lệ
-	// Không đọc được tên thì vẫn ghi log với actor_type + actor_id, đăng xuất đã xong nên không báo lỗi.
+	// Không đọc được tên thì vẫn ghi log với actor_type + actor_id.
 	name, _ := s.citizens.NameByID(ctx, id)
 	s.activity.Log(ctx, accountEntry(models.ActionAuthLogout, models.ActorCitizen, models.EntityCitizen, id, name,
 		"Công dân đăng xuất"))
-	return nil
+}
+
+// Refresh đổi refresh token lấy cặp token mới (xem RefreshSessionService.Rotate).
+func (s *CitizenAuthService) Refresh(ctx context.Context, refreshToken string) (*Session, error) {
+	return s.sessions.Rotate(ctx, auth.TokenCitizen, refreshToken)
 }
 
 // ChangePassword đổi mật khẩu của công dân đang đăng nhập và cấp token mới; mọi token cũ bị thu hồi.
-func (s *CitizenAuthService) ChangePassword(ctx context.Context, citizen *models.Citizen, req dto.ChangePasswordRequest) (*TokenResult, error) {
-	res, err := changePassword(ctx, s.jwt, s.throttle, s.now, auth.TokenCitizen, citizen.ID, citizen.PasswordHash, req, s.citizens.UpdatePassword)
+func (s *CitizenAuthService) ChangePassword(ctx context.Context, citizen *models.Citizen, req dto.ChangePasswordRequest) (*Session, error) {
+	res, err := changePassword(ctx, s.sessions, s.throttle, s.now, auth.TokenCitizen, citizen.ID, citizen.PasswordHash, req, s.citizens.UpdatePassword)
 	if err != nil {
 		return nil, err
 	}

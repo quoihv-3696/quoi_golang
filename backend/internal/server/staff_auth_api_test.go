@@ -1,11 +1,15 @@
 package server_test
 
 import (
+	"bytes"
+	"log/slog"
 	"net/http"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/redis/go-redis/v9"
 	"gorm.io/gorm"
 
 	"github.com/awesome-academy/quoi_golang/backend/internal/auth"
@@ -35,7 +39,7 @@ func TestStaffAuthAPI_LoginSetsCookieAndMeAcceptsCookieOrBearer(t *testing.T) {
 	if cookie == nil || cookie.Value != token || !cookie.HttpOnly || cookie.SameSite != http.SameSiteStrictMode || cookie.Path != "/" || cookie.Secure {
 		t.Fatalf("cookie admin_token = %+v", cookie)
 	}
-	if ttl := time.Duration(cookie.MaxAge) * time.Second; ttl < auth.TokenTTL-time.Minute || ttl > auth.TokenTTL {
+	if ttl := time.Duration(cookie.MaxAge) * time.Second; ttl < auth.DefaultAccessTTL-time.Minute || ttl > auth.DefaultAccessTTL {
 		t.Errorf("cookie MaxAge = %v, muốn bằng hạn token (7 ngày)", ttl)
 	}
 
@@ -61,7 +65,7 @@ func TestStaffAuthAPI_RejectsInvalidSessions(t *testing.T) {
 	citizenToken, citizenID := s.registerAndLogin(t)
 	createStaff(t, s.db, "can.bo@dvc.local", models.RoleStaff, func(st *models.StaffAccount) { st.ID = citizenID })
 	staffToken := s.staffToken(t, "can.bo@dvc.local")
-	expiredJWT, err := auth.NewJWT(testJWTSecret, -time.Minute)
+	expiredJWT, err := auth.NewJWT(testutil.JWTKey(t), -time.Minute)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -110,10 +114,10 @@ func TestStaffAuthAPI_LogoutLockedAndDeleted(t *testing.T) {
 	if res := testutil.Do(t, s.e, http.MethodGet, "/api/admin/me", testutil.WithCookie(auth.AdminCookie, token)); res.Status != http.StatusUnauthorized {
 		t.Errorf("token đã đăng xuất: %d; muốn 401", res.Status)
 	}
-	// Đăng xuất lần nữa bằng token đã chết: 401 nhưng vẫn xóa cookie, trình duyệt không giữ cookie chết 7 ngày.
+	// Đăng xuất lần nữa bằng token đã chết: vẫn 204 và xóa cookie, trình duyệt không giữ cookie chết 7 ngày.
 	res = testutil.Do(t, s.e, http.MethodPost, "/api/admin/auth/logout", testutil.WithCookie(auth.AdminCookie, token))
-	if c := adminCookie(res); res.Status != http.StatusUnauthorized || c == nil || c.MaxAge >= 0 {
-		t.Errorf("đăng xuất bằng token đã chết = %d, cookie = %+v; muốn 401 kèm xóa cookie", res.Status, c)
+	if c := adminCookie(res); res.Status != http.StatusNoContent || c == nil || c.MaxAge >= 0 {
+		t.Errorf("đăng xuất bằng token đã chết = %d, cookie = %+v; muốn 204 kèm xóa cookie", res.Status, c)
 	}
 
 	token = s.staffToken(t, "can.bo@dvc.local")
@@ -144,5 +148,39 @@ func TestStaffAuthAPI_MeQueriesStaffOnce(t *testing.T) {
 	}
 	if n := queries.Load(); n != 1 {
 		t.Errorf("GET /api/admin/me chạy %d query, muốn 1", n)
+	}
+}
+
+// Đăng xuất của cán bộ luôn 204 kể cả khi Redis sập: lỗi chỉ nằm trong log ERROR, cookie bị xóa và refresh token của
+// family vẫn bị thu hồi trong DB.
+func TestStaffAuthAPI_LogoutWhenRedisDownStill204AndLogsError(t *testing.T) {
+	down := auth.NewRedisBlacklist(redis.NewClient(&redis.Options{Addr: "127.0.0.1:1", DialTimeout: 200 * time.Millisecond}))
+	s := newAuthServer(t, down)
+	createStaff(t, s.db, "can.bo@dvc.local", models.RoleStaff, nil)
+	login := s.loginStaff(t, "can.bo@dvc.local", staffPassword)
+	if login.Status != http.StatusOK {
+		t.Fatalf("đăng nhập: %d %s", login.Status, login.Body)
+	}
+	refresh := refreshCookieValue(t, login, auth.AdminRefreshCookie)
+
+	var logs bytes.Buffer
+	prev := slog.Default()
+	slog.SetDefault(slog.New(slog.NewJSONHandler(&logs, nil)))
+	t.Cleanup(func() { slog.SetDefault(prev) })
+	res := testutil.Do(t, s.e, http.MethodPost, "/api/admin/auth/logout", testutil.WithBearer(login.JSON["token"].(string)),
+		testutil.WithCookie(auth.AdminRefreshCookie, refresh))
+	if c := cookieNamed(res, auth.AdminRefreshCookie); res.Status != http.StatusNoContent || c == nil || c.MaxAge >= 0 {
+		t.Fatalf("đăng xuất khi Redis sập = %d %s, cookie = %+v; muốn 204 và xóa cookie refresh", res.Status, res.Body, c)
+	}
+	if !strings.Contains(logs.String(), `"level":"ERROR"`) || !strings.Contains(logs.String(), "connection refused") {
+		t.Errorf("log phải ở mức ERROR và có lỗi Redis gốc: %s", logs.String())
+	}
+	if strings.Contains(logs.String(), refresh) {
+		t.Error("log không được chứa refresh token thô")
+	}
+	var active int64
+	s.db.Model(&models.RefreshToken{}).Where("revoked_at IS NULL").Count(&active)
+	if active != 0 {
+		t.Errorf("còn %d refresh token chưa thu hồi, muốn 0", active)
 	}
 }

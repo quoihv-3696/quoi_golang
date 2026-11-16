@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/awesome-academy/quoi_golang/backend/internal/apperr"
+	"github.com/awesome-academy/quoi_golang/backend/internal/auth"
 	"github.com/awesome-academy/quoi_golang/backend/internal/models"
 	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
 )
@@ -51,6 +52,7 @@ func (s *StaffAccountAdminService) Delete(ctx context.Context, actorID, id uint)
 	if err != nil {
 		return err
 	}
+	s.revoker.RevokeAllNow(ctx, auth.TokenStaff, id)
 	s.log(ctx, models.ActionStaffAccountDelete, staff, "Xóa tài khoản cán bộ %s (%s)", staff.FullName, staff.Email)
 	return nil
 }

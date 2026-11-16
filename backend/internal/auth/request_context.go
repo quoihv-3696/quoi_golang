@@ -9,6 +9,7 @@ type requestContextKey int
 const (
 	actorContextKey requestContextKey = iota
 	clientIPContextKey
+	userAgentContextKey
 )
 
 // WithActor gắn tài khoản đang thao tác vào ctx; middleware xác thực gọi qua SetActor.
@@ -31,4 +32,15 @@ func WithClientIP(ctx context.Context, ip string) context.Context {
 func ClientIP(ctx context.Context) string {
 	ip, _ := ctx.Value(clientIPContextKey).(string)
 	return ip
+}
+
+// WithUserAgent gắn User-Agent của client vào ctx để service ghi vào refresh token (nhận diện thiết bị khi điều tra).
+func WithUserAgent(ctx context.Context, ua string) context.Context {
+	return context.WithValue(ctx, userAgentContextKey, ua)
+}
+
+// UserAgent lấy User-Agent của request; rỗng khi ctx không đi qua middleware của server.
+func UserAgent(ctx context.Context) string {
+	ua, _ := ctx.Value(userAgentContextKey).(string)
+	return ua
 }

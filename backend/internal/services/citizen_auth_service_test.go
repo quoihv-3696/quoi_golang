@@ -22,7 +22,9 @@ type fixture struct {
 	db       *gorm.DB
 	jwt      *auth.JWT
 	svc      *services.CitizenAuthService
-	bl       auth.TokenBlacklist
+	sessions *services.RefreshSessionService
+	revoker  *services.AccountSessionRevoker
+	bl       *auth.RedisBlacklist
 	throttle auth.LoginThrottle
 	activity *services.ActivityLogService
 }
@@ -33,15 +35,13 @@ const testIP = "203.0.113.10"
 func newFixture(t *testing.T) fixture {
 	t.Helper()
 	db := testutil.DB(t)
-	jwt, err := auth.NewJWT("test-secret-at-least-32-characters-long", auth.TokenTTL)
-	if err != nil {
-		t.Fatal(err)
-	}
 	rdb := testutil.Redis(t)
 	bl, throttle := auth.NewRedisBlacklist(rdb), testutil.LoginThrottle(t, rdb)
 	activity := services.NewActivityLogService(repository.NewActivityLogRepository(db))
-	svc := services.NewCitizenAuthService(repository.NewCitizenRepository(db), jwt, bl, throttle, activity)
-	return fixture{db: db, jwt: jwt, svc: svc, bl: bl, throttle: throttle, activity: activity}
+	stack := newSessionStack(t, db, bl, activity)
+	svc := services.NewCitizenAuthService(repository.NewCitizenRepository(db), stack.sessions, throttle, activity)
+	return fixture{db: db, jwt: stack.jwt, svc: svc, sessions: stack.sessions, revoker: stack.revoker, bl: bl, throttle: throttle,
+		activity: activity}
 }
 
 func validRegister() dto.RegisterCitizenRequest {
@@ -204,7 +204,7 @@ func TestLogin_CredentialsLockAndLastLogin(t *testing.T) {
 	wantAppErr(t, err, 401) // sai mật khẩu thì không lộ là tài khoản đang bị khóa
 }
 
-func TestLogout_RevokesToken(t *testing.T) {
+func TestLogout_RevokesAccessAndRefreshTokens(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
 	if _, err := f.svc.Register(ctx, validRegister()); err != nil {
@@ -214,11 +214,16 @@ func TestLogout_RevokesToken(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := f.svc.Logout(ctx, res.Claims); err != nil {
-		t.Fatal(err)
-	}
+	f.svc.Logout(ctx, res.Token, res.RefreshToken)
 	if revoked, err := f.bl.IsRevoked(ctx, res.Claims.ID); err != nil || !revoked {
 		t.Errorf("sau đăng xuất jti phải nằm trong blacklist: revoked=%v err=%v", revoked, err)
+	}
+	_, err = f.svc.Refresh(ctx, res.RefreshToken)
+	wantAppErr(t, err, 401)
+	var logouts int64
+	f.db.Model(&models.ActivityLog{}).Where("action = ? AND actor_id = ?", models.ActionAuthLogout, res.Citizen.ID).Count(&logouts)
+	if logouts != 1 {
+		t.Errorf("số dòng auth.logout = %d, muốn 1", logouts)
 	}
 }
 
@@ -257,8 +262,9 @@ func TestRegister_ConcurrentDuplicateStillNamesFields(t *testing.T) {
 	}
 }
 
-// Redis lỗi khi đăng xuất: không được báo thành công (token vẫn dùng được), trả 503 để người dùng thử lại.
-func TestLogout_BlacklistDownReturns503(t *testing.T) {
+// Redis lỗi khi đăng xuất: Logout không có lỗi để trả (handler luôn 204); refresh token vẫn bị thu hồi trong DB và
+// auth.logout vẫn được ghi, chỉ jti của access token chưa vào blacklist (access token tự hết hạn).
+func TestLogout_BlacklistDownStillRevokesRefreshToken(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
 	if _, err := f.svc.Register(ctx, validRegister()); err != nil {
@@ -270,16 +276,21 @@ func TestLogout_BlacklistDownReturns503(t *testing.T) {
 	}
 	down := redis.NewClient(&redis.Options{Addr: "127.0.0.1:1", DialTimeout: 200 * time.Millisecond, MaxRetries: -1})
 	t.Cleanup(func() { _ = down.Close() })
-	svc := services.NewCitizenAuthService(repository.NewCitizenRepository(f.db), f.jwt, auth.NewRedisBlacklist(down), f.throttle, f.activity)
+	stack := newSessionStack(t, f.db, auth.NewRedisBlacklist(down), f.activity)
+	svc := services.NewCitizenAuthService(repository.NewCitizenRepository(f.db), stack.sessions, f.throttle, f.activity)
 
-	wantAppErr(t, svc.Logout(ctx, res.Claims), 503)
+	svc.Logout(ctx, res.Token, res.RefreshToken)
 	if revoked, err := f.bl.IsRevoked(ctx, res.Claims.ID); err != nil || revoked {
-		t.Errorf("Redis lỗi thì token chưa bị thu hồi: revoked = %v, err = %v", revoked, err)
+		t.Errorf("Redis lỗi thì jti chưa vào blacklist: revoked = %v, err = %v", revoked, err)
 	}
-	// Chưa đăng xuất được thì không ghi auth.logout.
+	var active int64
+	f.db.Model(&models.RefreshToken{}).Where("account_id = ? AND revoked_at IS NULL", res.Citizen.ID).Count(&active)
+	if active != 0 {
+		t.Errorf("còn %d refresh token chưa thu hồi sau đăng xuất", active)
+	}
 	var logouts int64
 	f.db.Model(&models.ActivityLog{}).Where("action = ?", models.ActionAuthLogout).Count(&logouts)
-	if logouts != 0 {
-		t.Errorf("đăng xuất lỗi 503 vẫn ghi %d dòng auth.logout", logouts)
+	if logouts != 1 {
+		t.Errorf("số dòng auth.logout = %d, muốn 1", logouts)
 	}
 }

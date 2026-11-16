@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/awesome-academy/quoi_golang/backend/internal/apperr"
+	"github.com/awesome-academy/quoi_golang/backend/internal/auth"
 	"github.com/awesome-academy/quoi_golang/backend/internal/dto"
 	"github.com/awesome-academy/quoi_golang/backend/internal/models"
 	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
@@ -26,6 +27,7 @@ func (s *CitizenAdminService) Unlock(ctx context.Context, id uint) error {
 func (s *CitizenAdminService) setStatus(ctx context.Context, id uint, status models.AccountStatus, action, format string) error {
 	var citizen *models.Citizen
 	var changed bool
+	revokedAt := revokedAtFor(status, s.now())
 	err := s.store.Transaction(ctx, func(tx *repository.CitizenStore) error {
 		var err error
 		if citizen, err = lockCitizen(ctx, tx, id); err != nil {
@@ -35,11 +37,12 @@ func (s *CitizenAdminService) setStatus(ctx context.Context, id uint, status mod
 			return nil
 		}
 		changed = true
-		return tx.Citizens.SetStatus(ctx, id, status, revokedAtFor(status, s.now()))
+		return tx.Citizens.SetStatus(ctx, id, status, revokedAt)
 	})
 	if err != nil || !changed {
 		return err
 	}
+	revokeAfterStatusChange(ctx, s.revoker, auth.TokenCitizen, id, revokedAt)
 	s.log(ctx, action, citizen, format)
 	return nil
 }
@@ -56,9 +59,11 @@ func (s *CitizenAdminService) ResetPassword(ctx context.Context, id uint, req dt
 		return err
 	}
 	// Cắt về micro giây như timestamptz: pwv của token phải khớp đúng mốc đọc lại từ DB.
-	if err := s.store.Citizens.ResetPassword(ctx, id, hash, s.now().Truncate(time.Microsecond)); err != nil {
+	changedAt := s.now().Truncate(time.Microsecond)
+	if err := s.store.Citizens.ResetPassword(ctx, id, hash, changedAt); err != nil {
 		return notFoundAs(err, msgCitizenNotFound)
 	}
+	s.revoker.RevokeAll(ctx, auth.TokenCitizen, id, changedAt.UnixMicro())
 	s.log(ctx, models.ActionCitizenPasswordReset, citizen, "Cấp lại mật khẩu cho công dân %s (CCCD %s)")
 	return nil
 }
@@ -83,6 +88,7 @@ func (s *CitizenAdminService) Delete(ctx context.Context, id uint) error {
 	if err != nil {
 		return err
 	}
+	s.revoker.RevokeAllNow(ctx, auth.TokenCitizen, id)
 	s.log(ctx, models.ActionCitizenDelete, citizen, "Xóa tài khoản công dân %s (CCCD %s)")
 	return nil
 }

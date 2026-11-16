@@ -36,7 +36,7 @@ func TestCitizenAuthAPI_CookieSession(t *testing.T) {
 		cookie.SameSite != http.SameSiteStrictMode || cookie.Path != "/" || cookie.Secure {
 		t.Fatalf("đăng nhập: %d, cookie citizen_token = %+v", login.Status, cookie)
 	}
-	if ttl := time.Duration(cookie.MaxAge) * time.Second; ttl < auth.TokenTTL-time.Minute || ttl > auth.TokenTTL {
+	if ttl := time.Duration(cookie.MaxAge) * time.Second; ttl < auth.DefaultAccessTTL-time.Minute || ttl > auth.DefaultAccessTTL {
 		t.Errorf("cookie MaxAge = %v, muốn bằng hạn token (7 ngày)", ttl)
 	}
 	withCookie := func(value string) testutil.Option { return testutil.WithCookie(auth.CitizenCookie, value) }
@@ -70,10 +70,10 @@ func TestCitizenAuthAPI_CookieSession(t *testing.T) {
 	if me := testutil.Do(t, s.e, http.MethodGet, "/api/me", withCookie(fresh.Value)); me.Status != http.StatusUnauthorized {
 		t.Errorf("cookie đã đăng xuất = %d; muốn 401", me.Status)
 	}
-	// Cookie đã chết vẫn bị xóa khi đăng xuất, để trình duyệt không giữ nó tới 7 ngày.
+	// Cookie đã chết: đăng xuất vẫn 204 và vẫn xóa cookie, để trình duyệt không giữ nó tới 7 ngày.
 	again := testutil.Do(t, s.e, http.MethodPost, "/api/auth/logout", withCookie(fresh.Value))
-	if cleared := citizenCookie(again); again.Status != http.StatusUnauthorized || cleared == nil || cleared.MaxAge >= 0 {
-		t.Errorf("đăng xuất bằng cookie chết: %d, cookie = %+v; muốn 401 và xóa cookie", again.Status, cleared)
+	if cleared := citizenCookie(again); again.Status != http.StatusNoContent || cleared == nil || cleared.MaxAge >= 0 {
+		t.Errorf("đăng xuất bằng cookie chết: %d, cookie = %+v; muốn 204 và xóa cookie", again.Status, cleared)
 	}
 }
 
@@ -98,9 +98,9 @@ func (revokeDownBlacklist) Revoke(context.Context, string, time.Time) error {
 
 func (revokeDownBlacklist) IsRevoked(context.Context, string) (bool, error) { return false, nil }
 
-// Không thu hồi được token thì đăng xuất trả 503 và KHÔNG xóa cookie: phiên vẫn còn hiệu lực trên máy chủ, giao diện
-// phải giữ trạng thái đăng nhập để người dùng thử lại (xóa cookie lúc này sẽ để lại token sống mà không ai biết).
-func TestCitizenAuthAPI_LogoutKeepsCookieWhenRevokeFails(t *testing.T) {
+// Không thu hồi được token thì đăng xuất VẪN trả 204 và xóa cookie (lỗi chỉ ghi log): người dùng bấm đăng xuất phải
+// thoát được khỏi giao diện; phía server refresh token đã bị thu hồi trong DB, access token tự hết hạn.
+func TestCitizenAuthAPI_LogoutClearsCookieEvenWhenRevokeFails(t *testing.T) {
 	for name, blacklist := range map[string]auth.TokenBlacklist{
 		"không kiểm được phiên":  downBlacklist{err: errors.New("redis: connection refused")},
 		"không ghi được thu hồi": revokeDownBlacklist{},
@@ -110,8 +110,8 @@ func TestCitizenAuthAPI_LogoutKeepsCookieWhenRevokeFails(t *testing.T) {
 			s := newAuthServer(t, blacklist)
 			token, _ := s.registerAndLogin(t)
 			res := testutil.Do(t, s.e, http.MethodPost, "/api/auth/logout", testutil.WithCookie(auth.CitizenCookie, token))
-			if res.Status != http.StatusServiceUnavailable || citizenCookie(res) != nil {
-				t.Errorf("đăng xuất = %d, cookie = %+v; muốn 503 và không đụng cookie", res.Status, citizenCookie(res))
+			if cleared := citizenCookie(res); res.Status != http.StatusNoContent || cleared == nil || cleared.MaxAge >= 0 {
+				t.Errorf("đăng xuất = %d, cookie = %+v; muốn 204 và xóa cookie", res.Status, cleared)
 			}
 		})
 	}

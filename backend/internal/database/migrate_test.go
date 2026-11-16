@@ -14,11 +14,11 @@ import (
 	"github.com/awesome-academy/quoi_golang/backend/migrations"
 )
 
-// dataTableNames là 12 bảng theo docs/database-erd.md (không tính bảng schema_migrations của golang-migrate).
+// dataTableNames là 13 bảng (12 theo docs/database-erd.md + refresh_tokens của phase auth refresh token; không tính bảng schema_migrations của golang-migrate).
 var dataTableNames = []string{
 	"activity_logs", "application_documents", "application_histories", "application_statuses", "applications",
-	"citizens", "departments", "notifications", "service_assignments", "service_categories", "service_types",
-	"staff_accounts",
+	"citizens", "departments", "notifications", "refresh_tokens", "service_assignments", "service_categories",
+	"service_types", "staff_accounts",
 }
 
 func TestMigrate_CreatesAllTables(t *testing.T) {
@@ -30,7 +30,7 @@ func TestMigrate_CreatesAllTables(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !slices.Equal(got, dataTableNames) {
-		t.Errorf("bảng = %v\nmuốn   %v (12 bảng theo docs/database-erd.md)", got, dataTableNames)
+		t.Errorf("bảng = %v\nmuốn   %v (13 bảng: 12 theo docs/database-erd.md + refresh_tokens)", got, dataTableNames)
 	}
 }
 
@@ -150,6 +150,18 @@ func TestMigrate_CreatesPartialAndCompositeIndexes(t *testing.T) {
 		if !strings.Contains(def, tc.fragment) {
 			t.Errorf("index %s = %q, muốn chứa %q", tc.index, def, tc.fragment)
 		}
+	}
+}
+
+// Index tài khoản của refresh_tokens không được partial: DeleteExpired và RevokeAccount đều dùng nó.
+func TestMigrate_RefreshTokensAccountIndexIsNotPartial(t *testing.T) {
+	db := testutil.DB(t)
+	var def string
+	if err := db.Raw("SELECT indexdef FROM pg_indexes WHERE indexname = 'ix_refresh_tokens_account'").Scan(&def).Error; err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasSuffix(def, "USING btree (account_type, account_id)") {
+		t.Errorf("ix_refresh_tokens_account = %q, muốn index (account_type, account_id) không có WHERE", def)
 	}
 }
 

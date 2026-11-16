@@ -28,23 +28,20 @@ type authServer struct {
 	jwt *auth.JWT
 }
 
-// testJWTSecret là secret của server test; test tự ký token (vd. token đã hết hạn) bằng secret này.
-const testJWTSecret = "test-secret-at-least-32-characters-long"
+// testOrigin là origin của frontend trong test (APP_ALLOWED_ORIGINS).
+const testOrigin = "http://localhost:3000"
 
 // newAuthServer dựng server với DB / Redis test; blacklist nil thì dùng Redis test, opts chỉnh thêm Deps (vd. Redis sập).
 func newAuthServer(t *testing.T, blacklist auth.TokenBlacklist, opts ...func(*server.Deps)) authServer {
 	t.Helper()
 	db := testutil.DB(t)
-	jwt, err := auth.NewJWT(testJWTSecret, auth.TokenTTL)
-	if err != nil {
-		t.Fatal(err)
-	}
+	jwt := testutil.JWT(t, auth.DefaultAccessTTL)
 	rdb := testutil.Redis(t)
 	if blacklist == nil {
 		blacklist = auth.NewRedisBlacklist(rdb)
 	}
 	deps := server.Deps{DB: db, MaxUploadBytes: 1 << 20, JWT: jwt, Blacklist: blacklist,
-		LoginThrottle: testutil.LoginThrottle(t, rdb)}
+		LoginThrottle: testutil.LoginThrottle(t, rdb), AllowedOrigins: []string{testOrigin}}
 	for _, opt := range opts {
 		opt(&deps)
 	}
@@ -90,10 +87,12 @@ func TestCitizenAuthAPI_RegisterLoginMeLogout(t *testing.T) {
 	if res := testutil.Do(t, s.e, http.MethodPost, "/api/auth/logout", testutil.WithBearer(token)); res.Status != http.StatusNoContent {
 		t.Fatalf("đăng xuất: %d %s", res.Status, res.Body)
 	}
-	for _, call := range []struct{ method, path string }{{http.MethodGet, "/api/me"}, {http.MethodPost, "/api/auth/logout"}} {
-		if res := testutil.Do(t, s.e, call.method, call.path, testutil.WithBearer(token)); res.Status != http.StatusUnauthorized {
-			t.Errorf("%s %s bằng token đã đăng xuất = %d, muốn 401", call.method, call.path, res.Status)
-		}
+	if res := testutil.Do(t, s.e, http.MethodGet, "/api/me", testutil.WithBearer(token)); res.Status != http.StatusUnauthorized {
+		t.Errorf("GET /api/me bằng token đã đăng xuất = %d, muốn 401", res.Status)
+	}
+	// Đăng xuất luôn 204, kể cả khi token đã chết: không để người dùng kẹt.
+	if res := testutil.Do(t, s.e, http.MethodPost, "/api/auth/logout", testutil.WithBearer(token)); res.Status != http.StatusNoContent {
+		t.Errorf("đăng xuất lần hai bằng token đã đăng xuất = %d, muốn 204", res.Status)
 	}
 }
 
@@ -168,18 +167,48 @@ func TestCitizenAuthAPI_RedisDownReturns503(t *testing.T) {
 	token, _ := s.registerAndLogin(t)
 	var logs bytes.Buffer
 	s.e.Logger = slog.New(slog.NewJSONHandler(&logs, nil))
-	for _, call := range []struct{ method, path string }{{http.MethodGet, "/api/me"}, {http.MethodPost, "/api/auth/logout"}} {
-		logs.Reset()
-		res := testutil.Do(t, s.e, call.method, call.path, testutil.WithBearer(token))
-		if res.Status != http.StatusServiceUnavailable || errorCode(res) != "service_unavailable" {
-			t.Errorf("%s %s khi Redis sập = %d %s; muốn 503", call.method, call.path, res.Status, res.Body)
-		}
-		if strings.Contains(res.Body, "connection refused") {
-			t.Errorf("%s %s: lỗi Redis gốc lộ ra client: %s", call.method, call.path, res.Body)
-		}
-		if !strings.Contains(logs.String(), `"level":"ERROR"`) || !strings.Contains(logs.String(), "connection refused") {
-			t.Errorf("%s %s: log phải ở mức ERROR và có lỗi Redis gốc: %s", call.method, call.path, logs.String())
-		}
+	res := testutil.Do(t, s.e, http.MethodGet, "/api/me", testutil.WithBearer(token))
+	if res.Status != http.StatusServiceUnavailable || errorCode(res) != "service_unavailable" {
+		t.Errorf("GET /api/me khi Redis sập = %d %s; muốn 503", res.Status, res.Body)
+	}
+	if strings.Contains(res.Body, "connection refused") {
+		t.Errorf("lỗi Redis gốc lộ ra client: %s", res.Body)
+	}
+	if !strings.Contains(logs.String(), `"level":"ERROR"`) || !strings.Contains(logs.String(), "connection refused") {
+		t.Errorf("log phải ở mức ERROR và có lỗi Redis gốc: %s", logs.String())
+	}
+}
+
+// Đăng xuất luôn 204 kể cả khi Redis sập (không chặn được jti): lỗi chỉ nằm trong log ERROR của server, cookie vẫn bị
+// xóa và refresh token vẫn bị thu hồi trong DB.
+func TestCitizenAuthAPI_LogoutWhenRedisDownStill204AndLogsError(t *testing.T) {
+	down := auth.NewRedisBlacklist(redis.NewClient(&redis.Options{Addr: "127.0.0.1:1", DialTimeout: 200 * time.Millisecond}))
+	s := newAuthServer(t, down)
+	_, _ = s.registerAndLogin(t)
+	login := testutil.Do(t, s.e, http.MethodPost, "/api/auth/login",
+		testutil.WithJSON(`{"citizen_id_number":"001090000123","password":"mat-khau-manh"}`))
+	refresh := refreshCookieValue(t, login, auth.CitizenRefreshCookie)
+
+	var logs bytes.Buffer
+	prev := slog.Default()
+	slog.SetDefault(slog.New(slog.NewJSONHandler(&logs, nil)))
+	t.Cleanup(func() { slog.SetDefault(prev) })
+	res := testutil.Do(t, s.e, http.MethodPost, "/api/auth/logout", testutil.WithBearer(login.JSON["access_token"].(string)),
+		testutil.WithCookie(auth.CitizenRefreshCookie, refresh))
+	if res.Status != http.StatusNoContent {
+		t.Fatalf("đăng xuất khi Redis sập = %d %s; muốn 204", res.Status, res.Body)
+	}
+	if !strings.Contains(logs.String(), `"level":"ERROR"`) || !strings.Contains(logs.String(), "connection refused") {
+		t.Errorf("log phải ở mức ERROR và có lỗi Redis gốc: %s", logs.String())
+	}
+	if strings.Contains(logs.String(), refresh) {
+		t.Error("log không được chứa refresh token thô")
+	}
+	var active int64
+	s.db.Model(&models.RefreshToken{}).Where("revoked_at IS NULL").Count(&active)
+	// Hai lần đăng nhập (registerAndLogin và login ở trên): chỉ family của lần sau bị thu hồi.
+	if active != 1 {
+		t.Errorf("còn %d refresh token chưa thu hồi, muốn 1 (chỉ family vừa đăng xuất bị thu hồi)", active)
 	}
 }
 

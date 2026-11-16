@@ -56,7 +56,7 @@ func main() {
 	}
 	seed(cfg, db)
 
-	jwt, err := auth.NewJWT(cfg.JWTSecret, auth.TokenTTL)
+	jwt, err := auth.NewJWT(cfg.JWTPrivateKey, cfg.AccessTokenTTL)
 	if err != nil {
 		log.Fatalf("cấu hình JWT: %v", err)
 	}
@@ -89,6 +89,10 @@ func main() {
 		UploadGuard:    ratelimit.NewRedisUploadGuard(rdb),
 		CookieSecure:   cfg.CookieSecure,
 		TrustedProxies: cfg.TrustedProxies,
+
+		RefreshTokenTTL:     cfg.RefreshTokenTTL,
+		RefreshFamilyMaxAge: cfg.RefreshFamilyMaxAge,
+		AllowedOrigins:      cfg.AllowedOrigins,
 
 		DefaultUserPassword: cfg.DefaultUserPassword,
 	})

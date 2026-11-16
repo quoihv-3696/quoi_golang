@@ -111,9 +111,7 @@ func TestLogout_WritesActivityLogWithNameEvenIfDeleted(t *testing.T) {
 		t.Fatal(err)
 	}
 	f.db.Delete(s)
-	if err := f.staffSvc.Logout(ctx, res.Claims); err != nil {
-		t.Fatal(err)
-	}
+	f.staffSvc.Logout(ctx, res.Token, res.RefreshToken)
 	logs := activityLogs(t, f.db)
 	last := logs[len(logs)-1]
 	wantLog(t, last, models.ActionAuthLogout, models.EntityStaffAccount, s.ID, s.ID)

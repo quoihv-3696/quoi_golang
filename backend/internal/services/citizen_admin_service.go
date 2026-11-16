@@ -19,11 +19,14 @@ type CitizenAdminService struct {
 	store    *repository.CitizenStore
 	activity ActivityRecorder
 	emails   *AccountEmailer // nil → không gửi email tài khoản
-	now      func() time.Time
+	// revoker thu hồi mọi phiên của công dân sau khi khóa / mở khóa / cấp lại mật khẩu / xóa.
+	revoker *AccountSessionRevoker
+	now     func() time.Time
 }
 
-func NewCitizenAdminService(store *repository.CitizenStore, activity ActivityRecorder, emails *AccountEmailer) *CitizenAdminService {
-	return &CitizenAdminService{store: store, activity: activity, emails: emails, now: time.Now}
+func NewCitizenAdminService(store *repository.CitizenStore, activity ActivityRecorder, emails *AccountEmailer,
+	revoker *AccountSessionRevoker) *CitizenAdminService {
+	return &CitizenAdminService{store: store, activity: activity, emails: emails, revoker: revoker, now: time.Now}
 }
 
 func (s *CitizenAdminService) List(ctx context.Context, q dto.CitizenListQuery, p pagination.Page) ([]models.Citizen, int64, error) {

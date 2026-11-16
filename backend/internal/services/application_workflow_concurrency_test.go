@@ -91,7 +91,7 @@ func (f *workflowFixture) forwardRacing(t *testing.T, to *models.StaffAccount, m
 func TestWorkflowForward_RecipientDeletedFirstIsRejected(t *testing.T) {
 	f := newWorkflowFixture(t)
 	activity := services.NewActivityLogService(repository.NewActivityLogRepository(f.db))
-	admin := services.NewStaffAccountAdminService(repository.NewDepartmentStore(f.db), activity, nil)
+	admin := services.NewStaffAccountAdminService(repository.NewDepartmentStore(f.db), activity, nil, newTestRevoker(f.db))
 	err := f.forwardRacing(t, f.ktStaff, func() {
 		if err := admin.Delete(as(f.super), f.super.ID, f.ktStaff.ID); err != nil {
 			t.Errorf("xóa cán bộ: %v", err)
@@ -118,7 +118,7 @@ func TestWorkflowForward_CommittedFirstBlocksStaffDeletion(t *testing.T) {
 		t.Fatal(err)
 	}
 	activity := services.NewActivityLogService(repository.NewActivityLogRepository(f.db))
-	admin := services.NewStaffAccountAdminService(repository.NewDepartmentStore(f.db), activity, nil)
+	admin := services.NewStaffAccountAdminService(repository.NewDepartmentStore(f.db), activity, nil, newTestRevoker(f.db))
 	wantAppErr(t, admin.Delete(as(f.super), f.super.ID, f.ktStaff.ID), 409)
 	if app := f.reload(t); app.AssigneeID == nil || *app.AssigneeID != f.ktStaff.ID {
 		t.Errorf("assignee = %v", app.AssigneeID)
