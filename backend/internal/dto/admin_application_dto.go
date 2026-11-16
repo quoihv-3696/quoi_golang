@@ -104,6 +104,16 @@ type AdminServiceOptionListResponse struct {
 	Data []AdminServiceOption `json:"data"`
 }
 
+// ApplicationStatusCountsResponse là số hồ sơ của một tab theo từng trạng thái (thẻ số liệu ở trang tổng quan); trạng
+// thái không có hồ sơ là 0.
+type ApplicationStatusCountsResponse struct {
+	Received           int64 `json:"received" example:"3"`
+	Processing         int64 `json:"processing" example:"5"`
+	SupplementRequired int64 `json:"supplement_required" example:"1"`
+	Approved           int64 `json:"approved" example:"2"`
+	Rejected           int64 `json:"rejected" example:"0"`
+}
+
 // UnseenCountResponse là số hồ sơ tôi đang giữ mà chưa mở xem (badge "Hồ sơ" trên sidebar).
 type UnseenCountResponse struct {
 	Count int64 `json:"count" example:"3"`

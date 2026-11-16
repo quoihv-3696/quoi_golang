@@ -425,6 +425,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/applications/status-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Số hồ sơ theo trạng thái
+         * @description Đếm hồ sơ của tab theo từng trạng thái bằng một truy vấn GROUP BY (thẻ số liệu ở trang tổng quan), thay cho gọi danh sách size=1 mỗi trạng thái. Phạm vi và tab như GET /admin/applications: tab=all chỉ manager / super admin; mặc định super admin all, còn lại holding. Số của mỗi trạng thái bằng meta.total của danh sách cùng tab + status; trạng thái không có hồ sơ là 0.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Tab */
+                    tab?: "holding" | "handled" | "all";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.ApplicationStatusCountsResponse"];
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tab không hợp lệ (staff không có tab all) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/applications/unseen-count": {
         parameters: {
             query?: never;
@@ -6860,6 +6929,18 @@ export interface components {
         "dto.ApplicationNoteRequest": {
             /** @example Vui lòng bổ sung bản sao giấy chứng nhận kết hôn */
             note?: string;
+        };
+        "dto.ApplicationStatusCountsResponse": {
+            /** @example 2 */
+            approved?: number;
+            /** @example 5 */
+            processing?: number;
+            /** @example 3 */
+            received?: number;
+            /** @example 0 */
+            rejected?: number;
+            /** @example 1 */
+            supplement_required?: number;
         };
         "dto.CategoryRef": {
             /** @example 1 */

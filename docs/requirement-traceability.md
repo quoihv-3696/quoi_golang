@@ -24,7 +24,7 @@ Mục lục: [Design DB và GUI](#design-db-và-gui) · [Homepage](#homepage) ·
 |---|---|---|---|
 | Khởi tạo framework | `GET /api/health`; `GET /docs` (Swagger) | `frontend/` (Next.js, chạy `pnpm dev`) | `TestServer_HealthAndDocs`, `TestServer_UnknownRouteUsesErrorFormat` (`server/server_test.go`); frontend: CI `pnpm build` |
 | Layout trang chủ: client layout (trang thông tin dịch vụ công) | `GET /api/service-categories`, `GET /api/services` | `/` | `TestServiceCatalogAPI_CategoriesAndList` (`server/service_catalog_api_test.go`) |
-| Layout trang chủ: admin layout (namespace admin) | `GET /api/admin/me` | `/admin` (tổng quan), `/admin/login` | `TestStaffAuthAPI_LoginSetsCookieAndMeAcceptsCookieOrBearer` (`server/staff_auth_api_test.go`) |
+| Layout trang chủ: admin layout (namespace admin) | `GET /api/admin/me`, `GET /api/admin/applications/status-counts` (thẻ số liệu) | `/admin` (tổng quan), `/admin/login` | `TestStaffAuthAPI_LoginSetsCookieAndMeAcceptsCookieOrBearer` (`server/staff_auth_api_test.go`); `TestAdminApplicationAPI_StatusCounts` (`server/admin_application_status_counts_api_test.go`), `TestAdminStatusCounts_MatchScopeAndListTotals` (`repository/application_admin_status_counts_test.go`) |
 
 ## Client
 

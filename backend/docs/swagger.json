@@ -401,6 +401,62 @@
                 }
             }
         },
+        "/admin/applications/status-counts": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Đếm hồ sơ của tab theo từng trạng thái bằng một truy vấn GROUP BY (thẻ số liệu ở trang tổng quan), thay cho gọi danh sách size=1 mỗi trạng thái. Phạm vi và tab như GET /admin/applications: tab=all chỉ manager / super admin; mặc định super admin all, còn lại holding. Số của mỗi trạng thái bằng meta.total của danh sách cùng tab + status; trạng thái không có hồ sơ là 0.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Applications"
+                ],
+                "summary": "Số hồ sơ theo trạng thái",
+                "parameters": [
+                    {
+                        "enum": [
+                            "holding",
+                            "handled",
+                            "all"
+                        ],
+                        "type": "string",
+                        "description": "Tab",
+                        "name": "tab",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ApplicationStatusCountsResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Tab không hợp lệ (staff không có tab all)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/admin/applications/unseen-count": {
             "get": {
                 "security": [
@@ -6144,6 +6200,31 @@
                 "note": {
                     "type": "string",
                     "example": "Vui lòng bổ sung bản sao giấy chứng nhận kết hôn"
+                }
+            }
+        },
+        "dto.ApplicationStatusCountsResponse": {
+            "type": "object",
+            "properties": {
+                "approved": {
+                    "type": "integer",
+                    "example": 2
+                },
+                "processing": {
+                    "type": "integer",
+                    "example": 5
+                },
+                "received": {
+                    "type": "integer",
+                    "example": 3
+                },
+                "rejected": {
+                    "type": "integer",
+                    "example": 0
+                },
+                "supplement_required": {
+                    "type": "integer",
+                    "example": 1
                 }
             }
         },

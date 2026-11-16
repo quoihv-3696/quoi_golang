@@ -535,6 +535,24 @@ definitions:
         example: Vui lòng bổ sung bản sao giấy chứng nhận kết hôn
         type: string
     type: object
+  dto.ApplicationStatusCountsResponse:
+    properties:
+      approved:
+        example: 2
+        type: integer
+      processing:
+        example: 5
+        type: integer
+      received:
+        example: 3
+        type: integer
+      rejected:
+        example: 0
+        type: integer
+      supplement_required:
+        example: 1
+        type: integer
+    type: object
   dto.CategoryRef:
     properties:
       id:
@@ -2622,6 +2640,46 @@ paths:
       security:
       - BearerAuth: []
       summary: Dịch vụ cho bộ lọc danh sách hồ sơ
+      tags:
+      - Admin Applications
+  /admin/applications/status-counts:
+    get:
+      description: 'Đếm hồ sơ của tab theo từng trạng thái bằng một truy vấn GROUP
+        BY (thẻ số liệu ở trang tổng quan), thay cho gọi danh sách size=1 mỗi trạng
+        thái. Phạm vi và tab như GET /admin/applications: tab=all chỉ manager / super
+        admin; mặc định super admin all, còn lại holding. Số của mỗi trạng thái bằng
+        meta.total của danh sách cùng tab + status; trạng thái không có hồ sơ là 0.'
+      parameters:
+      - description: Tab
+        enum:
+        - holding
+        - handled
+        - all
+        in: query
+        name: tab
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.ApplicationStatusCountsResponse'
+        "401":
+          description: Chưa đăng nhập hoặc token không còn hiệu lực
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "403":
+          description: Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu
+          schema:
+            $ref: '#/definitions/apperr.Response'
+        "422":
+          description: Tab không hợp lệ (staff không có tab all)
+          schema:
+            $ref: '#/definitions/apperr.Response'
+      security:
+      - BearerAuth: []
+      summary: Số hồ sơ theo trạng thái
       tags:
       - Admin Applications
   /admin/applications/unseen-count:
