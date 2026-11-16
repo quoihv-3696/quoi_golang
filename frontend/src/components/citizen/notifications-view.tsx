@@ -1,13 +1,15 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { CheckCheck } from "lucide-react";
+import { BellOff, CheckCheck } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 
 import { LoadError } from "@/components/citizen/load-error";
 import { NotificationItem } from "@/components/citizen/notification-item";
 import { NotificationSettingsCard } from "@/components/citizen/notification-settings-card";
 import { DataTablePagination } from "@/components/data-table/data-table-pagination";
+import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -57,18 +59,20 @@ function NotificationsContent({ citizenId }: { citizenId: number }) {
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Thông báo</h1>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={unreadCount === 0 || markAll.isPending}
-          onClick={() => markAll.mutate()}
-        >
-          <CheckCheck />
-          Đánh dấu tất cả đã đọc
-        </Button>
-      </div>
+      <PageHeader
+        title="Thông báo"
+        actions={
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={unreadCount === 0 || markAll.isPending}
+            onClick={() => markAll.mutate()}
+          >
+            <CheckCheck />
+            Đánh dấu tất cả đã đọc
+          </Button>
+        }
+      />
 
       <div role="group" aria-label="Lọc thông báo" className="flex gap-2">
         <Button
@@ -103,9 +107,10 @@ function NotificationsContent({ citizenId }: { citizenId: number }) {
             </Button>
           </div>
         ) : data.data.length === 0 ? (
-          <p className="text-muted-foreground rounded-xl border border-dashed p-8 text-center text-sm">
-            {unreadOnly ? "Bạn không có thông báo chưa đọc." : "Bạn chưa có thông báo nào."}
-          </p>
+          <EmptyState
+            icon={BellOff}
+            title={unreadOnly ? "Bạn không có thông báo chưa đọc." : "Bạn chưa có thông báo nào."}
+          />
         ) : (
           <>
             <Card className="gap-0 py-0">

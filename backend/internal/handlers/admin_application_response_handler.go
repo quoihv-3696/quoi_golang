@@ -34,7 +34,7 @@ func (h *AdminApplicationWorkflowHandler) ForwardRecipients(c *echo.Context) err
 // UploadResponse godoc
 //
 //	@Summary		Tải tài liệu phản hồi cho công dân
-//	@Description	Chỉ người đang giữ, hồ sơ chưa trả kết quả (mọi trạng thái). Cần ít nhất 1 tệp, tối đa 10 tệp, mỗi tệp ≤ MAX_UPLOAD_MB, chỉ pdf / jpg / png (kiểm theo nội dung). note tùy chọn, tối đa 2000 ký tự, công dân thấy. Công dân xem và tải được ngay. Trả chi tiết hồ sơ mới.
+//	@Description	Chỉ người đang giữ, và chỉ trước khi quyết định: hồ sơ "Đã tiếp nhận" / "Đang xử lý" / "Yêu cầu bổ sung" (đã duyệt / từ chối thì 409, vì hồ sơ tự trả kết quả sau quyết định). Cần ít nhất 1 tệp, tối đa 10 tệp, mỗi tệp ≤ MAX_UPLOAD_MB, chỉ pdf / jpg / png (kiểm theo nội dung). note tùy chọn, tối đa 2000 ký tự, công dân thấy. Công dân xem và tải được ngay. Trả chi tiết hồ sơ mới.
 //	@Tags			Admin Applications
 //	@Accept			multipart/form-data
 //	@Produce		json

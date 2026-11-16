@@ -82,7 +82,7 @@ func (h *AdminCitizenHandler) Get(c *echo.Context) error {
 // Create godoc
 //
 //	@Summary		Tạo công dân
-//	@Description	Chỉ super admin. Kiểm như tự đăng ký (CCCD 12 số, mật khẩu 8–72 byte...). Tài khoản bị bắt đổi mật khẩu ở lần đăng nhập đầu (must_change_password = true).
+//	@Description	Chỉ super admin. Kiểm như tự đăng ký (CCCD 12 số, mật khẩu 8–72 byte...). Tài khoản bị bắt đổi mật khẩu ở lần đăng nhập đầu (must_change_password = true). Sau khi tạo, backend xếp email thông tin đăng nhập (tên đăng nhập, mật khẩu tạm, link đăng nhập) gửi tới email tài khoản; gửi bất đồng bộ, lỗi gửi không ảnh hưởng response.
 //	@Tags			Admin Citizen
 //	@Accept			json
 //	@Produce		json

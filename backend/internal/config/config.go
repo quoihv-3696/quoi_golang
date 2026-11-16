@@ -23,12 +23,14 @@ const (
 )
 
 type Config struct {
-	Port               string
-	DatabaseURL        string
-	RedisURL           string
-	JWTSecret          string
-	SMTPAddr           string
-	MailFrom           string
+	Port        string
+	DatabaseURL string
+	RedisURL    string
+	JWTSecret   string
+	SMTPAddr    string
+	MailFrom    string
+	// AppBaseURL là gốc địa chỉ frontend (không có "/" cuối); email dựng link hồ sơ / đăng nhập từ đây, không từ header request.
+	AppBaseURL         string
 	StorageDir         string
 	MaxUploadMB        int
 	SuperAdminEmail    string
@@ -86,6 +88,10 @@ func Load(envFile string) (Config, error) {
 	if len(jwtSecret) < minJWTSecretLen {
 		return Config{}, fmt.Errorf("JWT_SECRET thiếu hoặc quá ngắn: cần ít nhất %d ký tự (giá trị cho máy local xem .env.example)", minJWTSecretLen)
 	}
+	appBaseURL, err := parseAppBaseURL(getenv("APP_BASE_URL", defaultAppBaseURL))
+	if err != nil {
+		return Config{}, err
+	}
 	return Config{
 		Port:                getenv("PORT", defaultPort),
 		DatabaseURL:         databaseURL,
@@ -93,6 +99,7 @@ func Load(envFile string) (Config, error) {
 		JWTSecret:           jwtSecret,
 		SMTPAddr:            getenv("SMTP_ADDR", defaultSMTPAddr),
 		MailFrom:            getenv("MAIL_FROM", defaultMailFrom),
+		AppBaseURL:          appBaseURL,
 		StorageDir:          getenv("STORAGE_DIR", defaultStorageDir),
 		MaxUploadMB:         maxUpload,
 		SuperAdminEmail:     os.Getenv("SUPER_ADMIN_EMAIL"),

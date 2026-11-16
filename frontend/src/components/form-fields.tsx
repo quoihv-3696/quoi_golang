@@ -2,6 +2,7 @@
 
 import { Controller, type Control, type FieldPath, type FieldValues } from "react-hook-form";
 
+import { PasswordInput } from "@/components/password-input";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -54,13 +55,23 @@ export function FormInputField<T extends FieldValues>({
             {label}
             {required && <RequiredMark />}
           </FieldLabel>
-          <Input
-            {...field}
-            {...inputProps}
-            id={id ?? field.name}
-            value={field.value ?? ""}
-            aria-invalid={fieldState.invalid}
-          />
+          {inputProps.type === "password" ? (
+            <PasswordInput
+              {...field}
+              {...inputProps}
+              id={id ?? field.name}
+              value={field.value ?? ""}
+              aria-invalid={fieldState.invalid}
+            />
+          ) : (
+            <Input
+              {...field}
+              {...inputProps}
+              id={id ?? field.name}
+              value={field.value ?? ""}
+              aria-invalid={fieldState.invalid}
+            />
+          )}
           {description && <FieldDescription>{description}</FieldDescription>}
           {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
         </Field>

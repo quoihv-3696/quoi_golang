@@ -83,7 +83,7 @@ func (h *AdminApplicationWorkflowHandler) RequestSupplement(c *echo.Context) err
 // Reject godoc
 //
 //	@Summary		Từ chối hồ sơ
-//	@Description	Người đang giữ (staff hoặc manager) hoặc super admin; hồ sơ "Đã tiếp nhận" / "Đang xử lý" / "Yêu cầu bổ sung". reason bắt buộc, gửi công dân. Hồ sơ chuyển "Bị từ chối"; công dân nhận thông báo và email (nếu bật).
+//	@Description	Người đang giữ (staff hoặc manager) hoặc super admin; hồ sơ "Đã tiếp nhận" / "Đang xử lý" / "Yêu cầu bổ sung". reason bắt buộc, gửi công dân. Hồ sơ chuyển "Bị từ chối"; công dân nhận thông báo và email (nếu bật). Email kết quả gửi xong thì hồ sơ tự được trả kết quả (returned_at, ghi vào dòng thời gian); công dân không nhận email thì trả ngay trong lần này.
 //	@Tags			Admin Applications
 //	@Accept			json
 //	@Produce		json
@@ -113,7 +113,7 @@ func (h *AdminApplicationWorkflowHandler) Reject(c *echo.Context) error {
 // Approve godoc
 //
 //	@Summary		Duyệt hồ sơ
-//	@Description	Manager đang giữ hoặc super admin (staff → 403); hồ sơ "Đã tiếp nhận" / "Đang xử lý". note tùy chọn, thành ghi chú kết quả gửi công dân. Hồ sơ chuyển "Đã duyệt"; công dân nhận thông báo và email (nếu bật).
+//	@Description	Manager đang giữ hoặc super admin (staff → 403); hồ sơ "Đã tiếp nhận" / "Đang xử lý". note tùy chọn, thành ghi chú kết quả gửi công dân. Hồ sơ chuyển "Đã duyệt"; công dân nhận thông báo và email (nếu bật). Email kết quả gửi xong thì hồ sơ tự được trả kết quả (returned_at, ghi vào dòng thời gian); công dân không nhận email thì trả ngay trong lần này.
 //	@Tags			Admin Applications
 //	@Accept			json
 //	@Produce		json
@@ -143,7 +143,7 @@ func (h *AdminApplicationWorkflowHandler) Approve(c *echo.Context) error {
 // ReturnResult godoc
 //
 //	@Summary		Trả kết quả, đóng hồ sơ
-//	@Description	Chỉ người đang giữ; hồ sơ "Đã duyệt" / "Bị từ chối". Ghi lúc trả kết quả, sau đó hồ sơ không còn thao tác nào. note tùy chọn, công dân thấy trên dòng thời gian. Không tạo thông báo mới.
+//	@Description	Dự phòng khi hồ sơ chưa tự trả (email lỗi hoặc chưa gửi xong). Chỉ người đang giữ; hồ sơ "Đã duyệt" / "Bị từ chối" chưa trả (đã trả rồi thì 409). Ghi lúc trả kết quả, sau đó hồ sơ không còn thao tác nào. note tùy chọn, công dân thấy trên dòng thời gian. Không tạo thông báo mới.
 //	@Tags			Admin Applications
 //	@Accept			json
 //	@Produce		json

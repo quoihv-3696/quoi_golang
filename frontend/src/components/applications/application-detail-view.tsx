@@ -13,6 +13,7 @@ import { ApplicationDocuments } from "@/components/citizen/application-documents
 import { ApplicationFormData } from "@/components/citizen/application-form-data";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useAutoReturnRefresh } from "@/hooks/use-auto-return-refresh";
 import { useCurrentAdmin } from "@/hooks/use-current-admin";
 import {
   ADMIN_APPLICATIONS_QUERY_KEY,
@@ -53,6 +54,7 @@ export function AdminApplicationDetailView({ id }: { id: number }) {
     refetchOnWindowFocus: "always",
   });
   const data = query.data;
+  useAutoReturnRefresh(query);
 
   // Mở hồ sơ mới thì báo "đã xem" đúng một lần rồi làm mới danh sách và badge. Lỗi thì thả cờ để lần tải lại sau
   // (20 giây) thử lại, không báo toast vì người dùng không làm gì sai. Hết "mới" thì cũng thả cờ: hồ sơ thành mới lại

@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
 import { isStaleUpdate } from "@/lib/api-client";
 import { applyFieldErrors, staleDescription } from "@/components/users/form-errors";
+import { CreatedAccountDialog, GeneratePasswordButton } from "@/components/users/issued-login-dialog";
 import { createStaffSchema, editStaffSchema, type StaffField, type StaffValues } from "@/components/users/staff-schema";
 import { staffPath } from "@/components/users/user-paths";
 import { PASSWORD_HINT } from "@/lib/account-password";
@@ -45,6 +46,8 @@ export function StaffForm({ staff, isSelf = false, onRebuild }: StaffFormProps) 
   const queryClient = useQueryClient();
   const editing = Boolean(staff?.id);
   const [loadedUpdatedAt] = useState(() => staff?.updated_at ?? "");
+  // Tài khoản vừa tạo: hiện dialog thông tin đăng nhập để sao chép, đóng dialog mới sang trang chi tiết.
+  const [created, setCreated] = useState<{ id: number; email: string; password: string } | null>(null);
   const departments = useQuery({
     queryKey: [...DEPARTMENTS_QUERY_KEY, "all"],
     queryFn: fetchAllDepartments,
@@ -90,10 +93,10 @@ export function StaffForm({ staff, isSelf = false, onRebuild }: StaffFormProps) 
         onRebuild?.();
         return;
       }
-      const created = await createAdminStaff({ ...profile, email: v.email, password: v.password });
+      const res = await createAdminStaff({ ...profile, email: v.email, password: v.password });
       await queryClient.invalidateQueries({ queryKey: STAFF_ADMIN_QUERY_KEY });
-      toast.success("Đã tạo tài khoản cán bộ.", { description: "Tài khoản phải đổi mật khẩu ở lần đăng nhập đầu." });
-      if (created.id) router.push(staffPath(created.id));
+      toast.success("Đã tạo tài khoản cán bộ.");
+      if (res.id) setCreated({ id: res.id, email: res.email ?? v.email, password: v.password });
     } catch (err) {
       if (applyFieldErrors(form, err, FIELDS)) {
         toast.error("Vui lòng kiểm tra lại các ô báo lỗi.");
@@ -156,6 +159,12 @@ export function StaffForm({ staff, isSelf = false, onRebuild }: StaffFormProps) 
               type="password"
               autoComplete="new-password"
             />
+            <GeneratePasswordButton
+              onGenerate={(p) => {
+                form.setValue("password", p, { shouldValidate: true });
+                form.setValue("confirm_password", p, { shouldValidate: true });
+              }}
+            />
           </>
         )}
       </FieldGroup>
@@ -164,6 +173,18 @@ export function StaffForm({ staff, isSelf = false, onRebuild }: StaffFormProps) 
           {form.formState.isSubmitting ? "Đang lưu…" : editing ? "Lưu thay đổi" : "Tạo tài khoản"}
         </Button>
       </div>
+      {created && (
+        <CreatedAccountDialog
+          title="Đã tạo tài khoản cán bộ"
+          login={{ label: "Email", value: created.email }}
+          password={created.password}
+          emailTo={created.email}
+          onClose={() => {
+            setCreated(null);
+            router.push(staffPath(created.id));
+          }}
+        />
+      )}
     </form>
   );
 }

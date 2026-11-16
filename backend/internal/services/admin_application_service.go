@@ -62,23 +62,13 @@ func (s *AdminApplicationService) List(ctx context.Context, staff *models.StaffA
 }
 
 func buildAdminFilter(staff *models.StaffAccount, q AdminApplicationQuery) (repository.AdminApplicationFilter, error) {
-	f := repository.AdminApplicationFilter{Tab: q.Tab, Status: models.StatusCode(q.Status), ServiceTypeID: q.ServiceTypeID,
+	f := repository.AdminApplicationFilter{Status: models.StatusCode(q.Status), ServiceTypeID: q.ServiceTypeID,
 		AssigneeID: q.AssigneeID, CitizenQ: q.CitizenQ}
-	if f.Tab == "" {
-		f.Tab = repository.TabHolding
-		if staff.Role == models.RoleSuperAdmin {
-			f.Tab = repository.TabAll
-		}
+	tab, err := resolveAdminTab(staff, q.Tab)
+	if err != nil {
+		return f, err
 	}
-	switch f.Tab {
-	case repository.TabHolding, repository.TabHandled:
-	case repository.TabAll:
-		if staff.Role == models.RoleStaff {
-			return f, apperr.Invalid("tab", "Cán bộ chỉ xem được tab holding hoặc handled")
-		}
-	default:
-		return f, apperr.Invalid("tab", "Tab phải là holding, handled hoặc all")
-	}
+	f.Tab = tab
 	if q.Status != "" && !validStatus(f.Status) {
 		return f, apperr.Invalid("status", "Trạng thái phải là received, processing, supplement_required, approved hoặc rejected")
 	}

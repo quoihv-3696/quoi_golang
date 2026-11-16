@@ -1,6 +1,7 @@
 import { api, apiRequest, type ListMeta } from "@/lib/api-client";
 import type { StaffRole } from "@/lib/admin-roles";
 import type { components, paths } from "@/lib/api-types";
+import type { ApplicationStatus } from "@/lib/application-status";
 import { parseStatusFilter } from "@/lib/citizen-applications";
 
 // Hồ sơ phía cán bộ (phase 15): danh sách theo tab, chi tiết đầy đủ, đánh dấu đã xem, xóa hồ sơ đã trả kết quả.
@@ -117,6 +118,21 @@ export function fetchAdminApplication(id: number): Promise<AdminApplicationDetai
 export async function fetchUnseenCount(): Promise<number> {
   const data = await apiRequest(() => api.GET("/admin/applications/unseen-count"), "Không tải được số hồ sơ mới.");
   return data.count ?? 0;
+}
+
+// Số hồ sơ của tab theo từng trạng thái trong một request (thẻ số liệu trang tổng quan); trạng thái thiếu là 0.
+export async function fetchApplicationStatusCounts(tab: ApplicationTab): Promise<Record<ApplicationStatus, number>> {
+  const data = await apiRequest(
+    () => api.GET("/admin/applications/status-counts", { params: { query: { tab } } }),
+    "Không tải được số liệu hồ sơ.",
+  );
+  return {
+    received: data.received ?? 0,
+    processing: data.processing ?? 0,
+    supplement_required: data.supplement_required ?? 0,
+    approved: data.approved ?? 0,
+    rejected: data.rejected ?? 0,
+  };
 }
 
 export async function markApplicationSeen(id: number): Promise<void> {

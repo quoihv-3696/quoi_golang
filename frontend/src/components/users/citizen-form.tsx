@@ -20,6 +20,7 @@ import {
 } from "@/components/users/citizen-schema";
 import { isStaleUpdate } from "@/lib/api-client";
 import { applyFieldErrors, staleDescription } from "@/components/users/form-errors";
+import { CreatedAccountDialog, GeneratePasswordButton } from "@/components/users/issued-login-dialog";
 import { citizenPath } from "@/components/users/user-paths";
 import { PASSWORD_HINT } from "@/lib/account-password";
 import {
@@ -51,6 +52,8 @@ export function CitizenForm({ citizen, onRebuild }: { citizen?: AdminCitizenDeta
   const queryClient = useQueryClient();
   const editing = Boolean(citizen?.id);
   const [loadedUpdatedAt] = useState(() => citizen?.updated_at ?? "");
+  // Tài khoản vừa tạo: hiện dialog thông tin đăng nhập để sao chép, đóng dialog mới sang trang chi tiết.
+  const [created, setCreated] = useState<{ id: number; cccd: string; email: string; password: string } | null>(null);
   const form = useForm<CitizenValues>({
     resolver: zodResolver(editing ? editCitizenSchema : createCitizenSchema),
     defaultValues: {
@@ -85,7 +88,7 @@ export function CitizenForm({ citizen, onRebuild }: { citizen?: AdminCitizenDeta
         onRebuild?.();
         return;
       }
-      const created = await createAdminCitizen({
+      const res = await createAdminCitizen({
         citizen_id_number: v.citizen_id_number,
         password: v.password,
         full_name: v.full_name,
@@ -97,8 +100,15 @@ export function CitizenForm({ citizen, onRebuild }: { citizen?: AdminCitizenDeta
         address: v.address || undefined,
       });
       await queryClient.invalidateQueries({ queryKey: CITIZEN_ADMIN_QUERY_KEY });
-      toast.success("Đã tạo tài khoản công dân.", { description: "Tài khoản phải đổi mật khẩu ở lần đăng nhập đầu." });
-      if (created.id) router.push(citizenPath(created.id));
+      toast.success("Đã tạo tài khoản công dân.");
+      if (res.id) {
+        setCreated({
+          id: res.id,
+          cccd: res.citizen_id_number ?? v.citizen_id_number,
+          email: res.email ?? v.email,
+          password: v.password,
+        });
+      }
     } catch (err) {
       if (applyFieldErrors(form, err, FIELDS)) {
         toast.error("Vui lòng kiểm tra lại các ô báo lỗi.");
@@ -136,7 +146,16 @@ export function CitizenForm({ citizen, onRebuild }: { citizen?: AdminCitizenDeta
               autoComplete: "new-password",
               description: PASSWORD_HINT,
             })}
-            {input("confirm_password", "Nhập lại mật khẩu", { type: "password", autoComplete: "new-password" })}
+            {input("confirm_password", "Nhập lại mật khẩu", {
+              type: "password",
+              autoComplete: "new-password",
+            })}
+            <GeneratePasswordButton
+              onGenerate={(p) => {
+                form.setValue("password", p, { shouldValidate: true });
+                form.setValue("confirm_password", p, { shouldValidate: true });
+              }}
+            />
           </>
         )}
       </FieldGroup>
@@ -145,6 +164,18 @@ export function CitizenForm({ citizen, onRebuild }: { citizen?: AdminCitizenDeta
           {form.formState.isSubmitting ? "Đang lưu…" : editing ? "Lưu thay đổi" : "Tạo tài khoản"}
         </Button>
       </div>
+      {created && (
+        <CreatedAccountDialog
+          title="Đã tạo tài khoản công dân"
+          login={{ label: "Số CCCD", value: created.cccd }}
+          password={created.password}
+          emailTo={created.email}
+          onClose={() => {
+            setCreated(null);
+            router.push(citizenPath(created.id));
+          }}
+        />
+      )}
     </form>
   );
 }

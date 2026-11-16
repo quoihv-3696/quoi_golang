@@ -94,6 +94,27 @@ func (r *ApplicationRepository) AdminList(ctx context.Context, a ScopeActor, f A
 	return rows, total, err
 }
 
+// AdminStatusCounts đếm hồ sơ theo trạng thái bằng một câu GROUP BY trên đúng tập dòng của AdminList (cùng phạm vi,
+// tab, bộ lọc), nên số của mỗi trạng thái bằng total của danh sách cùng tab + status. Trạng thái không có hồ sơ thì
+// vắng trong map (đọc ra 0).
+func (r *ApplicationRepository) AdminStatusCounts(ctx context.Context, a ScopeActor,
+	f AdminApplicationFilter) (map[models.StatusCode]int64, error) {
+	var rows []struct {
+		Status models.StatusCode
+		Total  int64
+	}
+	err := r.adminListBase(ctx, a, f).Select("applications.status, count(*) AS total").
+		Group("applications.status").Scan(&rows).Error
+	if err != nil {
+		return nil, err
+	}
+	counts := make(map[models.StatusCode]int64, len(rows))
+	for _, row := range rows {
+		counts[row.Status] = row.Total
+	}
+	return counts, nil
+}
+
 // adminListBase dựng phần chung (JOIN, phạm vi, tab, bộ lọc); dựng mới mỗi lần vì Count rồi đọc trên cùng *gorm.DB
 // mang theo trạng thái của lần trước.
 func (r *ApplicationRepository) adminListBase(ctx context.Context, a ScopeActor, f AdminApplicationFilter) *gorm.DB {

@@ -30,7 +30,8 @@ export function serviceTypeColumns(showCategory: boolean): DataTableColumn<Servi
     {
       id: "status",
       header: "Trạng thái",
-      cell: (s) => (s.is_active ? <Badge>Đang nhận</Badge> : <Badge variant="secondary">Đã tắt</Badge>),
+      cell: (s) =>
+        s.is_active ? <Badge variant="outline">Đang nhận</Badge> : <Badge variant="secondary">Đã tắt</Badge>,
     },
     { id: "assignees", header: "Cán bộ phụ trách", cell: (s) => s.assignee_count ?? 0, className: "text-right" },
   ];

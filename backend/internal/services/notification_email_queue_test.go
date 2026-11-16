@@ -68,7 +68,7 @@ func queueCitizen() *models.Citizen {
 func TestEmailerDropsWhenQueueFull(t *testing.T) {
 	logs := captureLogs(t)
 	m := newGatedMailer()
-	e := services.NewNotificationEmailer(m, nil)
+	e := services.NewNotificationEmailer(services.NewEmailOutbox(m), testAppBaseURL, nil, nil)
 	defer func() {
 		close(m.gate)
 		e.Close(context.Background())
@@ -79,7 +79,7 @@ func TestEmailerDropsWhenQueueFull(t *testing.T) {
 	go func() {
 		defer close(done)
 		for i := range 300 {
-			e.SendAfterCommit(queueCitizen(), models.Notification{ID: uint(i + 1)})
+			e.SendAfterCommit(queueCitizen(), models.Notification{ID: uint(i + 1)}, "HS-1")
 		}
 	}()
 	select {
@@ -95,8 +95,8 @@ func TestEmailerDropsWhenQueueFull(t *testing.T) {
 func TestEmailerCloseDuringSendDoesNotPanicAndReturnsOnDeadline(t *testing.T) {
 	logs := captureLogs(t)
 	m := newGatedMailer()
-	e := services.NewNotificationEmailer(m, nil)
-	e.SendAfterCommit(queueCitizen(), models.Notification{ID: 1})
+	e := services.NewNotificationEmailer(services.NewEmailOutbox(m), testAppBaseURL, nil, nil)
+	e.SendAfterCommit(queueCitizen(), models.Notification{ID: 1}, "HS-1")
 	<-m.started // worker đang kẹt trong Send
 
 	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
@@ -118,9 +118,9 @@ func TestEmailerCloseDuringSendDoesNotPanicAndReturnsOnDeadline(t *testing.T) {
 func TestEmailerSendAfterCloseIsDropped(t *testing.T) {
 	logs := captureLogs(t)
 	fake := &mailer.FakeMailer{}
-	e := services.NewNotificationEmailer(fake, nil)
+	e := services.NewNotificationEmailer(services.NewEmailOutbox(fake), testAppBaseURL, nil, nil)
 	e.Close(context.Background())
-	e.SendAfterCommit(queueCitizen(), models.Notification{ID: 1})
+	e.SendAfterCommit(queueCitizen(), models.Notification{ID: 1}, "HS-1")
 	e.Wait()
 	if len(fake.Sent()) != 0 {
 		t.Fatal("email gửi sau Close không được gửi đi")
@@ -132,14 +132,14 @@ func TestEmailerSendAfterCloseIsDropped(t *testing.T) {
 
 func TestEmailerConcurrentSendAndClose(t *testing.T) {
 	fake := &mailer.FakeMailer{Err: errors.New("lỗi giả lập")} // lỗi nên không chạm DB
-	e := services.NewNotificationEmailer(fake, nil)
+	e := services.NewNotificationEmailer(services.NewEmailOutbox(fake), testAppBaseURL, nil, nil)
 	var wg sync.WaitGroup
 	for i := range 8 {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
 			for j := range 50 {
-				e.SendAfterCommit(queueCitizen(), models.Notification{ID: uint(i*100 + j + 1)})
+				e.SendAfterCommit(queueCitizen(), models.Notification{ID: uint(i*100 + j + 1)}, "HS-1")
 			}
 		}()
 	}
@@ -173,9 +173,9 @@ func (c *countingMailer) count() int {
 func TestEmailerCloseDrainsQueueBeforeReturning(t *testing.T) {
 	const total = 200 // vừa đủ chỗ: 4 worker + 256 đệm
 	m := &countingMailer{delay: 3 * time.Millisecond}
-	e := services.NewNotificationEmailer(m, nil)
+	e := services.NewNotificationEmailer(services.NewEmailOutbox(m), testAppBaseURL, nil, nil)
 	for i := range total {
-		e.SendAfterCommit(queueCitizen(), models.Notification{ID: uint(i + 1)})
+		e.SendAfterCommit(queueCitizen(), models.Notification{ID: uint(i + 1)}, "HS-1")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

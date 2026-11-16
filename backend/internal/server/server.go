@@ -24,6 +24,8 @@ type Deps struct {
 	Storage storage.Storage
 	// Emails gửi email thông báo sau commit; nil thì không gửi. Bên tạo giữ lại để Wait() khi tắt server.
 	Emails *services.NotificationEmailer
+	// AccountEmails gửi email thông tin đăng nhập khi super admin tạo tài khoản; nil thì không gửi.
+	AccountEmails *services.AccountEmailer
 	// JWT ký / kiểm token đăng nhập; Blacklist giữ token đã đăng xuất (Redis).
 	JWT       *auth.JWT
 	Blacklist auth.TokenBlacklist

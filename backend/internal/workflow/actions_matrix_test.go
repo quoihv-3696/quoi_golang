@@ -77,7 +77,8 @@ var rules = []rule{
 		[]models.StatusCode{models.StatusReceived, models.StatusProcessing}},
 	{workflow.ReturnResult, []string{"staff đang giữ", "manager đang giữ", "manager đang giữ khác phòng", "super admin đang giữ"},
 		[]models.StatusCode{models.StatusApproved, models.StatusRejected}},
-	{workflow.UploadResponse, []string{"staff đang giữ", "manager đang giữ", "manager đang giữ khác phòng", "super admin đang giữ"}, allStatuses},
+	{workflow.UploadResponse, []string{"staff đang giữ", "manager đang giữ", "manager đang giữ khác phòng", "super admin đang giữ"},
+		[]models.StatusCode{models.StatusReceived, models.StatusProcessing, models.StatusSupplementRequired}},
 }
 
 func (r rule) want(c actorCase, status models.StatusCode, returned bool) error {

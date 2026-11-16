@@ -12,7 +12,8 @@
 # của tài khoản demo là password123.
 #
 # Luồng: đăng ký -> đăng nhập -> nộp hồ sơ (PDF + Idempotency-Key) -> staff chuyển cho trưởng phòng -> trưởng phòng duyệt
-# -> trưởng phòng chuyển cho staff trả kết quả -> staff trả kết quả -> công dân thấy approved, đã trả và có thông báo.
+# -> email kết quả gửi xong thì hồ sơ tự trả kết quả (bước 10 chờ tối đa 10 giây; cần mailpit / SMTP_ADDR của API) ->
+# nút "Trả kết quả" tay bị 409 -> công dân thấy approved, đã trả và có thông báo.
 
 # --- 1. Công dân đăng ký tài khoản mới (không cần mật khẩu đổi lần đầu) ---
 POST {{base}}/api/auth/register
@@ -120,7 +121,7 @@ HTTP 200
 [Asserts]
 jsonpath "$.assignee.id" == {{manager_id}}
 
-# --- 9. Trưởng phòng duyệt hồ sơ (công dân nhận thông báo "approved") ---
+# --- 9. Trưởng phòng duyệt hồ sơ (công dân nhận thông báo "approved" và email kết quả) ---
 POST {{base}}/api/admin/applications/{{app_id}}/approve
 Authorization: Bearer {{manager_token}}
 Content-Type: application/json
@@ -132,30 +133,27 @@ HTTP 200
 jsonpath "$.status" == "approved"
 jsonpath "$.decided_at" isString
 
-# --- 10. Trưởng phòng chuyển hồ sơ đã duyệt cho staff trả kết quả ---
-POST {{base}}/api/admin/applications/{{app_id}}/forward
+# --- 10. Email kết quả gửi xong (nền) thì hồ sơ tự trả kết quả: chờ returned_at, không còn thao tác, có dòng tự động ---
+GET {{base}}/api/admin/applications/{{app_id}}
 Authorization: Bearer {{manager_token}}
-Content-Type: application/json
-{
-  "to_staff_account_id": {{staff_id}},
-  "message": "Nhờ anh trả kết quả cho công dân"
-}
-HTTP 200
-[Asserts]
-jsonpath "$.status" == "approved"
-jsonpath "$.assignee.id" == {{staff_id}}
-
-# --- 11. Staff trả kết quả: hồ sơ đóng ---
-POST {{base}}/api/admin/applications/{{app_id}}/return-result
-Authorization: Bearer {{staff_token}}
-Content-Type: application/json
-{}
+[Options]
+retry: 20
+retry-interval: 500
 HTTP 200
 [Asserts]
 jsonpath "$.status" == "approved"
 jsonpath "$.returned_at" isString
+jsonpath "$.allowed_actions" count == 0
+jsonpath "$.timeline[?(@.action=='return_result')].note" == "Tự động trả kết quả sau khi gửi email cho công dân"
 
-# --- 12. Công dân xem chi tiết: approved, đã trả kết quả, có ghi chú kết quả ---
+# --- 11. Nút tay chỉ là dự phòng: hồ sơ đã tự trả thì trả lần hai bị 409 ---
+POST {{base}}/api/admin/applications/{{app_id}}/return-result
+Authorization: Bearer {{manager_token}}
+Content-Type: application/json
+{}
+HTTP 409
+
+# --- 12. Công dân xem chi tiết: approved, đã trả kết quả, có ghi chú kết quả và dòng tự động ---
 GET {{base}}/api/me/applications/{{app_code}}
 Authorization: Bearer {{citizen_token}}
 HTTP 200
@@ -164,6 +162,7 @@ jsonpath "$.status" == "approved"
 jsonpath "$.result_note" contains "quầy một cửa"
 jsonpath "$.returned_at" isString
 jsonpath "$.allowed_actions" count == 0
+jsonpath "$.timeline[?(@.action=='return_result')].note" == "Tự động trả kết quả sau khi gửi email cho công dân"
 
 # --- 13. Công dân có thông báo hồ sơ vừa duyệt trong /me/notifications ---
 GET {{base}}/api/me/notifications?unread_only=true

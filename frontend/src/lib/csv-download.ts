@@ -39,7 +39,9 @@ function sanitizeFilename(name: string): string | null {
   return cleaned || null;
 }
 
-async function failureFrom(response: Response): Promise<ApiError> {
+// Lỗi của một lần tải tệp thất bại: thông báo tiếng Việt từ JSON lỗi của API, không có thì theo mã HTTP. Dùng chung cho
+// tải CSV và xem trước tài liệu hồ sơ.
+export async function failureFrom(response: Response): Promise<ApiError> {
   let body: unknown;
   try {
     body = await response.json();

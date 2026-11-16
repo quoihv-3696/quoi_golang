@@ -32,6 +32,9 @@ type submitAPI struct {
 	emails  *services.NotificationEmailer
 }
 
+// testAppBaseURL là APP_BASE_URL giả định của emailer trong test API.
+const testAppBaseURL = "http://app.test:3000"
+
 func newSubmitAPI(t *testing.T, maxFileBytes int64, opts ...func(*server.Deps)) submitAPI {
 	t.Helper()
 	dir := t.TempDir()
@@ -44,12 +47,14 @@ func newSubmitAPI(t *testing.T, maxFileBytes int64, opts ...func(*server.Deps)) 
 		}
 		d.MaxUploadBytes = maxFileBytes
 		d.Storage = files
-		emails = services.NewNotificationEmailer(fake, repository.NewApplicationSubmissionRepository(d.DB))
+		emails = services.NewNotificationEmailer(services.NewEmailOutbox(fake), testAppBaseURL, repository.NewApplicationStore(d.DB),
+			services.NewActivityLogService(repository.NewActivityLogRepository(d.DB)))
 		d.Emails = emails
 		for _, opt := range opts {
 			opt(d)
 		}
 	})
+	t.Cleanup(emails.Wait) // worker email có thể ghi DB (tự trả kết quả): chờ xong trước khi đóng DB
 	token, id := s.registerAndLogin(t)
 	service := testutil.ServiceType(t, s.db, "KS", testutil.Department(t, s.db, "TP").ID)
 	fields := formschema.Normalize([]formschema.Field{

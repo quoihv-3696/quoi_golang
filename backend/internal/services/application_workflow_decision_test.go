@@ -1,6 +1,7 @@
 package services_test
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
@@ -58,9 +59,10 @@ func TestWorkflowReject_WritesDecisionColumnsFromSupplementRequired(t *testing.T
 	if _, err := f.wf.Reject(as(f.staff), f.staff, f.app.ID, " Giấy tờ hết hạn "); err != nil {
 		t.Fatal(err)
 	}
+	f.emails.Wait() // email kết quả gửi xong thì worker tự trả kết quả
 	app := f.reload(t)
 	if app.Status != models.StatusRejected || app.RejectionReason == nil || *app.RejectionReason != "Giấy tờ hết hạn" ||
-		app.DecidedAt == nil || app.ReturnedAt != nil {
+		app.DecidedAt == nil || app.ReturnedAt == nil {
 		t.Errorf("sau từ chối: %+v", app)
 	}
 	ns := f.notifications(t)
@@ -100,8 +102,10 @@ func TestWorkflowApprove_WithNoteStoresResultNote(t *testing.T) {
 	}
 }
 
+// Trả tay là đường dự phòng: email kết quả lỗi nên hồ sơ không tự trả.
 func TestWorkflowReturnResult_ClosesWithoutNotification(t *testing.T) {
 	f := newWorkflowFixture(t)
+	f.mail.Err = errors.New("smtp chết")
 	f.holdBy(t, f.mgr)
 	if _, err := f.wf.Approve(as(f.mgr), f.mgr, f.app.ID, ""); err != nil {
 		t.Fatal(err)
@@ -192,5 +196,9 @@ func TestWorkflowReject_EmailOffStillCreatesNotification(t *testing.T) {
 	ns := f.notifications(t)
 	if len(f.mail.Sent()) != before || ns[len(ns)-1].Type != models.NotificationRejected || ns[len(ns)-1].EmailedAt != nil {
 		t.Errorf("%d email (trước %d), notification %+v", len(f.mail.Sent()), before, ns[len(ns)-1])
+	}
+	// D1: không có email để chờ nên trả kết quả ngay (xem application_auto_return_test.go).
+	if app := f.reload(t); app.ReturnedAt == nil {
+		t.Errorf("công dân tắt email mà hồ sơ chưa được trả: %+v", app)
 	}
 }

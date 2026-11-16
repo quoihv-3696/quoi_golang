@@ -73,13 +73,16 @@ func main() {
 	if err != nil {
 		log.Fatalf("cấu hình lưu trữ tệp: %v", err)
 	}
-	emails := services.NewNotificationEmailer(smtp, repository.NewApplicationSubmissionRepository(db))
+	outbox := services.NewEmailOutbox(smtp)
+	emails := services.NewNotificationEmailer(outbox, cfg.AppBaseURL, repository.NewApplicationStore(db),
+		services.NewActivityLogService(repository.NewActivityLogRepository(db)))
 
 	e := server.New(server.Deps{
 		DB:             db,
 		MaxUploadBytes: cfg.MaxUploadBytes(),
 		Storage:        files,
 		Emails:         emails,
+		AccountEmails:  services.NewAccountEmailer(outbox, cfg.AppBaseURL),
 		JWT:            jwt,
 		Blacklist:      auth.NewRedisBlacklist(rdb),
 		LoginThrottle:  auth.NewRedisLoginThrottle(rdb),
@@ -110,7 +113,7 @@ func main() {
 	stopSweep()
 	// Chờ email xác nhận đang gửi trước khi đóng kết nối, tối đa 15s.
 	shutdownCtx, cancelShutdown := context.WithTimeout(context.Background(), 15*time.Second)
-	emails.Close(shutdownCtx)
+	outbox.Close(shutdownCtx)
 	cancelShutdown()
 	_ = rdb.Close()
 	if sqlDB, dbErr := db.DB(); dbErr == nil {

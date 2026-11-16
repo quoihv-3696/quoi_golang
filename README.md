@@ -85,8 +85,9 @@ Backend đọc `backend/.env` (mẫu: `backend/.env.example`); frontend đọc `
 | `REDIS_URL` | Có | `redis://localhost:6381/0` | Redis giữ token đã đăng xuất, giới hạn đăng nhập và upload; không kết nối được thì app dừng |
 | `TEST_REDIS_URL` | Chỉ khi chạy test | `redis://localhost:6381/15` | Redis DB riêng cho test |
 | `JWT_SECRET` | Có | `change-me-to-a-long-random-string-at-least-32-bytes` (chỉ là mẫu) | Khóa ký token, ít nhất 32 ký tự, không có giá trị mặc định |
-| `SMTP_ADDR` | Không | `localhost:1025` | SMTP gửi email thông báo (dev dùng Mailpit) |
+| `SMTP_ADDR` | Không | `localhost:1025` | SMTP gửi email thông báo và email tài khoản mới (dev dùng Mailpit). Hiện không có TLS / auth: production phải dùng SMTP có TLS trước khi gửi mật khẩu tạm thật |
 | `MAIL_FROM` | Không | `"Dịch vụ công <no-reply@dvc.local>"` | Người gửi email thông báo |
+| `APP_BASE_URL` | Không | `http://localhost:3000` | Gốc địa chỉ frontend để dựng link trong email (hồ sơ, đăng nhập); http/https, có host, không userinfo / query / fragment / khoảng trắng (bỏ `/` cuối), sai thì app dừng; dùng http với host khác localhost thì ghi WARN |
 | `STORAGE_DIR` | Không | `./storage` (tức `backend/storage/`) | Thư mục lưu tệp tải lên |
 | `MAX_UPLOAD_MB` | Không | `10` (khoảng 1-100) | Cỡ tối đa mỗi tệp tải lên (MB) |
 | `COOKIE_SECURE` | Không | Mặc định `true`; local http đặt `false` | Cờ Secure của cookie đăng nhập; tên cũ `ADMIN_COOKIE_SECURE` vẫn được đọc khi chưa đặt biến mới |

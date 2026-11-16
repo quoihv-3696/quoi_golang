@@ -401,6 +401,62 @@
                 }
             }
         },
+        "/admin/applications/status-counts": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Đếm hồ sơ của tab theo từng trạng thái bằng một truy vấn GROUP BY (thẻ số liệu ở trang tổng quan), thay cho gọi danh sách size=1 mỗi trạng thái. Phạm vi và tab như GET /admin/applications: tab=all chỉ manager / super admin; mặc định super admin all, còn lại holding. Số của mỗi trạng thái bằng meta.total của danh sách cùng tab + status; trạng thái không có hồ sơ là 0.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Applications"
+                ],
+                "summary": "Số hồ sơ theo trạng thái",
+                "parameters": [
+                    {
+                        "enum": [
+                            "holding",
+                            "handled",
+                            "all"
+                        ],
+                        "type": "string",
+                        "description": "Tab",
+                        "name": "tab",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ApplicationStatusCountsResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Tab không hợp lệ (staff không có tab all)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/admin/applications/unseen-count": {
             "get": {
                 "security": [
@@ -547,7 +603,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Manager đang giữ hoặc super admin (staff → 403); hồ sơ \"Đã tiếp nhận\" / \"Đang xử lý\". note tùy chọn, thành ghi chú kết quả gửi công dân. Hồ sơ chuyển \"Đã duyệt\"; công dân nhận thông báo và email (nếu bật).",
+                "description": "Manager đang giữ hoặc super admin (staff → 403); hồ sơ \"Đã tiếp nhận\" / \"Đang xử lý\". note tùy chọn, thành ghi chú kết quả gửi công dân. Hồ sơ chuyển \"Đã duyệt\"; công dân nhận thông báo và email (nếu bật). Email kết quả gửi xong thì hồ sơ tự được trả kết quả (returned_at, ghi vào dòng thời gian); công dân không nhận email thì trả ngay trong lần này.",
                 "consumes": [
                     "application/json"
                 ],
@@ -628,7 +684,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Chỉ người đang giữ, hồ sơ chưa trả kết quả (mọi trạng thái). Cần ít nhất 1 tệp, tối đa 10 tệp, mỗi tệp ≤ MAX_UPLOAD_MB, chỉ pdf / jpg / png (kiểm theo nội dung). note tùy chọn, tối đa 2000 ký tự, công dân thấy. Công dân xem và tải được ngay. Trả chi tiết hồ sơ mới.",
+                "description": "Chỉ người đang giữ, và chỉ trước khi quyết định: hồ sơ \"Đã tiếp nhận\" / \"Đang xử lý\" / \"Yêu cầu bổ sung\" (đã duyệt / từ chối thì 409, vì hồ sơ tự trả kết quả sau quyết định). Cần ít nhất 1 tệp, tối đa 10 tệp, mỗi tệp ≤ MAX_UPLOAD_MB, chỉ pdf / jpg / png (kiểm theo nội dung). note tùy chọn, tối đa 2000 ký tự, công dân thấy. Công dân xem và tải được ngay. Trả chi tiết hồ sơ mới.",
                 "consumes": [
                     "multipart/form-data"
                 ],
@@ -920,7 +976,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Người đang giữ (staff hoặc manager) hoặc super admin; hồ sơ \"Đã tiếp nhận\" / \"Đang xử lý\" / \"Yêu cầu bổ sung\". reason bắt buộc, gửi công dân. Hồ sơ chuyển \"Bị từ chối\"; công dân nhận thông báo và email (nếu bật).",
+                "description": "Người đang giữ (staff hoặc manager) hoặc super admin; hồ sơ \"Đã tiếp nhận\" / \"Đang xử lý\" / \"Yêu cầu bổ sung\". reason bắt buộc, gửi công dân. Hồ sơ chuyển \"Bị từ chối\"; công dân nhận thông báo và email (nếu bật). Email kết quả gửi xong thì hồ sơ tự được trả kết quả (returned_at, ghi vào dòng thời gian); công dân không nhận email thì trả ngay trong lần này.",
                 "consumes": [
                     "application/json"
                 ],
@@ -1084,7 +1140,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Chỉ người đang giữ; hồ sơ \"Đã duyệt\" / \"Bị từ chối\". Ghi lúc trả kết quả, sau đó hồ sơ không còn thao tác nào. note tùy chọn, công dân thấy trên dòng thời gian. Không tạo thông báo mới.",
+                "description": "Dự phòng khi hồ sơ chưa tự trả (email lỗi hoặc chưa gửi xong). Chỉ người đang giữ; hồ sơ \"Đã duyệt\" / \"Bị từ chối\" chưa trả (đã trả rồi thì 409). Ghi lúc trả kết quả, sau đó hồ sơ không còn thao tác nào. note tùy chọn, công dân thấy trên dòng thời gian. Không tạo thông báo mới.",
                 "consumes": [
                     "application/json"
                 ],
@@ -1377,7 +1433,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Chỉ super admin. Kiểm như tự đăng ký (CCCD 12 số, mật khẩu 8–72 byte...). Tài khoản bị bắt đổi mật khẩu ở lần đăng nhập đầu (must_change_password = true).",
+                "description": "Chỉ super admin. Kiểm như tự đăng ký (CCCD 12 số, mật khẩu 8–72 byte...). Tài khoản bị bắt đổi mật khẩu ở lần đăng nhập đầu (must_change_password = true). Sau khi tạo, backend xếp email thông tin đăng nhập (tên đăng nhập, mật khẩu tạm, link đăng nhập) gửi tới email tài khoản; gửi bất đồng bộ, lỗi gửi không ảnh hưởng response.",
                 "consumes": [
                     "application/json"
                 ],
@@ -3643,7 +3699,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Chỉ super admin. Email lưu chữ thường. department_id bắt buộc với staff / manager (phòng ban phải tồn tại, chưa xóa), phải null với super_admin. Tài khoản bị bắt đổi mật khẩu ở lần đăng nhập đầu (must_change_password = true).",
+                "description": "Chỉ super admin. Email lưu chữ thường. department_id bắt buộc với staff / manager (phòng ban phải tồn tại, chưa xóa), phải null với super_admin. Tài khoản bị bắt đổi mật khẩu ở lần đăng nhập đầu (must_change_password = true). Sau khi tạo, backend xếp email thông tin đăng nhập (tên đăng nhập, mật khẩu tạm, link đăng nhập) gửi tới email tài khoản; gửi bất đồng bộ, lỗi gửi không ảnh hưởng response.",
                 "consumes": [
                     "application/json"
                 ],
@@ -6144,6 +6200,31 @@
                 "note": {
                     "type": "string",
                     "example": "Vui lòng bổ sung bản sao giấy chứng nhận kết hôn"
+                }
+            }
+        },
+        "dto.ApplicationStatusCountsResponse": {
+            "type": "object",
+            "properties": {
+                "approved": {
+                    "type": "integer",
+                    "example": 2
+                },
+                "processing": {
+                    "type": "integer",
+                    "example": 5
+                },
+                "received": {
+                    "type": "integer",
+                    "example": 3
+                },
+                "rejected": {
+                    "type": "integer",
+                    "example": 0
+                },
+                "supplement_required": {
+                    "type": "integer",
+                    "example": 1
                 }
             }
         },

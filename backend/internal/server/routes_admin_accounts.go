@@ -11,9 +11,9 @@ import (
 // registerAccountRoutes: quản lý tài khoản công dân và cán bộ, chỉ super admin.
 func registerAccountRoutes(superAdmin *echo.Group, deps Deps, activity *services.ActivityLogService) {
 	citizens := handlers.NewAdminCitizenHandler(
-		services.NewCitizenAdminService(repository.NewCitizenStore(deps.DB), activity))
+		services.NewCitizenAdminService(repository.NewCitizenStore(deps.DB), activity, deps.AccountEmails))
 	staff := handlers.NewAdminStaffAccountHandler(
-		services.NewStaffAccountAdminService(repository.NewDepartmentStore(deps.DB), activity))
+		services.NewStaffAccountAdminService(repository.NewDepartmentStore(deps.DB), activity, deps.AccountEmails))
 
 	superAdmin.GET("/citizens", citizens.List)
 	superAdmin.POST("/citizens", citizens.Create)

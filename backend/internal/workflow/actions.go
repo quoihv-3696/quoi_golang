@@ -112,8 +112,11 @@ func managerOf(actor Actor, departmentID *uint) bool {
 
 func allowedStatus(status models.StatusCode, action Action) bool {
 	switch action {
-	case Forward, UploadResponse:
+	case Forward:
 		return true
+	case UploadResponse:
+		// Chỉ trước khi quyết định: sau duyệt / từ chối kết quả có thể đã tự trả qua email, tài liệu thêm sau sẽ không tới công dân.
+		return slices.Contains([]models.StatusCode{models.StatusReceived, models.StatusProcessing, models.StatusSupplementRequired}, status)
 	case RequestSupplement:
 		return slices.Contains([]models.StatusCode{models.StatusReceived, models.StatusProcessing}, status)
 	case Reject:

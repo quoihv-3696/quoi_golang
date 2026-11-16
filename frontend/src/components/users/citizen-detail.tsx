@@ -68,6 +68,7 @@ export function CitizenDetail({ id }: { id: number }) {
         </h2>
         <AccountActions
           name={name}
+          login={{ label: "Số CCCD", value: data.citizen_id_number ?? "" }}
           locked={locked}
           deleteDescription="Chỉ xóa được khi công dân không còn hồ sơ chưa trả kết quả. Không thể hoàn tác."
           onToggleLock={async () => {

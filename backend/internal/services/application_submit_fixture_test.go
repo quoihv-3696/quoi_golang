@@ -64,9 +64,10 @@ func newSubmitFixture(t *testing.T, maxFileBytes int64) *submitFixture {
 		t.Fatal(err)
 	}
 	fake := &mailer.FakeMailer{}
-	emails := services.NewNotificationEmailer(fake, repository.NewApplicationSubmissionRepository(db))
 	activity := services.NewActivityLogService(repository.NewActivityLogRepository(db))
+	emails := services.NewNotificationEmailer(services.NewEmailOutbox(fake), testAppBaseURL, repository.NewApplicationStore(db), activity)
 
+	t.Cleanup(emails.Wait) // worker email có thể ghi DB (tự trả kết quả): chờ xong trước khi đóng DB
 	dept := testutil.Department(t, db, "TP")
 	service := testutil.ServiceType(t, db, "KS", dept.ID)
 	if err := db.Model(service).Update("form_fields", models.MustJSON(submitFormFields())).Error; err != nil {

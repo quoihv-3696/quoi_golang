@@ -1,16 +1,12 @@
 package mailer
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
-	"mime"
-	"mime/quotedprintable"
 	"net"
 	"net/mail"
 	"net/smtp"
-	"strings"
 	"time"
 )
 
@@ -38,7 +34,7 @@ func (s *SMTPMailer) Send(ctx context.Context, m Message) error {
 	if len(m.To) == 0 {
 		return errors.New("email không có người nhận")
 	}
-	data, err := s.build(m)
+	data, err := buildMessage(s.from, s.now(), m)
 	if err != nil {
 		return err
 	}
@@ -107,32 +103,4 @@ func (s *SMTPMailer) session(conn net.Conn, to []string, data []byte) error {
 		return fmt.Errorf("kết thúc nội dung email: %w", err)
 	}
 	return c.Quit()
-}
-
-// build dựng email theo RFC 5322: tiêu đề mã hóa UTF-8, thân quoted-printable để giữ tiếng Việt.
-func (s *SMTPMailer) build(m Message) ([]byte, error) {
-	for _, addr := range m.To {
-		if _, err := mail.ParseAddress(addr); err != nil || strings.ContainsAny(addr, "\r\n") {
-			return nil, fmt.Errorf("địa chỉ người nhận không hợp lệ: %q", addr)
-		}
-	}
-	var buf bytes.Buffer
-	headers := []string{
-		"From: " + s.from.String(),
-		"To: " + strings.Join(m.To, ", "),
-		"Subject: " + mime.QEncoding.Encode("utf-8", m.Subject),
-		"Date: " + s.now().Format(time.RFC1123Z),
-		"MIME-Version: 1.0",
-		"Content-Type: text/plain; charset=UTF-8",
-		"Content-Transfer-Encoding: quoted-printable",
-	}
-	buf.WriteString(strings.Join(headers, "\r\n") + "\r\n\r\n")
-	qp := quotedprintable.NewWriter(&buf)
-	if _, err := qp.Write([]byte(m.Body)); err != nil {
-		return nil, err
-	}
-	if err := qp.Close(); err != nil {
-		return nil, err
-	}
-	return buf.Bytes(), nil
 }

@@ -12,7 +12,7 @@ export function ApplySuccess({ application, serviceName }: { application: Submit
   return (
     <Card className="mx-auto w-full max-w-2xl">
       <CardHeader className="items-center text-center">
-        <CircleCheck className="size-12 text-green-600" aria-hidden />
+        <CircleCheck className="size-12 text-status-approved-foreground" aria-hidden />
         <CardTitle className="text-xl">Nộp hồ sơ thành công</CardTitle>
         <CardDescription>Hồ sơ &ldquo;{serviceName}&rdquo; của bạn đã được tiếp nhận.</CardDescription>
       </CardHeader>

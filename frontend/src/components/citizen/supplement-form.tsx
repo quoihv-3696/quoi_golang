@@ -67,7 +67,7 @@ export function SupplementForm({ code, onSubmitted, onStale, onPasswordRequired 
 
   const sending = form.formState.isSubmitting;
   return (
-    <Card className="border-orange-300 dark:border-orange-800">
+    <Card className="border-status-supplement-border">
       <CardHeader>
         <CardTitle>Nộp bổ sung hồ sơ</CardTitle>
         <CardDescription>

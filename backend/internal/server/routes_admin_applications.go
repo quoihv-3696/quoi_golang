@@ -17,6 +17,7 @@ func registerApplicationRoutes(allStaff, superAdmin *echo.Group, deps Deps, acti
 		services.NewApplicationWorkflowService(store, deps.Storage, activity, deps.Emails))
 	allStaff.GET("/applications", h.List)
 	allStaff.GET("/applications/unseen-count", h.UnseenCount)
+	allStaff.GET("/applications/status-counts", h.StatusCounts)
 	allStaff.GET("/applications/service-options", h.ServiceOptions)
 	allStaff.GET("/applications/forward-recipients", w.ForwardRecipients)
 	allStaff.GET("/applications/:id", h.Get)

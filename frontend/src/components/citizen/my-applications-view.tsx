@@ -1,12 +1,15 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { FileText } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
 import { LoadError } from "@/components/citizen/load-error";
 import { DataTableFilterSelect } from "@/components/data-table/data-table-filter-select";
 import { DataTablePagination } from "@/components/data-table/data-table-pagination";
+import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -58,16 +61,18 @@ function MyApplicationsContent({ citizenId }: { citizenId: number }) {
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Hồ sơ của tôi</h1>
-        <DataTableFilterSelect
-          param="status"
-          label="Lọc theo trạng thái"
-          allLabel="Tất cả trạng thái"
-          options={STATUS_FILTER_OPTIONS}
-          ignoreUnknown
-        />
-      </div>
+      <PageHeader
+        title="Hồ sơ của tôi"
+        actions={
+          <DataTableFilterSelect
+            param="status"
+            label="Lọc theo trạng thái"
+            allLabel="Tất cả trạng thái"
+            options={STATUS_FILTER_OPTIONS}
+            ignoreUnknown
+          />
+        }
+      />
 
       <div aria-busy={stale} className={cn("flex flex-col gap-6 transition-opacity", stale && "opacity-60")}>
         {list.isLoading ? (
@@ -85,14 +90,17 @@ function MyApplicationsContent({ citizenId }: { citizenId: number }) {
             </Button>
           </div>
         ) : data.data.length === 0 ? (
-          <p className="text-muted-foreground rounded-xl border border-dashed p-8 text-center text-sm">
-            {status ? "Không có hồ sơ nào ở trạng thái này." : "Bạn chưa nộp hồ sơ nào."}{" "}
-            {!status && (
-              <Link href="/" className="text-primary underline underline-offset-4">
-                Xem danh mục dịch vụ
-              </Link>
-            )}
-          </p>
+          <EmptyState
+            icon={FileText}
+            title={status ? "Không có hồ sơ nào ở trạng thái này." : "Bạn chưa nộp hồ sơ nào."}
+            action={
+              !status && (
+                <Link href="/" className="text-primary text-sm underline underline-offset-4">
+                  Xem danh mục dịch vụ
+                </Link>
+              )
+            }
+          />
         ) : (
           <>
             <Card className="py-0">

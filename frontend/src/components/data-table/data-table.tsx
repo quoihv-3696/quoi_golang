@@ -1,6 +1,9 @@
 "use client";
 
+import { Inbox } from "lucide-react";
+
 import { DataTablePagination } from "@/components/data-table/data-table-pagination";
+import { EmptyState } from "@/components/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { ListMeta } from "@/lib/api-client";
@@ -75,8 +78,8 @@ export function DataTable<T>({
                 ))}
             {!isLoading && !rows?.length && (
               <TableRow>
-                <TableCell colSpan={columns.length} className="text-muted-foreground h-24 text-center">
-                  {emptyMessage}
+                <TableCell colSpan={columns.length}>
+                  <EmptyState compact icon={Inbox} title={emptyMessage} />
                 </TableCell>
               </TableRow>
             )}

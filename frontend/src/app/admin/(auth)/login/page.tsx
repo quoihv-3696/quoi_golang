@@ -16,20 +16,18 @@ import { safeNextPath } from "@/lib/safe-next-path";
 
 export default function LoginPage() {
   return (
-    <main className="bg-muted flex min-h-svh items-center justify-center p-4">
-      <Card className="w-full max-w-sm">
-        <CardHeader>
-          <CardTitle>Dịch vụ công – Quản trị</CardTitle>
-          <CardDescription>Đăng nhập bằng email cán bộ được cấp.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {/* useSearchParams cần Suspense khi bật Cache Components */}
-          <Suspense>
-            <LoginWithApi />
-          </Suspense>
-        </CardContent>
-      </Card>
-    </main>
+    <Card className="w-full max-w-sm">
+      <CardHeader>
+        <CardTitle>Đăng nhập</CardTitle>
+        <CardDescription>Đăng nhập bằng email cán bộ được cấp.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        {/* useSearchParams cần Suspense khi bật Cache Components */}
+        <Suspense>
+          <LoginWithApi />
+        </Suspense>
+      </CardContent>
+    </Card>
   );
 }
 

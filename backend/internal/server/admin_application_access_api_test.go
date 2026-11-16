@@ -99,7 +99,7 @@ func TestAdminApplicationAPI_DeleteRBAC(t *testing.T) {
 func TestAdminApplicationAPI_AuthGates(t *testing.T) {
 	a := newAdminAppAPI(t)
 	citizenToken, _ := a.registerAndLogin(t)
-	for _, path := range []string{adminAppsPath, adminAppsPath + "/unseen-count", adminAppsPath + "/" + itoa(a.A1.ID)} {
+	for _, path := range []string{adminAppsPath, adminAppsPath + "/unseen-count", statusCountsPath, adminAppsPath + "/" + itoa(a.A1.ID)} {
 		if res := testutil.Do(t, a.e, http.MethodGet, path, testutil.WithBearer(citizenToken)); res.Status != http.StatusUnauthorized {
 			t.Errorf("token công dân %s: %d, muốn 401", path, res.Status)
 		}

@@ -1,0 +1,9 @@
+Xin chào {{.FullName}},
+
+{{template "content" .}}
+
+Trân trọng,
+Cổng dịch vụ công
+
+--
+Email tự động, vui lòng không trả lời.

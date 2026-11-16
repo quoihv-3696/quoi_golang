@@ -1,6 +1,7 @@
 package server_test
 
 import (
+	"errors"
 	"net/http"
 	"strings"
 	"testing"
@@ -31,23 +32,33 @@ func TestAdminApplicationWorkflowAPI_FullFlow(t *testing.T) {
 		t.Errorf("staffB thấy: is_new %v, allowed %v", d.JSON["is_new"], allowed(d))
 	}
 
-	// 2. staffB chuyển trưởng phòng B; 3. trưởng phòng duyệt.
-	a.must(t, a.staffB, "/forward", a.forwardBody(a.mgrB, ""), http.StatusOK)
-	res = a.must(t, a.mgrB, "/approve", `{"note":"Nhận kết quả tại quầy"}`, http.StatusOK)
-	if res.JSON["status"] != "approved" || res.JSON["result_note"] != "Nhận kết quả tại quầy" || res.JSON["decided_at"] == nil ||
-		strings.Join(allowed(res), ",") != "forward,return_result,upload_response" {
-		t.Errorf("approve: %s", res.Body)
-	}
-
-	// 4. trưởng phòng chuyển staffB (hồ sơ đã duyệt giữ nguyên trạng thái); 5. staffB tải phản hồi rồi trả kết quả.
-	res = a.must(t, a.mgrB, "/forward", a.forwardBody(a.staffB, "Trả kết quả giúp"), http.StatusOK)
-	if res.JSON["status"] != "approved" {
-		t.Errorf("forward sau duyệt: %s", res.Body)
-	}
+	// 1b. staffB tải tài liệu phản hồi (chỉ được trước khi duyệt / từ chối).
 	up := testutil.Do(t, a.e, http.MethodPost, a.appURL("/documents"), testutil.WithBearer(a.tokenOf(t, a.staffB)),
 		testutil.WithMultipart(t, map[string]string{"note": "Giấy phép"}, testutil.MultipartFile{Field: "file_1", FileName: "giay-phep.pdf", Content: testutil.PDF(90)}))
 	if up.Status != http.StatusOK {
 		t.Fatalf("upload: %d %s", up.Status, up.Body)
+	}
+
+	// 2. staffB chuyển trưởng phòng B; 3. trưởng phòng duyệt.
+	a.must(t, a.staffB, "/forward", a.forwardBody(a.mgrB, ""), http.StatusOK)
+	// Email kết quả lỗi nên hồ sơ không tự trả: luồng này đi tiếp bằng nút "Trả kết quả" dự phòng (tự trả có test riêng).
+	a.emails.Wait()
+	a.mail.Err = errors.New("smtp tắt")
+	res = a.must(t, a.mgrB, "/approve", `{"note":"Nhận kết quả tại quầy"}`, http.StatusOK)
+	if res.JSON["status"] != "approved" || res.JSON["result_note"] != "Nhận kết quả tại quầy" || res.JSON["decided_at"] == nil ||
+		strings.Join(allowed(res), ",") != "forward,return_result" {
+		t.Errorf("approve: %s", res.Body)
+	}
+
+	// 4. trưởng phòng chuyển staffB (hồ sơ đã duyệt giữ nguyên trạng thái); 5. staffB trả kết quả. Tải tài liệu sau duyệt bị chặn.
+	res = a.must(t, a.mgrB, "/forward", a.forwardBody(a.staffB, "Trả kết quả giúp"), http.StatusOK)
+	if res.JSON["status"] != "approved" {
+		t.Errorf("forward sau duyệt: %s", res.Body)
+	}
+	late := testutil.Do(t, a.e, http.MethodPost, a.appURL("/documents"), testutil.WithBearer(a.tokenOf(t, a.staffB)),
+		testutil.WithMultipart(t, map[string]string{"note": "Muộn"}, testutil.MultipartFile{Field: "file_1", FileName: "muon.pdf", Content: testutil.PDF(90)}))
+	if late.Status != http.StatusConflict {
+		t.Errorf("upload sau duyệt: %d %s; muốn 409", late.Status, late.Body)
 	}
 	res = a.must(t, a.staffB, "/return-result", `{"note":"Đã trả bản giấy"}`, http.StatusOK)
 	if res.JSON["returned_at"] == nil || len(allowed(res)) != 0 {
@@ -73,10 +84,10 @@ func (a workflowAPI) checkFlowRecords(t *testing.T) {
 	}{
 		{nil, models.ActionSubmit, a.staffA, "", models.StatusReceived, ""},
 		{a.staffA, models.ActionForward, a.staffB, models.StatusReceived, models.StatusProcessing, "Nhờ phòng B xác minh"},
+		{a.staffB, models.ActionUploadResponse, nil, "", "", "Giấy phép"},
 		{a.staffB, models.ActionForward, a.mgrB, "", "", ""},
 		{a.mgrB, models.ActionApprove, nil, models.StatusProcessing, models.StatusApproved, "Nhận kết quả tại quầy"},
 		{a.mgrB, models.ActionForward, a.staffB, "", "", "Trả kết quả giúp"},
-		{a.staffB, models.ActionUploadResponse, nil, "", "", "Giấy phép"},
 		{a.staffB, models.ActionReturnResult, nil, "", "", "Đã trả bản giấy"},
 	}
 	if len(hs) != len(want) {
@@ -121,14 +132,14 @@ func (a workflowAPI) checkFlowRecords(t *testing.T) {
 		t.Errorf("notifications = %+v", ns)
 	}
 	a.emails.Wait()
-	if sent := a.mail.Sent(); len(sent) != 2 || !strings.Contains(sent[1].Subject, "đã được duyệt") {
-		t.Errorf("emails = %+v", sent)
+	if sent := a.mail.Sent(); len(sent) != 1 || ns[1].EmailedAt != nil { // chỉ email xác nhận; email duyệt bị lỗi
+		t.Errorf("emails = %+v, notification duyệt %+v", sent, ns[1])
 	}
 
 	var logs []models.ActivityLog
 	testutil.RequireOK(t, a.db.Where("action LIKE 'application.%' AND action <> ?", models.ActionApplicationSubmit).Order("id").Find(&logs))
-	wantActions := []string{"application.forward", "application.forward", "application.approve", "application.forward",
-		"application.upload_response", "application.return_result"}
+	wantActions := []string{"application.forward", "application.upload_response", "application.forward", "application.approve",
+		"application.forward", "application.return_result"}
 	if len(logs) != len(wantActions) {
 		t.Fatalf("%d activity log; muốn %d", len(logs), len(wantActions))
 	}

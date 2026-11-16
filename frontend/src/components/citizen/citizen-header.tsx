@@ -1,22 +1,33 @@
 "use client";
 
-import { Landmark, LogOut, UserRound } from "lucide-react";
+import { LogOut, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { toast } from "sonner";
 
+import { BrandMark } from "@/components/brand-mark";
+import { CitizenMobileNav } from "@/components/citizen/citizen-mobile-nav";
 import { NotificationBell } from "@/components/citizen/notification-bell";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useCurrentCitizen } from "@/hooks/use-current-citizen";
 import { logoutCitizen } from "@/lib/citizen-auth";
+import { citizenNavLinks, isActive } from "@/lib/citizen-nav";
 import {
-  CITIZEN_APPLICATIONS,
   CITIZEN_AUTH_PAGES,
   CITIZEN_LOGIN,
   CITIZEN_PASSWORD,
   CITIZEN_PROFILE,
   CITIZEN_REGISTER,
 } from "@/lib/citizen-paths";
+import { cn } from "@/lib/utils";
+
+function navLinkClass(active: boolean) {
+  return cn(
+    // Link cao hết header + lấn 1px xuống để gạch đỏ đè đúng lên đường viền dưới của header.
+    "focus-visible:ring-ring -mb-px flex items-center border-b-2 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset",
+    active ? "border-primary text-primary font-medium" : "hover:text-foreground border-transparent",
+  );
+}
 
 // Header trang công dân: khách thấy Đăng nhập / Đăng ký (kèm ?next= để quay lại trang đang xem), công dân đã đăng nhập
 // thấy tên và Đăng xuất (phiên nằm ở cookie, xác nhận qua /api/me).
@@ -25,6 +36,10 @@ export function CitizenHeader() {
   const { signedIn, citizen, isLoading, error, refetch } = useCurrentCitizen();
   const next = CITIZEN_AUTH_PAGES.includes(pathname) || pathname === "/" ? "" : `?next=${encodeURIComponent(pathname)}`;
 
+  const navLinks = citizenNavLinks({ signedIn, mustChangePassword: !!citizen?.must_change_password }).filter(
+    (link) => link.inHeader,
+  );
+
   async function logout() {
     if (await logoutCitizen()) toast.success("Đã đăng xuất.");
     // Máy chủ chưa thu hồi được phiên (mạng / 503): cookie còn hiệu lực nên giao diện vẫn giữ trạng thái đăng nhập.
@@ -32,22 +47,28 @@ export function CitizenHeader() {
   }
 
   return (
-    <header className="bg-background/95 sticky top-0 z-20 border-b backdrop-blur">
+    <header className="bg-background/95 border-t-primary sticky top-0 z-20 border-t-4 border-b backdrop-blur">
       <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-3 px-4 sm:gap-6">
+        <CitizenMobileNav signedIn={signedIn} mustChangePassword={!!citizen?.must_change_password} />
         {/* Màn hẹp chỉ hiện biểu tượng để tên công dân và nút đăng xuất đủ chỗ trên một dòng. */}
-        <Link href="/" aria-label="Dịch vụ công trực tuyến" className="flex shrink-0 items-center gap-2 font-semibold">
-          <Landmark className="text-primary size-5" />
-          <span className="hidden sm:inline">Dịch vụ công trực tuyến</span>
+        <Link
+          href="/"
+          aria-label="Dịch vụ công trực tuyến"
+          className="focus-visible:ring-ring shrink-0 rounded-lg outline-none focus-visible:ring-2"
+        >
+          <BrandMark size="sm" className="[&>span:last-child]:hidden sm:[&>span:last-child]:inline" withText />
         </Link>
-        <nav className="text-muted-foreground hidden text-sm sm:block">
-          <Link href="/" className="hover:text-foreground">
-            Danh mục dịch vụ
-          </Link>
-          {signedIn && !citizen?.must_change_password && (
-            <Link href={CITIZEN_APPLICATIONS} className="hover:text-foreground ml-4">
-              Hồ sơ của tôi
+        <nav className="text-muted-foreground hidden gap-4 self-stretch text-sm sm:flex">
+          {navLinks.map(({ href, label }) => (
+            <Link
+              key={href}
+              href={href}
+              className={navLinkClass(isActive(pathname, href))}
+              aria-current={isActive(pathname, href) ? "page" : undefined}
+            >
+              {label}
             </Link>
-          )}
+          ))}
         </nav>
         <div className="ml-auto flex min-w-0 items-center gap-2">
           {isLoading ? (

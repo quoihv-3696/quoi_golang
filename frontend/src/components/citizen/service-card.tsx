@@ -8,10 +8,13 @@ import { formatFee, type ServiceSummary } from "@/lib/service-catalog";
 // Thẻ một dịch vụ trên trang chủ; bấm vào mở trang chi tiết.
 export function ServiceCard({ service }: { service: ServiceSummary }) {
   return (
-    <Link href={publicServicePath(service.id)} className="focus-visible:ring-ring rounded-xl focus-visible:ring-2">
-      <Card className="hover:bg-muted/50 h-full transition-colors">
+    <Link
+      href={publicServicePath(service.id)}
+      className="group focus-visible:ring-ring rounded-xl focus-visible:ring-2"
+    >
+      <Card className="hover:border-primary-border h-full transition-colors">
         <CardHeader className="gap-2">
-          <CardTitle className="leading-snug">{service.name}</CardTitle>
+          <CardTitle className="group-hover:text-primary leading-snug transition-colors">{service.name}</CardTitle>
           <CardDescription className="flex flex-col gap-1">
             <span className="flex items-center gap-1.5">
               <Clock className="size-3.5" />

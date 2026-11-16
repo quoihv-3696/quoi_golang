@@ -425,6 +425,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/applications/status-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Số hồ sơ theo trạng thái
+         * @description Đếm hồ sơ của tab theo từng trạng thái bằng một truy vấn GROUP BY (thẻ số liệu ở trang tổng quan), thay cho gọi danh sách size=1 mỗi trạng thái. Phạm vi và tab như GET /admin/applications: tab=all chỉ manager / super admin; mặc định super admin all, còn lại holding. Số của mỗi trạng thái bằng meta.total của danh sách cùng tab + status; trạng thái không có hồ sơ là 0.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Tab */
+                    tab?: "holding" | "handled" | "all";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.ApplicationStatusCountsResponse"];
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tài khoản bị khóa (account_locked) hoặc phải đổi mật khẩu */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tab không hợp lệ (staff không có tab all) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/applications/unseen-count": {
         parameters: {
             query?: never;
@@ -622,7 +691,7 @@ export interface paths {
         put?: never;
         /**
          * Duyệt hồ sơ
-         * @description Manager đang giữ hoặc super admin (staff → 403); hồ sơ "Đã tiếp nhận" / "Đang xử lý". note tùy chọn, thành ghi chú kết quả gửi công dân. Hồ sơ chuyển "Đã duyệt"; công dân nhận thông báo và email (nếu bật).
+         * @description Manager đang giữ hoặc super admin (staff → 403); hồ sơ "Đã tiếp nhận" / "Đang xử lý". note tùy chọn, thành ghi chú kết quả gửi công dân. Hồ sơ chuyển "Đã duyệt"; công dân nhận thông báo và email (nếu bật). Email kết quả gửi xong thì hồ sơ tự được trả kết quả (returned_at, ghi vào dòng thời gian); công dân không nhận email thì trả ngay trong lần này.
          */
         post: {
             parameters: {
@@ -723,7 +792,7 @@ export interface paths {
         put?: never;
         /**
          * Tải tài liệu phản hồi cho công dân
-         * @description Chỉ người đang giữ, hồ sơ chưa trả kết quả (mọi trạng thái). Cần ít nhất 1 tệp, tối đa 10 tệp, mỗi tệp ≤ MAX_UPLOAD_MB, chỉ pdf / jpg / png (kiểm theo nội dung). note tùy chọn, tối đa 2000 ký tự, công dân thấy. Công dân xem và tải được ngay. Trả chi tiết hồ sơ mới.
+         * @description Chỉ người đang giữ, và chỉ trước khi quyết định: hồ sơ "Đã tiếp nhận" / "Đang xử lý" / "Yêu cầu bổ sung" (đã duyệt / từ chối thì 409, vì hồ sơ tự trả kết quả sau quyết định). Cần ít nhất 1 tệp, tối đa 10 tệp, mỗi tệp ≤ MAX_UPLOAD_MB, chỉ pdf / jpg / png (kiểm theo nội dung). note tùy chọn, tối đa 2000 ký tự, công dân thấy. Công dân xem và tải được ngay. Trả chi tiết hồ sơ mới.
          */
         post: {
             parameters: {
@@ -1066,7 +1135,7 @@ export interface paths {
         put?: never;
         /**
          * Từ chối hồ sơ
-         * @description Người đang giữ (staff hoặc manager) hoặc super admin; hồ sơ "Đã tiếp nhận" / "Đang xử lý" / "Yêu cầu bổ sung". reason bắt buộc, gửi công dân. Hồ sơ chuyển "Bị từ chối"; công dân nhận thông báo và email (nếu bật).
+         * @description Người đang giữ (staff hoặc manager) hoặc super admin; hồ sơ "Đã tiếp nhận" / "Đang xử lý" / "Yêu cầu bổ sung". reason bắt buộc, gửi công dân. Hồ sơ chuyển "Bị từ chối"; công dân nhận thông báo và email (nếu bật). Email kết quả gửi xong thì hồ sơ tự được trả kết quả (returned_at, ghi vào dòng thời gian); công dân không nhận email thì trả ngay trong lần này.
          */
         post: {
             parameters: {
@@ -1268,7 +1337,7 @@ export interface paths {
         put?: never;
         /**
          * Trả kết quả, đóng hồ sơ
-         * @description Chỉ người đang giữ; hồ sơ "Đã duyệt" / "Bị từ chối". Ghi lúc trả kết quả, sau đó hồ sơ không còn thao tác nào. note tùy chọn, công dân thấy trên dòng thời gian. Không tạo thông báo mới.
+         * @description Dự phòng khi hồ sơ chưa tự trả (email lỗi hoặc chưa gửi xong). Chỉ người đang giữ; hồ sơ "Đã duyệt" / "Bị từ chối" chưa trả (đã trả rồi thì 409). Ghi lúc trả kết quả, sau đó hồ sơ không còn thao tác nào. note tùy chọn, công dân thấy trên dòng thời gian. Không tạo thông báo mới.
          */
         post: {
             parameters: {
@@ -1639,7 +1708,7 @@ export interface paths {
         put?: never;
         /**
          * Tạo công dân
-         * @description Chỉ super admin. Kiểm như tự đăng ký (CCCD 12 số, mật khẩu 8–72 byte...). Tài khoản bị bắt đổi mật khẩu ở lần đăng nhập đầu (must_change_password = true).
+         * @description Chỉ super admin. Kiểm như tự đăng ký (CCCD 12 số, mật khẩu 8–72 byte...). Tài khoản bị bắt đổi mật khẩu ở lần đăng nhập đầu (must_change_password = true). Sau khi tạo, backend xếp email thông tin đăng nhập (tên đăng nhập, mật khẩu tạm, link đăng nhập) gửi tới email tài khoản; gửi bất đồng bộ, lỗi gửi không ảnh hưởng response.
          */
         post: {
             parameters: {
@@ -4339,7 +4408,7 @@ export interface paths {
         put?: never;
         /**
          * Tạo cán bộ
-         * @description Chỉ super admin. Email lưu chữ thường. department_id bắt buộc với staff / manager (phòng ban phải tồn tại, chưa xóa), phải null với super_admin. Tài khoản bị bắt đổi mật khẩu ở lần đăng nhập đầu (must_change_password = true).
+         * @description Chỉ super admin. Email lưu chữ thường. department_id bắt buộc với staff / manager (phòng ban phải tồn tại, chưa xóa), phải null với super_admin. Tài khoản bị bắt đổi mật khẩu ở lần đăng nhập đầu (must_change_password = true). Sau khi tạo, backend xếp email thông tin đăng nhập (tên đăng nhập, mật khẩu tạm, link đăng nhập) gửi tới email tài khoản; gửi bất đồng bộ, lỗi gửi không ảnh hưởng response.
          */
         post: {
             parameters: {
@@ -6860,6 +6929,18 @@ export interface components {
         "dto.ApplicationNoteRequest": {
             /** @example Vui lòng bổ sung bản sao giấy chứng nhận kết hôn */
             note?: string;
+        };
+        "dto.ApplicationStatusCountsResponse": {
+            /** @example 2 */
+            approved?: number;
+            /** @example 5 */
+            processing?: number;
+            /** @example 3 */
+            received?: number;
+            /** @example 0 */
+            rejected?: number;
+            /** @example 1 */
+            supplement_required?: number;
         };
         "dto.CategoryRef": {
             /** @example 1 */
