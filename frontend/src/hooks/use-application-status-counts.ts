@@ -1,8 +1,12 @@
 "use client";
 
-import { useQueries } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 
-import { ADMIN_APPLICATIONS_QUERY_KEY, type ApplicationTab, fetchAdminApplications } from "@/lib/admin-applications";
+import {
+  ADMIN_APPLICATIONS_QUERY_KEY,
+  type ApplicationTab,
+  fetchApplicationStatusCounts,
+} from "@/lib/admin-applications";
 import type { StaffRole } from "@/lib/admin-roles";
 import { APPLICATION_STATUSES, type ApplicationStatus } from "@/lib/application-status";
 
@@ -15,34 +19,27 @@ export const countTabFor = (role: StaffRole): ApplicationTab => (role === "staff
 export type StatusCount = {
   status: ApplicationStatus;
   total: number | undefined;
-  isLoading: boolean;
-  isError: boolean;
 };
 
-// Mỗi trạng thái một GET size=1 lấy meta.total (đã lọc theo phạm vi của actor). Khóa nằm dưới
-// ADMIN_APPLICATIONS_QUERY_KEY nên các invalidateQueries sau thao tác hồ sơ tự làm mới số liệu.
+// Một GET /admin/applications/status-counts (GROUP BY status ở backend, đã lọc theo phạm vi của actor) cho cả 5 thẻ.
+// Khóa nằm dưới ADMIN_APPLICATIONS_QUERY_KEY nên các invalidateQueries sau thao tác hồ sơ tự làm mới số liệu.
 export function useApplicationStatusCounts(role: StaffRole) {
   const tab = countTabFor(role);
-  const queries = useQueries({
-    queries: APPLICATION_STATUSES.map((status) => ({
-      queryKey: [...ADMIN_APPLICATIONS_QUERY_KEY, "status-count", tab, status] as const,
-      queryFn: () => fetchAdminApplications({ page: "1", size: "1", status }, tab).then((r) => r.meta.total),
-      staleTime: STALE_MS,
-      retry: false,
-    })),
+  const query = useQuery({
+    queryKey: [...ADMIN_APPLICATIONS_QUERY_KEY, "status-counts", tab] as const,
+    queryFn: () => fetchApplicationStatusCounts(tab),
+    staleTime: STALE_MS,
+    retry: false,
   });
 
-  const items: StatusCount[] = APPLICATION_STATUSES.map((status, i) => ({
-    status,
-    total: queries[i].data,
-    isLoading: queries[i].isPending,
-    isError: queries[i].isError,
-  }));
-  const hasError = items.some((item) => item.isError);
-  const isRetrying = queries.some((q) => q.isError && q.isFetching);
+  const items: StatusCount[] = APPLICATION_STATUSES.map((status) => ({ status, total: query.data?.[status] }));
 
-  // Chỉ tải lại các query đang lỗi.
-  const retryFailed = () => queries.forEach((q) => q.isError && void q.refetch());
-
-  return { tab, items, hasError, isRetrying, retryFailed };
+  return {
+    tab,
+    items,
+    isLoading: query.isPending,
+    isError: query.isError,
+    isRetrying: query.isError && query.isFetching,
+    retry: () => void query.refetch(),
+  };
 }

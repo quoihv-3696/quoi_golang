@@ -28,7 +28,7 @@ function cardAriaLabel(label: string, total: number | undefined, isLoading: bool
 
 // Thẻ số liệu hồ sơ theo trạng thái; bấm mở danh sách đã lọc đúng tab + trạng thái.
 export function ApplicationStatusStatCards({ role }: { role: StaffRole }) {
-  const { tab, items, hasError, isRetrying, retryFailed } = useApplicationStatusCounts(role);
+  const { tab, items, isLoading, isError, isRetrying, retry } = useApplicationStatusCounts(role);
   const heading = role === "staff" ? "Hồ sơ bạn đang giữ" : "Hồ sơ trong phạm vi";
 
   return (
@@ -37,7 +37,7 @@ export function ApplicationStatusStatCards({ role }: { role: StaffRole }) {
         {heading}
       </h2>
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        {items.map(({ status, total, isLoading }) => {
+        {items.map(({ status, total }) => {
           const note = role === "staff" && PENDING_RETURN.has(status) ? PENDING_RETURN_NOTE : undefined;
           const label = note ? `${APPLICATION_STATUS_LABELS[status]}, ${note}` : APPLICATION_STATUS_LABELS[status];
           return (
@@ -68,10 +68,10 @@ export function ApplicationStatusStatCards({ role }: { role: StaffRole }) {
           );
         })}
       </ul>
-      {hasError && (
+      {isError && (
         <p role="alert" className="text-destructive flex flex-wrap items-center gap-2 text-sm">
-          Không tải được một số số liệu.
-          <Button variant="outline" size="sm" onClick={retryFailed} disabled={isRetrying}>
+          Không tải được số liệu.
+          <Button variant="outline" size="sm" onClick={retry} disabled={isRetrying}>
             {isRetrying ? "Đang thử lại…" : "Thử lại"}
           </Button>
         </p>
