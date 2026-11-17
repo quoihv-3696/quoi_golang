@@ -61,7 +61,7 @@ func (s authServer) registerAndLogin(t *testing.T) (string, uint) {
 		t.Fatalf("đăng nhập: %d %s", res.Status, res.Body)
 	}
 	citizen := res.JSON["citizen"].(map[string]any)
-	return res.JSON["token"].(string), uint(citizen["id"].(float64))
+	return res.JSON["access_token"].(string), uint(citizen["id"].(float64))
 }
 
 func errorCode(res testutil.Response) any {
@@ -84,14 +84,14 @@ func TestCitizenAuthAPI_RegisterLoginMeLogout(t *testing.T) {
 		t.Fatal("response không được chứa password_hash")
 	}
 
-	if res := testutil.Do(t, s.e, http.MethodPost, "/api/auth/logout", testutil.WithBearer(token)); res.Status != http.StatusNoContent {
+	if res := testutil.Do(t, s.e, http.MethodPost, "/api/auth/logout", testutil.WithBearer(token), clientHeader); res.Status != http.StatusNoContent {
 		t.Fatalf("đăng xuất: %d %s", res.Status, res.Body)
 	}
 	if res := testutil.Do(t, s.e, http.MethodGet, "/api/me", testutil.WithBearer(token)); res.Status != http.StatusUnauthorized {
 		t.Errorf("GET /api/me bằng token đã đăng xuất = %d, muốn 401", res.Status)
 	}
 	// Đăng xuất luôn 204, kể cả khi token đã chết: không để người dùng kẹt.
-	if res := testutil.Do(t, s.e, http.MethodPost, "/api/auth/logout", testutil.WithBearer(token)); res.Status != http.StatusNoContent {
+	if res := testutil.Do(t, s.e, http.MethodPost, "/api/auth/logout", testutil.WithBearer(token), clientHeader); res.Status != http.StatusNoContent {
 		t.Errorf("đăng xuất lần hai bằng token đã đăng xuất = %d, muốn 204", res.Status)
 	}
 }
@@ -194,7 +194,7 @@ func TestCitizenAuthAPI_LogoutWhenRedisDownStill204AndLogsError(t *testing.T) {
 	slog.SetDefault(slog.New(slog.NewJSONHandler(&logs, nil)))
 	t.Cleanup(func() { slog.SetDefault(prev) })
 	res := testutil.Do(t, s.e, http.MethodPost, "/api/auth/logout", testutil.WithBearer(login.JSON["access_token"].(string)),
-		testutil.WithCookie(auth.CitizenRefreshCookie, refresh))
+		testutil.WithCookie(auth.CitizenRefreshCookie, refresh), clientHeader)
 	if res.Status != http.StatusNoContent {
 		t.Fatalf("đăng xuất khi Redis sập = %d %s; muốn 204", res.Status, res.Body)
 	}
@@ -234,7 +234,7 @@ func TestCitizenAuthAPI_LockedCitizenCanLogout(t *testing.T) {
 	token, id := s.registerAndLogin(t)
 	s.db.Model(&models.Citizen{}).Where("id = ?", id).Update("status", models.AccountLocked)
 
-	if res := testutil.Do(t, s.e, http.MethodPost, "/api/auth/logout", testutil.WithBearer(token)); res.Status != http.StatusNoContent {
+	if res := testutil.Do(t, s.e, http.MethodPost, "/api/auth/logout", testutil.WithBearer(token), clientHeader); res.Status != http.StatusNoContent {
 		t.Fatalf("tài khoản bị khóa đăng xuất: %d %s; muốn 204", res.Status, res.Body)
 	}
 	s.db.Model(&models.Citizen{}).Where("id = ?", id).Update("status", models.AccountActive)

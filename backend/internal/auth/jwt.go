@@ -33,10 +33,9 @@ const (
 	AdminMarkerCookie    = "admin_signed_in"
 )
 
-// Giá trị mặc định của thời hạn token. Access token 168h chỉ là bước chuyển (expand): frontend cũ chưa biết refresh;
-// khi frontend chuyển sang Bearer + refresh thì hạ ACCESS_TOKEN_TTL còn vài phút.
+// Giá trị mặc định của thời hạn token. Access token ngắn hạn: frontend giữ trong bộ nhớ và gia hạn bằng refresh token.
 const (
-	DefaultAccessTTL        = 7 * 24 * time.Hour
+	DefaultAccessTTL        = 15 * time.Minute
 	DefaultRefreshTTL       = 7 * 24 * time.Hour
 	DefaultRefreshFamilyAge = 30 * 24 * time.Hour
 )

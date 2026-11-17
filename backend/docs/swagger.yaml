@@ -597,9 +597,6 @@ definitions:
       expires_in:
         example: 900
         type: integer
-      token:
-        example: eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9...
-        type: string
       token_type:
         example: Bearer
         type: string
@@ -1518,9 +1515,6 @@ definitions:
         type: integer
       staff:
         $ref: '#/definitions/dto.StaffResponse'
-      token:
-        example: eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9...
-        type: string
       token_type:
         example: Bearer
         type: string
@@ -1576,23 +1570,6 @@ definitions:
         example: Đã tiếp nhận
         type: string
       submitted_at:
-        type: string
-    type: object
-  dto.TokenResponse:
-    properties:
-      access_token:
-        example: eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9...
-        type: string
-      expires_at:
-        type: string
-      expires_in:
-        example: 900
-        type: integer
-      token:
-        example: eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9...
-        type: string
-      token_type:
-        example: Bearer
         type: string
     type: object
   dto.UnseenCountResponse:
@@ -2754,10 +2731,8 @@ paths:
       description: Trả access token (Bearer, EdDSA) trong access_token, đặt cookie
         admin_refresh (HttpOnly, SameSite=Strict, Path=/api/admin/auth) giữ refresh
         token để gọi POST /admin/auth/refresh, và cookie admin_signed_in=1 cho admin
-        UI. Trường token và cookie admin_token là đường cũ, trùng access_token, sẽ
-        bỏ khi frontend chuyển sang Bearer. Sai email hay sai mật khẩu đều báo cùng
-        một lỗi. staff.must_change_password = true thì phải đổi mật khẩu trước khi
-        dùng chức năng khác.
+        UI. Sai email hay sai mật khẩu đều báo cùng một lỗi. staff.must_change_password
+        = true thì phải đổi mật khẩu trước khi dùng chức năng khác.
       parameters:
       - description: Email và mật khẩu
         in: body
@@ -2799,14 +2774,20 @@ paths:
   /admin/auth/logout:
     post:
       description: 'Luôn trả 204: thu hồi chuỗi refresh token (theo cookie admin_refresh)
-        và chặn access token (theo Bearer hoặc cookie admin_token cũ) nếu hợp lệ,
-        rồi xóa cookie phiên. Lỗi từng bước chỉ ghi log phía server. Origin (nếu có)
-        phải thuộc APP_ALLOWED_ORIGINS.'
+        và chặn access token (theo Bearer) nếu hợp lệ, rồi xóa cookie phiên. Lỗi từng
+        bước chỉ ghi log phía server. Bắt buộc header X-Requested-With: psms (thiếu
+        → 403) và Origin (nếu có) phải thuộc APP_ALLOWED_ORIGINS.'
+      parameters:
+      - description: Phải là psms
+        in: header
+        name: X-Requested-With
+        required: true
+        type: string
       responses:
         "204":
           description: No Content
         "403":
-          description: Origin không được phép
+          description: Thiếu header X-Requested-With hoặc Origin không được phép
           schema:
             $ref: '#/definitions/apperr.Response'
       summary: Cán bộ đăng xuất
@@ -3901,7 +3882,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/dto.TokenResponse'
+            $ref: '#/definitions/dto.AccessTokenResponse'
         "401":
           description: Chưa đăng nhập, token không còn hiệu lực, hoặc mật khẩu vừa
             được đổi ở phiên khác
@@ -4915,9 +4896,7 @@ paths:
       - application/json
       description: Trả access token (Bearer, EdDSA) trong access_token và đặt cookie
         citizen_refresh (HttpOnly, SameSite=Strict, Path=/api/auth) giữ refresh token
-        để gọi POST /auth/refresh. Trường token và cookie citizen_token là đường cũ,
-        trùng access_token, sẽ bỏ khi frontend chuyển sang Bearer. Sai CCCD hay sai
-        mật khẩu đều báo cùng một lỗi.
+        để gọi POST /auth/refresh. Sai CCCD hay sai mật khẩu đều báo cùng một lỗi.
       parameters:
       - description: Số CCCD và mật khẩu
         in: body
@@ -4959,14 +4938,20 @@ paths:
   /auth/logout:
     post:
       description: 'Luôn trả 204: thu hồi chuỗi refresh token (theo cookie citizen_refresh)
-        và chặn access token (theo Bearer hoặc cookie citizen_token cũ) nếu hợp lệ,
-        rồi xóa cookie phiên. Lỗi từng bước chỉ ghi log phía server. Origin (nếu có)
-        phải thuộc APP_ALLOWED_ORIGINS.'
+        và chặn access token (theo Bearer) nếu hợp lệ, rồi xóa cookie phiên. Lỗi từng
+        bước chỉ ghi log phía server. Bắt buộc header X-Requested-With: psms (thiếu
+        → 403) và Origin (nếu có) phải thuộc APP_ALLOWED_ORIGINS.'
+      parameters:
+      - description: Phải là psms
+        in: header
+        name: X-Requested-With
+        required: true
+        type: string
       responses:
         "204":
           description: No Content
         "403":
-          description: Origin không được phép
+          description: Thiếu header X-Requested-With hoặc Origin không được phép
           schema:
             $ref: '#/definitions/apperr.Response'
       summary: Công dân đăng xuất
@@ -5546,7 +5531,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/dto.TokenResponse'
+            $ref: '#/definitions/dto.AccessTokenResponse'
         "401":
           description: Chưa đăng nhập, token không còn hiệu lực, hoặc mật khẩu vừa
             được đổi ở phiên khác

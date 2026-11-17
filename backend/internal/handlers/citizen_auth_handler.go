@@ -50,7 +50,7 @@ func (h *CitizenAuthHandler) Register(c *echo.Context) error {
 // Login godoc
 //
 //	@Summary		Công dân đăng nhập bằng số CCCD
-//	@Description	Trả access token (Bearer, EdDSA) trong access_token và đặt cookie citizen_refresh (HttpOnly, SameSite=Strict, Path=/api/auth) giữ refresh token để gọi POST /auth/refresh. Trường token và cookie citizen_token là đường cũ, trùng access_token, sẽ bỏ khi frontend chuyển sang Bearer. Sai CCCD hay sai mật khẩu đều báo cùng một lỗi.
+//	@Description	Trả access token (Bearer, EdDSA) trong access_token và đặt cookie citizen_refresh (HttpOnly, SameSite=Strict, Path=/api/auth) giữ refresh token để gọi POST /auth/refresh. Sai CCCD hay sai mật khẩu đều báo cùng một lỗi.
 //	@Tags			Citizen Auth
 //	@Accept			json
 //	@Produce		json
@@ -74,7 +74,6 @@ func (h *CitizenAuthHandler) Login(c *echo.Context) error {
 	h.cookies.setSession(c, res.Session)
 	return c.JSON(http.StatusOK, dto.CitizenLoginResponse{
 		AccessTokenResponse: newAccessTokenResponse(res.Session),
-		Token:               res.Token,
 		Citizen:             dto.NewCitizenResponse(res.Citizen),
 	})
 }
@@ -82,10 +81,11 @@ func (h *CitizenAuthHandler) Login(c *echo.Context) error {
 // Logout godoc
 //
 //	@Summary		Công dân đăng xuất
-//	@Description	Luôn trả 204: thu hồi chuỗi refresh token (theo cookie citizen_refresh) và chặn access token (theo Bearer hoặc cookie citizen_token cũ) nếu hợp lệ, rồi xóa cookie phiên. Lỗi từng bước chỉ ghi log phía server. Origin (nếu có) phải thuộc APP_ALLOWED_ORIGINS.
+//	@Description	Luôn trả 204: thu hồi chuỗi refresh token (theo cookie citizen_refresh) và chặn access token (theo Bearer) nếu hợp lệ, rồi xóa cookie phiên. Lỗi từng bước chỉ ghi log phía server. Bắt buộc header X-Requested-With: psms (thiếu → 403) và Origin (nếu có) phải thuộc APP_ALLOWED_ORIGINS.
 //	@Tags			Citizen Auth
+//	@Param			X-Requested-With	header		string	true	"Phải là psms"
 //	@Success		204
-//	@Failure		403	{object}	apperr.Response	"Origin không được phép"
+//	@Failure		403	{object}	apperr.Response	"Thiếu header X-Requested-With hoặc Origin không được phép"
 //	@Router			/auth/logout [post]
 func (h *CitizenAuthHandler) Logout(c *echo.Context) error {
 	r := c.Request()
@@ -122,7 +122,7 @@ func (h *CitizenAuthHandler) Me(c *echo.Context) error {
 //	@Produce		json
 //	@Security		BearerAuth
 //	@Param			body	body		dto.ChangePasswordRequest	true	"Mật khẩu hiện tại và mật khẩu mới"
-//	@Success		200		{object}	dto.TokenResponse
+//	@Success		200		{object}	dto.AccessTokenResponse
 //	@Failure		401		{object}	apperr.Response	"Chưa đăng nhập, token không còn hiệu lực, hoặc mật khẩu vừa được đổi ở phiên khác"
 //	@Failure		403		{object}	apperr.Response	"Tài khoản đã bị khóa (error.code = account_locked)"
 //	@Failure		422		{object}	apperr.Response	"Mật khẩu hiện tại sai, mật khẩu mới không hợp lệ hoặc trùng mật khẩu cũ"
@@ -143,5 +143,5 @@ func (h *CitizenAuthHandler) ChangePassword(c *echo.Context) error {
 		return err
 	}
 	h.cookies.setSession(c, res)
-	return c.JSON(http.StatusOK, dto.TokenResponse{AccessTokenResponse: newAccessTokenResponse(res), Token: res.Token})
+	return c.JSON(http.StatusOK, newAccessTokenResponse(res))
 }

@@ -20,9 +20,9 @@ func TestRefreshAPI_LoginReturnsAccessTokenAndRefreshCookie(t *testing.T) {
 			a.setup(t, s)
 			res := a.login(t, s)
 			access, _ := res.JSON["access_token"].(string)
-			if access == "" || res.JSON["token"] != access || res.JSON["token_type"] != "Bearer" ||
-				res.JSON["expires_in"] != float64(auth.DefaultAccessTTL/time.Second) || res.JSON["expires_at"] == nil {
-				t.Fatalf("response đăng nhập thiếu / sai access_token, token, token_type, expires_in, expires_at: %s", res.Body)
+			if access == "" || res.JSON["access_token"] != access || res.JSON["token_type"] != "Bearer" ||
+				res.JSON["expires_in"] != float64(auth.DefaultAccessTTL/time.Second) || res.JSON["token"] != nil || res.JSON["expires_at"] == nil {
+				t.Fatalf("response đăng nhập thiếu / sai access_token, token_type, hoặc còn field token cũ, expires_in, expires_at: %s", res.Body)
 			}
 			refresh := cookieNamed(res, a.refreshCookie)
 			wantPath := "/api/auth"
@@ -36,8 +36,9 @@ func TestRefreshAPI_LoginReturnsAccessTokenAndRefreshCookie(t *testing.T) {
 			if strings.Contains(res.Body, refresh.Value) {
 				t.Error("refresh token thô không được nằm trong body JSON")
 			}
-			if legacy := cookieNamed(res, a.legacyCookie); legacy == nil || legacy.Value != access {
-				t.Errorf("cookie cũ %s phải còn trong bước expand: %+v", a.legacyCookie, legacy)
+			// Cookie access cũ chỉ bị xóa (dọn trình duyệt còn sót), không được đặt lại.
+			if legacy := cookieNamed(res, a.legacyCookie); legacy == nil || legacy.MaxAge >= 0 || legacy.Value != "" {
+				t.Errorf("cookie cũ %s phải được xóa, không được đặt: %+v", a.legacyCookie, legacy)
 			}
 			marker := cookieNamed(res, auth.AdminMarkerCookie)
 			if a.typ == models.ActorStaff {

@@ -1262,7 +1262,7 @@
         },
         "/admin/auth/login": {
             "post": {
-                "description": "Trả access token (Bearer, EdDSA) trong access_token, đặt cookie admin_refresh (HttpOnly, SameSite=Strict, Path=/api/admin/auth) giữ refresh token để gọi POST /admin/auth/refresh, và cookie admin_signed_in=1 cho admin UI. Trường token và cookie admin_token là đường cũ, trùng access_token, sẽ bỏ khi frontend chuyển sang Bearer. Sai email hay sai mật khẩu đều báo cùng một lỗi. staff.must_change_password = true thì phải đổi mật khẩu trước khi dùng chức năng khác.",
+                "description": "Trả access token (Bearer, EdDSA) trong access_token, đặt cookie admin_refresh (HttpOnly, SameSite=Strict, Path=/api/admin/auth) giữ refresh token để gọi POST /admin/auth/refresh, và cookie admin_signed_in=1 cho admin UI. Sai email hay sai mật khẩu đều báo cùng một lỗi. staff.must_change_password = true thì phải đổi mật khẩu trước khi dùng chức năng khác.",
                 "consumes": [
                     "application/json"
                 ],
@@ -1326,17 +1326,26 @@
         },
         "/admin/auth/logout": {
             "post": {
-                "description": "Luôn trả 204: thu hồi chuỗi refresh token (theo cookie admin_refresh) và chặn access token (theo Bearer hoặc cookie admin_token cũ) nếu hợp lệ, rồi xóa cookie phiên. Lỗi từng bước chỉ ghi log phía server. Origin (nếu có) phải thuộc APP_ALLOWED_ORIGINS.",
+                "description": "Luôn trả 204: thu hồi chuỗi refresh token (theo cookie admin_refresh) và chặn access token (theo Bearer) nếu hợp lệ, rồi xóa cookie phiên. Lỗi từng bước chỉ ghi log phía server. Bắt buộc header X-Requested-With: psms (thiếu → 403) và Origin (nếu có) phải thuộc APP_ALLOWED_ORIGINS.",
                 "tags": [
                     "Admin Auth"
                 ],
                 "summary": "Cán bộ đăng xuất",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Phải là psms",
+                        "name": "X-Requested-With",
+                        "in": "header",
+                        "required": true
+                    }
+                ],
                 "responses": {
                     "204": {
                         "description": "No Content"
                     },
                     "403": {
-                        "description": "Origin không được phép",
+                        "description": "Thiếu header X-Requested-With hoặc Origin không được phép",
                         "schema": {
                             "$ref": "#/definitions/apperr.Response"
                         }
@@ -2895,7 +2904,7 @@
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/dto.TokenResponse"
+                            "$ref": "#/definitions/dto.AccessTokenResponse"
                         }
                     },
                     "401": {
@@ -4331,7 +4340,7 @@
         },
         "/auth/login": {
             "post": {
-                "description": "Trả access token (Bearer, EdDSA) trong access_token và đặt cookie citizen_refresh (HttpOnly, SameSite=Strict, Path=/api/auth) giữ refresh token để gọi POST /auth/refresh. Trường token và cookie citizen_token là đường cũ, trùng access_token, sẽ bỏ khi frontend chuyển sang Bearer. Sai CCCD hay sai mật khẩu đều báo cùng một lỗi.",
+                "description": "Trả access token (Bearer, EdDSA) trong access_token và đặt cookie citizen_refresh (HttpOnly, SameSite=Strict, Path=/api/auth) giữ refresh token để gọi POST /auth/refresh. Sai CCCD hay sai mật khẩu đều báo cùng một lỗi.",
                 "consumes": [
                     "application/json"
                 ],
@@ -4395,17 +4404,26 @@
         },
         "/auth/logout": {
             "post": {
-                "description": "Luôn trả 204: thu hồi chuỗi refresh token (theo cookie citizen_refresh) và chặn access token (theo Bearer hoặc cookie citizen_token cũ) nếu hợp lệ, rồi xóa cookie phiên. Lỗi từng bước chỉ ghi log phía server. Origin (nếu có) phải thuộc APP_ALLOWED_ORIGINS.",
+                "description": "Luôn trả 204: thu hồi chuỗi refresh token (theo cookie citizen_refresh) và chặn access token (theo Bearer) nếu hợp lệ, rồi xóa cookie phiên. Lỗi từng bước chỉ ghi log phía server. Bắt buộc header X-Requested-With: psms (thiếu → 403) và Origin (nếu có) phải thuộc APP_ALLOWED_ORIGINS.",
                 "tags": [
                     "Citizen Auth"
                 ],
                 "summary": "Công dân đăng xuất",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Phải là psms",
+                        "name": "X-Requested-With",
+                        "in": "header",
+                        "required": true
+                    }
+                ],
                 "responses": {
                     "204": {
                         "description": "No Content"
                     },
                     "403": {
-                        "description": "Origin không được phép",
+                        "description": "Thiếu header X-Requested-With hoặc Origin không được phép",
                         "schema": {
                             "$ref": "#/definitions/apperr.Response"
                         }
@@ -5247,7 +5265,7 @@
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/dto.TokenResponse"
+                            "$ref": "#/definitions/dto.AccessTokenResponse"
                         }
                     },
                     "401": {
@@ -6374,10 +6392,6 @@
                 "expires_in": {
                     "type": "integer",
                     "example": 900
-                },
-                "token": {
-                    "type": "string",
-                    "example": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9..."
                 },
                 "token_type": {
                     "type": "string",
@@ -7672,10 +7686,6 @@
                 "staff": {
                     "$ref": "#/definitions/dto.StaffResponse"
                 },
-                "token": {
-                    "type": "string",
-                    "example": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9..."
-                },
                 "token_type": {
                     "type": "string",
                     "example": "Bearer"
@@ -7753,30 +7763,6 @@
                 },
                 "submitted_at": {
                     "type": "string"
-                }
-            }
-        },
-        "dto.TokenResponse": {
-            "type": "object",
-            "properties": {
-                "access_token": {
-                    "type": "string",
-                    "example": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9..."
-                },
-                "expires_at": {
-                    "type": "string"
-                },
-                "expires_in": {
-                    "type": "integer",
-                    "example": 900
-                },
-                "token": {
-                    "type": "string",
-                    "example": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9..."
-                },
-                "token_type": {
-                    "type": "string",
-                    "example": "Bearer"
                 }
             }
         },

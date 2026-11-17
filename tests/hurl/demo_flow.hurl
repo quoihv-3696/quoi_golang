@@ -13,7 +13,9 @@
 #
 # Luồng: đăng ký -> đăng nhập -> nộp hồ sơ (PDF + Idempotency-Key) -> staff chuyển cho trưởng phòng -> trưởng phòng duyệt
 # -> email kết quả gửi xong thì hồ sơ tự trả kết quả (bước 10 chờ tối đa 10 giây; cần mailpit / SMTP_ADDR của API) ->
-# nút "Trả kết quả" tay bị 409 -> công dân thấy approved, đã trả và có thông báo.
+# nút "Trả kết quả" tay bị 409 -> công dân thấy approved, đã trả và có thông báo -> refresh token xoay ra access token
+# mới -> đăng xuất thì refresh bị 401. Access token chỉ đi qua header Authorization: Bearer; refresh / logout đọc cookie
+# nên bắt buộc thêm header X-Requested-With: psms.
 
 # --- 1. Công dân đăng ký tài khoản mới (không cần mật khẩu đổi lần đầu) ---
 POST {{base}}/api/auth/register
@@ -33,7 +35,7 @@ HTTP 201
 jsonpath "$.citizen_id_number" == "{{cccd}}"
 jsonpath "$.status" == "active"
 
-# --- 2. Công dân đăng nhập bằng CCCD, lấy token ---
+# --- 2. Công dân đăng nhập bằng CCCD, lấy access token (Bearer); refresh token nằm trong cookie citizen_refresh ---
 POST {{base}}/api/auth/login
 Content-Type: application/json
 {
@@ -42,9 +44,11 @@ Content-Type: application/json
 }
 HTTP 200
 [Captures]
-citizen_token: jsonpath "$.token"
+citizen_token: jsonpath "$.access_token"
 [Asserts]
-jsonpath "$.token" isString
+jsonpath "$.access_token" isString
+jsonpath "$.token_type" == "Bearer"
+jsonpath "$.token" not exists
 jsonpath "$.citizen.must_change_password" == false
 
 # --- 3. Tìm id dịch vụ CT-XACNHAN trong danh mục công khai ---
@@ -81,7 +85,7 @@ Content-Type: application/json
 }
 HTTP 200
 [Captures]
-manager_token: jsonpath "$.token"
+manager_token: jsonpath "$.access_token"
 manager_id: jsonpath "$.staff.id"
 [Asserts]
 jsonpath "$.staff.role" == "manager"
@@ -95,7 +99,7 @@ Content-Type: application/json
 }
 HTTP 200
 [Captures]
-staff_token: jsonpath "$.token"
+staff_token: jsonpath "$.access_token"
 staff_id: jsonpath "$.staff.id"
 [Asserts]
 jsonpath "$.staff.role" == "staff"
@@ -172,3 +176,31 @@ HTTP 200
 jsonpath "$.unread_count" >= 2
 jsonpath "$.data[?(@.application_code=='{{app_code}}' && @.type=='approved')].id" exists
 jsonpath "$.data[?(@.application_code=='{{app_code}}' && @.type=='received')].id" exists
+
+# --- 14. Công dân refresh: cookie citizen_refresh (Hurl giữ cookie jar) xoay ra access token mới dùng được ---
+POST {{base}}/api/auth/refresh
+X-Requested-With: psms
+HTTP 200
+[Captures]
+citizen_token: jsonpath "$.access_token"
+[Asserts]
+jsonpath "$.access_token" isString
+jsonpath "$.token_type" == "Bearer"
+
+GET {{base}}/api/me
+Authorization: Bearer {{citizen_token}}
+HTTP 200
+
+# --- 15. Công dân đăng xuất (204), rồi refresh bằng cookie vừa bị xóa / thu hồi thì 401 ---
+POST {{base}}/api/auth/logout
+Authorization: Bearer {{citizen_token}}
+X-Requested-With: psms
+HTTP 204
+
+POST {{base}}/api/auth/refresh
+X-Requested-With: psms
+HTTP 401
+
+GET {{base}}/api/me
+Authorization: Bearer {{citizen_token}}
+HTTP 401

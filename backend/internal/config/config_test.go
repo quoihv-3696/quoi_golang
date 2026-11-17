@@ -278,12 +278,12 @@ func TestLoad_SessionSettings(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.AccessTokenTTL != 168*time.Hour || cfg.RefreshTokenTTL != 168*time.Hour || cfg.RefreshFamilyMaxAge != 720*time.Hour ||
+	if cfg.AccessTokenTTL != 15*time.Minute || cfg.RefreshTokenTTL != 168*time.Hour || cfg.RefreshFamilyMaxAge != 720*time.Hour ||
 		!slices.Equal(cfg.AllowedOrigins, []string{"http://localhost:3000"}) {
 		t.Errorf("mặc định sai: %v %v %v %v", cfg.AccessTokenTTL, cfg.RefreshTokenTTL, cfg.RefreshFamilyMaxAge, cfg.AllowedOrigins)
 	}
 
-	t.Setenv("ACCESS_TOKEN_TTL", "15m")
+	t.Setenv("ACCESS_TOKEN_TTL", "30m")
 	t.Setenv("REFRESH_TOKEN_TTL", "24h")
 	t.Setenv("REFRESH_FAMILY_MAX_AGE", "48h")
 	t.Setenv("APP_ALLOWED_ORIGINS", " https://DVC.example.gov.vn/ , http://localhost:3000 ")
@@ -291,7 +291,7 @@ func TestLoad_SessionSettings(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.AccessTokenTTL != 15*time.Minute || cfg.RefreshTokenTTL != 24*time.Hour || cfg.RefreshFamilyMaxAge != 48*time.Hour ||
+	if cfg.AccessTokenTTL != 30*time.Minute || cfg.RefreshTokenTTL != 24*time.Hour || cfg.RefreshFamilyMaxAge != 48*time.Hour ||
 		!slices.Equal(cfg.AllowedOrigins, []string{"https://dvc.example.gov.vn", "http://localhost:3000"}) {
 		t.Errorf("giá trị đặt sai: %v %v %v %v", cfg.AccessTokenTTL, cfg.RefreshTokenTTL, cfg.RefreshFamilyMaxAge, cfg.AllowedOrigins)
 	}

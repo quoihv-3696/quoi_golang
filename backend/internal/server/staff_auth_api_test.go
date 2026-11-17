@@ -18,8 +18,8 @@ import (
 	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
 )
 
-// Admin UI dùng cookie HttpOnly, Swagger dùng header Bearer: cùng một token, cả hai cách đều vào được.
-func TestStaffAuthAPI_LoginSetsCookieAndMeAcceptsCookieOrBearer(t *testing.T) {
+// Đăng nhập trả access token trong body (không có field token cũ), không đặt cookie admin_token; /me chỉ nhận Bearer.
+func TestStaffAuthAPI_LoginReturnsBearerOnlyAndMeRejectsLegacyCookie(t *testing.T) {
 	s := newAuthServer(t, nil)
 	staff := createStaff(t, s.db, "truong.phong@dvc.local", models.RoleManager, nil)
 
@@ -27,7 +27,7 @@ func TestStaffAuthAPI_LoginSetsCookieAndMeAcceptsCookieOrBearer(t *testing.T) {
 	if res.Status != http.StatusOK {
 		t.Fatalf("đăng nhập: %d %s", res.Status, res.Body)
 	}
-	token := res.JSON["token"].(string)
+	token := res.JSON["access_token"].(string)
 	body := res.JSON["staff"].(map[string]any)
 	if body["role"] != "manager" || body["must_change_password"] != false || body["department"].(map[string]any)["name"] != "Phòng Tư pháp" {
 		t.Errorf("staff = %v", body)
@@ -35,27 +35,28 @@ func TestStaffAuthAPI_LoginSetsCookieAndMeAcceptsCookieOrBearer(t *testing.T) {
 	if _, dup := res.JSON["must_change_password"]; dup {
 		t.Error("must_change_password chỉ nằm trong staff, không lặp ở ngoài")
 	}
-	cookie := adminCookie(res)
-	if cookie == nil || cookie.Value != token || !cookie.HttpOnly || cookie.SameSite != http.SameSiteStrictMode || cookie.Path != "/" || cookie.Secure {
-		t.Fatalf("cookie admin_token = %+v", cookie)
+	if res.JSON["token"] != nil {
+		t.Errorf("response còn field token cũ: %s", res.Body)
 	}
-	if ttl := time.Duration(cookie.MaxAge) * time.Second; ttl < auth.DefaultAccessTTL-time.Minute || ttl > auth.DefaultAccessTTL {
-		t.Errorf("cookie MaxAge = %v, muốn bằng hạn token (7 ngày)", ttl)
+	if cookie := adminCookie(res); cookie != nil && cookie.MaxAge >= 0 {
+		t.Fatalf("không được đặt cookie admin_token cũ, được %+v", cookie)
 	}
 
-	for name, opt := range map[string]testutil.Option{"cookie": testutil.WithCookie(auth.AdminCookie, token), "bearer": testutil.WithBearer(token)} {
-		me := testutil.Do(t, s.e, http.MethodGet, "/api/admin/me", opt)
-		if me.Status != http.StatusOK || me.JSON["id"] != float64(staff.ID) || me.JSON["email"] != "truong.phong@dvc.local" {
-			t.Errorf("GET /api/admin/me qua %s = %d %s", name, me.Status, me.Body)
-		}
+	me := testutil.Do(t, s.e, http.MethodGet, "/api/admin/me", testutil.WithBearer(token))
+	if me.Status != http.StatusOK || me.JSON["id"] != float64(staff.ID) || me.JSON["email"] != "truong.phong@dvc.local" {
+		t.Errorf("GET /api/admin/me qua Bearer = %d %s", me.Status, me.Body)
+	}
+	// Chỉ có cookie admin_token (cookie cũ) thì không vào được.
+	if me := testutil.Do(t, s.e, http.MethodGet, "/api/admin/me", testutil.WithCookie(auth.AdminCookie, token)); me.Status != http.StatusUnauthorized {
+		t.Errorf("chỉ có cookie admin_token = %d; muốn 401", me.Status)
 	}
 
 	// Dùng lại DB của s: gọi testutil.DB lần hai trong cùng test sẽ chờ advisory lock mà lần đầu đang giữ.
 	rdb := testutil.Redis(t)
 	secure := authServer{e: server.New(server.Deps{DB: s.db, JWT: s.jwt, Blacklist: auth.NewRedisBlacklist(rdb),
 		LoginThrottle: testutil.LoginThrottle(t, rdb), CookieSecure: true}), db: s.db, jwt: s.jwt}
-	if c := adminCookie(secure.loginStaff(t, "truong.phong@dvc.local", staffPassword)); c == nil || !c.Secure {
-		t.Errorf("COOKIE_SECURE=true thì cookie phải có Secure, được %+v", c)
+	if c := cookieNamed(secure.loginStaff(t, "truong.phong@dvc.local", staffPassword), auth.AdminRefreshCookie); c == nil || !c.Secure {
+		t.Errorf("COOKIE_SECURE=true thì cookie refresh phải có Secure, được %+v", c)
 	}
 }
 
@@ -82,7 +83,7 @@ func TestStaffAuthAPI_RejectsInvalidSessions(t *testing.T) {
 		{"token cán bộ gọi API công dân", "/api/me", testutil.WithBearer(staffToken)},
 		{"thiếu token", "/api/admin/me", nil},
 		{"token bị sửa", "/api/admin/me", testutil.WithBearer(staffToken + "x")},
-		{"cookie rác", "/api/admin/me", testutil.WithCookie(auth.AdminCookie, "rac")},
+		{"cookie admin_token hợp lệ", "/api/admin/me", testutil.WithCookie(auth.AdminCookie, staffToken)},
 		{"token cán bộ hết hạn", "/api/admin/me", testutil.WithBearer(expired)},
 	}
 	for _, tc := range cases {
@@ -94,10 +95,10 @@ func TestStaffAuthAPI_RejectsInvalidSessions(t *testing.T) {
 			t.Errorf("%s: %d %s; muốn 401", tc.name, res.Status, res.Body)
 		}
 	}
-	// Có header Bearer thì chỉ xét header (Swagger / công cụ), không lấy cookie bù khi header sai.
+	// Bearer sai thì 401 dù cookie cũ chứa token đúng: cookie không bao giờ được xét.
 	res := testutil.Do(t, s.e, http.MethodGet, "/api/admin/me", testutil.WithBearer("sai"), testutil.WithCookie(auth.AdminCookie, staffToken))
 	if res.Status != http.StatusUnauthorized {
-		t.Errorf("Bearer sai + cookie đúng: %d; muốn 401 (header được ưu tiên)", res.Status)
+		t.Errorf("Bearer sai + cookie đúng: %d; muốn 401", res.Status)
 	}
 }
 
@@ -107,15 +108,15 @@ func TestStaffAuthAPI_LogoutLockedAndDeleted(t *testing.T) {
 	staff := createStaff(t, s.db, "can.bo@dvc.local", models.RoleStaff, nil)
 
 	token := s.staffToken(t, "can.bo@dvc.local")
-	res := testutil.Do(t, s.e, http.MethodPost, "/api/admin/auth/logout", testutil.WithCookie(auth.AdminCookie, token))
+	res := testutil.Do(t, s.e, http.MethodPost, "/api/admin/auth/logout", testutil.WithBearer(token), clientHeader)
 	if c := adminCookie(res); res.Status != http.StatusNoContent || c == nil || c.MaxAge >= 0 {
 		t.Fatalf("đăng xuất = %d, cookie = %+v; muốn 204 và xóa cookie", res.Status, c)
 	}
-	if res := testutil.Do(t, s.e, http.MethodGet, "/api/admin/me", testutil.WithCookie(auth.AdminCookie, token)); res.Status != http.StatusUnauthorized {
+	if res := testutil.Do(t, s.e, http.MethodGet, "/api/admin/me", testutil.WithBearer(token)); res.Status != http.StatusUnauthorized {
 		t.Errorf("token đã đăng xuất: %d; muốn 401", res.Status)
 	}
 	// Đăng xuất lần nữa bằng token đã chết: vẫn 204 và xóa cookie, trình duyệt không giữ cookie chết 7 ngày.
-	res = testutil.Do(t, s.e, http.MethodPost, "/api/admin/auth/logout", testutil.WithCookie(auth.AdminCookie, token))
+	res = testutil.Do(t, s.e, http.MethodPost, "/api/admin/auth/logout", testutil.WithBearer(token), clientHeader)
 	if c := adminCookie(res); res.Status != http.StatusNoContent || c == nil || c.MaxAge >= 0 {
 		t.Errorf("đăng xuất bằng token đã chết = %d, cookie = %+v; muốn 204 kèm xóa cookie", res.Status, c)
 	}
@@ -129,7 +130,7 @@ func TestStaffAuthAPI_LogoutLockedAndDeleted(t *testing.T) {
 	if res := testutil.Do(t, s.e, http.MethodGet, "/api/admin/me", testutil.WithBearer(token)); res.Status != http.StatusUnauthorized {
 		t.Errorf("đã xóa: %d; muốn 401", res.Status)
 	}
-	if res := testutil.Do(t, s.e, http.MethodPost, "/api/admin/auth/logout", testutil.WithBearer(token)); res.Status != http.StatusNoContent {
+	if res := testutil.Do(t, s.e, http.MethodPost, "/api/admin/auth/logout", testutil.WithBearer(token), clientHeader); res.Status != http.StatusNoContent {
 		t.Errorf("đã xóa vẫn phải đăng xuất được: %d %s", res.Status, res.Body)
 	}
 }
@@ -167,8 +168,8 @@ func TestStaffAuthAPI_LogoutWhenRedisDownStill204AndLogsError(t *testing.T) {
 	prev := slog.Default()
 	slog.SetDefault(slog.New(slog.NewJSONHandler(&logs, nil)))
 	t.Cleanup(func() { slog.SetDefault(prev) })
-	res := testutil.Do(t, s.e, http.MethodPost, "/api/admin/auth/logout", testutil.WithBearer(login.JSON["token"].(string)),
-		testutil.WithCookie(auth.AdminRefreshCookie, refresh))
+	res := testutil.Do(t, s.e, http.MethodPost, "/api/admin/auth/logout", testutil.WithBearer(login.JSON["access_token"].(string)),
+		testutil.WithCookie(auth.AdminRefreshCookie, refresh), clientHeader)
 	if c := cookieNamed(res, auth.AdminRefreshCookie); res.Status != http.StatusNoContent || c == nil || c.MaxAge >= 0 {
 		t.Fatalf("đăng xuất khi Redis sập = %d %s, cookie = %+v; muốn 204 và xóa cookie refresh", res.Status, res.Body, c)
 	}

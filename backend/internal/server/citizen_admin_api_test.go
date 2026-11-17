@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/auth"
 	"github.com/awesome-academy/quoi_golang/backend/internal/models"
 	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
 )
@@ -49,7 +48,7 @@ func TestCitizenAdminAPI_SuperAdminFlow(t *testing.T) {
 	if first.Status != http.StatusOK || first.JSON["citizen"].(map[string]any)["must_change_password"] != true {
 		t.Fatalf("đăng nhập tài khoản tạo hộ: %d %s", first.Status, first.Body)
 	}
-	oldToken := first.JSON["token"].(string)
+	oldToken := first.JSON["access_token"].(string)
 
 	if res := do(http.MethodGet, "/api/admin/citizens?q=hoa&status=active", ""); res.Status != http.StatusOK ||
 		len(res.JSON["data"].([]any)) != 1 || res.JSON["meta"].(map[string]any)["total"] != float64(1) {
@@ -88,7 +87,7 @@ func TestCitizenAdminAPI_SuperAdminFlow(t *testing.T) {
 	if res := testutil.Do(t, s.e, http.MethodGet, "/api/me", testutil.WithBearer(oldToken)); res.Status != http.StatusUnauthorized {
 		t.Errorf("token cấp trước lúc khóa, sau mở khóa: %d; muốn 401", res.Status)
 	}
-	oldToken = login("mat-khau-tam").JSON["token"].(string)
+	oldToken = login("mat-khau-tam").JSON["access_token"].(string)
 
 	// Cấp lại mật khẩu: phiên cũ chết (cả cookie), mật khẩu cũ hết dùng, đăng nhập bằng mật khẩu mới bị bắt đổi.
 	if res := do(http.MethodPatch, base+"/password", `{"password":"short"}`); res.Status != http.StatusUnprocessableEntity {
@@ -97,7 +96,7 @@ func TestCitizenAdminAPI_SuperAdminFlow(t *testing.T) {
 	if res := do(http.MethodPatch, base+"/password", `{"password":"mat-khau-moi-1"}`); res.Status != http.StatusNoContent {
 		t.Fatalf("cấp lại mật khẩu: %d %s", res.Status, res.Body)
 	}
-	if res := testutil.Do(t, s.e, http.MethodGet, "/api/me", testutil.WithCookie(auth.CitizenCookie, oldToken)); res.Status != http.StatusUnauthorized {
+	if res := testutil.Do(t, s.e, http.MethodGet, "/api/me", testutil.WithBearer(oldToken)); res.Status != http.StatusUnauthorized {
 		t.Errorf("phiên cũ sau cấp lại mật khẩu: %d; muốn 401", res.Status)
 	}
 	if res := login("mat-khau-tam"); res.Status != http.StatusUnauthorized {

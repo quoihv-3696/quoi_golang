@@ -48,10 +48,10 @@ func (s authServer) staffToken(t *testing.T, email string) string {
 	if res.Status != http.StatusOK {
 		t.Fatalf("đăng nhập %s: %d %s", email, res.Status, res.Body)
 	}
-	return res.JSON["token"].(string)
+	return res.JSON["access_token"].(string)
 }
 
-// adminCookie lấy cookie admin_token trong Set-Cookie của response; nil nếu không có.
+// adminCookie lấy cookie admin_token (cookie cũ, nay chỉ bị xóa) trong Set-Cookie của response; nil nếu không có.
 func adminCookie(res testutil.Response) *http.Cookie {
 	for _, c := range (&http.Response{Header: res.Header}).Cookies() {
 		if c.Name == auth.AdminCookie {

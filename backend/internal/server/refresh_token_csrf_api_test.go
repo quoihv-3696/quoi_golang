@@ -56,7 +56,7 @@ func TestRefreshAPI_CSRFGuard(t *testing.T) {
 	}
 }
 
-// Logout luôn 204 dù không có gì (không cookie, không token); chỉ Origin lạ bị chặn (header X-Requested-With chưa bắt buộc).
+// Logout luôn 204 dù không có gì (không cookie, không token) khi có header X-Requested-With; thiếu header hoặc Origin lạ thì 403.
 func TestLogoutAPI_AlwaysNoContentButChecksOrigin(t *testing.T) {
 	for _, a := range bothAudiences() {
 		t.Run(a.name, func(t *testing.T) {
@@ -65,20 +65,26 @@ func TestLogoutAPI_AlwaysNoContentButChecksOrigin(t *testing.T) {
 			login := s.login(t, a)
 			refresh := refreshCookieValue(t, login, a.refreshCookie)
 
-			if res := testutil.Do(t, s.e, http.MethodPost, a.logoutPath); res.Status != http.StatusNoContent {
+			client := testutil.WithHeader("X-Requested-With", "psms")
+			if res := testutil.Do(t, s.e, http.MethodPost, a.logoutPath, client); res.Status != http.StatusNoContent {
 				t.Errorf("không cookie, không token = %d %s; muốn 204", res.Status, res.Body)
 			}
+			noHeader := testutil.Do(t, s.e, http.MethodPost, a.logoutPath, testutil.WithCookie(a.refreshCookie, refresh),
+				testutil.WithBearer(login.JSON["access_token"].(string)))
+			if noHeader.Status != http.StatusForbidden {
+				t.Errorf("thiếu X-Requested-With = %d; muốn 403", noHeader.Status)
+			}
 			wrongOrigin := testutil.Do(t, s.e, http.MethodPost, a.logoutPath, testutil.WithCookie(a.refreshCookie, refresh),
-				testutil.WithHeader("Origin", "https://evil.example"))
+				client, testutil.WithHeader("Origin", "https://evil.example"))
 			if wrongOrigin.Status != http.StatusForbidden {
 				t.Errorf("origin lạ = %d; muốn 403", wrongOrigin.Status)
 			}
 			if n := s.activeRefreshTokens(t, a, id); n != 1 {
-				t.Fatalf("logout bị chặn vì Origin không được thu hồi gì: còn %d token, muốn 1", n)
+				t.Fatalf("logout bị chặn (thiếu header / Origin lạ) không được thu hồi gì: còn %d token, muốn 1", n)
 			}
 
 			res := testutil.Do(t, s.e, http.MethodPost, a.logoutPath, testutil.WithCookie(a.refreshCookie, refresh),
-				testutil.WithBearer(login.JSON["access_token"].(string)), testutil.WithHeader("Origin", testOrigin))
+				testutil.WithBearer(login.JSON["access_token"].(string)), client, testutil.WithHeader("Origin", testOrigin))
 			if res.Status != http.StatusNoContent {
 				t.Fatalf("logout hợp lệ = %d %s; muốn 204", res.Status, res.Body)
 			}
@@ -129,23 +135,28 @@ func TestAuthAPI_LegacyHS256AndForeignKeyTokensAreRejected(t *testing.T) {
 				if res := testutil.Do(t, s.e, http.MethodGet, a.mePath, testutil.WithBearer(token)); res.Status != http.StatusUnauthorized {
 					t.Errorf("%s qua Bearer = %d; muốn 401", name, res.Status)
 				}
-				if res := testutil.Do(t, s.e, http.MethodGet, a.mePath, testutil.WithCookie(a.legacyCookie, token)); res.Status != http.StatusUnauthorized {
-					t.Errorf("%s qua cookie cũ = %d; muốn 401", name, res.Status)
-				}
 			}
 		})
 	}
 }
 
-// Expand: frontend cũ chỉ biết cookie admin_token / citizen_token (Path=/) vẫn dùng được cùng với đường mới.
-func TestAuthAPI_LegacyAccessCookieStillWorks(t *testing.T) {
+// Cookie access cũ (admin_token / citizen_token) không còn được đặt khi đăng nhập và không còn xác thực: chỉ Bearer được nhận,
+// kể cả khi cookie chứa access token hợp lệ.
+func TestAuthAPI_LegacyAccessCookieNoLongerAuthenticates(t *testing.T) {
 	for _, a := range bothAudiences() {
 		t.Run(a.name, func(t *testing.T) {
 			s := newAuthServer(t, nil)
 			a.setup(t, s)
-			legacy := refreshCookieValue(t, s.login(t, a), a.legacyCookie)
-			if me := testutil.Do(t, s.e, http.MethodGet, a.mePath, testutil.WithCookie(a.legacyCookie, legacy)); me.Status != http.StatusOK {
-				t.Errorf("cookie cũ %s gọi %s = %d %s; muốn 200", a.legacyCookie, a.mePath, me.Status, me.Body)
+			login := s.login(t, a)
+			access := login.JSON["access_token"].(string)
+			if c := cookieNamed(login, a.legacyCookie); c != nil && c.MaxAge >= 0 {
+				t.Errorf("đăng nhập không được đặt cookie cũ %s, được %+v", a.legacyCookie, c)
+			}
+			if me := testutil.Do(t, s.e, http.MethodGet, a.mePath, testutil.WithCookie(a.legacyCookie, access)); me.Status != http.StatusUnauthorized {
+				t.Errorf("chỉ có cookie cũ %s gọi %s = %d; muốn 401", a.legacyCookie, a.mePath, me.Status)
+			}
+			if me := testutil.Do(t, s.e, http.MethodGet, a.mePath, testutil.WithBearer(access)); me.Status != http.StatusOK {
+				t.Errorf("Bearer gọi %s = %d %s; muốn 200", a.mePath, me.Status, me.Body)
 			}
 		})
 	}

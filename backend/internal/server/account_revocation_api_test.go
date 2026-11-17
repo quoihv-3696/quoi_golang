@@ -52,7 +52,7 @@ func TestRevocationAPI_PasswordChangeCutoffEqualsNewPasswordVersion(t *testing.T
 			}
 			newAccess, _ := res.JSON["access_token"].(string)
 			newRefresh := refreshCookieValue(t, res, a.refreshCookie)
-			if newAccess == "" || res.JSON["token"] != newAccess || res.JSON["token_type"] != "Bearer" || newRefresh == oldRefresh {
+			if newAccess == "" || res.JSON["token"] != nil || res.JSON["token_type"] != "Bearer" || newRefresh == oldRefresh {
 				t.Fatalf("response đổi mật khẩu thiếu access_token mới / refresh cookie mới: %s", res.Body)
 			}
 

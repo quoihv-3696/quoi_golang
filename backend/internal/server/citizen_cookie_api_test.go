@@ -21,59 +21,65 @@ func citizenCookie(res testutil.Response) *http.Cookie {
 	return nil
 }
 
-// Trang công dân dùng cookie HttpOnly citizen_token (phase 09), Swagger vẫn dùng Bearer: đăng nhập đặt cookie, /api/me
-// nhận cookie, đổi mật khẩu thay cookie, đăng xuất xóa cookie (kể cả khi token đã chết).
-func TestCitizenAuthAPI_CookieSession(t *testing.T) {
+// Trang công dân chỉ dùng Bearer: đăng nhập không đặt cookie citizen_token cũ, /api/me không nhận cookie đó, đổi mật khẩu
+// cấp access token mới, đăng xuất xóa cookie (kể cả khi token đã chết) và đòi header X-Requested-With.
+func TestCitizenAuthAPI_BearerOnlySession(t *testing.T) {
 	s := newAuthServer(t, nil)
 	if res := testutil.Do(t, s.e, http.MethodPost, "/api/auth/register", testutil.WithJSON(registerBody)); res.Status != http.StatusCreated {
 		t.Fatalf("đăng ký: %d %s", res.Status, res.Body)
 	}
 	login := testutil.Do(t, s.e, http.MethodPost, "/api/auth/login",
 		testutil.WithJSON(`{"citizen_id_number":"001090000123","password":"mat-khau-manh"}`))
-	token, _ := login.JSON["token"].(string)
-	cookie := citizenCookie(login)
-	if login.Status != http.StatusOK || cookie == nil || cookie.Value != token || !cookie.HttpOnly ||
-		cookie.SameSite != http.SameSiteStrictMode || cookie.Path != "/" || cookie.Secure {
-		t.Fatalf("đăng nhập: %d, cookie citizen_token = %+v", login.Status, cookie)
+	token, _ := login.JSON["access_token"].(string)
+	if login.Status != http.StatusOK || token == "" || login.JSON["token"] != nil {
+		t.Fatalf("đăng nhập: %d %s; muốn access_token và không có field token cũ", login.Status, login.Body)
 	}
-	if ttl := time.Duration(cookie.MaxAge) * time.Second; ttl < auth.DefaultAccessTTL-time.Minute || ttl > auth.DefaultAccessTTL {
-		t.Errorf("cookie MaxAge = %v, muốn bằng hạn token (7 ngày)", ttl)
+	if cookie := citizenCookie(login); cookie != nil && cookie.MaxAge >= 0 {
+		t.Fatalf("không được đặt cookie citizen_token cũ, được %+v", cookie)
 	}
-	withCookie := func(value string) testutil.Option { return testutil.WithCookie(auth.CitizenCookie, value) }
+	if ttl := time.Duration(login.JSON["expires_in"].(float64)) * time.Second; ttl != auth.DefaultAccessTTL {
+		t.Errorf("expires_in = %v, muốn %v", ttl, auth.DefaultAccessTTL)
+	}
 
-	if me := testutil.Do(t, s.e, http.MethodGet, "/api/me", withCookie(token)); me.Status != http.StatusOK {
-		t.Errorf("GET /api/me qua cookie = %d %s", me.Status, me.Body)
+	if me := testutil.Do(t, s.e, http.MethodGet, "/api/me", testutil.WithBearer(token)); me.Status != http.StatusOK {
+		t.Errorf("GET /api/me qua Bearer = %d %s", me.Status, me.Body)
 	}
-	// Có Bearer thì dùng Bearer (Swagger), không lấy cookie bù khi Bearer sai.
-	if me := testutil.Do(t, s.e, http.MethodGet, "/api/me", withCookie(token), testutil.WithBearer("sai")); me.Status != http.StatusUnauthorized {
-		t.Errorf("Bearer sai kèm cookie đúng = %d; muốn 401", me.Status)
+	// Chỉ có cookie citizen_token (cookie cũ, token hợp lệ) thì không vào được.
+	if me := testutil.Do(t, s.e, http.MethodGet, "/api/me", testutil.WithCookie(auth.CitizenCookie, token)); me.Status != http.StatusUnauthorized {
+		t.Errorf("chỉ có cookie citizen_token = %d; muốn 401", me.Status)
 	}
-	// Token cán bộ / cookie admin không mở được phiên công dân.
+	// Token công dân gửi qua cookie admin_token cũng không mở được phiên công dân.
 	if me := testutil.Do(t, s.e, http.MethodGet, "/api/me", testutil.WithCookie(auth.AdminCookie, token)); me.Status != http.StatusUnauthorized {
 		t.Errorf("token công dân trong cookie admin_token = %d; muốn 401", me.Status)
 	}
 
-	changed := testutil.Do(t, s.e, http.MethodPut, "/api/me/password", withCookie(token),
+	changed := testutil.Do(t, s.e, http.MethodPut, "/api/me/password", testutil.WithBearer(token),
 		testutil.WithJSON(`{"current_password":"mat-khau-manh","new_password":"mat-khau-moi-manh"}`))
-	fresh := citizenCookie(changed)
-	if changed.Status != http.StatusOK || fresh == nil || fresh.Value == token || fresh.Value != changed.JSON["token"] {
-		t.Fatalf("đổi mật khẩu: %d %s, cookie = %+v; muốn cookie mới", changed.Status, changed.Body, fresh)
+	fresh, _ := changed.JSON["access_token"].(string)
+	if changed.Status != http.StatusOK || fresh == "" || fresh == token || changed.JSON["token"] != nil {
+		t.Fatalf("đổi mật khẩu: %d %s; muốn access_token mới, không có field token cũ", changed.Status, changed.Body)
 	}
-	if me := testutil.Do(t, s.e, http.MethodGet, "/api/me", withCookie(token)); me.Status != http.StatusUnauthorized {
-		t.Errorf("cookie cũ sau đổi mật khẩu = %d; muốn 401", me.Status)
+	if c := citizenCookie(changed); c != nil && c.MaxAge >= 0 {
+		t.Errorf("đổi mật khẩu không được đặt lại cookie citizen_token cũ, được %+v", c)
+	}
+	if me := testutil.Do(t, s.e, http.MethodGet, "/api/me", testutil.WithBearer(token)); me.Status != http.StatusUnauthorized {
+		t.Errorf("token cũ sau đổi mật khẩu = %d; muốn 401", me.Status)
 	}
 
-	logout := testutil.Do(t, s.e, http.MethodPost, "/api/auth/logout", withCookie(fresh.Value))
+	if res := testutil.Do(t, s.e, http.MethodPost, "/api/auth/logout", testutil.WithBearer(fresh)); res.Status != http.StatusForbidden {
+		t.Errorf("đăng xuất thiếu X-Requested-With = %d; muốn 403", res.Status)
+	}
+	logout := testutil.Do(t, s.e, http.MethodPost, "/api/auth/logout", testutil.WithBearer(fresh), clientHeader)
 	if cleared := citizenCookie(logout); logout.Status != http.StatusNoContent || cleared == nil || cleared.MaxAge >= 0 || cleared.Value != "" {
 		t.Errorf("đăng xuất: %d, cookie = %+v; muốn 204 và xóa cookie", logout.Status, cleared)
 	}
-	if me := testutil.Do(t, s.e, http.MethodGet, "/api/me", withCookie(fresh.Value)); me.Status != http.StatusUnauthorized {
-		t.Errorf("cookie đã đăng xuất = %d; muốn 401", me.Status)
+	if me := testutil.Do(t, s.e, http.MethodGet, "/api/me", testutil.WithBearer(fresh)); me.Status != http.StatusUnauthorized {
+		t.Errorf("token đã đăng xuất = %d; muốn 401", me.Status)
 	}
-	// Cookie đã chết: đăng xuất vẫn 204 và vẫn xóa cookie, để trình duyệt không giữ nó tới 7 ngày.
-	again := testutil.Do(t, s.e, http.MethodPost, "/api/auth/logout", withCookie(fresh.Value))
+	// Token đã chết: đăng xuất vẫn 204 và vẫn xóa cookie, để trình duyệt dọn cookie cũ còn sót.
+	again := testutil.Do(t, s.e, http.MethodPost, "/api/auth/logout", testutil.WithBearer(fresh), clientHeader)
 	if cleared := citizenCookie(again); again.Status != http.StatusNoContent || cleared == nil || cleared.MaxAge >= 0 {
-		t.Errorf("đăng xuất bằng cookie chết: %d, cookie = %+v; muốn 204 và xóa cookie", again.Status, cleared)
+		t.Errorf("đăng xuất bằng token chết: %d, cookie = %+v; muốn 204 và xóa cookie", again.Status, cleared)
 	}
 }
 
@@ -84,8 +90,8 @@ func TestCitizenAuthAPI_CookieSecureFlag(t *testing.T) {
 	}
 	login := testutil.Do(t, s.e, http.MethodPost, "/api/auth/login",
 		testutil.WithJSON(`{"citizen_id_number":"001090000123","password":"mat-khau-manh"}`))
-	if c := citizenCookie(login); c == nil || !c.Secure {
-		t.Errorf("COOKIE_SECURE=true thì cookie citizen_token phải có Secure, được %+v", c)
+	if c := cookieNamed(login, auth.CitizenRefreshCookie); c == nil || !c.Secure {
+		t.Errorf("COOKIE_SECURE=true thì cookie citizen_refresh phải có Secure, được %+v", c)
 	}
 }
 
@@ -109,7 +115,7 @@ func TestCitizenAuthAPI_LogoutClearsCookieEvenWhenRevokeFails(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			s := newAuthServer(t, blacklist)
 			token, _ := s.registerAndLogin(t)
-			res := testutil.Do(t, s.e, http.MethodPost, "/api/auth/logout", testutil.WithCookie(auth.CitizenCookie, token))
+			res := testutil.Do(t, s.e, http.MethodPost, "/api/auth/logout", testutil.WithBearer(token), clientHeader)
 			if cleared := citizenCookie(res); res.Status != http.StatusNoContent || cleared == nil || cleared.MaxAge >= 0 {
 				t.Errorf("đăng xuất = %d, cookie = %+v; muốn 204 và xóa cookie", res.Status, cleared)
 			}
