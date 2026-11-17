@@ -3,6 +3,7 @@ package repository_test
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 	"time"
 
@@ -101,21 +102,24 @@ func TestRefreshTokenRepository_PruneFamilyAndDeleteExpired(t *testing.T) {
 	repo := repository.NewRefreshTokenRepository(db)
 	ctx := context.Background()
 	now := time.Now().Truncate(time.Microsecond)
-	old, recent := now.Add(-48*time.Hour), now.Add(-time.Hour)
-	family := mustFamily(t)
-	oldRotated, recentRotated := newRefreshRow(t, family, models.ActorCitizen, 1, old), newRefreshRow(t, family, models.ActorCitizen, 1, old)
-	oldRevoked, current := newRefreshRow(t, family, models.ActorCitizen, 1, old), newRefreshRow(t, family, models.ActorCitizen, 1, now)
-	oldRotated.RotatedAt, recentRotated.RotatedAt, oldRevoked.RevokedAt = &old, &recent, &old
-	for _, row := range []*models.RefreshToken{oldRotated, recentRotated, oldRevoked, current} {
+	// newRefreshRow cho hạn = lúc tạo + 1h: tạo 48h trước là đã hết hạn, tạo 30 phút trước là còn hạn.
+	old, recent := now.Add(-48*time.Hour), now.Add(-30*time.Minute)
+	family, otherFamily := mustFamily(t), mustFamily(t)
+	expiredRotated, aliveRotated := newRefreshRow(t, family, models.ActorCitizen, 1, old), newRefreshRow(t, family, models.ActorCitizen, 1, recent)
+	current, otherExpired := newRefreshRow(t, family, models.ActorCitizen, 1, now), newRefreshRow(t, otherFamily, models.ActorCitizen, 1, old)
+	// Token đã xoay hơn 1 ngày mà còn hạn vẫn phải giữ: chủ thật còn cookie của nó, trình lại là reuse.
+	rotatedLongAgo := now.Add(-25 * time.Hour)
+	expiredRotated.RotatedAt, aliveRotated.RotatedAt = &old, &rotatedLongAgo
+	for _, row := range []*models.RefreshToken{expiredRotated, aliveRotated, current, otherExpired} {
 		testutil.RequireOK(t, db.Create(row))
 	}
-	if err := repo.PruneFamily(ctx, family, current.ID, now.Add(-24*time.Hour)); err != nil {
+	if err := repo.PruneFamily(ctx, family, now); err != nil {
 		t.Fatal(err)
 	}
 	var ids []uint
-	testutil.RequireOK(t, db.Model(&models.RefreshToken{}).Where("family_id = ?", family).Order("id").Pluck("id", &ids))
-	if len(ids) != 2 || ids[0] != recentRotated.ID || ids[1] != current.ID {
-		t.Errorf("sau PruneFamily còn %v, muốn token xoay < 1 ngày (#%d) và token hiện hành (#%d)", ids, recentRotated.ID, current.ID)
+	testutil.RequireOK(t, db.Model(&models.RefreshToken{}).Where("family_id IN ?", []string{family, otherFamily}).Order("id").Pluck("id", &ids))
+	if want := []uint{aliveRotated.ID, current.ID, otherExpired.ID}; !slices.Equal(ids, want) {
+		t.Errorf("sau PruneFamily còn %v, muốn %v (chỉ xóa token hết hạn của đúng family)", ids, want)
 	}
 
 	expired := newRefreshRow(t, mustFamily(t), models.ActorStaff, 7, old) // expires_at = old + 1h: đã hết hạn

@@ -65,12 +65,12 @@ func (r *RefreshTokenRepository) RevokeAccount(ctx context.Context, typ models.A
 		UpdateColumn("revoked_at", at).Error
 }
 
-// PruneFamily xóa token đã xoay hoặc đã thu hồi từ trước mốc before trong family, trừ token keepID. Giữ lại token
-// mới xoay để còn phát hiện được việc trình lại token cũ (reuse).
-func (r *RefreshTokenRepository) PruneFamily(ctx context.Context, familyID string, keepID uint, before time.Time) error {
-	return r.db.WithContext(ctx).
-		Where("family_id = ? AND id <> ? AND ((rotated_at IS NOT NULL AND rotated_at < ?) OR (revoked_at IS NOT NULL AND revoked_at < ?))",
-			familyID, keepID, before, before).
+// PruneFamily xóa token đã hết hạn của một family. Token đã xoay phải giữ tới khi chính nó hết hạn (cookie phía client hết
+// cùng lúc): xóa sớm hơn thì chủ thật nghỉ vài ngày rồi trình lại token cũ chỉ nhận 401 thường, không ai phát hiện kẻ
+// tấn công đã xoay token đó (reuse). Chỉ lọc trong family (không theo tài khoản) để không tranh khóa dòng với lần xoay
+// đồng thời ở thiết bị khác.
+func (r *RefreshTokenRepository) PruneFamily(ctx context.Context, familyID string, now time.Time) error {
+	return r.db.WithContext(ctx).Where("family_id = ? AND expires_at < ?", familyID, now).
 		Delete(&models.RefreshToken{}).Error
 }
 

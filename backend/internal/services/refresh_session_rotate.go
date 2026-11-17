@@ -25,7 +25,7 @@ const msgRefreshUnavailable = "Hệ thống đang bận, vui lòng thử lại s
 //  4. Đọc lại tài khoản: mất → 401, khóa → 403, pwv của token lệch password_changed_at hiện tại (đã đổi / cấp lại mật
 //     khẩu, mở khóa) → 401; cả ba đều thu hồi family. Đây là lớp chặn dù sót call site AccountSessionRevoker.
 //  5. Xoay: chèn token con ngẫu nhiên (cùng family, hạn không vượt family_expires_at), đánh dấu cha đã xoay, dọn token
-//     đã xoay / thu hồi cũ hơn 1 ngày của family, ký access token.
+//     đã hết hạn của family (token đã xoay giữ tới hết hạn để bước 2 còn bắt được reuse), ký access token.
 //
 // Các nhánh thu hồi family phải COMMIT rồi mới trả lỗi (nếu trả lỗi trong transaction thì việc thu hồi bị rollback):
 // closure trả nil và lỗi cho client đi qua biến verdict.
@@ -114,7 +114,7 @@ func (s *RefreshSessionService) rotateRow(ctx context.Context, tx *repository.Re
 	if err := tx.MarkRotated(ctx, parent.ID, child.ID, now); err != nil {
 		return nil, err
 	}
-	if err := tx.PruneFamily(ctx, parent.FamilyID, child.ID, now.Add(-pruneAge)); err != nil {
+	if err := tx.PruneFamily(ctx, parent.FamilyID, now); err != nil {
 		return nil, err
 	}
 	return sess, nil

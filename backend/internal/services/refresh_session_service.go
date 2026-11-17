@@ -19,8 +19,8 @@ const msgInvalidRefresh = "Phiên đăng nhập không hợp lệ hoặc đã h�
 // maxUserAgentLen là độ dài User-Agent lưu cùng refresh token.
 const maxUserAgentLen = 255
 
-// pruneAge là tuổi tối thiểu của token đã xoay / đã thu hồi trước khi bị dọn khỏi family.
-const pruneAge = 24 * time.Hour
+// logoutTimeout giới hạn phần thu hồi của đăng xuất, vốn chạy tách khỏi context của request.
+const logoutTimeout = 5 * time.Second
 
 // Session là cặp token vừa cấp: access token (Bearer) và refresh token thô (chỉ đi qua Set-Cookie, không bao giờ vào
 // JSON hay log).
@@ -112,6 +112,10 @@ func (s *RefreshSessionService) mint(ctx context.Context, tokens *repository.Ref
 // token vào danh sách chặn. Mỗi bước lỗi chỉ được ghi log để bước kia vẫn chạy. Trả id tài khoản nhận ra được (từ access
 // token hợp lệ hoặc refresh token), 0 nếu không nhận ra ai.
 func (s *RefreshSessionService) Logout(ctx context.Context, typ auth.TokenType, accessToken, refreshToken string) uint {
+	// Client ngắt kết nối giữa chừng (đóng tab) không được làm rollback việc thu hồi: người dùng tưởng đã đăng xuất mà
+	// refresh token vẫn dùng được.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), logoutTimeout)
+	defer cancel()
 	var accountID uint
 	if accessToken != "" {
 		if claims, err := s.JWT.Parse(accessToken); err == nil && claims.Type == typ {

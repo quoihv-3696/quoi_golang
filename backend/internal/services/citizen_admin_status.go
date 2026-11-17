@@ -27,7 +27,7 @@ func (s *CitizenAdminService) Unlock(ctx context.Context, id uint) error {
 func (s *CitizenAdminService) setStatus(ctx context.Context, id uint, status models.AccountStatus, action, format string) error {
 	var citizen *models.Citizen
 	var changed bool
-	revokedAt := revokedAtFor(status, s.now())
+	var revokedAt *time.Time
 	err := s.store.Transaction(ctx, func(tx *repository.CitizenStore) error {
 		var err error
 		if citizen, err = lockCitizen(ctx, tx, id); err != nil {
@@ -37,6 +37,8 @@ func (s *CitizenAdminService) setStatus(ctx context.Context, id uint, status mod
 			return nil
 		}
 		changed = true
+		// Lấy mốc sau khi khóa dòng: mốc tính trước khi chờ khóa có thể cũ hơn password_changed_at vừa được ghi.
+		revokedAt = revokedAtFor(status, s.now())
 		return tx.Citizens.SetStatus(ctx, id, status, revokedAt)
 	})
 	if err != nil || !changed {

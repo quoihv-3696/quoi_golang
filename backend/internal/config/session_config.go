@@ -12,8 +12,6 @@ import (
 	"github.com/awesome-academy/quoi_golang/backend/internal/auth"
 )
 
-const defaultAllowedOrigin = "http://localhost:3000"
-
 // loadJWTPrivateKey đọc JWT_PRIVATE_KEY (bắt buộc, không có giá trị mặc định: quên đặt khi deploy mà dùng khóa công khai
 // thì ai cũng giả được token). JWT_SECRET (HS256 cũ) không còn dùng: còn đặt thì cảnh báo để người vận hành dọn.
 func loadJWTPrivateKey() (ed25519.PrivateKey, error) {
@@ -38,6 +36,19 @@ func getDuration(key string, fallback time.Duration) (time.Duration, error) {
 		return 0, fmt.Errorf("%s=%q: cần thời hạn dương dạng 15m, 168h", key, v)
 	}
 	return d, nil
+}
+
+// loadAllowedOrigins đọc APP_ALLOWED_ORIGINS; không đặt thì chỉ cho origin của APP_BASE_URL (địa chỉ frontend, đã qua
+// parseAppBaseURL). Mặc định cố định localhost thì deploy quên biến này làm mọi /logout, /refresh từ trình duyệt thật bị 403.
+func loadAllowedOrigins(appBaseURL string) ([]string, error) {
+	if raw := os.Getenv("APP_ALLOWED_ORIGINS"); strings.TrimSpace(raw) != "" {
+		return parseAllowedOrigins(raw)
+	}
+	u, err := url.Parse(appBaseURL)
+	if err != nil {
+		return nil, fmt.Errorf("APP_BASE_URL=%q: %w", appBaseURL, err)
+	}
+	return []string{canonicalOrigin(u)}, nil
 }
 
 // parseAllowedOrigins đọc APP_ALLOWED_ORIGINS: danh sách origin (scheme://host[:port], không path) cách nhau dấu phẩy.

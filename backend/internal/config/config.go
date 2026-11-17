@@ -110,11 +110,11 @@ func Load(envFile string) (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
-	allowedOrigins, err := parseAllowedOrigins(getenv("APP_ALLOWED_ORIGINS", defaultAllowedOrigin))
+	appBaseURL, err := parseAppBaseURL(getenv("APP_BASE_URL", defaultAppBaseURL))
 	if err != nil {
 		return Config{}, err
 	}
-	appBaseURL, err := parseAppBaseURL(getenv("APP_BASE_URL", defaultAppBaseURL))
+	allowedOrigins, err := loadAllowedOrigins(appBaseURL)
 	if err != nil {
 		return Config{}, err
 	}

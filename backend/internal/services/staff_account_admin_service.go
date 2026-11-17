@@ -59,7 +59,7 @@ func (s *StaffAccountAdminService) Unlock(ctx context.Context, id uint) error {
 func (s *StaffAccountAdminService) setStatus(ctx context.Context, id uint, status models.AccountStatus, action, format string) error {
 	var staff *models.StaffAccount
 	var changed bool
-	revokedAt := revokedAtFor(status, s.now())
+	var revokedAt *time.Time
 	err := s.store.Transaction(ctx, func(tx *repository.DepartmentStore) error {
 		var last bool
 		var err error
@@ -73,6 +73,8 @@ func (s *StaffAccountAdminService) setStatus(ctx context.Context, id uint, statu
 			return apperr.Conflict(msgLastSuperAdmin)
 		}
 		changed = true
+		// Lấy mốc sau khi khóa dòng: mốc tính trước khi chờ khóa có thể cũ hơn password_changed_at vừa được ghi.
+		revokedAt = revokedAtFor(status, s.now())
 		return tx.Staff.SetStatus(ctx, id, status, revokedAt)
 	})
 	if err != nil || !changed {
