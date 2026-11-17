@@ -16,7 +16,7 @@ Mục lục: [Chuẩn bị](#chuẩn-bị-trước-demo) · [Dùng Swagger dự 
 
 ## Dùng Swagger dự phòng
 
-- Đăng nhập bằng endpoint tương ứng ở Swagger, copy trường `token` trong kết quả, bấm **Authorize** và nhập `Bearer <token>`. Token công dân và token cán bộ khác nhau: đổi token khi đổi vai.
+- Đăng nhập bằng endpoint tương ứng ở Swagger, copy trường `access_token` trong kết quả, bấm **Authorize** và nhập `Bearer <access_token>` (access token chỉ sống 15 phút: hết hạn thì đăng nhập lại). Token công dân và token cán bộ khác nhau: đổi token khi đổi vai.
 - Công dân: `POST /api/auth/login` (CCCD + mật khẩu). Cán bộ: `POST /api/admin/auth/login` (email + mật khẩu).
 - Khuyên dùng một tab Swagger cho mỗi vai, hoặc Authorize lại khi đổi vai.
 
