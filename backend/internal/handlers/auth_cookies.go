@@ -15,8 +15,8 @@ import (
 )
 
 // authCookies là các cookie phiên của một nhóm người dùng (công dân hoặc cán bộ):
-//   - legacy (admin_token / citizen_token, Path=/): cookie access token của frontend cũ. Chỉ còn trong bước expand của
-//     refresh token; phase 01b gỡ khi frontend chuyển sang Bearer.
+//   - legacy (admin_token / citizen_token, Path=/): cookie access token của frontend cũ. Không còn được đặt hay nhận
+//     (access token chỉ đi qua header Bearer); đăng nhập / đăng xuất vẫn xóa để dọn trình duyệt còn sót, phase 10 gỡ.
 //   - refresh (citizen_refresh / admin_refresh): HttpOnly, SameSite=Strict, Path hẹp (/api/auth hoặc /api/admin/auth)
 //     nên trình duyệt chỉ gửi nó tới /refresh và /logout của đúng nhóm.
 //   - marker (admin_signed_in=1, chỉ cán bộ, Path=/): cho proxy.ts của frontend chặn sớm trang admin khi chưa đăng nhập.
@@ -40,9 +40,10 @@ func staffCookies(secure bool) authCookies {
 		marker: true, secure: secure}
 }
 
-// setSession đặt cookie cho phiên vừa cấp (đăng nhập, đổi mật khẩu): cookie cũ giữ access token, refresh token, marker.
+// setSession đặt cookie cho phiên vừa cấp (đăng nhập, đổi mật khẩu): refresh token, marker, và xóa cookie access cũ
+// còn sót trong trình duyệt.
 func (a authCookies) setSession(c *echo.Context, s *services.Session) {
-	c.SetCookie(a.cookie(a.legacyName, s.Token, "/", s.Claims.ExpiresAt.Time, http.SameSiteStrictMode))
+	c.SetCookie(a.expired(a.legacyName, "/", time.Unix(0, 0), http.SameSiteStrictMode))
 	a.setRefresh(c, s)
 }
 
@@ -81,16 +82,11 @@ func (a authCookies) refreshToken(r *http.Request) string {
 	return ""
 }
 
-// accessToken đọc access token của request để đăng xuất: header Bearer, không có thì cookie cũ. Không kiểm gì ở đây:
-// service tự kiểm chữ ký, và đăng xuất không bao giờ thất bại vì token hỏng.
+// accessToken đọc access token của request để đăng xuất từ header Bearer. Không kiểm gì ở đây: service tự kiểm chữ ký,
+// và đăng xuất không bao giờ thất bại vì token hỏng.
 func (a authCookies) accessToken(r *http.Request) string {
 	if scheme, token, ok := strings.Cut(r.Header.Get("Authorization"), " "); ok && strings.EqualFold(scheme, "Bearer") {
-		if token = strings.TrimSpace(token); token != "" {
-			return token
-		}
-	}
-	if cookie, err := r.Cookie(a.legacyName); err == nil {
-		return cookie.Value
+		return strings.TrimSpace(token)
 	}
 	return ""
 }

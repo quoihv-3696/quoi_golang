@@ -156,7 +156,7 @@ func TestActivityLogAPI_OnlySuperAdmin(t *testing.T) {
 func TestActivityLogAPI_LogoutIsLogged(t *testing.T) {
 	s := newAuthServer(t, nil)
 	admin := createStaff(t, s.db, "admin@dvc.local", models.RoleSuperAdmin, nil)
-	if res := testutil.Do(t, s.e, http.MethodPost, "/api/admin/auth/logout", testutil.WithBearer(s.staffToken(t, "admin@dvc.local"))); res.Status != http.StatusNoContent {
+	if res := testutil.Do(t, s.e, http.MethodPost, "/api/admin/auth/logout", testutil.WithBearer(s.staffToken(t, "admin@dvc.local")), clientHeader); res.Status != http.StatusNoContent {
 		t.Fatalf("đăng xuất: %d %s", res.Status, res.Body)
 	}
 	logs := listLogs(t, s, s.staffToken(t, "admin@dvc.local"), "?action=auth.logout")

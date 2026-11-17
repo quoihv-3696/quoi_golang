@@ -1505,7 +1505,7 @@ export interface paths {
         put?: never;
         /**
          * Cán bộ đăng nhập bằng email
-         * @description Trả access token (Bearer, EdDSA) trong access_token, đặt cookie admin_refresh (HttpOnly, SameSite=Strict, Path=/api/admin/auth) giữ refresh token để gọi POST /admin/auth/refresh, và cookie admin_signed_in=1 cho admin UI. Trường token và cookie admin_token là đường cũ, trùng access_token, sẽ bỏ khi frontend chuyển sang Bearer. Sai email hay sai mật khẩu đều báo cùng một lỗi. staff.must_change_password = true thì phải đổi mật khẩu trước khi dùng chức năng khác.
+         * @description Trả access token (Bearer, EdDSA) trong access_token, đặt cookie admin_refresh (HttpOnly, SameSite=Strict, Path=/api/admin/auth) giữ refresh token để gọi POST /admin/auth/refresh, và cookie admin_signed_in=1 cho admin UI. Sai email hay sai mật khẩu đều báo cùng một lỗi. staff.must_change_password = true thì phải đổi mật khẩu trước khi dùng chức năng khác.
          */
         post: {
             parameters: {
@@ -1594,12 +1594,15 @@ export interface paths {
         put?: never;
         /**
          * Cán bộ đăng xuất
-         * @description Luôn trả 204: thu hồi chuỗi refresh token (theo cookie admin_refresh) và chặn access token (theo Bearer hoặc cookie admin_token cũ) nếu hợp lệ, rồi xóa cookie phiên. Lỗi từng bước chỉ ghi log phía server. Origin (nếu có) phải thuộc APP_ALLOWED_ORIGINS.
+         * @description Luôn trả 204: thu hồi chuỗi refresh token (theo cookie admin_refresh) và chặn access token (theo Bearer) nếu hợp lệ, rồi xóa cookie phiên. Lỗi từng bước chỉ ghi log phía server. Bắt buộc header X-Requested-With: psms (thiếu → 403) và Origin (nếu có) phải thuộc APP_ALLOWED_ORIGINS.
          */
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header: {
+                    /** @description Phải là psms */
+                    "X-Requested-With": string;
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -1612,7 +1615,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Origin không được phép */
+                /** @description Thiếu header X-Requested-With hoặc Origin không được phép */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -3513,7 +3516,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.TokenResponse"];
+                        "application/json": components["schemas"]["dto.AccessTokenResponse"];
                     };
                 };
                 /** @description Chưa đăng nhập, token không còn hiệu lực, hoặc mật khẩu vừa được đổi ở phiên khác */
@@ -5187,7 +5190,7 @@ export interface paths {
         put?: never;
         /**
          * Công dân đăng nhập bằng số CCCD
-         * @description Trả access token (Bearer, EdDSA) trong access_token và đặt cookie citizen_refresh (HttpOnly, SameSite=Strict, Path=/api/auth) giữ refresh token để gọi POST /auth/refresh. Trường token và cookie citizen_token là đường cũ, trùng access_token, sẽ bỏ khi frontend chuyển sang Bearer. Sai CCCD hay sai mật khẩu đều báo cùng một lỗi.
+         * @description Trả access token (Bearer, EdDSA) trong access_token và đặt cookie citizen_refresh (HttpOnly, SameSite=Strict, Path=/api/auth) giữ refresh token để gọi POST /auth/refresh. Sai CCCD hay sai mật khẩu đều báo cùng một lỗi.
          */
         post: {
             parameters: {
@@ -5276,12 +5279,15 @@ export interface paths {
         put?: never;
         /**
          * Công dân đăng xuất
-         * @description Luôn trả 204: thu hồi chuỗi refresh token (theo cookie citizen_refresh) và chặn access token (theo Bearer hoặc cookie citizen_token cũ) nếu hợp lệ, rồi xóa cookie phiên. Lỗi từng bước chỉ ghi log phía server. Origin (nếu có) phải thuộc APP_ALLOWED_ORIGINS.
+         * @description Luôn trả 204: thu hồi chuỗi refresh token (theo cookie citizen_refresh) và chặn access token (theo Bearer) nếu hợp lệ, rồi xóa cookie phiên. Lỗi từng bước chỉ ghi log phía server. Bắt buộc header X-Requested-With: psms (thiếu → 403) và Origin (nếu có) phải thuộc APP_ALLOWED_ORIGINS.
          */
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header: {
+                    /** @description Phải là psms */
+                    "X-Requested-With": string;
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -5294,7 +5300,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Origin không được phép */
+                /** @description Thiếu header X-Requested-With hoặc Origin không được phép */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -6375,7 +6381,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.TokenResponse"];
+                        "application/json": components["schemas"]["dto.AccessTokenResponse"];
                     };
                 };
                 /** @description Chưa đăng nhập, token không còn hiệu lực, hoặc mật khẩu vừa được đổi ở phiên khác */
@@ -7108,8 +7114,6 @@ export interface components {
             expires_at?: string;
             /** @example 900 */
             expires_in?: number;
-            /** @example eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9... */
-            token?: string;
             /** @example Bearer */
             token_type?: string;
         };
@@ -7653,8 +7657,6 @@ export interface components {
             /** @example 900 */
             expires_in?: number;
             staff?: components["schemas"]["dto.StaffResponse"];
-            /** @example eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9... */
-            token?: string;
             /** @example Bearer */
             token_type?: string;
         };
@@ -7692,17 +7694,6 @@ export interface components {
             /** @example Đã tiếp nhận */
             status_name?: string;
             submitted_at?: string;
-        };
-        "dto.TokenResponse": {
-            /** @example eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9... */
-            access_token?: string;
-            expires_at?: string;
-            /** @example 900 */
-            expires_in?: number;
-            /** @example eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9... */
-            token?: string;
-            /** @example Bearer */
-            token_type?: string;
         };
         "dto.UnseenCountResponse": {
             /** @example 3 */

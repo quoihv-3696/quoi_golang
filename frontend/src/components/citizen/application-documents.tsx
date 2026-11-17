@@ -1,9 +1,11 @@
 "use client";
 
-import { Download, Eye, FileText } from "lucide-react";
+import { Download, Eye, FileText, LoaderCircle } from "lucide-react";
 import { useState } from "react";
 
 import { DocumentPreviewDialog } from "@/components/document-preview-dialog";
+import { useDocumentDownload } from "@/hooks/use-document-download";
+import type { AccessTokenManager } from "@/lib/access-token-manager";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatSize } from "@/components/file-upload";
 import { formatDateTimeMinute } from "@/lib/activity-logs";
@@ -24,18 +26,22 @@ const ACTION_CLASS =
 type Previewing = { id: number; type: PreviewType; fileName: string };
 
 // Tài liệu của hồ sơ chia theo loại; giấy tờ đã nộp ghi kèm tên mục (nhãn trường tệp trong biểu mẫu lúc nộp).
-// urlFor dựng liên kết tải: phía công dân và phía cán bộ dùng API khác nhau. PDF / ảnh bấm tên tệp hoặc "Xem" để xem
+// urlFor dựng URL API tải tệp, manager là phiên tương ứng (công dân / cán bộ): phía công dân và phía cán bộ dùng API khác nhau,
+// và tải tệp phải đi qua fetch có Bearer (liên kết <a href> thẳng tới API không mang được Bearer). PDF / ảnh bấm tên tệp hoặc "Xem" để xem
 // trước trong popup, không phải tải về.
 export function ApplicationDocuments({
+  manager,
   urlFor,
   documents,
   fields,
 }: {
+  manager: AccessTokenManager;
   urlFor: (docId: number) => string;
   documents: readonly ApplicationDocument[];
   fields: readonly ApplicationFormField[];
 }) {
   const [previewing, setPreviewing] = useState<Previewing | null>(null);
+  const { pending, download } = useDocumentDownload(manager);
   const labelOf = (key: string | null | undefined) => fields.find((f) => f.key === key)?.label;
   const groups = GROUPS.map((g) => ({ ...g, items: documents.filter((d) => d.kind === g.kind) })).filter(
     (g) => g.items.length > 0,
@@ -88,11 +94,21 @@ export function ApplicationDocuments({
                         Xem
                       </button>
                     )}
-                    {doc.id !== undefined && (
-                      <a href={urlFor(doc.id)} download aria-label={`Tải ${fileName}`} className={ACTION_CLASS}>
-                        <Download className="size-4" />
+                    {id !== undefined && (
+                      <button
+                        type="button"
+                        onClick={() => void download(id, urlFor(id), fileName)}
+                        disabled={pending !== null}
+                        aria-label={`Tải ${fileName}`}
+                        className={`${ACTION_CLASS} disabled:opacity-50`}
+                      >
+                        {pending === id ? (
+                          <LoaderCircle className="size-4 animate-spin" />
+                        ) : (
+                          <Download className="size-4" />
+                        )}
                         Tải xuống
-                      </a>
+                      </button>
                     )}
                   </li>
                 );
@@ -104,6 +120,7 @@ export function ApplicationDocuments({
       {previewing && (
         <DocumentPreviewDialog
           key={previewing.id}
+          manager={manager}
           url={urlFor(previewing.id)}
           type={previewing.type}
           fileName={previewing.fileName}

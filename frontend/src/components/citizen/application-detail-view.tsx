@@ -26,6 +26,7 @@ import {
 } from "@/lib/citizen-applications";
 import { applicationPath, CITIZEN_APPLICATIONS, CITIZEN_PASSWORD } from "@/lib/citizen-paths";
 import { CITIZEN_PROFILE_QUERY_PREFIX } from "@/lib/citizen-profile";
+import { citizenTokens } from "@/lib/citizen-session";
 import { cn } from "@/lib/utils";
 
 // Chu kỳ tự tải lại chi tiết (chỉ khi tab đang hiện) để thấy cán bộ đổi trạng thái.
@@ -126,6 +127,7 @@ function DetailContent({ citizenId, code }: { citizenId: number; code: string })
       <ApplicationTimeline events={data.timeline ?? []} />
       <ApplicationFormData fields={data.form_fields ?? []} data={data.form_data ?? {}} />
       <ApplicationDocuments
+        manager={citizenTokens}
         urlFor={(docId) => documentDownloadUrl(code, docId)}
         documents={data.documents ?? []}
         fields={data.form_fields ?? []}

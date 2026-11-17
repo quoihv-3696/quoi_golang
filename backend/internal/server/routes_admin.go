@@ -24,7 +24,7 @@ func registerAdminRoutes(api *echo.Group, deps Deps, activity *services.Activity
 	origin := originGuard(deps.AllowedOrigins)
 	admin.POST("/auth/refresh", h.Refresh, origin, clientHeaderGuard)
 	// Luôn 204 dù token hỏng / hết hạn / tài khoản bị khóa hay đã xóa: không có middleware phiên ở đây.
-	admin.POST("/auth/logout", h.Logout, origin)
+	admin.POST("/auth/logout", h.Logout, origin, clientHeaderGuard)
 
 	// Xem thông tin mình và đổi mật khẩu gọi được cả khi đang bị bắt đổi mật khẩu.
 	me := admin.Group("/me", staff)

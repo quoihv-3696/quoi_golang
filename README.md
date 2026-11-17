@@ -87,7 +87,7 @@ Backend đọc `backend/.env` (mẫu: `backend/.env.example`); frontend đọc `
 | `REDIS_URL` | Có | `redis://localhost:6381/0` | Redis giữ token đã đăng xuất, giới hạn đăng nhập và upload; không kết nối được thì app dừng |
 | `TEST_REDIS_URL` | Chỉ khi chạy test | `redis://localhost:6381/15` | Redis DB riêng cho test |
 | `JWT_PRIVATE_KEY` | Có | không có mặc định; sinh bằng `make keygen` | Khóa ký access token (EdDSA / Ed25519), base64 của seed 32 byte. Chạy `make keygen`, dán dòng `JWT_PRIVATE_KEY=` vào `backend/.env`; dòng `JWT_PUBLIC_KEY=` in kèm là khóa công khai cho gateway WebSocket sau này (chưa dùng). Mỗi môi trường một khóa riêng. `JWT_SECRET` (HS256) đã bỏ: còn đặt thì API ghi WARN và bỏ qua. Đổi khóa hoặc nâng từ HS256 làm mọi người phải đăng nhập lại một lần |
-| `ACCESS_TOKEN_TTL` | Không | `168h` | Hạn access token. Giữ `168h` ở bước expand (frontend cũ chưa biết refresh), phase sau hạ xuống `15m` |
+| `ACCESS_TOKEN_TTL` | Không | `15m` | Hạn access token (chỉ đi qua header Bearer; frontend tự refresh bằng cookie refresh token) |
 | `REFRESH_TOKEN_TTL` | Không | `168h` | Hạn mỗi refresh token (cookie `citizen_refresh` / `admin_refresh`), xoay vòng ở mỗi lần refresh |
 | `REFRESH_FAMILY_MAX_AGE` | Không | `720h` | Tuổi tối đa của một chuỗi phiên tính từ lúc đăng nhập; quá hạn phải đăng nhập lại dù vẫn refresh liên tục |
 | `APP_ALLOWED_ORIGINS` | Không | origin của `APP_BASE_URL` | Danh sách origin (cách nhau dấu phẩy) được gọi `/refresh` và `/logout` của công dân / cán bộ (chống CSRF; `/refresh` còn bắt header `X-Requested-With: psms`); request có `Origin` ngoài danh sách bị 403. Chỉ cần đặt khi frontend có thêm origin khác ngoài `APP_BASE_URL` |

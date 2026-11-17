@@ -47,10 +47,8 @@ type CitizenResponse struct {
 }
 
 // CitizenLoginResponse: access token cùng refresh token (cookie citizen_refresh, không có trong JSON).
-// token trùng access_token, giữ cho client cũ (deprecated, sẽ bỏ khi frontend chuyển sang access_token).
 type CitizenLoginResponse struct {
 	AccessTokenResponse
-	Token   string          `json:"token" example:"eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9..."`
 	Citizen CitizenResponse `json:"citizen"`
 }
 

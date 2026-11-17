@@ -30,7 +30,7 @@ function navLinkClass(active: boolean) {
 }
 
 // Header trang công dân: khách thấy Đăng nhập / Đăng ký (kèm ?next= để quay lại trang đang xem), công dân đã đăng nhập
-// thấy tên và Đăng xuất (phiên nằm ở cookie, xác nhận qua /api/me).
+// thấy tên và Đăng xuất (access token nằm trong bộ nhớ tab, phiên xác nhận qua /api/me).
 export function CitizenHeader() {
   const pathname = usePathname();
   const { signedIn, citizen, isLoading, error, refetch } = useCurrentCitizen();
@@ -42,7 +42,8 @@ export function CitizenHeader() {
 
   async function logout() {
     if (await logoutCitizen()) toast.success("Đã đăng xuất.");
-    // Máy chủ chưa thu hồi được phiên (mạng / 503): cookie còn hiệu lực nên giao diện vẫn giữ trạng thái đăng nhập.
+    // Máy chủ chưa thu hồi được phiên (mạng / 503): refresh token (cookie HttpOnly) vẫn còn hiệu lực nên giao diện giữ
+    // trạng thái đăng nhập để người dùng thử lại, thay vì báo đã đăng xuất trong khi phiên vẫn sống.
     else toast.error("Chưa đăng xuất được do không kết nối được máy chủ, vui lòng thử lại.");
   }
 
@@ -72,7 +73,7 @@ export function CitizenHeader() {
         </nav>
         <div className="ml-auto flex min-w-0 items-center gap-2">
           {isLoading ? (
-            // Chờ GET /api/me xác nhận cookie phiên, tránh nháy nút Đăng nhập với người đã đăng nhập.
+            // Chờ refresh lấy access token rồi GET /api/me xác nhận phiên, tránh nháy nút Đăng nhập với người đã đăng nhập.
             <span className="bg-muted h-8 w-32 animate-pulse rounded-md" aria-hidden />
           ) : signedIn ? (
             <>

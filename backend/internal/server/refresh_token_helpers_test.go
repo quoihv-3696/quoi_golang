@@ -103,6 +103,9 @@ func refreshCookieValue(t *testing.T, res testutil.Response, name string) string
 	return c.Value
 }
 
+// clientHeader là header X-Requested-With mà frontend luôn gửi kèm /refresh và /logout (chống CSRF).
+var clientHeader = testutil.WithHeader("X-Requested-With", "psms")
+
 // refreshCall gọi /refresh như trình duyệt của frontend: cookie refresh + header X-Requested-With.
 func (s authServer) refreshCall(t *testing.T, a audience, token string, opts ...testutil.Option) testutil.Response {
 	t.Helper()

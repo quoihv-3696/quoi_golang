@@ -62,5 +62,5 @@ func (a myAppAPI) otherCitizenToken(t *testing.T) string {
 	if res.Status != http.StatusOK {
 		t.Fatalf("đăng nhập công dân thứ hai: %d %s", res.Status, res.Body)
 	}
-	return res.JSON["token"].(string)
+	return res.JSON["access_token"].(string)
 }

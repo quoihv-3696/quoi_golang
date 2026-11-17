@@ -5,9 +5,9 @@ import { useEffect, useState } from "react";
 
 import { markSessionExpired } from "@/hooks/use-session-expired";
 import { useCurrentCitizen } from "@/hooks/use-current-citizen";
-import { type CurrentCitizen, isDeliberateSignOut } from "@/lib/citizen-auth";
+import type { CurrentCitizen } from "@/lib/citizen-auth";
 import { CITIZEN_LOGIN, CITIZEN_PASSWORD } from "@/lib/citizen-paths";
-import { subscribeCitizenSession } from "@/lib/citizen-session";
+import { isDeliberateSignOut, subscribeCitizenSession } from "@/lib/citizen-session";
 
 type RequireCitizenOptions = {
   // Trang gọi API chỉ dành cho tài khoản đã đổi mật khẩu (API trả 403 password_change_required): tài khoản còn cờ

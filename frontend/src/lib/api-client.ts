@@ -1,11 +1,16 @@
 import createClient from "openapi-fetch";
 
+import { createAccessTokenManager } from "@/lib/access-token-manager";
 import { emitAdminLocked } from "@/lib/admin-session";
 import type { paths } from "@/lib/api-types";
+import { createAuthMiddleware } from "@/lib/auth-fetch";
+
+// Phiên cán bộ: access token trong bộ nhớ tab (gửi bằng Bearer), refresh qua cookie HttpOnly admin_refresh.
+export const adminTokens = createAccessTokenManager({ audience: "admin", refreshPath: "/api/admin/auth/refresh" });
 
 // Client gõ kiểu theo Swagger của backend (`make gen-api` sinh api-types.ts).
-// Gọi qua /api của chính Next (rewrite sang Go) nên cookie đăng nhập đi kèm mọi request.
-export const api = createClient<paths>({ baseUrl: "/api", credentials: "include" });
+// Gọi qua /api của chính Next (rewrite sang Go), cùng origin.
+export const api = createClient<paths>({ baseUrl: "/api" });
 
 // isAccountLocked: 403 với error.code "account_locked" (tài khoản bị khóa; khác 403 password_change_required).
 export async function isAccountLocked(response: Response): Promise<boolean> {
@@ -28,6 +33,8 @@ api.use({
     return response;
   },
 });
+// Đăng ký sau middleware khóa tài khoản: onResponse chạy ngược, nên refresh + gửi lại xong mới đến phần kiểm tra 403.
+api.use(createAuthMiddleware(adminTokens));
 
 // Phần meta của mọi API danh sách (phase 02): {"data":[...],"meta":{page,size,total}}.
 export type ListMeta = { page: number; size: number; total: number };

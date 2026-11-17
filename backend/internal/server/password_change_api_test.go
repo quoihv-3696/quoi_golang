@@ -20,7 +20,7 @@ func TestPasswordChangeAPI_StaffForcedChangeRevokesOldSessions(t *testing.T) {
 	if login.Status != http.StatusOK || login.JSON["staff"].(map[string]any)["must_change_password"] != true {
 		t.Fatalf("đăng nhập: %d %s", login.Status, login.Body)
 	}
-	tokenA := login.JSON["token"].(string)
+	tokenA := login.JSON["access_token"].(string)
 	tokenB := s.staffToken(t, "moi.cap@dvc.local") // phiên thứ hai, vd. máy khác
 
 	res := testutil.Do(t, s.e, http.MethodGet, "/api/admin/applications", testutil.WithBearer(tokenA))
@@ -36,13 +36,16 @@ func TestPasswordChangeAPI_StaffForcedChangeRevokesOldSessions(t *testing.T) {
 		t.Errorf("sai mật khẩu hiện tại: %d %s; muốn 422", res.Status, res.Body)
 	}
 
-	res = testutil.Do(t, s.e, http.MethodPut, "/api/admin/me/password", testutil.WithCookie(auth.AdminCookie, tokenA), testutil.WithJSON(newPasswordBody))
+	res = testutil.Do(t, s.e, http.MethodPut, "/api/admin/me/password", testutil.WithBearer(tokenA), testutil.WithJSON(newPasswordBody))
 	if res.Status != http.StatusOK {
 		t.Fatalf("đổi mật khẩu: %d %s", res.Status, res.Body)
 	}
-	tokenC := res.JSON["token"].(string)
-	if c := adminCookie(res); c == nil || c.Value != tokenC {
-		t.Errorf("cookie phải được thay bằng token mới, được %+v", c)
+	tokenC := res.JSON["access_token"].(string)
+	if res.JSON["token"] != nil {
+		t.Errorf("response đổi mật khẩu còn field token cũ: %s", res.Body)
+	}
+	if c := adminCookie(res); c != nil && c.MaxAge >= 0 {
+		t.Errorf("không được đặt lại cookie admin_token cũ, được %+v", c)
 	}
 	for name, token := range map[string]string{"phiên đang dùng": tokenA, "phiên khác": tokenB} {
 		if res := testutil.Do(t, s.e, http.MethodGet, "/api/admin/me", testutil.WithBearer(token)); res.Status != http.StatusUnauthorized {
@@ -92,7 +95,7 @@ func TestPasswordChangeAPI_CitizenForcedChange(t *testing.T) {
 	if res.Status != http.StatusOK {
 		t.Fatalf("đổi mật khẩu: %d %s", res.Status, res.Body)
 	}
-	tokenC := res.JSON["token"].(string)
+	tokenC := res.JSON["access_token"].(string)
 	if res := testutil.Do(t, s.e, http.MethodGet, "/api/me", testutil.WithBearer(tokenA)); res.Status != http.StatusUnauthorized {
 		t.Errorf("token cũ sau khi đổi mật khẩu: %d; muốn 401", res.Status)
 	}

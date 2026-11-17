@@ -2,7 +2,6 @@ package server
 
 import (
 	"errors"
-	"net/http"
 
 	"github.com/labstack/echo/v5"
 
@@ -12,23 +11,9 @@ import (
 	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
 )
 
-// tokenFrom đọc token ưu tiên header Bearer (Swagger, công cụ), không có thì đọc cookie cookieName do trình duyệt gửi.
-func tokenFrom(cookieName string) func(r *http.Request) (string, bool) {
-	return func(r *http.Request) (string, bool) {
-		if token, ok := bearerToken(r); ok {
-			return token, true
-		}
-		cookie, err := r.Cookie(cookieName)
-		if err != nil || cookie.Value == "" {
-			return "", false
-		}
-		return cookie.Value, true
-	}
-}
-
-// staffSession nhận token cán bộ (typ=staff) qua header Bearer hoặc cookie; dùng cho đăng xuất.
+// staffSession nhận token cán bộ (typ=staff) chỉ qua header Bearer (cookie admin_token cũ không còn được nhận).
 func staffSession(jwt *auth.JWT, blacklist auth.TokenBlacklist) echo.MiddlewareFunc {
-	return tokenSession(jwt, blacklist, auth.TokenStaff, tokenFrom(auth.AdminCookie))
+	return tokenSession(jwt, blacklist, auth.TokenStaff, bearerToken)
 }
 
 // requireStaff là staffSession cộng kiểm tài khoản mỗi request (khóa / xóa / đổi role / đổi mật khẩu có hiệu lực

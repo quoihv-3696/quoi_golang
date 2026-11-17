@@ -7,7 +7,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/auth"
 	"github.com/awesome-academy/quoi_golang/backend/internal/models"
 	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
 )
@@ -26,7 +25,7 @@ func TestCitizenProfileAPI_GetAndUpdateOwnProfile(t *testing.T) {
 	app := testutil.Application(t, s.db, service, nil, false)
 	s.db.Model(app).Update("citizen_id", id)
 
-	res := testutil.Do(t, s.e, http.MethodGet, "/api/me/profile", testutil.WithCookie(auth.CitizenCookie, token))
+	res := testutil.Do(t, s.e, http.MethodGet, "/api/me/profile", testutil.WithBearer(token))
 	if res.Status != http.StatusOK || res.JSON["citizen_id_number"] != "001090000123" || res.JSON["applications_count"] != float64(1) {
 		t.Fatalf("xem hồ sơ: %d %s", res.Status, res.Body)
 	}

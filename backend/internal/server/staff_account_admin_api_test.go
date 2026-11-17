@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/auth"
 	"github.com/awesome-academy/quoi_golang/backend/internal/models"
 	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
 )
@@ -46,7 +45,7 @@ func TestStaffAccountAdminAPI_SuperAdminFlow(t *testing.T) {
 	if login.Status != http.StatusOK || login.JSON["staff"].(map[string]any)["must_change_password"] != true {
 		t.Fatalf("đăng nhập tài khoản mới: %d %s", login.Status, login.Body)
 	}
-	token := login.JSON["token"].(string)
+	token := login.JSON["access_token"].(string)
 	if res := testutil.Do(t, s.e, http.MethodGet, "/api/admin/applications", testutil.WithBearer(token)); errorCode(res) != "password_change_required" {
 		t.Errorf("chưa đổi mật khẩu: %d %s; muốn password_change_required", res.Status, res.Body)
 	}
@@ -93,13 +92,13 @@ func TestStaffAccountAdminAPI_SuperAdminFlow(t *testing.T) {
 	if res := testutil.Do(t, s.e, http.MethodGet, "/api/admin/me", testutil.WithBearer(token)); res.Status != http.StatusUnauthorized {
 		t.Errorf("token cấp trước lúc khóa, sau mở khóa: %d; muốn 401", res.Status)
 	}
-	token = s.loginStaff(t, "moi.can.bo@dvc.local", "mat-khau-tam").JSON["token"].(string)
+	token = s.loginStaff(t, "moi.can.bo@dvc.local", "mat-khau-tam").JSON["access_token"].(string)
 
 	// Cấp lại mật khẩu: phiên cũ chết, mật khẩu cũ hết dùng.
 	if res := do(http.MethodPatch, base+"/password", `{"password":"mat-khau-moi-1"}`); res.Status != http.StatusNoContent {
 		t.Fatalf("cấp lại mật khẩu: %d %s", res.Status, res.Body)
 	}
-	if res := testutil.Do(t, s.e, http.MethodGet, "/api/admin/me", testutil.WithCookie(auth.AdminCookie, token)); res.Status != http.StatusUnauthorized {
+	if res := testutil.Do(t, s.e, http.MethodGet, "/api/admin/me", testutil.WithBearer(token)); res.Status != http.StatusUnauthorized {
 		t.Errorf("phiên cũ sau cấp lại mật khẩu: %d; muốn 401", res.Status)
 	}
 	if res := s.loginStaff(t, "moi.can.bo@dvc.local", "mat-khau-tam"); res.Status != http.StatusUnauthorized {

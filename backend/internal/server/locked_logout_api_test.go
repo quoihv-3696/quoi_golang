@@ -26,11 +26,11 @@ func TestLockedAccount_LogoutClearsCookie(t *testing.T) {
 		{"công dân", "/api/me", "/api/auth/logout", auth.CitizenCookie, citizenToken},
 	}
 	for _, tc := range cases {
-		withCookie := testutil.WithCookie(tc.cookie, tc.token)
-		if res := testutil.Do(t, s.e, http.MethodGet, tc.me, withCookie); res.Status != http.StatusForbidden || errorCode(res) != "account_locked" {
+		bearer := testutil.WithBearer(tc.token)
+		if res := testutil.Do(t, s.e, http.MethodGet, tc.me, bearer); res.Status != http.StatusForbidden || errorCode(res) != "account_locked" {
 			t.Errorf("%s bị khóa gọi %s = %d %v; muốn 403 account_locked", tc.name, tc.me, res.Status, errorCode(res))
 		}
-		res := testutil.Do(t, s.e, http.MethodPost, tc.logout, withCookie)
+		res := testutil.Do(t, s.e, http.MethodPost, tc.logout, bearer, clientHeader)
 		var cleared *http.Cookie
 		for _, c := range (&http.Response{Header: res.Header}).Cookies() {
 			if c.Name == tc.cookie {
