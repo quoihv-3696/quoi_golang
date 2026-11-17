@@ -11,7 +11,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { CURRENT_ADMIN_QUERY_KEY, useCurrentAdmin } from "@/hooks/use-current-admin";
 import { useLogout } from "@/hooks/use-logout";
 import { ADMIN_HOME, ADMIN_LOGIN } from "@/lib/admin-paths";
-import { api, apiErrorFields, apiErrorMessage } from "@/lib/api-client";
+import { adminTokens, api, apiErrorFields, apiErrorMessage } from "@/lib/api-client";
 
 // Tài khoản mới cấp / vừa reset bị dẫn tới đây (must_change_password); cũng dùng để tự đổi mật khẩu.
 export default function ChangePasswordPage() {
@@ -37,13 +37,14 @@ export default function ChangePasswordPage() {
       router.replace(ADMIN_LOGIN);
       return;
     }
-    if (!data) {
+    if (!data?.access_token) {
       const fields = apiErrorFields(error);
       if (Object.keys(fields).length === 0)
         toast.error(apiErrorMessage(error, "Chưa đổi được mật khẩu, vui lòng thử lại."));
       return fields;
     }
-    // API đã thay cookie bằng token mới; mọi phiên khác (máy khác) bị đăng xuất.
+    // API mở phiên mới (access token + cookie refresh mới); mọi phiên khác (máy khác) bị đăng xuất.
+    adminTokens.setSession(data.access_token);
     await queryClient.invalidateQueries({ queryKey: CURRENT_ADMIN_QUERY_KEY });
     toast.success("Đã đổi mật khẩu. Các phiên đăng nhập khác đã bị đăng xuất.");
     router.replace(ADMIN_HOME);

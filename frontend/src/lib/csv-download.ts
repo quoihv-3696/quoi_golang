@@ -1,10 +1,19 @@
-import { ApiError, apiErrorCode, apiErrorFields, apiErrorMessage, isAccountLocked } from "@/lib/api-client";
+import type { AccessTokenManager } from "@/lib/access-token-manager";
+import { authFetch } from "@/lib/auth-fetch";
+import {
+  adminTokens,
+  ApiError,
+  apiErrorCode,
+  apiErrorFields,
+  apiErrorMessage,
+  isAccountLocked,
+} from "@/lib/api-client";
 import { emitAdminLocked } from "@/lib/admin-session";
 import { type ApplicationTab, applicationListFilters, resolveTab } from "@/lib/admin-applications";
 import type { StaffRole } from "@/lib/admin-roles";
 
 // Tải tệp CSV từ API quản trị (phase 17). Tệp đi qua fetch (không phải liên kết thẳng) để lỗi JSON của API (4xx) hiện
-// thành thông báo thay vì mở một trang JSON; cookie đăng nhập đi kèm vì cùng origin.
+// thành thông báo thay vì mở một trang JSON; authFetch gắn Bearer và tự refresh khi 401.
 
 export const EXPORT_PATHS = {
   citizens: "/admin/export/citizens.csv",
@@ -57,17 +66,27 @@ export async function failureFrom(response: Response): Promise<ApiError> {
   return new ApiError(apiErrorMessage(body, fallback), apiErrorFields(body), response.status, apiErrorCode(body));
 }
 
-// downloadCsv tải `path + query` và lưu bằng <a download>; trả tên tệp đã lưu. Lỗi mạng / lỗi API ném ApiError
-// (status 401 = hết phiên: người gọi làm mới phiên để shell đưa về trang đăng nhập).
-export async function downloadCsv(path: string, query = "", fallbackName = "export.csv"): Promise<string> {
+// downloadCsv tải `path + query` của API quản trị; xem downloadViaAuthFetch.
+export function downloadCsv(path: string, query = "", fallbackName = "export.csv"): Promise<string> {
+  return downloadViaAuthFetch(adminTokens, `/api${path}${query}`, fallbackName);
+}
+
+// downloadViaAuthFetch tải `url` (đường dẫn API đầy đủ) bằng Bearer của manager rồi lưu bằng <a download>; trả tên tệp đã
+// lưu (Content-Disposition, không có thì fallbackName). Một liên kết <a href> thẳng tới API không mang được Bearer nên 401.
+// Lỗi mạng / lỗi API ném ApiError (status 401 = hết phiên: người gọi làm mới phiên để shell đưa về trang đăng nhập).
+export async function downloadViaAuthFetch(
+  manager: AccessTokenManager,
+  url: string,
+  fallbackName: string,
+): Promise<string> {
   let response: Response;
   try {
-    response = await fetch(`/api${path}${query}`, { credentials: "include" });
+    response = await authFetch(manager, url);
   } catch {
     throw new ApiError("Không kết nối được máy chủ. Vui lòng thử lại.");
   }
   if (!response.ok) {
-    if (await isAccountLocked(response)) emitAdminLocked();
+    if (manager === adminTokens && (await isAccountLocked(response))) emitAdminLocked();
     throw await failureFrom(response);
   }
   let blob: Blob;

@@ -3,11 +3,11 @@
 import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 
-import { type CurrentCitizen, fetchCurrentCitizen, isDeliberateSignOut } from "@/lib/citizen-auth";
+import { type CurrentCitizen, fetchCurrentCitizen } from "@/lib/citizen-auth";
 import { CITIZEN_APPLICATIONS_QUERY_PREFIX } from "@/lib/citizen-applications";
 import { CITIZEN_NOTIFICATIONS_QUERY_PREFIX } from "@/lib/citizen-notifications";
 import { CITIZEN_PROFILE_QUERY_PREFIX } from "@/lib/citizen-profile";
-import { subscribeCitizenSession } from "@/lib/citizen-session";
+import { isDeliberateSignOut, subscribeCitizenSession } from "@/lib/citizen-session";
 
 export const CURRENT_CITIZEN_QUERY_KEY = ["citizen", "me"] as const;
 
@@ -18,7 +18,8 @@ function clearCitizenData(queryClient: QueryClient) {
   queryClient.removeQueries({ queryKey: CITIZEN_APPLICATIONS_QUERY_PREFIX });
 }
 
-// useCurrentCitizen lấy công dân đang đăng nhập bằng cookie phiên (GET /api/me; 401 = khách, không báo lỗi).
+// useCurrentCitizen lấy công dân đang đăng nhập (GET /api/me bằng Bearer; middleware tự refresh khi cần; 401 = khách,
+// không báo lỗi).
 // Đăng nhập / đăng xuất / 401 ở bất kỳ đâu trong tab này cập nhật ngay qua citizenSession; tab khác (hoặc phiên bị thu
 // hồi ở nơi khác) hỏi lại /api/me mỗi khi tab lấy lại focus, không chờ hết staleTime.
 export function useCurrentCitizen() {

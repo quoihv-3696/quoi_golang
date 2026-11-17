@@ -23,7 +23,7 @@ import {
   markApplicationSeen,
 } from "@/lib/admin-applications";
 import { ADMIN_APPLICATIONS } from "@/lib/admin-paths";
-import { ApiError } from "@/lib/api-client";
+import { adminTokens, ApiError } from "@/lib/api-client";
 
 // Chu kỳ tự tải lại chi tiết (chỉ khi tab đang hiện) để thấy hồ sơ đổi trạng thái / người giữ.
 const REFETCH_MS = 20_000;
@@ -117,6 +117,7 @@ export function AdminApplicationDetailView({ id }: { id: number }) {
       <CitizenCard citizen={data.citizen} />
       <ApplicationFormData fields={data.form_fields ?? []} data={data.form_data ?? {}} />
       <ApplicationDocuments
+        manager={adminTokens}
         urlFor={(docId) => adminDocumentUrl(id, docId)}
         documents={data.documents ?? []}
         fields={data.form_fields ?? []}

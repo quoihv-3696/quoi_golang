@@ -19,7 +19,7 @@ type LoginFormProps = {
   onSubmit: (values: LoginValues) => Promise<void>;
 };
 
-// Form đăng nhập cán bộ. Token nằm trong cookie httpOnly do API set, form không tự lưu token.
+// Form đăng nhập cán bộ. Access token do API trả được giữ trong bộ nhớ (access-token-manager), form không tự lưu token.
 export function LoginForm({ onSubmit }: LoginFormProps) {
   const form = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),

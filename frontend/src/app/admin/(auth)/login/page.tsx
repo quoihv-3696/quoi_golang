@@ -9,7 +9,7 @@ import { LockedNotice } from "@/components/locked-notice";
 import { LoginForm, type LoginValues } from "@/components/login-form";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { CURRENT_ADMIN_QUERY_KEY } from "@/hooks/use-current-admin";
-import { api, apiErrorMessage } from "@/lib/api-client";
+import { adminTokens, api, apiErrorMessage } from "@/lib/api-client";
 import { ADMIN_CHANGE_PASSWORD, ADMIN_HOME } from "@/lib/admin-paths";
 import { toCurrentAdmin } from "@/lib/current-admin";
 import { safeNextPath } from "@/lib/safe-next-path";
@@ -31,14 +31,14 @@ export default function LoginPage() {
   );
 }
 
-// Cookie admin_token do API set (HttpOnly); trang chỉ điều hướng theo kết quả.
+// API trả access token (giữ trong bộ nhớ) và đặt cookie refresh HttpOnly; trang chỉ điều hướng theo kết quả.
 function LoginWithApi() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
 
-  // Cookie của tài khoản đã bị khóa vẫn còn khi mở lại trang này mà trang không gọi API quản trị nào. Hỏi /admin/me một lần:
-  // 403 account_locked đi qua AccountLockedWatcher (đăng xuất để xóa cookie, không chuyển trang); đang đăng nhập hợp lệ
+  // Phiên của tài khoản đã bị khóa vẫn còn khi mở lại trang này mà trang không gọi API quản trị nào. Hỏi /admin/me một lần:
+  // 403 account_locked đi qua AccountLockedWatcher (đăng xuất để thu hồi phiên, không chuyển trang); đang đăng nhập hợp lệ
   // (200) hay hết phiên (401) thì bỏ qua, không đăng xuất ai.
   useEffect(() => {
     api.GET("/admin/me").catch(() => undefined);
@@ -53,7 +53,7 @@ function LoginWithApi() {
       return;
     }
     const { data, error } = result;
-    if (!data) {
+    if (!data?.access_token) {
       // 401 sai email / mật khẩu, 403 bị khóa, 429 sai quá nhiều lần: API đã có thông báo tiếng Việt.
       toast.error(apiErrorMessage(error, "Đăng nhập không thành công, vui lòng thử lại."));
       return;
@@ -65,6 +65,7 @@ function LoginWithApi() {
       toast.error("Không đọc được thông tin tài khoản. Vui lòng tải lại trang.");
       return;
     }
+    adminTokens.setSession(data.access_token);
     queryClient.setQueryData(CURRENT_ADMIN_QUERY_KEY, admin);
     const next = safeNextPath(searchParams.get("next"), window.location.origin, ADMIN_HOME);
     router.replace(admin.must_change_password ? ADMIN_CHANGE_PASSWORD : next);
