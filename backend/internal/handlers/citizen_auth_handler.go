@@ -12,20 +12,21 @@ import (
 )
 
 type CitizenAuthHandler struct {
-	svc     *services.CitizenAuthService
-	cookies authCookies
+	svc        *services.CitizenAuthService
+	cookies    authCookies
+	loginLimit LoginLimiter
 }
 
 // NewCitizenAuthHandler: cookieSecure bật cờ Secure cho cookie phiên (citizen_token, citizen_refresh) khi chạy sau HTTPS
-// (COOKIE_SECURE).
-func NewCitizenAuthHandler(svc *services.CitizenAuthService, cookieSecure bool) *CitizenAuthHandler {
-	return &CitizenAuthHandler{svc: svc, cookies: citizenCookies(cookieSecure)}
+// (COOKIE_SECURE); loginLimit là bucket rate limit theo số CCCD (nil = không giới hạn).
+func NewCitizenAuthHandler(svc *services.CitizenAuthService, cookieSecure bool, loginLimit LoginLimiter) *CitizenAuthHandler {
+	return &CitizenAuthHandler{svc: svc, cookies: citizenCookies(cookieSecure), loginLimit: loginLimit}
 }
 
 // Register godoc
 //
 //	@Summary		Công dân đăng ký tài khoản
-//	@Description	Tên đăng nhập là số CCCD 12 chữ số (không nhận CMND 9 số). Mật khẩu 8–72 byte.
+//	@Description	Tên đăng nhập là số CCCD 12 chữ số (không nhận CMND 9 số). Mật khẩu 8–72 byte. Rate limit theo IP (bucket register_ip, 10 lần / giờ, dồn tối đa 3); response mang X-RateLimit-Limit / -Remaining / -Reset.
 //	@Tags			Citizen Auth
 //	@Accept			json
 //	@Produce		json
@@ -34,6 +35,8 @@ func NewCitizenAuthHandler(svc *services.CitizenAuthService, cookieSecure bool) 
 //	@Failure		400		{object}	apperr.Response	"Body không phải JSON hợp lệ"
 //	@Failure		409		{object}	apperr.Response	"CCCD, email hoặc số điện thoại đã thuộc tài khoản khác (fields chỉ ra trường trùng)"
 //	@Failure		422		{object}	apperr.Response	"Dữ liệu không hợp lệ (fields theo từng trường)"
+//	@Failure		429		{object}	apperr.Response	"Vượt rate limit đăng ký theo IP; header Retry-After là số giây phải chờ"
+//	@Failure		503		{object}	apperr.Response	"Không kiểm tra được rate limit (Redis)"
 //	@Router			/auth/register [post]
 func (h *CitizenAuthHandler) Register(c *echo.Context) error {
 	var req dto.RegisterCitizenRequest
@@ -50,7 +53,7 @@ func (h *CitizenAuthHandler) Register(c *echo.Context) error {
 // Login godoc
 //
 //	@Summary		Công dân đăng nhập bằng số CCCD
-//	@Description	Trả access token (Bearer, EdDSA) trong access_token và đặt cookie citizen_refresh (HttpOnly, SameSite=Strict, Path=/api/auth) giữ refresh token để gọi POST /auth/refresh. Sai CCCD hay sai mật khẩu đều báo cùng một lỗi.
+//	@Description	Trả access token (Bearer, EdDSA) trong access_token và đặt cookie citizen_refresh (HttpOnly, SameSite=Strict, Path=/api/auth) giữ refresh token để gọi POST /auth/refresh. Sai CCCD hay sai mật khẩu đều báo cùng một lỗi. Rate limit theo IP (login_ip_citizen, 20 lần / phút, dồn tối đa 10) và theo số CCCD (login_id_citizen, 10 lần / phút, dồn tối đa 5), tính cả lần đúng; response mang X-RateLimit-Limit / -Remaining / -Reset của bucket chặt nhất.
 //	@Tags			Citizen Auth
 //	@Accept			json
 //	@Produce		json
@@ -59,12 +62,15 @@ func (h *CitizenAuthHandler) Register(c *echo.Context) error {
 //	@Failure		401		{object}	apperr.Response	"Số CCCD hoặc mật khẩu không đúng"
 //	@Failure		403		{object}	apperr.Response	"Tài khoản đã bị khóa (error.code = account_locked)"
 //	@Failure		422		{object}	apperr.Response	"Thiếu số CCCD hoặc mật khẩu"
-//	@Failure		429		{object}	apperr.Response	"Sai quá 5 lần trong 15 phút (theo số CCCD + IP); header Retry-After là số giây phải chờ"
-//	@Failure		503		{object}	apperr.Response	"Không kiểm tra được giới hạn đăng nhập (Redis)"
+//	@Failure		429		{object}	apperr.Response	"Vượt rate limit (theo IP hoặc số CCCD), hoặc sai quá 5 lần trong 15 phút (theo số CCCD + IP); header Retry-After là số giây phải chờ"
+//	@Failure		503		{object}	apperr.Response	"Không kiểm tra được rate limit / giới hạn đăng nhập (Redis)"
 //	@Router			/auth/login [post]
 func (h *CitizenAuthHandler) Login(c *echo.Context) error {
 	var req dto.LoginCitizenRequest
 	if err := c.Bind(&req); err != nil {
+		return err
+	}
+	if err := h.loginLimit.check(c, req.CitizenIDNumber); err != nil {
 		return err
 	}
 	res, err := h.svc.Login(c.Request().Context(), req, c.RealIP())

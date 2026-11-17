@@ -45,6 +45,10 @@ type Deps struct {
 	CookieSecure bool
 	// UploadGuard giới hạn tần suất / số request upload đồng thời của công dân (nộp hồ sơ, nộp bổ sung); nil = không giới hạn.
 	UploadGuard ratelimit.UploadGuard
+	// RateLimiter đếm rate limit của route xác thực (login, register, refresh) theo RatePolicies; nil = không giới hạn.
+	// RatePolicies để trống thì dùng profile standard.
+	RateLimiter  ratelimit.Limiter
+	RatePolicies ratelimit.PolicySet
 	// DefaultUserPassword là mật khẩu gán cho tài khoản tạo bằng import CSV; trống hoặc yếu thì import tài khoản trả 503.
 	DefaultUserPassword string
 	// TrustedProxies là dải IP proxy được tin X-Forwarded-For; rỗng = IP kết nối trực tiếp (xem clientIPExtractor).
@@ -52,6 +56,9 @@ type Deps struct {
 }
 
 func New(deps Deps) *echo.Echo {
+	if deps.RatePolicies == (ratelimit.PolicySet{}) {
+		deps.RatePolicies = ratelimit.Policies(ratelimit.ProfileStandard)
+	}
 	e := echo.NewWithConfig(echo.Config{
 		HTTPErrorHandler: apperr.Handler,
 		Binder:           &utf8JSONBinder{},
@@ -119,8 +126,9 @@ func newSessionServices(deps Deps, activity *services.ActivityLogService) sessio
 	return sessionServices{sessions: sessions, revoker: revoker}
 }
 
-// clientIPExtractor chọn IP client cho giới hạn đăng nhập sai. Không cấu hình proxy tin cậy thì dùng IP kết nối trực
-// tiếp: X-Forwarded-For do client tự gửi được, và Next rewrites chuyển nguyên header này, nên tin nó là bị né giới hạn.
+// clientIPExtractor chọn IP client cho giới hạn đăng nhập sai và rate limit. Không cấu hình proxy tin cậy thì dùng IP
+// kết nối trực tiếp: X-Forwarded-For do client tự gửi được, và Next rewrites chuyển nguyên header này (không nối IP thật,
+// đã kiểm với Next 16.4.6), nên tin nó là bị né giới hạn.
 // Có cấu hình thì chỉ đọc X-Forwarded-For khi kết nối đến từ đúng các dải đó, lấy IP gần nhất không thuộc dải tin cậy.
 // Chỉ đúng khi proxy ngoài cùng (nginx / LB trước Next) tự ghi IP thật vào X-Forwarded-For. Mặc định của Echo tin cả
 // loopback / mạng nội bộ nên tắt hết, chỉ tin dải được khai báo.

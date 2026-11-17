@@ -17,11 +17,17 @@ import (
 // của nhau và test nhận 429 bất ngờ.
 func LoginThrottle(t *testing.T, rdb *redis.Client) auth.LoginThrottle {
 	t.Helper()
+	return namespacedThrottle{inner: auth.NewRedisLoginThrottle(rdb), ns: redisTestNamespace(t)}
+}
+
+// redisTestNamespace là tiền tố key ngẫu nhiên ("test:<hex>:") cho bộ đếm Redis của một test.
+func redisTestNamespace(t *testing.T) string {
+	t.Helper()
 	b := make([]byte, 6)
 	if _, err := rand.Read(b); err != nil {
 		t.Fatal(err)
 	}
-	return namespacedThrottle{inner: auth.NewRedisLoginThrottle(rdb), ns: "test:" + hex.EncodeToString(b) + ":"}
+	return "test:" + hex.EncodeToString(b) + ":"
 }
 
 type namespacedThrottle struct {

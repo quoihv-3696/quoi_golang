@@ -3,6 +3,7 @@ package server
 import (
 	"github.com/labstack/echo/v5"
 
+	"github.com/awesome-academy/quoi_golang/backend/internal/auth"
 	"github.com/awesome-academy/quoi_golang/backend/internal/handlers"
 	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
 	"github.com/awesome-academy/quoi_golang/backend/internal/services"
@@ -12,16 +13,20 @@ import (
 // dịch vụ công khai.
 func registerClientRoutes(api *echo.Group, deps Deps, activity *services.ActivityLogService, ss sessionServices) {
 	citizens := repository.NewCitizenRepository(deps.DB)
-	h := handlers.NewCitizenAuthHandler(
-		services.NewCitizenAuthService(citizens, ss.sessions, deps.LoginThrottle, activity), deps.CookieSecure)
+	rl, limits := deps.RateLimiter, deps.RatePolicies
+	h := handlers.NewCitizenAuthHandler(services.NewCitizenAuthService(citizens, ss.sessions, deps.LoginThrottle, activity),
+		deps.CookieSecure, loginIDLimit(rl, limits.Citizen.LoginID))
 	citizen := requireCitizen(deps.JWT, deps.Blacklist, citizens)
 
 	authGroup := api.Group("/auth")
-	authGroup.POST("/register", h.Register)
-	authGroup.POST("/login", h.Login)
+	authGroup.POST("/register", h.Register, RateLimit(rl, limits.Register, byClientIP))
+	// Bucket theo IP ở đây; bucket theo số CCCD trong handler (cần body).
+	authGroup.POST("/login", h.Login, RateLimit(rl, limits.Citizen.LoginIP, byClientIP))
 	// Refresh và đăng xuất đọc cookie nên chống CSRF: Origin phải nằm trong danh sách cho phép và bắt buộc header tùy biến.
+	// Rate limit refresh fail-open: Redis lỗi không được đăng xuất người dùng.
 	origin := originGuard(deps.AllowedOrigins)
-	authGroup.POST("/refresh", h.Refresh, origin, clientHeaderGuard)
+	authGroup.POST("/refresh", h.Refresh, origin, clientHeaderGuard, RateLimit(rl, limits.Citizen.RefreshIP, byClientIP),
+		RateLimit(rl, limits.Citizen.RefreshToken, byRefreshCookie(auth.CitizenRefreshCookie)))
 	// Luôn 204 dù token hỏng / hết hạn / tài khoản bị khóa hay đã xóa: không có middleware phiên ở đây.
 	authGroup.POST("/logout", h.Logout, origin, clientHeaderGuard)
 

@@ -87,6 +87,8 @@ func main() {
 		Blacklist:      auth.NewRedisBlacklist(rdb),
 		LoginThrottle:  auth.NewRedisLoginThrottle(rdb),
 		UploadGuard:    ratelimit.NewRedisUploadGuard(rdb),
+		RateLimiter:    ratelimit.NewRedisLimiter(rdb),
+		RatePolicies:   ratelimit.Policies(cfg.RateLimitProfile),
 		CookieSecure:   cfg.CookieSecure,
 		TrustedProxies: cfg.TrustedProxies,
 
@@ -104,6 +106,7 @@ func main() {
 	sweepCtx, stopSweep := context.WithCancel(context.Background())
 	go jobs.NewStorageSweeper(db, storageRoot).Run(sweepCtx)
 
+	log.Printf("rate limit route xác thực: profile %s", cfg.RateLimitProfile)
 	log.Printf("Swagger: http://localhost:%s/docs", cfg.Port)
 	sc := echo.StartConfig{
 		Address:         ":" + cfg.Port,

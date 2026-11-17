@@ -5,7 +5,7 @@ SWAG := go run github.com/swaggo/swag/cmd/swag@v1.16.6
 GOLANGCI_LINT := go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
 MIGRATE := go run -tags pgx5 github.com/golang-migrate/migrate/v4/cmd/migrate@v4.20.1
 
-.PHONY: up down run test cover vet lint swag gen-api keygen migrate-new migrate-force mock erd e2e
+.PHONY: up down run test cover vet lint swag gen-api keygen migrate-new migrate-force mock erd e2e rl-reset
 
 up:
 	docker compose up -d --wait
@@ -54,6 +54,10 @@ migrate-new:
 migrate-force:
 	@test -n "$(V)" -a -n "$(DATABASE_URL)" || { echo "cần V và DATABASE_URL, vd: DATABASE_URL=postgres://... make migrate-force V=2"; exit 1; }
 	cd $(BACKEND) && $(MIGRATE) -path migrations -database "$$(printf '%s' "$$DATABASE_URL" | sed 's#^postgres\(ql\)\{0,1\}://#pgx5://#')" force $(V)
+
+# Xóa mọi bucket rate limit (key rate:rl:*) trong Redis của docker-compose, vd. trước demo hoặc khi tự bị 429 lúc thử.
+rl-reset:
+	docker compose exec -T redis sh -c "redis-cli --scan --pattern 'rate:rl:*' | xargs -r redis-cli DEL"
 
 # Mock API từ Swagger để dựng UI khi backend chưa xong (cần Node.js), chạy ở cổng 4010.
 mock:
