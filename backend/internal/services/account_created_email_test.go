@@ -35,8 +35,8 @@ func newAccountEmailFixture(t *testing.T) accountEmailFixture {
 	t.Cleanup(outbox.Wait)
 	emails := services.NewAccountEmailer(outbox, accountEmailBase)
 	activity := services.NewActivityLogService(repository.NewActivityLogRepository(f.db))
-	f.citizens = services.NewCitizenAdminService(repository.NewCitizenStore(f.db), activity, emails)
-	f.staff = services.NewStaffAccountAdminService(repository.NewDepartmentStore(f.db), activity, emails)
+	f.citizens = services.NewCitizenAdminService(repository.NewCitizenStore(f.db), activity, emails, newTestRevoker(f.db))
+	f.staff = services.NewStaffAccountAdminService(repository.NewDepartmentStore(f.db), activity, emails, newTestRevoker(f.db))
 	return accountEmailFixture{accountAdminFixture: f, mail: mail, outbox: outbox}
 }
 

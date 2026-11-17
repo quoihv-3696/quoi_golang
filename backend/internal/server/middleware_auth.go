@@ -17,7 +17,7 @@ import (
 const msgInvalidSession = "Phiên đăng nhập không hợp lệ hoặc đã hết hạn"
 
 // tokenSession chỉ cho qua token đúng loại tài khoản (typ), còn hạn và chưa đăng xuất; đặt claims vào context.
-// Không xét trạng thái tài khoản: dùng cho đăng xuất, để tài khoản bị khóa / đã xóa vẫn tự hủy được token của mình.
+// Không xét trạng thái tài khoản (xem requireCitizen / requireStaff cho phần đó).
 // Token công dân và cán bộ không dùng lẫn được dù trùng id (hai bảng đánh id riêng).
 func tokenSession(jwt *auth.JWT, blacklist auth.TokenBlacklist, typ auth.TokenType,
 	tokenFrom func(*http.Request) (string, bool)) echo.MiddlewareFunc {

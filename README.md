@@ -29,6 +29,7 @@ Yêu cầu: Go 1.27, Docker, Node.js 22, pnpm. Mọi lệnh `make` chạy từ t
 
 ```bash
 cp backend/.env.example backend/.env   # đặt SUPER_ADMIN_PASSWORD (>= 12 ký tự) và DEFAULT_USER_PASSWORD; SEED_DEMO=true để có dữ liệu demo
+make keygen                            # in JWT_PRIVATE_KEY= (bắt buộc) và JWT_PUBLIC_KEY=; dán dòng JWT_PRIVATE_KEY= vào backend/.env
 make up                                # postgres, redis, mailpit (chờ healthy)
 make run                               # migrate + seed, rồi chạy API ở cổng PORT (mặc định 8080); để chạy nguyên terminal này
 ```
@@ -67,6 +68,7 @@ make cover             # như make test, kèm coverage từng package
 make lint              # golangci-lint
 make swag              # sinh lại Swagger từ annotation trên handler
 make gen-api           # sinh lại frontend/src/lib/api-types.ts từ Swagger (chạy sau make swag)
+make keygen            # sinh cặp khóa Ed25519 ký access token (in JWT_PRIVATE_KEY= và JWT_PUBLIC_KEY=)
 make migrate-new NAME=add_xxx   # tạo cặp file migration mới trong backend/migrations
 make mock              # mock API (Prism) từ backend/docs/swagger.json ở cổng 4010 (cần Node.js)
 make erd               # sinh lại ảnh ERD từ khối Mermaid (cần Node.js)
@@ -84,7 +86,11 @@ Backend đọc `backend/.env` (mẫu: `backend/.env.example`); frontend đọc `
 | `TEST_DATABASE_URL` | Chỉ khi chạy test | `postgres://…@localhost:5434/public_service_test?sslmode=disable` | DB riêng cho `make test` |
 | `REDIS_URL` | Có | `redis://localhost:6381/0` | Redis giữ token đã đăng xuất, giới hạn đăng nhập và upload; không kết nối được thì app dừng |
 | `TEST_REDIS_URL` | Chỉ khi chạy test | `redis://localhost:6381/15` | Redis DB riêng cho test |
-| `JWT_SECRET` | Có | `change-me-to-a-long-random-string-at-least-32-bytes` (chỉ là mẫu) | Khóa ký token, ít nhất 32 ký tự, không có giá trị mặc định |
+| `JWT_PRIVATE_KEY` | Có | không có mặc định; sinh bằng `make keygen` | Khóa ký access token (EdDSA / Ed25519), base64 của seed 32 byte. Chạy `make keygen`, dán dòng `JWT_PRIVATE_KEY=` vào `backend/.env`; dòng `JWT_PUBLIC_KEY=` in kèm là khóa công khai cho gateway WebSocket sau này (chưa dùng). Mỗi môi trường một khóa riêng. `JWT_SECRET` (HS256) đã bỏ: còn đặt thì API ghi WARN và bỏ qua. Đổi khóa hoặc nâng từ HS256 làm mọi người phải đăng nhập lại một lần |
+| `ACCESS_TOKEN_TTL` | Không | `168h` | Hạn access token. Giữ `168h` ở bước expand (frontend cũ chưa biết refresh), phase sau hạ xuống `15m` |
+| `REFRESH_TOKEN_TTL` | Không | `168h` | Hạn mỗi refresh token (cookie `citizen_refresh` / `admin_refresh`), xoay vòng ở mỗi lần refresh |
+| `REFRESH_FAMILY_MAX_AGE` | Không | `720h` | Tuổi tối đa của một chuỗi phiên tính từ lúc đăng nhập; quá hạn phải đăng nhập lại dù vẫn refresh liên tục |
+| `APP_ALLOWED_ORIGINS` | Không | origin của `APP_BASE_URL` | Danh sách origin (cách nhau dấu phẩy) được gọi `/refresh` và `/logout` của công dân / cán bộ (chống CSRF; `/refresh` còn bắt header `X-Requested-With: psms`); request có `Origin` ngoài danh sách bị 403. Chỉ cần đặt khi frontend có thêm origin khác ngoài `APP_BASE_URL` |
 | `SMTP_ADDR` | Không | `localhost:1025` | SMTP gửi email thông báo và email tài khoản mới (dev dùng Mailpit). Hiện không có TLS / auth: production phải dùng SMTP có TLS trước khi gửi mật khẩu tạm thật |
 | `MAIL_FROM` | Không | `"Dịch vụ công <no-reply@dvc.local>"` | Người gửi email thông báo |
 | `APP_BASE_URL` | Không | `http://localhost:3000` | Gốc địa chỉ frontend để dựng link trong email (hồ sơ, đăng nhập); http/https, có host, không userinfo / query / fragment / khoảng trắng (bỏ `/` cuối), sai thì app dừng; dùng http với host khác localhost thì ghi WARN |
@@ -167,6 +173,7 @@ hurl --test --variable base=http://localhost:8080 --variable 'cccd="001234567890
 ## Ghi chú vận hành
 
 - `make run` chạy các migration SQL trong `backend/migrations` (golang-migrate, ghi version vào bảng `schema_migrations`), seed trạng thái hồ sơ và super admin (`SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD`); dữ liệu demo chỉ khi `SEED_DEMO=true`.
+- Migration `000013` (bảng `refresh_tokens`) tự chạy khi API khởi động. Trước khi checkout nhánh cũ (chưa có migration này) trên cùng DB, đưa DB về version 12 bằng golang-migrate (`migrate -path backend/migrations -database <url pgx5://...> goto 12`, chạy down 000013 = xóa bảng `refresh_tokens`); đổi sang EdDSA cũng làm mọi phiên đang đăng nhập (token HS256) hết hiệu lực một lần.
 - Redis giữ danh sách token đã đăng xuất nên phải chạy `maxmemory-policy noeviction` (như `docker-compose.yml`): chính sách có eviction sẽ xóa các key này khi đầy bộ nhớ và token đã đăng xuất dùng lại được.
 - API đọc `backend/.env`; tắt server thì API chờ email đang gửi.
 - Sau khi sửa annotation phải chạy `make swag` và commit kết quả (`backend/docs/docs.go`, `swagger.json`, `swagger.yaml`), nếu không CI sẽ fail. Sửa API xong chạy tiếp `make gen-api`; CI fail nếu `frontend/src/lib/api-types.ts` lệch với Swagger.

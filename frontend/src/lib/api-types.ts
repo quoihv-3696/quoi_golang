@@ -1505,7 +1505,7 @@ export interface paths {
         put?: never;
         /**
          * Cán bộ đăng nhập bằng email
-         * @description Set cookie admin_token (HttpOnly, SameSite=Strict) cho admin UI và trả token (Bearer) cho Swagger, hạn 7 ngày. Sai email hay sai mật khẩu đều báo cùng một lỗi. staff.must_change_password = true thì phải đổi mật khẩu trước khi dùng chức năng khác.
+         * @description Trả access token (Bearer, EdDSA) trong access_token, đặt cookie admin_refresh (HttpOnly, SameSite=Strict, Path=/api/admin/auth) giữ refresh token để gọi POST /admin/auth/refresh, và cookie admin_signed_in=1 cho admin UI. Trường token và cookie admin_token là đường cũ, trùng access_token, sẽ bỏ khi frontend chuyển sang Bearer. Sai email hay sai mật khẩu đều báo cùng một lỗi. staff.must_change_password = true thì phải đổi mật khẩu trước khi dùng chức năng khác.
          */
         post: {
             parameters: {
@@ -1594,7 +1594,7 @@ export interface paths {
         put?: never;
         /**
          * Cán bộ đăng xuất
-         * @description Token hiện tại bị chặn tới khi hết hạn và cookie admin_token bị xóa. Tài khoản bị khóa vẫn đăng xuất được.
+         * @description Luôn trả 204: thu hồi chuỗi refresh token (theo cookie admin_refresh) và chặn access token (theo Bearer hoặc cookie admin_token cũ) nếu hợp lệ, rồi xóa cookie phiên. Lỗi từng bước chỉ ghi log phía server. Origin (nếu có) phải thuộc APP_ALLOWED_ORIGINS.
          */
         post: {
             parameters: {
@@ -1612,8 +1612,8 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
-                401: {
+                /** @description Origin không được phép */
+                403: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -1621,13 +1621,82 @@ export interface paths {
                         "*/*": components["schemas"]["apperr.Response"];
                     };
                 };
-                /** @description Không lưu được trạng thái đăng xuất (Redis) */
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/auth/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cán bộ đổi refresh token lấy access token mới
+         * @description Đọc refresh token từ cookie admin_refresh (không có body), xoay vòng: trả access token mới và cookie refresh mới; token cũ dùng một lần. Trình lại token vừa bị request khác xoay trong 10 giây (vd. hai tab cùng refresh) → 409 refresh_superseded, giữ cookie, thử lại. Quá 10 giây là reuse: thu hồi cả chuỗi phiên và ghi nhật ký auth.token_reuse. Origin (nếu có) phải thuộc APP_ALLOWED_ORIGINS và header X-Requested-With: psms bắt buộc (chống CSRF). Thiếu / sai / hết hạn / đã thu hồi → 401 và xóa cookie.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Phải là psms */
+                    "X-Requested-With": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.AccessTokenResponse"];
+                    };
+                };
+                /** @description Refresh token thiếu, sai, hết hạn, quá tuổi tối đa, đã thu hồi / đã dùng, hoặc mật khẩu đã đổi, tài khoản đã xóa */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Origin không được phép, thiếu header X-Requested-With, hoặc tài khoản bị khóa (error.code = account_locked) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Token vừa được request khác xoay trong 10 giây (error.code = refresh_superseded): phiên còn, cookie giữ nguyên, thử lại */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Lỗi hạ tầng tạm thời */
                 503: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "*/*": components["schemas"]["apperr.Response"];
+                        "application/json": components["schemas"]["apperr.Response"];
                     };
                 };
             };
@@ -3427,7 +3496,7 @@ export interface paths {
         get?: never;
         /**
          * Cán bộ đổi mật khẩu
-         * @description Bắt buộc khi must_change_password = true (tài khoản mới cấp / vừa reset). Mọi token cũ, kể cả token đang dùng, bị thu hồi; cookie admin_token được thay bằng token mới.
+         * @description Bắt buộc khi must_change_password = true (tài khoản mới cấp / vừa reset). Mọi phiên cũ (access và refresh token, mọi thiết bị) bị thu hồi; trả access token mới, cookie admin_refresh được thay bằng refresh token của phiên mới.
          */
         put: {
             parameters: {
@@ -5118,7 +5187,7 @@ export interface paths {
         put?: never;
         /**
          * Công dân đăng nhập bằng số CCCD
-         * @description Set cookie citizen_token (HttpOnly, SameSite=Strict) cho trang công dân và trả token (Bearer) cho Swagger, hạn 7 ngày. Sai CCCD hay sai mật khẩu đều báo cùng một lỗi.
+         * @description Trả access token (Bearer, EdDSA) trong access_token và đặt cookie citizen_refresh (HttpOnly, SameSite=Strict, Path=/api/auth) giữ refresh token để gọi POST /auth/refresh. Trường token và cookie citizen_token là đường cũ, trùng access_token, sẽ bỏ khi frontend chuyển sang Bearer. Sai CCCD hay sai mật khẩu đều báo cùng một lỗi.
          */
         post: {
             parameters: {
@@ -5207,7 +5276,7 @@ export interface paths {
         put?: never;
         /**
          * Công dân đăng xuất
-         * @description Token hiện tại bị chặn tới khi hết hạn; dùng lại sẽ nhận 401. Cookie citizen_token bị xóa, kể cả khi token đã hết hiệu lực. Tài khoản bị khóa vẫn đăng xuất được.
+         * @description Luôn trả 204: thu hồi chuỗi refresh token (theo cookie citizen_refresh) và chặn access token (theo Bearer hoặc cookie citizen_token cũ) nếu hợp lệ, rồi xóa cookie phiên. Lỗi từng bước chỉ ghi log phía server. Origin (nếu có) phải thuộc APP_ALLOWED_ORIGINS.
          */
         post: {
             parameters: {
@@ -5225,8 +5294,8 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
-                401: {
+                /** @description Origin không được phép */
+                403: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -5234,13 +5303,82 @@ export interface paths {
                         "*/*": components["schemas"]["apperr.Response"];
                     };
                 };
-                /** @description Không lưu được trạng thái đăng xuất (Redis) */
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Công dân đổi refresh token lấy access token mới
+         * @description Đọc refresh token từ cookie citizen_refresh (không có body), xoay vòng: trả access token mới và cookie refresh mới; token cũ dùng một lần. Trình lại token vừa bị request khác xoay trong 10 giây (vd. hai tab cùng refresh) → 409 refresh_superseded, giữ cookie, thử lại. Quá 10 giây là reuse: thu hồi cả chuỗi phiên và ghi nhật ký auth.token_reuse. Origin (nếu có) phải thuộc APP_ALLOWED_ORIGINS và header X-Requested-With: psms bắt buộc (chống CSRF). Thiếu / sai / hết hạn / đã thu hồi → 401 và xóa cookie.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description Phải là psms */
+                    "X-Requested-With": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.AccessTokenResponse"];
+                    };
+                };
+                /** @description Refresh token thiếu, sai, hết hạn, quá tuổi tối đa, đã thu hồi / đã dùng, hoặc mật khẩu đã đổi, tài khoản đã xóa */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Origin không được phép, thiếu header X-Requested-With, hoặc tài khoản bị khóa (error.code = account_locked) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Token vừa được request khác xoay trong 10 giây (error.code = refresh_superseded): phiên còn, cookie giữ nguyên, thử lại */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Lỗi hạ tầng tạm thời */
                 503: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "*/*": components["schemas"]["apperr.Response"];
+                        "application/json": components["schemas"]["apperr.Response"];
                     };
                 };
             };
@@ -6220,7 +6358,7 @@ export interface paths {
         get?: never;
         /**
          * Công dân đổi mật khẩu
-         * @description Bắt buộc với tài khoản must_change_password (do cán bộ tạo hộ / import). Mọi token cũ, kể cả token đang dùng, bị thu hồi; cookie citizen_token được thay bằng token mới, Swagger dùng token mới trong response.
+         * @description Bắt buộc với tài khoản must_change_password (do cán bộ tạo hộ / import). Mọi phiên cũ (access và refresh token, mọi thiết bị) bị thu hồi; trả access token mới, cookie citizen_refresh được thay bằng refresh token của phiên mới.
          */
         put: {
             parameters: {
@@ -6654,6 +6792,15 @@ export interface components {
             /** @example 3 */
             row?: number;
         };
+        "dto.AccessTokenResponse": {
+            /** @example eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9... */
+            access_token?: string;
+            expires_at?: string;
+            /** @example 900 */
+            expires_in?: number;
+            /** @example Bearer */
+            token_type?: string;
+        };
         "dto.ActivityActionListResponse": {
             data?: components["schemas"]["dto.ActivityActionResponse"][];
         };
@@ -6955,10 +7102,16 @@ export interface components {
             new_password?: string;
         };
         "dto.CitizenLoginResponse": {
+            /** @example eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9... */
+            access_token?: string;
             citizen?: components["schemas"]["dto.CitizenResponse"];
             expires_at?: string;
-            /** @example eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9... */
+            /** @example 900 */
+            expires_in?: number;
+            /** @example eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9... */
             token?: string;
+            /** @example Bearer */
+            token_type?: string;
         };
         "dto.CitizenResponse": {
             /** @example 45 Nguyễn Trãi, Thanh Xuân, Hà Nội */
@@ -7494,10 +7647,16 @@ export interface components {
             status?: "active" | "locked";
         };
         "dto.StaffLoginResponse": {
+            /** @example eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9... */
+            access_token?: string;
             expires_at?: string;
+            /** @example 900 */
+            expires_in?: number;
             staff?: components["schemas"]["dto.StaffResponse"];
-            /** @example eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9... */
+            /** @example eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9... */
             token?: string;
+            /** @example Bearer */
+            token_type?: string;
         };
         "dto.StaffRef": {
             /** @example manager.tuphap@dvc.local */
@@ -7535,9 +7694,15 @@ export interface components {
             submitted_at?: string;
         };
         "dto.TokenResponse": {
+            /** @example eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9... */
+            access_token?: string;
             expires_at?: string;
-            /** @example eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9... */
+            /** @example 900 */
+            expires_in?: number;
+            /** @example eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9... */
             token?: string;
+            /** @example Bearer */
+            token_type?: string;
         };
         "dto.UnseenCountResponse": {
             /** @example 3 */

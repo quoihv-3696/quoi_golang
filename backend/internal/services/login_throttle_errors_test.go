@@ -44,7 +44,7 @@ func TestLogin_ThrottleStoreErrorsReturn503(t *testing.T) {
 		{"xóa bộ đếm sau khi đúng lỗi", "reset", "mat-khau-manh"},
 	}
 	for _, tc := range cases {
-		svc := services.NewStaffAuthService(repository.NewStaffAccountRepository(f.db), f.jwt, f.bl, failingThrottle{failOn: tc.failOn}, f.activity)
+		svc := services.NewStaffAuthService(repository.NewStaffAccountRepository(f.db), f.sessions, failingThrottle{failOn: tc.failOn}, f.activity)
 		res, err := svc.Login(context.Background(), dto.LoginStaffRequest{Email: "can.bo@dvc.local", Password: tc.password}, testIP)
 		if res != nil {
 			t.Errorf("%s: không được cấp token", tc.name)

@@ -14,7 +14,7 @@ Mục lục: [Design DB và GUI](#design-db-và-gui) · [Homepage](#homepage) ·
 
 | Requirement | Endpoint | Trang UI | Test |
 |---|---|---|---|
-| DB schema: công dân, hồ sơ, loại dịch vụ, cán bộ, trạng thái, lịch sử, v.v. | Không có endpoint riêng; thiết kế 12 bảng ở [database-erd.md](database-erd.md) | Không có trang riêng (tài liệu thiết kế) | `TestMigrate_CreatesAllTables`, `TestMigrate_DownThenUpRestoresSchema`, `TestSchema_ModelsMatchTables` (`database/migrate_test.go`, `database/schema_drift_test.go`); ràng buộc: `TestSchema_ForeignKeysMatchERD`, `TestSchema_ChecksAndUniqueIndexesMatchERD` (`database/schema_catalog_test.go`) |
+| DB schema: công dân, hồ sơ, loại dịch vụ, cán bộ, trạng thái, lịch sử, v.v. | Không có endpoint riêng; thiết kế 13 bảng ở [database-erd.md](database-erd.md) | Không có trang riêng (tài liệu thiết kế) | `TestMigrate_CreatesAllTables`, `TestMigrate_DownThenUpRestoresSchema`, `TestSchema_ModelsMatchTables` (`database/migrate_test.go`, `database/schema_drift_test.go`); ràng buộc: `TestSchema_ForeignKeysMatchERD`, `TestSchema_ChecksAndUniqueIndexesMatchERD` (`database/schema_catalog_test.go`) |
 | GUI client layout: công dân truy cập, nộp hồ sơ, tra cứu kết quả | Không có endpoint riêng; wireframe ở [wireframes.md](wireframes.md) (mục 13) | `/` (layout `(home)`) | Không có test tự động riêng (thiết kế giao diện); kiểm bằng CI frontend và `demo-script.md` phần 1 |
 | GUI admin layout (namespace admin): cán bộ, quản trị viên quản lý, phê duyệt, giám sát | Không có endpoint riêng; wireframe ở [wireframes.md](wireframes.md) (mục 01-12) | `/admin` (layout `admin/(dashboard)`, menu theo role ở `src/lib/admin-navigation.ts`) | Không có test tự động riêng (thiết kế giao diện); kiểm bằng CI frontend và `demo-script.md` phần 2-4 |
 

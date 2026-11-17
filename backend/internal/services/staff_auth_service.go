@@ -3,7 +3,6 @@ package services
 import (
 	"context"
 	"errors"
-	"fmt"
 	"strings"
 	"time"
 
@@ -19,24 +18,22 @@ const msgStaffBadCredentials = "Email hoặc mật khẩu không đúng"
 
 // StaffAuthService là đăng nhập / đăng xuất / đổi mật khẩu của cán bộ. Cán bộ không tự đăng ký: tài khoản do super admin cấp.
 type StaffAuthService struct {
-	staff     *repository.StaffAccountRepository
-	jwt       *auth.JWT
-	blacklist auth.TokenBlacklist
-	throttle  auth.LoginThrottle
-	activity  ActivityRecorder
-	now       func() time.Time
+	staff    *repository.StaffAccountRepository
+	sessions *RefreshSessionService
+	throttle auth.LoginThrottle
+	activity ActivityRecorder
+	now      func() time.Time
 }
 
-func NewStaffAuthService(staff *repository.StaffAccountRepository, jwt *auth.JWT, blacklist auth.TokenBlacklist,
+func NewStaffAuthService(staff *repository.StaffAccountRepository, sessions *RefreshSessionService,
 	throttle auth.LoginThrottle, activity ActivityRecorder) *StaffAuthService {
-	return &StaffAuthService{staff: staff, jwt: jwt, blacklist: blacklist, throttle: throttle, activity: activity, now: time.Now}
+	return &StaffAuthService{staff: staff, sessions: sessions, throttle: throttle, activity: activity, now: time.Now}
 }
 
-// StaffLoginResult là token vừa cấp kèm cán bộ (đã nạp phòng ban).
+// StaffLoginResult là phiên vừa cấp (access + refresh token) kèm cán bộ (đã nạp phòng ban).
 type StaffLoginResult struct {
-	Token  string
-	Claims *auth.Claims
-	Staff  *models.StaffAccount
+	*Session
+	Staff *models.StaffAccount
 }
 
 // Login cùng khuôn với công dân: sai email / sai mật khẩu cùng một 401 và cùng thời gian, khóa chỉ báo khi đúng
@@ -73,9 +70,9 @@ func (s *StaffAuthService) Login(ctx context.Context, req dto.LoginStaffRequest,
 	if err := resetAttempts(ctx, s.throttle, key); err != nil {
 		return nil, err
 	}
-	token, claims, err := s.jwt.Sign(staff.ID, auth.TokenStaff, staff.PasswordChangedAt)
+	session, err := s.sessions.Issue(ctx, auth.TokenStaff, staff.ID, staff.PasswordChangedAt)
 	if err != nil {
-		return nil, fmt.Errorf("ký token: %w", err)
+		return nil, err
 	}
 	now := s.now()
 	if err := s.staff.UpdateLastLogin(ctx, staff.ID, now); err != nil {
@@ -84,25 +81,30 @@ func (s *StaffAuthService) Login(ctx context.Context, req dto.LoginStaffRequest,
 	staff.LastLoginAt = &now
 	s.activity.Log(ctx, accountEntry(models.ActionAuthLogin, models.ActorStaff, models.EntityStaffAccount, staff.ID,
 		staff.FullName, "Cán bộ đăng nhập trang quản trị"))
-	return &StaffLoginResult{Token: token, Claims: claims, Staff: staff}, nil
+	return &StaffLoginResult{Session: session, Staff: staff}, nil
 }
 
-// Logout chặn token hiện tại tới khi nó hết hạn rồi ghi log; tên lấy cả khi tài khoản đã bị xóa (vẫn được đăng xuất).
-func (s *StaffAuthService) Logout(ctx context.Context, claims *auth.Claims) error {
-	if err := revokeToken(ctx, s.blacklist, claims); err != nil {
-		return err
+// Logout thu hồi phiên (refresh token và access token nếu có) rồi ghi log; luôn thành công: bước nào lỗi thì chỉ ghi log
+// lỗi, không để người dùng kẹt ở trạng thái "không đăng xuất được". Tên lấy cả khi tài khoản đã bị xóa.
+func (s *StaffAuthService) Logout(ctx context.Context, accessToken, refreshToken string) {
+	id := s.sessions.Logout(ctx, auth.TokenStaff, accessToken, refreshToken)
+	if id == 0 {
+		return
 	}
-	id, _ := claims.AccountID() // tokenSession đã kiểm sub hợp lệ
-	// Không đọc được tên thì vẫn ghi log với actor_type + actor_id, đăng xuất đã xong nên không báo lỗi.
+	// Không đọc được tên thì vẫn ghi log với actor_type + actor_id.
 	name, _ := s.staff.NameByID(ctx, id)
 	s.activity.Log(ctx, accountEntry(models.ActionAuthLogout, models.ActorStaff, models.EntityStaffAccount, id, name,
 		"Cán bộ đăng xuất"))
-	return nil
+}
+
+// Refresh đổi refresh token lấy cặp token mới (xem RefreshSessionService.Rotate).
+func (s *StaffAuthService) Refresh(ctx context.Context, refreshToken string) (*Session, error) {
+	return s.sessions.Rotate(ctx, auth.TokenStaff, refreshToken)
 }
 
 // ChangePassword đổi mật khẩu của cán bộ đang đăng nhập và cấp token mới; mọi token cũ bị thu hồi.
-func (s *StaffAuthService) ChangePassword(ctx context.Context, staff *models.StaffAccount, req dto.ChangePasswordRequest) (*TokenResult, error) {
-	res, err := changePassword(ctx, s.jwt, s.throttle, s.now, auth.TokenStaff, staff.ID, staff.PasswordHash, req, s.staff.UpdatePassword)
+func (s *StaffAuthService) ChangePassword(ctx context.Context, staff *models.StaffAccount, req dto.ChangePasswordRequest) (*Session, error) {
+	res, err := changePassword(ctx, s.sessions, s.throttle, s.now, auth.TokenStaff, staff.ID, staff.PasswordHash, req, s.staff.UpdatePassword)
 	if err != nil {
 		return nil, err
 	}

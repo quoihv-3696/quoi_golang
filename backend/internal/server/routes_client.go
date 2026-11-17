@@ -10,18 +10,21 @@ import (
 
 // registerClientRoutes đăng ký API cho công dân: /api/auth/* (đăng ký, đăng nhập, đăng xuất), /api/me/* và danh mục
 // dịch vụ công khai.
-func registerClientRoutes(api *echo.Group, deps Deps, activity *services.ActivityLogService) {
+func registerClientRoutes(api *echo.Group, deps Deps, activity *services.ActivityLogService, ss sessionServices) {
 	citizens := repository.NewCitizenRepository(deps.DB)
 	h := handlers.NewCitizenAuthHandler(
-		services.NewCitizenAuthService(citizens, deps.JWT, deps.Blacklist, deps.LoginThrottle, activity), deps.CookieSecure)
+		services.NewCitizenAuthService(citizens, ss.sessions, deps.LoginThrottle, activity), deps.CookieSecure)
 	citizen := requireCitizen(deps.JWT, deps.Blacklist, citizens)
-	session := citizenSession(deps.JWT, deps.Blacklist)
 
 	authGroup := api.Group("/auth")
 	authGroup.POST("/register", h.Register)
 	authGroup.POST("/login", h.Login)
-	// Tài khoản bị khóa / đã xóa vẫn đăng xuất được; token đã chết thì 401 nhưng vẫn xóa cookie.
-	authGroup.POST("/logout", h.Logout, h.ClearCookieOnUnauthorized, session)
+	// Refresh và đăng xuất đọc cookie nên chống CSRF: Origin phải nằm trong danh sách cho phép; /refresh còn bắt buộc header
+	// tùy biến (đăng xuất chưa bắt: frontend cũ chưa gửi, phase 01b bổ sung).
+	origin := originGuard(deps.AllowedOrigins)
+	authGroup.POST("/refresh", h.Refresh, origin, clientHeaderGuard)
+	// Luôn 204 dù token hỏng / hết hạn / tài khoản bị khóa hay đã xóa: không có middleware phiên ở đây.
+	authGroup.POST("/logout", h.Logout, origin)
 
 	// Xem thông tin mình và đổi mật khẩu gọi được cả khi đang bị bắt đổi mật khẩu.
 	me := api.Group("/me", citizen)

@@ -17,5 +17,6 @@ func All() []any {
 		&ApplicationHistory{},
 		&Notification{},
 		&ActivityLog{},
+		&RefreshToken{},
 	}
 }

@@ -1,8 +1,6 @@
 package dto
 
 import (
-	"time"
-
 	"github.com/awesome-academy/quoi_golang/backend/internal/models"
 )
 
@@ -26,10 +24,12 @@ type StaffResponse struct {
 	MustChangePassword bool           `json:"must_change_password" example:"false"`
 }
 
+// StaffLoginResponse: access token cùng refresh token (cookie admin_refresh, không có trong JSON).
+// token trùng access_token, giữ cho client cũ (deprecated, sẽ bỏ khi frontend chuyển sang access_token).
 type StaffLoginResponse struct {
-	Token     string        `json:"token" example:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."`
-	ExpiresAt time.Time     `json:"expires_at"`
-	Staff     StaffResponse `json:"staff"`
+	AccessTokenResponse
+	Token string        `json:"token" example:"eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9..."`
+	Staff StaffResponse `json:"staff"`
 }
 
 // NewStaffResponse cần s.Department đã nạp (Joins("Department")) để trả tên phòng ban.

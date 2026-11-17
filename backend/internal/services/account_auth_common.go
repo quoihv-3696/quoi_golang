@@ -81,20 +81,6 @@ func resetAttempts(ctx context.Context, throttle auth.LoginThrottle, key string)
 	return nil
 }
 
-// revokeToken chặn token tới khi nó hết hạn. Redis lỗi thì báo 503: không được giả vờ đã đăng xuất.
-func revokeToken(ctx context.Context, blacklist auth.TokenBlacklist, claims *auth.Claims) error {
-	if err := blacklist.Revoke(ctx, claims.ID, claims.ExpiresAt.Time); err != nil {
-		return unavailable("Chưa đăng xuất được, vui lòng thử lại", err)
-	}
-	return nil
-}
-
-// TokenResult là token vừa cấp (đăng nhập lại sau khi đổi mật khẩu).
-type TokenResult struct {
-	Token  string
-	Claims *auth.Claims
-}
-
 // savePassword lưu hash mới nếu hash hiện tại vẫn là oldHash, bỏ cờ bắt đổi mật khẩu và ghi thời điểm đổi (token ký
 // trước đó bị thu hồi). Hash đã bị đổi ở request khác thì trả repository.ErrNotFound.
 type savePassword func(ctx context.Context, id uint, oldHash, newHash string, changedAt time.Time) error
@@ -102,11 +88,11 @@ type savePassword func(ctx context.Context, id uint, oldHash, newHash string, ch
 // msgPasswordChangedElsewhere: lần đổi mật khẩu khác (hoặc xóa tài khoản) xen vào giữa lúc kiểm và lúc lưu.
 const msgPasswordChangedElsewhere = "Mật khẩu vừa được đổi ở phiên khác, vui lòng đăng nhập lại"
 
-// changePassword kiểm mật khẩu hiện tại và mật khẩu mới (lỗi theo từng ô, 422), lưu rồi cấp token mới:
-// mọi token cũ, kể cả token đang dùng, bị thu hồi qua password_changed_at.
+// changePassword kiểm mật khẩu hiện tại và mật khẩu mới (lỗi theo từng ô, 422), lưu rồi cấp phiên mới
+// (RefreshSessionService.Reissue): mọi token cũ, kể cả token đang dùng, bị thu hồi qua password_changed_at.
 // Sai mật khẩu hiện tại quá 5 lần trong 15 phút thì 429 (đếm theo tài khoản).
-func changePassword(ctx context.Context, jwt *auth.JWT, throttle auth.LoginThrottle, now func() time.Time, typ auth.TokenType,
-	id uint, currentHash string, req dto.ChangePasswordRequest, save savePassword) (*TokenResult, error) {
+func changePassword(ctx context.Context, sessions *RefreshSessionService, throttle auth.LoginThrottle, now func() time.Time,
+	typ auth.TokenType, id uint, currentHash string, req dto.ChangePasswordRequest, save savePassword) (*Session, error) {
 	// Mật khẩu mới không hợp lệ thì báo ngay, không tính lần thử: không so mật khẩu nào nên không dò được gì,
 	// và nhập mật khẩu mới yếu vài lần không làm khóa chức năng đổi mật khẩu.
 	if reason := auth.ValidatePassword(req.NewPassword); reason != "" {
@@ -141,9 +127,5 @@ func changePassword(ctx context.Context, jwt *auth.JWT, throttle auth.LoginThrot
 	} else if err != nil {
 		return nil, err
 	}
-	token, claims, err := jwt.Sign(id, typ, &changedAt)
-	if err != nil {
-		return nil, fmt.Errorf("ký token: %w", err)
-	}
-	return &TokenResult{Token: token, Claims: claims}, nil
+	return sessions.Reissue(ctx, typ, id, changedAt)
 }

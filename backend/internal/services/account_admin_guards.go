@@ -1,6 +1,7 @@
 package services
 
 import (
+	"context"
 	"fmt"
 	"time"
 
@@ -55,4 +56,14 @@ func hashAdminPassword(password string) (string, error) {
 		return "", fmt.Errorf("hash mật khẩu: %w", err)
 	}
 	return hash, nil
+}
+
+// revokeAfterStatusChange thu hồi mọi phiên sau khi khóa / mở khóa. Mở khóa ghi password_changed_at = revokedAt (cũng là
+// pwv của token cấp sau đó) nên mốc thu hồi chính là revokedAt; khóa không ghi mốc (revokedAt nil) nên lấy lúc này.
+func revokeAfterStatusChange(ctx context.Context, revoker *AccountSessionRevoker, typ auth.TokenType, id uint, revokedAt *time.Time) {
+	if revokedAt != nil {
+		revoker.RevokeAll(ctx, typ, id, revokedAt.UnixMicro())
+		return
+	}
+	revoker.RevokeAllNow(ctx, typ, id)
 }

@@ -12,19 +12,20 @@ import (
 )
 
 type StaffAuthHandler struct {
-	svc    *services.StaffAuthService
-	cookie sessionCookie
+	svc     *services.StaffAuthService
+	cookies authCookies
 }
 
-// NewStaffAuthHandler: cookieSecure bật cờ Secure cho cookie admin_token khi chạy sau HTTPS (COOKIE_SECURE).
+// NewStaffAuthHandler: cookieSecure bật cờ Secure cho cookie phiên (admin_token, admin_refresh, admin_signed_in) khi chạy
+// sau HTTPS (COOKIE_SECURE).
 func NewStaffAuthHandler(svc *services.StaffAuthService, cookieSecure bool) *StaffAuthHandler {
-	return &StaffAuthHandler{svc: svc, cookie: sessionCookie{name: auth.AdminCookie, secure: cookieSecure}}
+	return &StaffAuthHandler{svc: svc, cookies: staffCookies(cookieSecure)}
 }
 
 // Login godoc
 //
 //	@Summary		Cán bộ đăng nhập bằng email
-//	@Description	Set cookie admin_token (HttpOnly, SameSite=Strict) cho admin UI và trả token (Bearer) cho Swagger, hạn 7 ngày. Sai email hay sai mật khẩu đều báo cùng một lỗi. staff.must_change_password = true thì phải đổi mật khẩu trước khi dùng chức năng khác.
+//	@Description	Trả access token (Bearer, EdDSA) trong access_token, đặt cookie admin_refresh (HttpOnly, SameSite=Strict, Path=/api/admin/auth) giữ refresh token để gọi POST /admin/auth/refresh, và cookie admin_signed_in=1 cho admin UI. Trường token và cookie admin_token là đường cũ, trùng access_token, sẽ bỏ khi frontend chuyển sang Bearer. Sai email hay sai mật khẩu đều báo cùng một lỗi. staff.must_change_password = true thì phải đổi mật khẩu trước khi dùng chức năng khác.
 //	@Tags			Admin Auth
 //	@Accept			json
 //	@Produce		json
@@ -45,33 +46,26 @@ func (h *StaffAuthHandler) Login(c *echo.Context) error {
 	if err != nil {
 		return err
 	}
-	h.cookie.set(c, res.Token, res.Claims.ExpiresAt.Time)
+	h.cookies.setSession(c, res.Session)
 	return c.JSON(http.StatusOK, dto.StaffLoginResponse{
-		Token:     res.Token,
-		ExpiresAt: res.Claims.ExpiresAt.Time,
-		Staff:     dto.NewStaffResponse(res.Staff),
+		AccessTokenResponse: newAccessTokenResponse(res.Session),
+		Token:               res.Token,
+		Staff:               dto.NewStaffResponse(res.Staff),
 	})
 }
 
 // Logout godoc
 //
 //	@Summary		Cán bộ đăng xuất
-//	@Description	Token hiện tại bị chặn tới khi hết hạn và cookie admin_token bị xóa. Tài khoản bị khóa vẫn đăng xuất được.
+//	@Description	Luôn trả 204: thu hồi chuỗi refresh token (theo cookie admin_refresh) và chặn access token (theo Bearer hoặc cookie admin_token cũ) nếu hợp lệ, rồi xóa cookie phiên. Lỗi từng bước chỉ ghi log phía server. Origin (nếu có) phải thuộc APP_ALLOWED_ORIGINS.
 //	@Tags			Admin Auth
-//	@Security		BearerAuth
 //	@Success		204
-//	@Failure		401	{object}	apperr.Response	"Chưa đăng nhập hoặc token không còn hiệu lực"
-//	@Failure		503	{object}	apperr.Response	"Không lưu được trạng thái đăng xuất (Redis)"
+//	@Failure		403	{object}	apperr.Response	"Origin không được phép"
 //	@Router			/admin/auth/logout [post]
 func (h *StaffAuthHandler) Logout(c *echo.Context) error {
-	claims, ok := auth.ClaimsFrom(c)
-	if !ok {
-		return apperr.Unauthorized("Chưa đăng nhập")
-	}
-	if err := h.svc.Logout(c.Request().Context(), claims); err != nil {
-		return err
-	}
-	h.cookie.clear(c)
+	r := c.Request()
+	h.svc.Logout(r.Context(), h.cookies.accessToken(r), h.cookies.refreshToken(r))
+	h.cookies.clearAll(c)
 	return c.NoContent(http.StatusNoContent)
 }
 
@@ -98,7 +92,7 @@ func (h *StaffAuthHandler) Me(c *echo.Context) error {
 // ChangePassword godoc
 //
 //	@Summary		Cán bộ đổi mật khẩu
-//	@Description	Bắt buộc khi must_change_password = true (tài khoản mới cấp / vừa reset). Mọi token cũ, kể cả token đang dùng, bị thu hồi; cookie admin_token được thay bằng token mới.
+//	@Description	Bắt buộc khi must_change_password = true (tài khoản mới cấp / vừa reset). Mọi phiên cũ (access và refresh token, mọi thiết bị) bị thu hồi; trả access token mới, cookie admin_refresh được thay bằng refresh token của phiên mới.
 //	@Tags			Admin
 //	@Accept			json
 //	@Produce		json
@@ -124,11 +118,6 @@ func (h *StaffAuthHandler) ChangePassword(c *echo.Context) error {
 	if err != nil {
 		return err
 	}
-	h.cookie.set(c, res.Token, res.Claims.ExpiresAt.Time)
-	return c.JSON(http.StatusOK, dto.TokenResponse{Token: res.Token, ExpiresAt: res.Claims.ExpiresAt.Time})
-}
-
-// ClearCookieOnUnauthorized đặt trước staffSession ở route đăng xuất: xóa cả cookie đã chết (401).
-func (h *StaffAuthHandler) ClearCookieOnUnauthorized(next echo.HandlerFunc) echo.HandlerFunc {
-	return h.cookie.clearOnUnauthorized(next)
+	h.cookies.setSession(c, res)
+	return c.JSON(http.StatusOK, dto.TokenResponse{AccessTokenResponse: newAccessTokenResponse(res), Token: res.Token})
 }

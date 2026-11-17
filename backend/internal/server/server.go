@@ -1,7 +1,9 @@
 package server
 
 import (
+	"fmt"
 	"net"
+	"time"
 
 	"github.com/labstack/echo/v5"
 	"github.com/labstack/echo/v5/middleware"
@@ -26,9 +28,17 @@ type Deps struct {
 	Emails *services.NotificationEmailer
 	// AccountEmails gửi email thông tin đăng nhập khi super admin tạo tài khoản; nil thì không gửi.
 	AccountEmails *services.AccountEmailer
-	// JWT ký / kiểm token đăng nhập; Blacklist giữ token đã đăng xuất (Redis).
+	// JWT ký / kiểm access token (Ed25519); Blacklist giữ token đã đăng xuất (Redis). Blacklist cũng implement
+	// auth.AccountCutoffStore (RedisBlacklist) thì mốc thu hồi theo tài khoản được ghi lên Redis cho gateway.
 	JWT       *auth.JWT
 	Blacklist auth.TokenBlacklist
+	// RefreshTokenTTL / RefreshFamilyMaxAge: hạn một refresh token và tuổi tối đa của chuỗi xoay kể từ lúc đăng nhập;
+	// 0 = mặc định (auth.DefaultRefreshTTL, auth.DefaultRefreshFamilyAge).
+	RefreshTokenTTL     time.Duration
+	RefreshFamilyMaxAge time.Duration
+	// AllowedOrigins là các origin được gọi /refresh và /logout từ trình duyệt (APP_ALLOWED_ORIGINS); rỗng thì mọi
+	// request trình duyệt mang header Origin đều bị chặn ở hai route đó.
+	AllowedOrigins []string
 	// LoginThrottle đếm lần đăng nhập sai (Redis) cho cả công dân và cán bộ.
 	LoginThrottle auth.LoginThrottle
 	// CookieSecure bật cờ Secure cho cookie đăng nhập admin_token / citizen_token (chạy sau HTTPS).
@@ -68,10 +78,45 @@ func New(deps Deps) *echo.Echo {
 	api.GET("/health", handlers.NewHealthHandler(deps.DB).Check)
 	// Một ActivityLogService cho mọi module: phase nào có thao tác thay đổi dữ liệu thì truyền nó vào service của mình.
 	activity := services.NewActivityLogService(repository.NewActivityLogRepository(deps.DB))
-	registerClientRoutes(api, deps, activity)
-	registerAdminRoutes(api, deps, activity)
+	sessions := newSessionServices(deps, activity)
+	registerClientRoutes(api, deps, activity, sessions)
+	registerAdminRoutes(api, deps, activity, sessions)
 
 	return e
+}
+
+// sessionServices là phiên đăng nhập dùng chung cho route công dân, cán bộ và quản lý tài khoản.
+type sessionServices struct {
+	sessions *services.RefreshSessionService
+	revoker  *services.AccountSessionRevoker
+}
+
+// newSessionServices dựng dịch vụ phiên từ Deps. Cấu hình sai (vd. thiếu JWT) là lỗi lập trình nên dừng ngay lúc dựng
+// server thay vì để từng request lỗi.
+func newSessionServices(deps Deps, activity *services.ActivityLogService) sessionServices {
+	tokens := repository.NewRefreshTokenRepository(deps.DB)
+	cutoffs, _ := deps.Blacklist.(auth.AccountCutoffStore) // không có (test không Redis) thì bỏ bước ghi mốc
+	accessTTL := auth.DefaultAccessTTL
+	if deps.JWT != nil { // test dựng server chỉ để thử route không cần đăng nhập thì không có JWT
+		accessTTL = deps.JWT.TTL()
+	}
+	revoker := services.NewAccountSessionRevoker(tokens, cutoffs, accessTTL)
+	refreshTTL, familyAge := deps.RefreshTokenTTL, deps.RefreshFamilyMaxAge
+	if refreshTTL <= 0 {
+		refreshTTL = auth.DefaultRefreshTTL
+	}
+	if familyAge <= 0 {
+		familyAge = auth.DefaultRefreshFamilyAge
+	}
+	sessions, err := services.NewRefreshSessionService(services.RefreshSessionDeps{
+		Tokens: tokens, Citizens: repository.NewCitizenRepository(deps.DB), Staff: repository.NewStaffAccountRepository(deps.DB),
+		JWT: deps.JWT, Blacklist: deps.Blacklist, Revoker: revoker, Activity: activity,
+		RefreshTTL: refreshTTL, FamilyMaxAge: familyAge,
+	})
+	if err != nil {
+		panic(fmt.Sprintf("server: dựng dịch vụ phiên: %v", err))
+	}
+	return sessionServices{sessions: sessions, revoker: revoker}
 }
 
 // clientIPExtractor chọn IP client cho giới hạn đăng nhập sai. Không cấu hình proxy tin cậy thì dùng IP kết nối trực
@@ -95,7 +140,8 @@ func clientIPExtractor(trusted []*net.IPNet) echo.IPExtractor {
 func clientIPContext(next echo.HandlerFunc) echo.HandlerFunc {
 	return func(c *echo.Context) error {
 		r := c.Request()
-		c.SetRequest(r.WithContext(auth.WithClientIP(r.Context(), c.RealIP())))
+		ctx := auth.WithUserAgent(auth.WithClientIP(r.Context(), c.RealIP()), r.UserAgent())
+		c.SetRequest(r.WithContext(ctx))
 		return next(c)
 	}
 }

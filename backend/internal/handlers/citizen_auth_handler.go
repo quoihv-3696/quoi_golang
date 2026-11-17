@@ -12,13 +12,14 @@ import (
 )
 
 type CitizenAuthHandler struct {
-	svc    *services.CitizenAuthService
-	cookie sessionCookie
+	svc     *services.CitizenAuthService
+	cookies authCookies
 }
 
-// NewCitizenAuthHandler: cookieSecure bật cờ Secure cho cookie citizen_token khi chạy sau HTTPS (COOKIE_SECURE).
+// NewCitizenAuthHandler: cookieSecure bật cờ Secure cho cookie phiên (citizen_token, citizen_refresh) khi chạy sau HTTPS
+// (COOKIE_SECURE).
 func NewCitizenAuthHandler(svc *services.CitizenAuthService, cookieSecure bool) *CitizenAuthHandler {
-	return &CitizenAuthHandler{svc: svc, cookie: sessionCookie{name: auth.CitizenCookie, secure: cookieSecure}}
+	return &CitizenAuthHandler{svc: svc, cookies: citizenCookies(cookieSecure)}
 }
 
 // Register godoc
@@ -49,7 +50,7 @@ func (h *CitizenAuthHandler) Register(c *echo.Context) error {
 // Login godoc
 //
 //	@Summary		Công dân đăng nhập bằng số CCCD
-//	@Description	Set cookie citizen_token (HttpOnly, SameSite=Strict) cho trang công dân và trả token (Bearer) cho Swagger, hạn 7 ngày. Sai CCCD hay sai mật khẩu đều báo cùng một lỗi.
+//	@Description	Trả access token (Bearer, EdDSA) trong access_token và đặt cookie citizen_refresh (HttpOnly, SameSite=Strict, Path=/api/auth) giữ refresh token để gọi POST /auth/refresh. Trường token và cookie citizen_token là đường cũ, trùng access_token, sẽ bỏ khi frontend chuyển sang Bearer. Sai CCCD hay sai mật khẩu đều báo cùng một lỗi.
 //	@Tags			Citizen Auth
 //	@Accept			json
 //	@Produce		json
@@ -70,33 +71,26 @@ func (h *CitizenAuthHandler) Login(c *echo.Context) error {
 	if err != nil {
 		return err
 	}
-	h.cookie.set(c, res.Token, res.Claims.ExpiresAt.Time)
+	h.cookies.setSession(c, res.Session)
 	return c.JSON(http.StatusOK, dto.CitizenLoginResponse{
-		Token:     res.Token,
-		ExpiresAt: res.Claims.ExpiresAt.Time,
-		Citizen:   dto.NewCitizenResponse(res.Citizen),
+		AccessTokenResponse: newAccessTokenResponse(res.Session),
+		Token:               res.Token,
+		Citizen:             dto.NewCitizenResponse(res.Citizen),
 	})
 }
 
 // Logout godoc
 //
 //	@Summary		Công dân đăng xuất
-//	@Description	Token hiện tại bị chặn tới khi hết hạn; dùng lại sẽ nhận 401. Cookie citizen_token bị xóa, kể cả khi token đã hết hiệu lực. Tài khoản bị khóa vẫn đăng xuất được.
+//	@Description	Luôn trả 204: thu hồi chuỗi refresh token (theo cookie citizen_refresh) và chặn access token (theo Bearer hoặc cookie citizen_token cũ) nếu hợp lệ, rồi xóa cookie phiên. Lỗi từng bước chỉ ghi log phía server. Origin (nếu có) phải thuộc APP_ALLOWED_ORIGINS.
 //	@Tags			Citizen Auth
-//	@Security		BearerAuth
 //	@Success		204
-//	@Failure		401	{object}	apperr.Response	"Chưa đăng nhập hoặc token không còn hiệu lực"
-//	@Failure		503	{object}	apperr.Response	"Không lưu được trạng thái đăng xuất (Redis)"
+//	@Failure		403	{object}	apperr.Response	"Origin không được phép"
 //	@Router			/auth/logout [post]
 func (h *CitizenAuthHandler) Logout(c *echo.Context) error {
-	claims, ok := auth.ClaimsFrom(c)
-	if !ok {
-		return apperr.Unauthorized("Chưa đăng nhập")
-	}
-	if err := h.svc.Logout(c.Request().Context(), claims); err != nil {
-		return err
-	}
-	h.cookie.clear(c)
+	r := c.Request()
+	h.svc.Logout(r.Context(), h.cookies.accessToken(r), h.cookies.refreshToken(r))
+	h.cookies.clearAll(c)
 	return c.NoContent(http.StatusNoContent)
 }
 
@@ -122,7 +116,7 @@ func (h *CitizenAuthHandler) Me(c *echo.Context) error {
 // ChangePassword godoc
 //
 //	@Summary		Công dân đổi mật khẩu
-//	@Description	Bắt buộc với tài khoản must_change_password (do cán bộ tạo hộ / import). Mọi token cũ, kể cả token đang dùng, bị thu hồi; cookie citizen_token được thay bằng token mới, Swagger dùng token mới trong response.
+//	@Description	Bắt buộc với tài khoản must_change_password (do cán bộ tạo hộ / import). Mọi phiên cũ (access và refresh token, mọi thiết bị) bị thu hồi; trả access token mới, cookie citizen_refresh được thay bằng refresh token của phiên mới.
 //	@Tags			Citizen
 //	@Accept			json
 //	@Produce		json
@@ -148,11 +142,6 @@ func (h *CitizenAuthHandler) ChangePassword(c *echo.Context) error {
 	if err != nil {
 		return err
 	}
-	h.cookie.set(c, res.Token, res.Claims.ExpiresAt.Time)
-	return c.JSON(http.StatusOK, dto.TokenResponse{Token: res.Token, ExpiresAt: res.Claims.ExpiresAt.Time})
-}
-
-// ClearCookieOnUnauthorized đặt trước citizenSession ở route đăng xuất: xóa cả cookie đã chết (401).
-func (h *CitizenAuthHandler) ClearCookieOnUnauthorized(next echo.HandlerFunc) echo.HandlerFunc {
-	return h.cookie.clearOnUnauthorized(next)
+	h.cookies.setSession(c, res)
+	return c.JSON(http.StatusOK, dto.TokenResponse{AccessTokenResponse: newAccessTokenResponse(res), Token: res.Token})
 }

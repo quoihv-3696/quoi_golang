@@ -1,10 +1,16 @@
 package config_test
 
 import (
+	"bytes"
+	"crypto/ed25519"
+	"encoding/base64"
+	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/awesome-academy/quoi_golang/backend/internal/config"
 )
@@ -13,11 +19,13 @@ import (
 func setRequiredEnv(t *testing.T) {
 	t.Helper()
 	t.Setenv("DATABASE_URL", "postgres://from-env")
-	t.Setenv("JWT_SECRET", testJWTSecret)
+	t.Setenv("JWT_PRIVATE_KEY", testJWTPrivateKey)
+	t.Setenv("JWT_SECRET", "")
 	t.Setenv("REDIS_URL", "redis://from-env:6379/0")
 }
 
-const testJWTSecret = "test-secret-at-least-32-characters-long"
+// testJWTPrivateKey là base64 của seed 32 byte toàn số 7: chỉ để test, không dùng được ở đâu khác.
+var testJWTPrivateKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{7}, 32))
 
 // Quên đặt DATABASE_URL khi deploy phải dừng ngay, không được tự kết nối tới DB localhost mặc định.
 func TestLoad_RequiresDatabaseURL(t *testing.T) {
@@ -139,7 +147,7 @@ func TestLoad_ServerSettings(t *testing.T) {
 	}
 	// Quên đặt COOKIE_SECURE khi deploy thì cookie vẫn chỉ gửi qua HTTPS; không đặt proxy tin cậy thì dùng IP kết nối.
 	if cfg.Port != "8080" || cfg.SMTPAddr != "localhost:1025" || cfg.StorageDir != "./storage" || cfg.MaxUploadMB != 10 ||
-		cfg.JWTSecret != testJWTSecret || !cfg.CookieSecure || len(cfg.TrustedProxies) != 0 ||
+		!cfg.CookieSecure || len(cfg.TrustedProxies) != 0 ||
 		!strings.Contains(cfg.MailFrom, "no-reply@dvc.local") {
 		t.Errorf("mặc định sai: %+v", cfg)
 	}
@@ -215,18 +223,96 @@ func TestLoad_TrustedProxies(t *testing.T) {
 	}
 }
 
-// Không có khóa JWT mặc định: thiếu hoặc quá ngắn thì app dừng, không chạy bằng khóa ai cũng biết.
-func TestLoad_RequiresLongJWTSecret(t *testing.T) {
+// Không có khóa JWT mặc định: thiếu hoặc sai thì app dừng, không chạy bằng khóa ai cũng biết.
+func TestLoad_RequiresValidJWTPrivateKey(t *testing.T) {
 	setRequiredEnv(t)
 	missing := filepath.Join(t.TempDir(), "missing.env")
-	for _, bad := range []string{"", "ngan-qua", strings.Repeat("k", 31), strings.Repeat(" ", 40)} {
-		t.Setenv("JWT_SECRET", bad)
-		if _, err := config.Load(missing); err == nil || !strings.Contains(err.Error(), "JWT_SECRET") {
-			t.Errorf("JWT_SECRET=%q: err = %v, muốn lỗi nêu JWT_SECRET", bad, err)
+	short := base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{7}, 31))
+	for _, bad := range []string{"", "   ", "khong-phai-base64!", short} {
+		t.Setenv("JWT_PRIVATE_KEY", bad)
+		_, err := config.Load(missing)
+		if err == nil || !strings.Contains(err.Error(), "JWT_PRIVATE_KEY") || !strings.Contains(err.Error(), "make keygen") {
+			t.Errorf("JWT_PRIVATE_KEY=%q: err = %v, muốn lỗi nêu JWT_PRIVATE_KEY và cách tạo khóa", bad, err)
+		}
+		if bad != "" && strings.TrimSpace(bad) != "" && strings.Contains(err.Error(), bad) {
+			t.Errorf("lỗi không được chứa giá trị khóa")
 		}
 	}
-	t.Setenv("JWT_SECRET", strings.Repeat("k", 32))
-	if cfg, err := config.Load(missing); err != nil || cfg.JWTSecret != strings.Repeat("k", 32) {
-		t.Errorf("khóa đủ 32 ký tự phải được nhận: %v", err)
+	t.Setenv("JWT_PRIVATE_KEY", testJWTPrivateKey)
+	cfg, err := config.Load(missing)
+	if err != nil || len(cfg.JWTPrivateKey) != ed25519.PrivateKeySize {
+		t.Fatalf("khóa hợp lệ phải được nhận: %v", err)
+	}
+}
+
+// JWT_SECRET (HS256 cũ) bị bỏ qua nhưng có cảnh báo, và không thay được JWT_PRIVATE_KEY.
+func TestLoad_JWTSecretIsIgnoredWithWarning(t *testing.T) {
+	setRequiredEnv(t)
+	missing := filepath.Join(t.TempDir(), "missing.env")
+	var logs bytes.Buffer
+	prev := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
+	t.Cleanup(func() { slog.SetDefault(prev) })
+
+	t.Setenv("JWT_SECRET", "test-secret-at-least-32-characters-long")
+	if _, err := config.Load(missing); err != nil {
+		t.Fatal(err)
+	}
+	if out := logs.String(); !strings.Contains(out, "JWT_SECRET") || !strings.Contains(out, "bỏ qua") || strings.Contains(out, "test-secret") {
+		t.Errorf("log = %q, muốn cảnh báo JWT_SECRET bị bỏ qua (không in giá trị)", out)
+	}
+
+	t.Setenv("JWT_PRIVATE_KEY", "")
+	if _, err := config.Load(missing); err == nil {
+		t.Error("chỉ có JWT_SECRET mà thiếu JWT_PRIVATE_KEY phải bị từ chối")
+	}
+}
+
+func TestLoad_SessionSettings(t *testing.T) {
+	setRequiredEnv(t)
+	missing := filepath.Join(t.TempDir(), "missing.env")
+	for _, k := range []string{"ACCESS_TOKEN_TTL", "REFRESH_TOKEN_TTL", "REFRESH_FAMILY_MAX_AGE", "APP_ALLOWED_ORIGINS"} {
+		t.Setenv(k, "")
+	}
+	cfg, err := config.Load(missing)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.AccessTokenTTL != 168*time.Hour || cfg.RefreshTokenTTL != 168*time.Hour || cfg.RefreshFamilyMaxAge != 720*time.Hour ||
+		!slices.Equal(cfg.AllowedOrigins, []string{"http://localhost:3000"}) {
+		t.Errorf("mặc định sai: %v %v %v %v", cfg.AccessTokenTTL, cfg.RefreshTokenTTL, cfg.RefreshFamilyMaxAge, cfg.AllowedOrigins)
+	}
+
+	t.Setenv("ACCESS_TOKEN_TTL", "15m")
+	t.Setenv("REFRESH_TOKEN_TTL", "24h")
+	t.Setenv("REFRESH_FAMILY_MAX_AGE", "48h")
+	t.Setenv("APP_ALLOWED_ORIGINS", " https://DVC.example.gov.vn/ , http://localhost:3000 ")
+	cfg, err = config.Load(missing)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.AccessTokenTTL != 15*time.Minute || cfg.RefreshTokenTTL != 24*time.Hour || cfg.RefreshFamilyMaxAge != 48*time.Hour ||
+		!slices.Equal(cfg.AllowedOrigins, []string{"https://dvc.example.gov.vn", "http://localhost:3000"}) {
+		t.Errorf("giá trị đặt sai: %v %v %v %v", cfg.AccessTokenTTL, cfg.RefreshTokenTTL, cfg.RefreshFamilyMaxAge, cfg.AllowedOrigins)
+	}
+}
+
+func TestLoad_RejectsBadSessionSettings(t *testing.T) {
+	missing := filepath.Join(t.TempDir(), "missing.env")
+	cases := []struct{ key, value string }{
+		{"ACCESS_TOKEN_TTL", "abc"}, {"ACCESS_TOKEN_TTL", "0s"}, {"REFRESH_TOKEN_TTL", "-1h"}, {"REFRESH_FAMILY_MAX_AGE", "30"},
+		{"APP_ALLOWED_ORIGINS", "localhost:3000"}, {"APP_ALLOWED_ORIGINS", "https://a.example/path"},
+		{"APP_ALLOWED_ORIGINS", "ftp://a.example"}, {"APP_ALLOWED_ORIGINS", ","},
+		{"APP_ALLOWED_ORIGINS", "*"}, {"APP_ALLOWED_ORIGINS", "https://a.example?x=1"}, {"APP_ALLOWED_ORIGINS", "https://a.example#f"},
+		{"APP_ALLOWED_ORIGINS", "https://user@a.example"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.key+"="+tc.value, func(t *testing.T) {
+			setRequiredEnv(t)
+			t.Setenv(tc.key, tc.value)
+			if _, err := config.Load(missing); err == nil || !strings.Contains(err.Error(), tc.key) {
+				t.Errorf("%s=%q: err = %v, muốn lỗi nêu tên biến", tc.key, tc.value, err)
+			}
+		})
 	}
 }

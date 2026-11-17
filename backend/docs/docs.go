@@ -1269,7 +1269,7 @@ const docTemplate = `{
         },
         "/admin/auth/login": {
             "post": {
-                "description": "Set cookie admin_token (HttpOnly, SameSite=Strict) cho admin UI và trả token (Bearer) cho Swagger, hạn 7 ngày. Sai email hay sai mật khẩu đều báo cùng một lỗi. staff.must_change_password = true thì phải đổi mật khẩu trước khi dùng chức năng khác.",
+                "description": "Trả access token (Bearer, EdDSA) trong access_token, đặt cookie admin_refresh (HttpOnly, SameSite=Strict, Path=/api/admin/auth) giữ refresh token để gọi POST /admin/auth/refresh, và cookie admin_signed_in=1 cho admin UI. Trường token và cookie admin_token là đường cũ, trùng access_token, sẽ bỏ khi frontend chuyển sang Bearer. Sai email hay sai mật khẩu đều báo cùng một lỗi. staff.must_change_password = true thì phải đổi mật khẩu trước khi dùng chức năng khác.",
                 "consumes": [
                     "application/json"
                 ],
@@ -1333,12 +1333,7 @@ const docTemplate = `{
         },
         "/admin/auth/logout": {
             "post": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Token hiện tại bị chặn tới khi hết hạn và cookie admin_token bị xóa. Tài khoản bị khóa vẫn đăng xuất được.",
+                "description": "Luôn trả 204: thu hồi chuỗi refresh token (theo cookie admin_refresh) và chặn access token (theo Bearer hoặc cookie admin_token cũ) nếu hợp lệ, rồi xóa cookie phiên. Lỗi từng bước chỉ ghi log phía server. Origin (nếu có) phải thuộc APP_ALLOWED_ORIGINS.",
                 "tags": [
                     "Admin Auth"
                 ],
@@ -1347,14 +1342,61 @@ const docTemplate = `{
                     "204": {
                         "description": "No Content"
                     },
+                    "403": {
+                        "description": "Origin không được phép",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/auth/refresh": {
+            "post": {
+                "description": "Đọc refresh token từ cookie admin_refresh (không có body), xoay vòng: trả access token mới và cookie refresh mới; token cũ dùng một lần. Trình lại token vừa bị request khác xoay trong 10 giây (vd. hai tab cùng refresh) → 409 refresh_superseded, giữ cookie, thử lại. Quá 10 giây là reuse: thu hồi cả chuỗi phiên và ghi nhật ký auth.token_reuse. Origin (nếu có) phải thuộc APP_ALLOWED_ORIGINS và header X-Requested-With: psms bắt buộc (chống CSRF). Thiếu / sai / hết hạn / đã thu hồi → 401 và xóa cookie.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Auth"
+                ],
+                "summary": "Cán bộ đổi refresh token lấy access token mới",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Phải là psms",
+                        "name": "X-Requested-With",
+                        "in": "header",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.AccessTokenResponse"
+                        }
+                    },
                     "401": {
-                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "description": "Refresh token thiếu, sai, hết hạn, quá tuổi tối đa, đã thu hồi / đã dùng, hoặc mật khẩu đã đổi, tài khoản đã xóa",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Origin không được phép, thiếu header X-Requested-With, hoặc tài khoản bị khóa (error.code = account_locked)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "Token vừa được request khác xoay trong 10 giây (error.code = refresh_superseded): phiên còn, cookie giữ nguyên, thử lại",
                         "schema": {
                             "$ref": "#/definitions/apperr.Response"
                         }
                     },
                     "503": {
-                        "description": "Không lưu được trạng thái đăng xuất (Redis)",
+                        "description": "Lỗi hạ tầng tạm thời",
                         "schema": {
                             "$ref": "#/definitions/apperr.Response"
                         }
@@ -2834,7 +2876,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Bắt buộc khi must_change_password = true (tài khoản mới cấp / vừa reset). Mọi token cũ, kể cả token đang dùng, bị thu hồi; cookie admin_token được thay bằng token mới.",
+                "description": "Bắt buộc khi must_change_password = true (tài khoản mới cấp / vừa reset). Mọi phiên cũ (access và refresh token, mọi thiết bị) bị thu hồi; trả access token mới, cookie admin_refresh được thay bằng refresh token của phiên mới.",
                 "consumes": [
                     "application/json"
                 ],
@@ -4296,7 +4338,7 @@ const docTemplate = `{
         },
         "/auth/login": {
             "post": {
-                "description": "Set cookie citizen_token (HttpOnly, SameSite=Strict) cho trang công dân và trả token (Bearer) cho Swagger, hạn 7 ngày. Sai CCCD hay sai mật khẩu đều báo cùng một lỗi.",
+                "description": "Trả access token (Bearer, EdDSA) trong access_token và đặt cookie citizen_refresh (HttpOnly, SameSite=Strict, Path=/api/auth) giữ refresh token để gọi POST /auth/refresh. Trường token và cookie citizen_token là đường cũ, trùng access_token, sẽ bỏ khi frontend chuyển sang Bearer. Sai CCCD hay sai mật khẩu đều báo cùng một lỗi.",
                 "consumes": [
                     "application/json"
                 ],
@@ -4360,12 +4402,7 @@ const docTemplate = `{
         },
         "/auth/logout": {
             "post": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "description": "Token hiện tại bị chặn tới khi hết hạn; dùng lại sẽ nhận 401. Cookie citizen_token bị xóa, kể cả khi token đã hết hiệu lực. Tài khoản bị khóa vẫn đăng xuất được.",
+                "description": "Luôn trả 204: thu hồi chuỗi refresh token (theo cookie citizen_refresh) và chặn access token (theo Bearer hoặc cookie citizen_token cũ) nếu hợp lệ, rồi xóa cookie phiên. Lỗi từng bước chỉ ghi log phía server. Origin (nếu có) phải thuộc APP_ALLOWED_ORIGINS.",
                 "tags": [
                     "Citizen Auth"
                 ],
@@ -4374,14 +4411,61 @@ const docTemplate = `{
                     "204": {
                         "description": "No Content"
                     },
+                    "403": {
+                        "description": "Origin không được phép",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/refresh": {
+            "post": {
+                "description": "Đọc refresh token từ cookie citizen_refresh (không có body), xoay vòng: trả access token mới và cookie refresh mới; token cũ dùng một lần. Trình lại token vừa bị request khác xoay trong 10 giây (vd. hai tab cùng refresh) → 409 refresh_superseded, giữ cookie, thử lại. Quá 10 giây là reuse: thu hồi cả chuỗi phiên và ghi nhật ký auth.token_reuse. Origin (nếu có) phải thuộc APP_ALLOWED_ORIGINS và header X-Requested-With: psms bắt buộc (chống CSRF). Thiếu / sai / hết hạn / đã thu hồi → 401 và xóa cookie.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Citizen Auth"
+                ],
+                "summary": "Công dân đổi refresh token lấy access token mới",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Phải là psms",
+                        "name": "X-Requested-With",
+                        "in": "header",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.AccessTokenResponse"
+                        }
+                    },
                     "401": {
-                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "description": "Refresh token thiếu, sai, hết hạn, quá tuổi tối đa, đã thu hồi / đã dùng, hoặc mật khẩu đã đổi, tài khoản đã xóa",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Origin không được phép, thiếu header X-Requested-With, hoặc tài khoản bị khóa (error.code = account_locked)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "409": {
+                        "description": "Token vừa được request khác xoay trong 10 giây (error.code = refresh_superseded): phiên còn, cookie giữ nguyên, thử lại",
                         "schema": {
                             "$ref": "#/definitions/apperr.Response"
                         }
                     },
                     "503": {
-                        "description": "Không lưu được trạng thái đăng xuất (Redis)",
+                        "description": "Lỗi hạ tầng tạm thời",
                         "schema": {
                             "$ref": "#/definitions/apperr.Response"
                         }
@@ -5144,7 +5228,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Bắt buộc với tài khoản must_change_password (do cán bộ tạo hộ / import). Mọi token cũ, kể cả token đang dùng, bị thu hồi; cookie citizen_token được thay bằng token mới, Swagger dùng token mới trong response.",
+                "description": "Bắt buộc với tài khoản must_change_password (do cán bộ tạo hộ / import). Mọi phiên cũ (access và refresh token, mọi thiết bị) bị thu hồi; trả access token mới, cookie citizen_refresh được thay bằng refresh token của phiên mới.",
                 "consumes": [
                     "application/json"
                 ],
@@ -5499,6 +5583,26 @@ const docTemplate = `{
                 "row": {
                     "type": "integer",
                     "example": 3
+                }
+            }
+        },
+        "dto.AccessTokenResponse": {
+            "type": "object",
+            "properties": {
+                "access_token": {
+                    "type": "string",
+                    "example": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9..."
+                },
+                "expires_at": {
+                    "type": "string"
+                },
+                "expires_in": {
+                    "type": "integer",
+                    "example": 900
+                },
+                "token_type": {
+                    "type": "string",
+                    "example": "Bearer"
                 }
             }
         },
@@ -6264,15 +6368,27 @@ const docTemplate = `{
         "dto.CitizenLoginResponse": {
             "type": "object",
             "properties": {
+                "access_token": {
+                    "type": "string",
+                    "example": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9..."
+                },
                 "citizen": {
                     "$ref": "#/definitions/dto.CitizenResponse"
                 },
                 "expires_at": {
                     "type": "string"
                 },
+                "expires_in": {
+                    "type": "integer",
+                    "example": 900
+                },
                 "token": {
                     "type": "string",
-                    "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                    "example": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9..."
+                },
+                "token_type": {
+                    "type": "string",
+                    "example": "Bearer"
                 }
             }
         },
@@ -7549,15 +7665,27 @@ const docTemplate = `{
         "dto.StaffLoginResponse": {
             "type": "object",
             "properties": {
+                "access_token": {
+                    "type": "string",
+                    "example": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9..."
+                },
                 "expires_at": {
                     "type": "string"
+                },
+                "expires_in": {
+                    "type": "integer",
+                    "example": 900
                 },
                 "staff": {
                     "$ref": "#/definitions/dto.StaffResponse"
                 },
                 "token": {
                     "type": "string",
-                    "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                    "example": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9..."
+                },
+                "token_type": {
+                    "type": "string",
+                    "example": "Bearer"
                 }
             }
         },
@@ -7638,12 +7766,24 @@ const docTemplate = `{
         "dto.TokenResponse": {
             "type": "object",
             "properties": {
+                "access_token": {
+                    "type": "string",
+                    "example": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9..."
+                },
                 "expires_at": {
                     "type": "string"
                 },
+                "expires_in": {
+                    "type": "integer",
+                    "example": 900
+                },
                 "token": {
                     "type": "string",
-                    "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                    "example": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9..."
+                },
+                "token_type": {
+                    "type": "string",
+                    "example": "Bearer"
                 }
             }
         },

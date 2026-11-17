@@ -7,6 +7,7 @@ const (
 	ActionAuthLoginFailed              = "auth.login_failed"
 	ActionAuthLogout                   = "auth.logout"
 	ActionAuthPasswordChange           = "auth.password_change"
+	ActionAuthTokenReuse               = "auth.token_reuse"
 	ActionActivityLogPurge             = "activity_log.purge"
 	ActionDepartmentCreate             = "department.create"
 	ActionDepartmentUpdate             = "department.update"
@@ -78,6 +79,7 @@ func ActivityActions() []ActivityAction {
 		{ActionAuthLoginFailed, "Đăng nhập thất bại"},
 		{ActionAuthLogout, "Đăng xuất"},
 		{ActionAuthPasswordChange, "Đổi mật khẩu"},
+		{ActionAuthTokenReuse, "Phát hiện dùng lại refresh token"},
 		{ActionActivityLogPurge, "Xóa nhật ký cũ"},
 		{ActionDepartmentCreate, "Tạo phòng ban"},
 		{ActionDepartmentUpdate, "Sửa phòng ban"},

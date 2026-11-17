@@ -5,7 +5,7 @@ SWAG := go run github.com/swaggo/swag/cmd/swag@v1.16.6
 GOLANGCI_LINT := go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
 MIGRATE := go run -tags pgx5 github.com/golang-migrate/migrate/v4/cmd/migrate@v4.20.1
 
-.PHONY: up down run test cover vet lint swag gen-api migrate-new migrate-force mock erd e2e
+.PHONY: up down run test cover vet lint swag gen-api keygen migrate-new migrate-force mock erd e2e
 
 up:
 	docker compose up -d --wait
@@ -38,6 +38,11 @@ swag:
 # Sinh lại type TypeScript cho frontend từ Swagger (chạy sau make swag). CI báo lỗi nếu quên.
 gen-api:
 	cd $(FRONTEND) && pnpm gen:api
+
+# Sinh cặp khóa Ed25519 ký access token, in JWT_PRIVATE_KEY= và JWT_PUBLIC_KEY= để dán vào backend/.env (chỉ API giữ khóa
+# riêng; khóa công khai cho bên chỉ kiểm chữ ký). Không ghi file, không lưu ở đâu.
+keygen:
+	@cd $(BACKEND) && go run ./cmd/keygen
 
 # Tạo cặp file migration mới (up/down) trong backend/migrations: make migrate-new NAME=add_xxx
 migrate-new:

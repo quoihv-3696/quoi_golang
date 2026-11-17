@@ -1,6 +1,7 @@
 package config
 
 import (
+	"crypto/ed25519"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -8,8 +9,11 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/joho/godotenv"
+
+	"github.com/awesome-academy/quoi_golang/backend/internal/auth"
 )
 
 const (
@@ -19,16 +23,23 @@ const (
 	defaultStorageDir  = "./storage"
 	defaultMaxUploadMB = 10
 	maxUploadMBLimit   = 100
-	minJWTSecretLen    = 32
 )
 
 type Config struct {
 	Port        string
 	DatabaseURL string
 	RedisURL    string
-	JWTSecret   string
-	SMTPAddr    string
-	MailFrom    string
+	// JWTPrivateKey ký access token Ed25519 (JWT_PRIVATE_KEY); chỉ API giữ khóa riêng.
+	JWTPrivateKey ed25519.PrivateKey
+	// AccessTokenTTL (ACCESS_TOKEN_TTL), RefreshTokenTTL (REFRESH_TOKEN_TTL) và RefreshFamilyMaxAge
+	// (REFRESH_FAMILY_MAX_AGE, tuổi tối đa của chuỗi refresh token kể từ lúc đăng nhập).
+	AccessTokenTTL      time.Duration
+	RefreshTokenTTL     time.Duration
+	RefreshFamilyMaxAge time.Duration
+	// AllowedOrigins (APP_ALLOWED_ORIGINS) là các origin được gọi /refresh và /logout từ trình duyệt (chống CSRF).
+	AllowedOrigins []string
+	SMTPAddr       string
+	MailFrom       string
 	// AppBaseURL là gốc địa chỉ frontend (không có "/" cuối); email dựng link hồ sơ / đăng nhập từ đây, không từ header request.
 	AppBaseURL         string
 	StorageDir         string
@@ -47,7 +58,7 @@ type Config struct {
 }
 
 // Load đọc biến môi trường, ưu tiên giá trị đã có sẵn trong môi trường hơn file envFile.
-// DATABASE_URL và JWT_SECRET bắt buộc: thiếu thì trả lỗi để app dừng ngay, không lặng lẽ chạy với giá trị mặc định.
+// DATABASE_URL, REDIS_URL và JWT_PRIVATE_KEY bắt buộc: thiếu thì trả lỗi để app dừng ngay, không lặng lẽ chạy với giá trị mặc định.
 func Load(envFile string) (Config, error) {
 	if err := godotenv.Load(envFile); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return Config{}, fmt.Errorf("đọc %s: %w", envFile, err)
@@ -83,12 +94,27 @@ func Load(envFile string) (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
-	// Không có khóa mặc định: quên đặt khi deploy mà dùng khóa công khai thì ai cũng giả được token.
-	jwtSecret := strings.TrimSpace(os.Getenv("JWT_SECRET"))
-	if len(jwtSecret) < minJWTSecretLen {
-		return Config{}, fmt.Errorf("JWT_SECRET thiếu hoặc quá ngắn: cần ít nhất %d ký tự (giá trị cho máy local xem .env.example)", minJWTSecretLen)
+	jwtKey, err := loadJWTPrivateKey()
+	if err != nil {
+		return Config{}, err
+	}
+	accessTTL, err := getDuration("ACCESS_TOKEN_TTL", auth.DefaultAccessTTL)
+	if err != nil {
+		return Config{}, err
+	}
+	refreshTTL, err := getDuration("REFRESH_TOKEN_TTL", auth.DefaultRefreshTTL)
+	if err != nil {
+		return Config{}, err
+	}
+	familyAge, err := getDuration("REFRESH_FAMILY_MAX_AGE", auth.DefaultRefreshFamilyAge)
+	if err != nil {
+		return Config{}, err
 	}
 	appBaseURL, err := parseAppBaseURL(getenv("APP_BASE_URL", defaultAppBaseURL))
+	if err != nil {
+		return Config{}, err
+	}
+	allowedOrigins, err := loadAllowedOrigins(appBaseURL)
 	if err != nil {
 		return Config{}, err
 	}
@@ -96,7 +122,11 @@ func Load(envFile string) (Config, error) {
 		Port:                getenv("PORT", defaultPort),
 		DatabaseURL:         databaseURL,
 		RedisURL:            redisURL,
-		JWTSecret:           jwtSecret,
+		JWTPrivateKey:       jwtKey,
+		AccessTokenTTL:      accessTTL,
+		RefreshTokenTTL:     refreshTTL,
+		RefreshFamilyMaxAge: familyAge,
+		AllowedOrigins:      allowedOrigins,
 		SMTPAddr:            getenv("SMTP_ADDR", defaultSMTPAddr),
 		MailFrom:            getenv("MAIL_FROM", defaultMailFrom),
 		AppBaseURL:          appBaseURL,
@@ -137,41 +167,4 @@ func getboolDefault(key string, fallback bool) (bool, error) {
 		return false, fmt.Errorf("%s=%q: cần true hoặc false", key, v)
 	}
 	return b, nil
-}
-
-// getIPNets đọc danh sách CIDR cách nhau bởi dấu phẩy ("10.0.0.0/8, 172.18.0.5"); IP đơn lẻ được hiểu là /32 (/128).
-func getIPNets(key string) ([]*net.IPNet, error) {
-	var nets []*net.IPNet
-	for _, part := range strings.Split(os.Getenv(key), ",") {
-		part = strings.TrimSpace(part)
-		if part == "" {
-			continue
-		}
-		if ip := net.ParseIP(part); ip != nil {
-			bits := 8 * net.IPv6len
-			if ip4 := ip.To4(); ip4 != nil {
-				ip, bits = ip4, 8*net.IPv4len
-			}
-			nets = append(nets, &net.IPNet{IP: ip, Mask: net.CIDRMask(bits, bits)})
-			continue
-		}
-		_, ipNet, err := net.ParseCIDR(part)
-		if err != nil {
-			return nil, fmt.Errorf("%s: %q không phải IP hoặc CIDR", key, part)
-		}
-		nets = append(nets, ipNet)
-	}
-	return nets, nil
-}
-
-func getIntInRange(key string, fallback, minValue, maxValue int) (int, error) {
-	v := os.Getenv(key)
-	if v == "" {
-		return fallback, nil
-	}
-	n, err := strconv.Atoi(v)
-	if err != nil || n < minValue || n > maxValue {
-		return 0, fmt.Errorf("%s=%q: cần số nguyên từ %d đến %d", key, v, minValue, maxValue)
-	}
-	return n, nil
 }
