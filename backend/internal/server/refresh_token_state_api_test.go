@@ -61,26 +61,43 @@ func TestRefreshAPI_LockedIs403AndDeletedIs401(t *testing.T) {
 	}
 }
 
-// Hai request cùng lúc với một token: FOR UPDATE xếp tuần tự, chỉ một request xoay được, request kia bị coi là reuse.
+// Hai tab gửi cùng một cookie refresh cùng lúc: FOR UPDATE xếp tuần tự nên chỉ một request xoay được (200). Request kia
+// thấy token vừa bị xoay: 409 refresh_superseded và không xóa cookie (cookie dùng chung giữa các tab, xóa là mất token mới
+// của tab thắng). Không thu hồi family, không ghi auth.token_reuse; token của request thắng vẫn refresh được.
 func TestRefreshAPI_ConcurrentSameTokenOnlyOneWins(t *testing.T) {
 	s := newAuthServer(t, nil)
 	a := citizenAudience()
-	a.setup(t, s)
+	id := a.setup(t, s)
 	token := refreshCookieValue(t, s.login(t, a), a.refreshCookie)
 	var mu sync.Mutex
-	var statuses []int
+	var results []testutil.Response
 	var wg sync.WaitGroup
 	for range 2 {
 		wg.Go(func() {
 			res := s.refreshCall(t, a, token)
 			mu.Lock()
-			statuses = append(statuses, res.Status)
+			results = append(results, res)
 			mu.Unlock()
 		})
 	}
 	wg.Wait()
-	sort.Ints(statuses)
-	if len(statuses) != 2 || statuses[0] != http.StatusOK || statuses[1] != http.StatusUnauthorized {
-		t.Errorf("hai refresh song song = %v; muốn đúng một 200 và một 401", statuses)
+	sort.Slice(results, func(i, j int) bool { return results[i].Status < results[j].Status })
+	won, lost := results[0], results[1]
+	if won.Status != http.StatusOK || lost.Status != http.StatusConflict || errorCode(lost) != "refresh_superseded" {
+		t.Fatalf("hai refresh song song = %d, %d %s; muốn một 200 và một 409 refresh_superseded", won.Status, lost.Status, lost.Body)
+	}
+	if c := cookieNamed(lost, a.refreshCookie); c != nil {
+		t.Errorf("409 không được đụng tới cookie refresh: %+v", c)
+	}
+	if n := s.activeRefreshTokens(t, a, id); n != 2 {
+		t.Errorf("còn %d refresh token chưa thu hồi; muốn 2 (token gốc đã xoay + token con): family không bị thu hồi", n)
+	}
+	var reuse int64
+	testutil.RequireOK(t, s.db.Model(&models.ActivityLog{}).Where("action = ?", models.ActionAuthTokenReuse).Count(&reuse))
+	if reuse != 0 {
+		t.Errorf("request song song không phải reuse, nhưng có %d dòng auth.token_reuse", reuse)
+	}
+	if res := s.refreshCall(t, a, refreshCookieValue(t, won, a.refreshCookie)); res.Status != http.StatusOK {
+		t.Errorf("token của request thắng = %d %s; muốn còn refresh được", res.Status, res.Body)
 	}
 }

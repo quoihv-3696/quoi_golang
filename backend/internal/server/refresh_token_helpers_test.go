@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"gorm.io/gorm"
+
 	"github.com/awesome-academy/quoi_golang/backend/internal/auth"
 	"github.com/awesome-academy/quoi_golang/backend/internal/models"
 	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
@@ -125,6 +127,14 @@ func (s authServer) activeRefreshTokens(t *testing.T, a audience, id uint) int64
 	testutil.RequireOK(t, s.db.Model(&models.RefreshToken{}).
 		Where("account_type = ? AND account_id = ? AND revoked_at IS NULL", a.typ, id).Count(&n))
 	return n
+}
+
+// backdateRotations lùi rotated_at của mọi token đã xoay ra ngoài cửa sổ ân hạn sau lần xoay: trình lại token cũ lúc đó là
+// reuse thật, không còn được coi là request song song từ tab khác.
+func (s authServer) backdateRotations(t *testing.T) {
+	t.Helper()
+	testutil.RequireOK(t, s.db.Model(&models.RefreshToken{}).Where("rotated_at IS NOT NULL").
+		UpdateColumn("rotated_at", gorm.Expr("rotated_at - interval '1 minute'")))
 }
 
 // mustJWT dựng bộ ký token với khóa tùy ý (để thử token của khóa lạ).

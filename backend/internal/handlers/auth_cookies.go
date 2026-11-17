@@ -96,7 +96,8 @@ func (a authCookies) accessToken(r *http.Request) string {
 }
 
 // refreshRejected cho biết lỗi của /refresh có nghĩa là phiên đã chết (401 hết hạn / bị thu hồi, 403 tài khoản khóa):
-// cookie phải bị xóa. Lỗi hạ tầng (503, 500) thì giữ cookie để client thử lại.
+// cookie phải bị xóa. Lỗi hạ tầng (503, 500) và 409 refresh_superseded (tab khác vừa xoay token, cookie lúc này đã là
+// token mới của tab đó) thì giữ cookie để client thử lại.
 func refreshRejected(err error) bool {
 	var appErr *apperr.Error
 	return errors.As(err, &appErr) && (appErr.Status == http.StatusUnauthorized || appErr.Status == http.StatusForbidden)

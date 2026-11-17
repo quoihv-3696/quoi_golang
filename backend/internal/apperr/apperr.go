@@ -31,6 +31,9 @@ const (
 	// CodeStaleUpdate: 409 do khóa lạc quan (updated_at gửi lên đã cũ); khác 409 conflict của vi phạm luật nghiệp vụ.
 	// Client nên tải lại bản mới rồi mới sửa lại, không xóa chỉnh sửa của người dùng như khi gặp conflict.
 	CodeStaleUpdate = "stale_update"
+	// CodeRefreshSuperseded: 409 khi refresh token vừa được xoay bởi request khác (vd. hai tab cùng refresh). Phiên vẫn
+	// còn: client giữ cookie và thử lại (cookie lúc đó đã là token mới), không đăng xuất người dùng.
+	CodeRefreshSuperseded = "refresh_superseded"
 )
 
 // ErrBodyReadTimeout đánh dấu lỗi client gửi body quá hạn đọc (server.RequestLimits gắn vào), trả 408.
@@ -124,6 +127,11 @@ func PasswordChangeRequired() *Error {
 // AccountLocked là 403 riêng cho tài khoản bị khóa (đăng nhập và mọi request sau đó) để client biết đường đăng xuất.
 func AccountLocked() *Error {
 	return New(http.StatusForbidden, CodeAccountLocked, "Tài khoản đã bị khóa")
+}
+
+// RefreshSuperseded là 409 cho refresh token vừa được request khác xoay (xem CodeRefreshSuperseded).
+func RefreshSuperseded() *Error {
+	return New(http.StatusConflict, CodeRefreshSuperseded, "Phiên vừa được làm mới ở nơi khác, vui lòng thử lại")
 }
 
 // NotImplemented dùng cho route đã khai báo quyền nhưng chức năng chưa làm (làm ở phase sau).

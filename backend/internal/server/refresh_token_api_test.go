@@ -79,7 +79,8 @@ func TestRefreshAPI_RotatesThenReuseRevokesWholeFamily(t *testing.T) {
 				t.Errorf("access token mới gọi %s = %d %s", a.mePath, me.Status, me.Body)
 			}
 
-			// Trình lại token cũ: 401, xóa cookie, thu hồi cả family.
+			// Trình lại token cũ sau cửa sổ ân hạn (không phải request song song): 401, xóa cookie, thu hồi cả family.
+			s.backdateRotations(t)
 			replay := s.refreshCall(t, a, first)
 			if replay.Status != http.StatusUnauthorized {
 				t.Fatalf("trình lại token đã xoay = %d %s; muốn 401", replay.Status, replay.Body)
