@@ -90,7 +90,7 @@ Backend đọc `backend/.env` (mẫu: `backend/.env.example`); frontend đọc `
 | `ACCESS_TOKEN_TTL` | Không | `168h` | Hạn access token. Giữ `168h` ở bước expand (frontend cũ chưa biết refresh), phase sau hạ xuống `15m` |
 | `REFRESH_TOKEN_TTL` | Không | `168h` | Hạn mỗi refresh token (cookie `citizen_refresh` / `admin_refresh`), xoay vòng ở mỗi lần refresh |
 | `REFRESH_FAMILY_MAX_AGE` | Không | `720h` | Tuổi tối đa của một chuỗi phiên tính từ lúc đăng nhập; quá hạn phải đăng nhập lại dù vẫn refresh liên tục |
-| `APP_ALLOWED_ORIGINS` | Không | `http://localhost:3000` | Danh sách origin được gọi `POST /api/auth/refresh` và `/api/admin/auth/refresh` (chống CSRF, kèm header `X-Requested-With: psms`); request có `Origin` ngoài danh sách bị 403 |
+| `APP_ALLOWED_ORIGINS` | Không | origin của `APP_BASE_URL` | Danh sách origin (cách nhau dấu phẩy) được gọi `/refresh` và `/logout` của công dân / cán bộ (chống CSRF; `/refresh` còn bắt header `X-Requested-With: psms`); request có `Origin` ngoài danh sách bị 403. Chỉ cần đặt khi frontend có thêm origin khác ngoài `APP_BASE_URL` |
 | `SMTP_ADDR` | Không | `localhost:1025` | SMTP gửi email thông báo và email tài khoản mới (dev dùng Mailpit). Hiện không có TLS / auth: production phải dùng SMTP có TLS trước khi gửi mật khẩu tạm thật |
 | `MAIL_FROM` | Không | `"Dịch vụ công <no-reply@dvc.local>"` | Người gửi email thông báo |
 | `APP_BASE_URL` | Không | `http://localhost:3000` | Gốc địa chỉ frontend để dựng link trong email (hồ sơ, đăng nhập); http/https, có host, không userinfo / query / fragment / khoảng trắng (bỏ `/` cuối), sai thì app dừng; dùng http với host khác localhost thì ghi WARN |
