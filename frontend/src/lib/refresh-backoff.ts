@@ -1,5 +1,6 @@
-// Lùi thời gian khi gọi /refresh gặp lỗi tạm thời (5xx, 429, mạng): Redis/DB chập chờn một giây không được biến thành
-// đăng xuất hàng loạt, nhưng cũng không được dồn dập gọi lại.
+// Lùi thời gian khi /refresh trả lỗi tạm thời (503, 429): API đã trả lời và không xoay token (transaction rollback) nên gửi
+// lại cùng cookie là an toàn. Redis/DB chập chờn một giây không được biến thành đăng xuất hàng loạt, nhưng cũng không được
+// dồn dập gọi lại.
 export const MAX_REFRESH_ATTEMPTS = 3;
 const BASE_DELAY_MS = 500;
 export const MAX_DELAY_MS = 30_000;
@@ -22,4 +23,18 @@ export function retryDelayMs(attempt: number, retryAfterHeader: string | null, n
 
 export function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+// settleWithin: kết quả của promise, hoặc fallback nếu quá ms. Chỉ người gọi thôi chờ: promise KHÔNG bị hủy, vẫn chạy tới khi
+// xong.
+export async function settleWithin<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const expired = new Promise<T>((resolve) => {
+    timer = setTimeout(() => resolve(fallback), ms);
+  });
+  try {
+    return await Promise.race([promise, expired]);
+  } finally {
+    clearTimeout(timer);
+  }
 }

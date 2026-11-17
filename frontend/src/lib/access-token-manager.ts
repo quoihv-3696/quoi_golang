@@ -1,11 +1,11 @@
 import { PSMS_CLIENT_HEADER } from "@/lib/psms-client-header";
-import { MAX_REFRESH_ATTEMPTS, retryDelayMs, sleep } from "@/lib/refresh-backoff";
+import { MAX_REFRESH_ATTEMPTS, retryDelayMs, settleWithin, sleep } from "@/lib/refresh-backoff";
 
 // Access token chỉ nằm trong biến của module (bộ nhớ tab): không localStorage / sessionStorage / URL. Refresh token là
 // cookie HttpOnly do API đặt, JS không đọc được; chỉ trình duyệt gửi nó tới đường dẫn refresh.
 
-// ok: có access token mới. signed-out: 401/403 (không còn phiên). unavailable: 5xx / 429 / mạng / 409 lặp lại (VẪN CÒN
-// phiên, thử lại sau).
+// ok: có access token mới. signed-out: 401/403 (không còn phiên). unavailable: 5xx / 429 / 409 lặp lại / API không trả lời
+// (VẪN CÒN phiên, thử lại sau).
 export type RefreshResult = "ok" | "signed-out" | "unavailable";
 // signed-out: phiên kết thúc ở tab này. remote-signed-out: người dùng đăng xuất chủ động ở tab khác (BroadcastChannel).
 export type AuthEvent = "signed-out" | "remote-signed-out";
@@ -19,14 +19,23 @@ type Options = {
 
 // superseded (chỉ dùng bên trong): 409 refresh_superseded, request khác vừa xoay refresh token trong cửa sổ 10 giây của
 // API. Phiên vẫn còn, thử lại sau SUPERSEDED_RETRY_MS chứ không lùi theo cấp số nhân.
-type Attempt = { result: RefreshResult | "superseded"; retryAfter: string | null; accessToken?: string };
+// no-answer (chỉ dùng bên trong): API không trả lời (lỗi mạng, quá hạn chờ, request trước còn treo, 500 / 502 / 504 của
+// proxy), nên không biết token đã bị xoay chưa. KHÔNG gửi lại cookie đang có: nếu API đã xoay mà response chưa về thì đó
+// là token cũ, gửi lại quá 10 giây là reuse (thu hồi cả phiên, ghi auth.token_reuse giả). Thao tác kế tiếp mới thử lại.
+type Attempt = { result: RefreshResult | "superseded" | "no-answer"; retryAfter: string | null; accessToken?: string };
+const NO_ANSWER: Attempt = { result: "no-answer", retryAfter: null };
 // 409 và response của request thắng (mang Set-Cookie token mới) rời API gần như cùng lúc; chờ một nhịp ngắn để trình duyệt
 // kịp lưu cookie mới, không thì cả 3 lần thử có thể cùng gửi cookie cũ trong vài mili giây.
 const SUPERSEDED_RETRY_MS = 200;
 
-// API nhận kết nối nhưng treo thì fetch không bao giờ xong: Web Lock bị giữ mãi và mọi tab cùng audience đứng theo.
-// Hết hạn → AbortError → coi như lỗi tạm (unavailable), phiên vẫn giữ.
-const REFRESH_TIMEOUT_MS = 10_000;
+// Người gọi chờ một lần /refresh (gồm cả chờ lock của tab khác) tối đa chừng này rồi nhận unavailable: API treo không được
+// làm UI và mọi tab cùng audience đứng theo.
+const REFRESH_WAIT_MS = 10_000;
+// Hết REFRESH_WAIT_MS KHÔNG hủy request: API có thể đã xoay token, hủy thì Set-Cookie token mới không bao giờ tới trình duyệt.
+// Request chạy tiếp và giữ lock tới khi xong: response về muộn thì trình duyệt vẫn lưu cookie mới (mất giữa đường thì như mạng
+// đứt, không cứu được). Chỉ hủy ở hạn an toàn này để lock không bị giữ mãi nếu chính Next treo; rewrite của Next đã tự cắt
+// request tới API ở 30s (proxyTimeout).
+const REFRESH_ABORT_MS = 60_000;
 
 export type AccessTokenManager = ReturnType<typeof createAccessTokenManager>;
 
@@ -46,6 +55,10 @@ export function createAccessTokenManager({ audience, refreshPath }: Options) {
   // Số lần refresh đã hoàn tất; auth-fetch dùng để biết một request vừa chờ refresh của chính nó.
   let completedRefreshes = 0;
   let inflight: Promise<RefreshResult> | null = null;
+  // Request /refresh gần nhất của tab, còn chạy dù người gọi đã thôi chờ. Lần thử sau chờ nó xong chứ không gửi song song
+  // (cookie có thể đã bị nó xoay). Web Locks cũng chặn việc này, biến này giữ bảo đảm trong tab khi không có Web Locks
+  // (trình duyệt cũ, trang không chạy HTTPS / localhost).
+  let pending: Promise<Attempt> | null = null;
 
   if (channel) {
     channel.onmessage = (message: MessageEvent) => {
@@ -71,14 +84,17 @@ export function createAccessTokenManager({ audience, refreshPath }: Options) {
         credentials: "same-origin",
         cache: "no-store",
         // Tín hiệu này cũng áp cho việc đọc body ở dưới, nên body treo cũng bị cắt.
-        signal: AbortSignal.timeout(REFRESH_TIMEOUT_MS),
+        signal: AbortSignal.timeout(REFRESH_ABORT_MS),
       });
     } catch {
-      return { result: "unavailable", retryAfter: null };
+      return NO_ANSWER;
     }
     // 401: refresh token thiếu / hết hạn / bị thu hồi (API đã xóa cookie). 403: CSRF hoặc tài khoản bị khóa.
     if (response.status === 401 || response.status === 403) return { result: "signed-out", retryAfter: null };
     if (response.status === 409) return { result: "superseded", retryAfter: null };
+    // 500 / 502 / 504 thường do proxy / gateway (Next, LB) mất kết nối tới API: API có thể đã xoay, coi như không trả lời.
+    if (response.status >= 500 && response.status !== 503) return NO_ANSWER;
+    // 503 (lỗi hạ tầng trong Rotate, transaction rollback) / 429 / 4xx khác: API trả lời mà không xoay, gửi lại an toàn.
     if (!response.ok) return { result: "unavailable", retryAfter: response.headers.get("Retry-After") };
     try {
       const body = (await response.json()) as { access_token?: unknown };
@@ -91,18 +107,32 @@ export function createAccessTokenManager({ audience, refreshPath }: Options) {
     return { result: "unavailable", retryAfter: null };
   }
 
-  // Web Locks: chỉ một tab gọi /refresh tại một thời điểm. Refresh token dùng một lần, nên tab vào lock sau gửi cookie MỚI
-  // (trình duyệt đã lưu từ lần xoay trước) chứ không phải cookie cũ. Không có lock (trình duyệt cũ) thì hai tab có thể gửi
-  // cùng cookie: API chỉ chịu trong 10 giây (409, thử lại sau 200ms), quá hạn đó là tái sử dụng token và cả phiên bị thu hồi.
+  // Web Locks: chỉ một tab gọi /refresh tại một thời điểm, lock giữ tới khi request xong hẳn (kể cả khi người gọi đã thôi
+  // chờ). Refresh token dùng một lần, nên tab vào lock sau gửi cookie MỚI (trình duyệt đã lưu từ lần xoay trước) chứ không
+  // phải cookie cũ. Chờ lock quá REFRESH_WAIT_MS thì bỏ (reject), chưa gửi gì. Không có lock (trình duyệt cũ, trang không
+  // HTTPS) thì hai tab có thể gửi cùng cookie: API chỉ chịu trong 10 giây (409, thử lại sau 200ms), quá hạn đó là reuse.
   async function underLock<T>(task: () => Promise<T>): Promise<T> {
-    return typeof navigator !== "undefined" && navigator.locks ? await navigator.locks.request(lockName, task) : task();
+    if (typeof navigator === "undefined" || !navigator.locks) return task();
+    return navigator.locks.request(lockName, { signal: AbortSignal.timeout(REFRESH_WAIT_MS) }, task);
+  }
+
+  // Một lần thử, người gọi chờ tối đa REFRESH_WAIT_MS. Quá hạn thì nhận NO_ANSWER, còn request (và lock) vẫn chạy tiếp.
+  async function attemptOnce(): Promise<Attempt> {
+    const previous = pending?.then(() => true) ?? Promise.resolve(true);
+    if (!(await settleWithin(previous, REFRESH_WAIT_MS, false))) return NO_ANSWER;
+    const sent = underLock(attemptRefresh).catch(() => NO_ANSWER);
+    const tracked = sent.finally(() => {
+      if (pending === tracked) pending = null;
+    });
+    pending = tracked;
+    return settleWithin(sent, REFRESH_WAIT_MS, NO_ANSWER);
   }
 
   async function runRefresh(): Promise<RefreshResult> {
     const startedIn = generation;
     for (let attempt = 0; ; attempt++) {
       // Mỗi lần thử tự lấy lock riêng để thời gian chờ lùi không giữ lock của các tab khác.
-      const { result, retryAfter, accessToken } = await underLock(attemptRefresh);
+      const { result, retryAfter, accessToken } = await attemptOnce();
       // Đăng xuất / đăng nhập xảy ra trong lúc chờ: kết quả này đã cũ, giữ nguyên trạng thái mới (không dựng lại token vừa xóa).
       if (generation !== startedIn) return token ? "ok" : "signed-out";
       if (result === "ok" && accessToken) {
@@ -115,7 +145,9 @@ export function createAccessTokenManager({ audience, refreshPath }: Options) {
         known = true;
         return result;
       }
-      // Hết lượt: còn lại chỉ là lỗi tạm hoặc 409 lặp lại, phiên vẫn giữ.
+      // Không có trả lời: dừng, không gửi lại cookie đang có (xem NO_ANSWER). Phiên vẫn giữ.
+      if (result === "no-answer") return "unavailable";
+      // Hết lượt: còn lại là lỗi tạm API đã trả lời (503 / 429) hoặc 409 lặp lại, phiên vẫn giữ.
       if (attempt + 1 >= MAX_REFRESH_ATTEMPTS) return "unavailable";
       await sleep(result === "superseded" ? SUPERSEDED_RETRY_MS : retryDelayMs(attempt, retryAfter));
     }
