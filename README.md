@@ -69,6 +69,7 @@ make lint              # golangci-lint
 make swag              # sinh lại Swagger từ annotation trên handler
 make gen-api           # sinh lại frontend/src/lib/api-types.ts từ Swagger (chạy sau make swag)
 make keygen            # sinh cặp khóa Ed25519 ký access token (in JWT_PRIVATE_KEY= và JWT_PUBLIC_KEY=)
+make rl-reset          # xóa bộ đếm rate limit (key rate:rl:*) trong Redis của docker-compose
 make migrate-new NAME=add_xxx   # tạo cặp file migration mới trong backend/migrations
 make mock              # mock API (Prism) từ backend/docs/swagger.json ở cổng 4010 (cần Node.js)
 make erd               # sinh lại ảnh ERD từ khối Mermaid (cần Node.js)
@@ -84,7 +85,7 @@ Backend đọc `backend/.env` (mẫu: `backend/.env.example`); frontend đọc `
 | `PORT` | Không | `8080` | Cổng HTTP của API |
 | `DATABASE_URL` | Có | `postgres://public_service:public_service@localhost:5434/public_service?sslmode=disable` | Kết nối PostgreSQL; thiếu thì app dừng ngay |
 | `TEST_DATABASE_URL` | Chỉ khi chạy test | `postgres://…@localhost:5434/public_service_test?sslmode=disable` | DB riêng cho `make test` |
-| `REDIS_URL` | Có | `redis://localhost:6381/0` | Redis giữ token đã đăng xuất, giới hạn đăng nhập và upload; không kết nối được thì app dừng |
+| `REDIS_URL` | Có | `redis://localhost:6381/0` | Redis giữ token đã đăng xuất, giới hạn đăng nhập, rate limit và giới hạn upload; không kết nối được thì app dừng |
 | `TEST_REDIS_URL` | Chỉ khi chạy test | `redis://localhost:6381/15` | Redis DB riêng cho test |
 | `JWT_PRIVATE_KEY` | Có | không có mặc định; sinh bằng `make keygen` | Khóa ký access token (EdDSA / Ed25519), base64 của seed 32 byte. Chạy `make keygen`, dán dòng `JWT_PRIVATE_KEY=` vào `backend/.env`; dòng `JWT_PUBLIC_KEY=` in kèm là khóa công khai cho gateway WebSocket sau này (chưa dùng). Mỗi môi trường một khóa riêng. `JWT_SECRET` (HS256) đã bỏ: còn đặt thì API ghi WARN và bỏ qua. Đổi khóa hoặc nâng từ HS256 làm mọi người phải đăng nhập lại một lần |
 | `ACCESS_TOKEN_TTL` | Không | `15m` | Hạn access token (chỉ đi qua header Bearer; frontend tự refresh bằng cookie refresh token) |
@@ -97,7 +98,8 @@ Backend đọc `backend/.env` (mẫu: `backend/.env.example`); frontend đọc `
 | `STORAGE_DIR` | Không | `./storage` (tức `backend/storage/`) | Thư mục lưu tệp tải lên |
 | `MAX_UPLOAD_MB` | Không | `10` (khoảng 1-100) | Cỡ tối đa mỗi tệp tải lên (MB) |
 | `COOKIE_SECURE` | Không | Mặc định `true`; local http đặt `false` | Cờ Secure của cookie đăng nhập; tên cũ `ADMIN_COOKIE_SECURE` vẫn được đọc khi chưa đặt biến mới |
-| `TRUSTED_PROXIES` | Không | để trống | Dải IP proxy được tin `X-Forwarded-For` khi đếm đăng nhập sai (xem [docs/api.md](docs/api.md#quy-ước-api)) |
+| `TRUSTED_PROXIES` | Có khi `COOKIE_SECURE=true` | local để trống | Dải IP proxy được tin `X-Forwarded-For` khi đếm đăng nhập sai và rate limit, thường là IP server Next. `COOKIE_SECURE=true` mà trống thì API không khởi động; local trống thì chỉ WARN (xem [Rate limit và IP client](#rate-limit-và-ip-client)) |
+| `RATE_LIMIT_PROFILE` | Không | `standard`; `.env.example` đặt `relaxed` | Bộ rate limit của login / register / refresh: `standard` khi deploy, `relaxed` (giới hạn ×100) cho dev và `make e2e` |
 | `SUPER_ADMIN_EMAIL` | Nên đặt | `admin@dvc.local` | Email super admin đầu tiên (tạo khi chưa có); không đặt thì hệ thống chưa có tài khoản quản trị |
 | `SUPER_ADMIN_PASSWORD` | Nên đặt | `change-me-to-a-strong-password` (chỉ là mẫu) | Mật khẩu super admin do người chạy tự đặt, nên từ 12 ký tự và không bắt đầu bằng `change-me` (nếu không app chỉ cảnh báo) |
 | `DEFAULT_USER_PASSWORD` | Không | để trống | Mật khẩu gán cho tài khoản tạo bằng import CSV; trống, yếu hoặc còn là giá trị mẫu thì import tài khoản trả 503 |
@@ -180,6 +182,13 @@ hurl --test --variable base=http://localhost:8080 --variable 'cccd="001234567890
 - Đổi schema: tạo migration mới, không sửa file đã merge. DB local tạo từ bản cũ (AutoMigrate, chưa có `schema_migrations`) thì phải tạo lại DB. Cách nhanh là `docker compose down -v && make up`, nhưng lệnh này **xóa toàn bộ dữ liệu** của postgres và redis trong docker-compose: chỉ chạy khi chắc chắn không cần dữ liệu cũ, hoặc tạo một database riêng và trỏ `DATABASE_URL` vào đó.
 - Migration giữ advisory lock theo session: chạy thẳng vào PostgreSQL, không qua PgBouncer ở chế độ transaction.
 - Tìm kiếm không dấu và index trigram cần extension `unaccent` / `pg_trgm` (migration 000008, 000009): user DB khi deploy cần quyền tạo extension.
+
+### Rate limit và IP client
+
+- Login, register và refresh có rate limit GCRA trên Redis (bảng giới hạn ở [docs/api.md](docs/api.md#rate-limit-route-xác-thực)); vượt thì 429 kèm `Retry-After`. Tự bị chặn khi thử ở local: `make rl-reset`.
+- Trình duyệt gọi API qua rewrite `/api/*` của Next, nên API thấy mọi request đến từ IP của Next. Đã kiểm trên Next 16.4.6 (`proxy-request.js` gọi httpxy không bật `xfwd`; curl qua `localhost:3000/api/...` tới một upstream in header): không gửi `X-Forwarded-For` thì upstream không nhận header này; gửi `X-Forwarded-For: 1.2.3.4` thì upstream nhận nguyên `1.2.3.4`. Tức Next chuyển nguyên header client gửi và **không** thêm IP thật.
+- Vì vậy local để `TRUSTED_PROXIES` trống (API dùng IP kết nối, mọi người chung một bucket theo IP; dùng `RATE_LIMIT_PROFILE=relaxed`). Khi deploy phải có proxy ngoài cùng (nginx / LB) trước Next tự ghi IP thật, vd. nginx `proxy_set_header X-Forwarded-For $remote_addr;` (hoặc `$proxy_add_x_forwarded_for`), rồi đặt `TRUSTED_PROXIES` = IP server Next. API lấy IP gần nhất không thuộc dải tin cậy trong `X-Forwarded-For`, nên IP giả client tự thêm ở đầu header không có tác dụng. `COOKIE_SECURE=true` mà thiếu `TRUSTED_PROXIES` thì API dừng lúc khởi động.
+- API không tự biết proxy ngoài cùng có ghi `X-Forwarded-For` hay không: đặt `TRUSTED_PROXIES` mà thiếu proxy đó thì kẻ gian đổi XFF giả mỗi request là né được mọi giới hạn theo IP (chỉ còn bucket theo CCCD / email). Sau khi deploy phải kiểm một lần: gọi đăng nhập qua địa chỉ công khai với `-H 'X-Forwarded-For: 1.2.3.4'`, rồi xem dòng log request của API: trường `remote_ip` (IP API dùng để đếm) phải là IP thật của máy gọi, không phải `1.2.3.4`.
 
 ### Khi migration bị dirty
 

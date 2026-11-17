@@ -11,8 +11,9 @@ Mục lục: [Chuẩn bị](#chuẩn-bị-trước-demo) · [Dùng Swagger dự 
 3. Mở sẵn 4 cửa sổ trình duyệt ẩn danh (hoặc 4 profile) để giữ song song 4 phiên: công dân, staff, manager, super admin. Cookie đăng nhập của công dân và cán bộ là hai cookie khác nhau nhưng cùng origin, dùng chung một cửa sổ dễ nhầm.
 4. Mở sẵn Mailpit `http://localhost:8025` để xem email thông báo (HTML, có nút "Xem hồ sơ") và email thông tin đăng nhập khi super admin tạo tài khoản.
 5. Chuẩn bị một tệp PDF nhỏ (≤ 10 MB) để nộp, vd. `tests/hurl/fixtures/sample.pdf`.
-6. Kiểm nhanh: `curl http://localhost:8080/api/health` trả OK; đăng nhập thử `manager.congan@dvc.local` / `password123`.
-7. Super admin: dùng `SUPER_ADMIN_EMAIL` và mật khẩu `SUPER_ADMIN_PASSWORD` bạn đã đặt trong `backend/.env`.
+6. Demo đăng nhập nhiều lần mà bị 429 thì `make rl-reset` (xóa bộ đếm rate limit); `.env.example` đã đặt `RATE_LIMIT_PROFILE=relaxed` nên thường không gặp.
+7. Kiểm nhanh: `curl http://localhost:8080/api/health` trả OK; đăng nhập thử `manager.congan@dvc.local` / `password123`.
+8. Super admin: dùng `SUPER_ADMIN_EMAIL` và mật khẩu `SUPER_ADMIN_PASSWORD` bạn đã đặt trong `backend/.env`.
 
 ## Dùng Swagger dự phòng
 
