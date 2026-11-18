@@ -140,7 +140,7 @@ func TestImportStaff_VsConcurrentCreateSameEmail(t *testing.T) {
 func TestImportStaff_VsDepartmentDeleteNoPartialWrite(t *testing.T) {
 	f := newImportFixture(t) // testutil.DB chỉ gọi được một lần mỗi test: các vòng dùng mã / email riêng
 	activity := services.NewActivityLogService(repository.NewActivityLogRepository(f.db))
-	departments := services.NewDepartmentService(repository.NewDepartmentStore(f.db), activity)
+	departments := services.NewDepartmentService(repository.NewDepartmentStore(f.db), activity, nil)
 	for round := range 5 {
 		code := fmt.Sprintf("TP%d", round)
 		dept := testutil.Department(t, f.db, code)

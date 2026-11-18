@@ -1,4 +1,5 @@
-// Package cache mở kết nối Redis dùng chung (hiện dùng cho danh sách token đã đăng xuất).
+// Package cache mở kết nối Redis dùng chung (token đã đăng xuất, giới hạn đăng nhập, rate limit) và cache-aside có
+// version (VersionedCache) cho dữ liệu đọc nhiều.
 package cache
 
 import (

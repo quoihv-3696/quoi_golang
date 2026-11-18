@@ -11,7 +11,7 @@ import (
 // registerDepartmentRoutes: manager + super admin đọc (manager chỉ phòng mình, kiểm ở service); ghi chỉ super admin.
 func registerDepartmentRoutes(managers, superAdmin *echo.Group, deps Deps, activity *services.ActivityLogService) {
 	store := repository.NewDepartmentStore(deps.DB)
-	departments := handlers.NewAdminDepartmentHandler(services.NewDepartmentService(store, activity))
+	departments := handlers.NewAdminDepartmentHandler(services.NewDepartmentService(store, activity, catalogInvalidator(deps.CatalogCache)))
 	staff := handlers.NewAdminDepartmentStaffHandler(services.NewDepartmentMembershipService(store, activity))
 
 	managers.GET("/departments", departments.List)

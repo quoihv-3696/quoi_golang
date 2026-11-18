@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"fmt"
 	"net"
 	"time"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/awesome-academy/quoi_golang/backend/internal/apperr"
 	"github.com/awesome-academy/quoi_golang/backend/internal/auth"
+	"github.com/awesome-academy/quoi_golang/backend/internal/cache"
 	"github.com/awesome-academy/quoi_golang/backend/internal/handlers"
 	"github.com/awesome-academy/quoi_golang/backend/internal/ratelimit"
 	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
@@ -49,6 +51,9 @@ type Deps struct {
 	// RatePolicies để trống thì dùng profile standard.
 	RateLimiter  ratelimit.Limiter
 	RatePolicies ratelimit.PolicySet
+	// CatalogCache cache danh mục công khai (service-categories, services) trên Redis; admin sửa nhóm / dịch vụ / phòng
+	// ban thì invalidate. nil = không cache.
+	CatalogCache *cache.VersionedCache
 	// DefaultUserPassword là mật khẩu gán cho tài khoản tạo bằng import CSV; trống hoặc yếu thì import tài khoản trả 503.
 	DefaultUserPassword string
 	// TrustedProxies là dải IP proxy được tin X-Forwarded-For; rỗng = IP kết nối trực tiếp (xem clientIPExtractor).
@@ -56,6 +61,8 @@ type Deps struct {
 }
 
 func New(deps Deps) *echo.Echo {
+	// Danh mục có thể đã đổi từ lần chạy trước (seed, migrate, sửa thẳng DB): bỏ cache danh mục cũ khi khởi động.
+	deps.CatalogCache.Invalidate(context.Background())
 	if deps.RatePolicies == (ratelimit.PolicySet{}) {
 		deps.RatePolicies = ratelimit.Policies(ratelimit.ProfileStandard)
 	}
@@ -152,4 +159,12 @@ func clientIPContext(next echo.HandlerFunc) echo.HandlerFunc {
 		c.SetRequest(r.WithContext(ctx))
 		return next(c)
 	}
+}
+
+// catalogInvalidator đổi *cache.VersionedCache nil thành interface nil: interface bọc con trỏ nil thì khác nil.
+func catalogInvalidator(c *cache.VersionedCache) services.CatalogInvalidator {
+	if c == nil {
+		return nil
+	}
+	return c
 }

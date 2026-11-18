@@ -24,10 +24,12 @@ type ServiceTypeQuery struct {
 type ServiceTypeService struct {
 	store    *repository.ServiceTypeStore
 	activity ActivityRecorder
+	// catalog đánh dấu cache danh mục công khai đã cũ sau mỗi thay đổi đã commit; nil = không có cache.
+	catalog CatalogInvalidator
 }
 
-func NewServiceTypeService(store *repository.ServiceTypeStore, activity ActivityRecorder) *ServiceTypeService {
-	return &ServiceTypeService{store: store, activity: activity}
+func NewServiceTypeService(store *repository.ServiceTypeStore, activity ActivityRecorder, catalog CatalogInvalidator) *ServiceTypeService {
+	return &ServiceTypeService{store: store, activity: activity, catalog: catalog}
 }
 
 // List trả dịch vụ theo bộ lọc; manager luôn bị giới hạn trong phòng mình (lọc phòng khác hoặc chưa thuộc phòng → rỗng).
@@ -69,6 +71,7 @@ func (s *ServiceTypeService) Create(ctx context.Context, req dto.ServiceTypeRequ
 	if err != nil {
 		return nil, err
 	}
+	invalidateCatalog(ctx, s.catalog)
 	s.activity.Log(ctx, ActivityEntry{Action: models.ActionServiceTypeCreate, EntityType: models.EntityServiceType,
 		EntityID: svc.ID, Description: fmt.Sprintf("Tạo dịch vụ %s (%s)", svc.Name, svc.Code)})
 	return s.store.Services.Find(ctx, svc.ID)
@@ -124,6 +127,7 @@ func (s *ServiceTypeService) Update(ctx context.Context, id uint, full dto.Updat
 	if len(removed) > 0 {
 		moved = fmt.Sprintf(", chuyển phòng ban: bỏ %d cán bộ phụ trách", len(removed))
 	}
+	invalidateCatalog(ctx, s.catalog)
 	s.activity.Log(ctx, ActivityEntry{Action: models.ActionServiceTypeUpdate, EntityType: models.EntityServiceType,
 		EntityID: id, Description: fmt.Sprintf("Sửa dịch vụ %s (%s)%s", svc.Name, svc.Code, moved)})
 	s.logUnassigned(ctx, svc, removed, "dịch vụ chuyển phòng ban")
@@ -165,6 +169,7 @@ func (s *ServiceTypeService) Delete(ctx context.Context, id uint) error {
 	if err != nil {
 		return err
 	}
+	invalidateCatalog(ctx, s.catalog)
 	s.activity.Log(ctx, ActivityEntry{Action: models.ActionServiceTypeDelete, EntityType: models.EntityServiceType, EntityID: id,
 		Description: fmt.Sprintf("Xóa dịch vụ %s (%s): bỏ %d cán bộ phụ trách", svc.Name, svc.Code, len(removed))})
 	s.logUnassigned(ctx, svc, removed, "xóa dịch vụ")

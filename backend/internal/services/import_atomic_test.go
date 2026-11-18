@@ -88,8 +88,8 @@ func TestImportStaff_ReferenceLockHeldUntilWriteInSameTransaction(t *testing.T) 
 func TestImportServiceTypes_VsReferenceDeleteNoPartialWrite(t *testing.T) {
 	f := newImportFixture(t) // testutil.DB chỉ gọi được một lần mỗi test: các vòng dùng mã riêng
 	activity := services.NewActivityLogService(repository.NewActivityLogRepository(f.db))
-	categories := services.NewServiceCategoryService(repository.NewServiceTypeStore(f.db), activity)
-	departments := services.NewDepartmentService(repository.NewDepartmentStore(f.db), activity)
+	categories := services.NewServiceCategoryService(repository.NewServiceTypeStore(f.db), activity, nil)
+	departments := services.NewDepartmentService(repository.NewDepartmentStore(f.db), activity, nil)
 	cases := []struct {
 		name, prefix string
 		deleteRef    func(deptID, categoryID uint) error
