@@ -59,6 +59,7 @@ func TestVersionedCache_MissHitInvalidate(t *testing.T) {
 	}
 
 	c.Invalidate(ctx)
+	cache.WaitDrops(c) // lượt dọn nền không được chạy sang test sau (log vào buffer captureLogs của test đó)
 	src.value.Name = "Đã sửa"
 	got, hit, err := cache.Load(ctx, c, "k", time.Minute, src.load)
 	if err != nil || hit || got.Name != "Đã sửa" || src.calls.Load() != 2 {
@@ -66,10 +67,12 @@ func TestVersionedCache_MissHitInvalidate(t *testing.T) {
 	}
 }
 
-// Không ghi cache khi loader bảo không lưu, giá trị quá MaxValueBytes, hoặc loader lỗi (lỗi trả nguyên).
+// Không ghi cache khi loader bảo không lưu, giá trị quá MaxValueBytes (có log WARN, không bỏ qua im lặng), hoặc loader
+// lỗi (lỗi trả nguyên).
 func TestVersionedCache_SkipsUnstorableValues(t *testing.T) {
 	ctx := context.Background()
 	c, _ := testutil.VersionedCache(t, testutil.Redis(t), "cache:test")
+	logs := captureLogs(t)
 	big := newCounter()
 	big.value.Name = strings.Repeat("x", cache.MaxValueBytes)
 	noStore := newCounter()
@@ -86,6 +89,9 @@ func TestVersionedCache_SkipsUnstorableValues(t *testing.T) {
 		if src.calls.Load() != 2 {
 			t.Errorf("%s: gọi gốc %d lần; muốn 2 (không được cache)", name, src.calls.Load())
 		}
+	}
+	if n := strings.Count(logs.String(), "không cache giá trị quá lớn"); n != 2 {
+		t.Errorf("log giá trị quá lớn %d lần; muốn 2 (mỗi lần đọc gốc của key quá lớn)", n)
 	}
 }
 

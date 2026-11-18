@@ -13,7 +13,8 @@ const CatalogNamespace = "cache:catalog"
 
 const (
 	// catalogListTTL cho nhóm dịch vụ và trang danh sách; catalogDetailTTL ngắn hơn vì chi tiết mang updated_at làm
-	// service_version khi nộp hồ sơ: lỡ invalidate hỏng (Redis đầy từ chối INCR) thì bản cũ chỉ sống tối đa chừng ấy.
+	// service_version khi nộp hồ sơ: lỡ invalidate hỏng (Redis treo / mất kết nối lúc INCR) thì bản cũ chỉ sống tối đa
+	// chừng ấy.
 	catalogListTTL   = 5 * time.Minute
 	catalogDetailTTL = time.Minute
 	// catalogMaxCachedPage: chỉ cache 10 trang đầu, với size mặc định hoặc tối đa (trang chủ frontend đọc mọi trang với

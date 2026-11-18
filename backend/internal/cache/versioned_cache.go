@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"runtime/debug"
 	"strconv"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -45,6 +46,8 @@ type VersionedCache struct {
 	// gen tăng ở mỗi Invalidate trong process, kể cả khi Redis lỗi: lượt đọc gốc dùng chung lúc Redis hỏng (không có
 	// version để gắn vào key) gắn gen, nên request bắt đầu sau commit không nhận kết quả của lượt đọc bắt đầu trước commit.
 	gen atomic.Int64
+	// drops là các lượt dọn key version cũ chạy nền sau Invalidate (test chờ bằng WaitDrops trong export_test.go).
+	drops sync.WaitGroup
 }
 
 // NewVersionedCache dựng cache cho namespace (vd. "cache:catalog"); version nằm ở key <namespace>:ver.
@@ -78,6 +81,10 @@ func Load[T any](ctx context.Context, c *VersionedCache, key string, ttl time.Du
 			return v, true, nil
 		}
 		slog.WarnContext(ctx, "giá trị cache hỏng, nạp lại", slog.String("key", full))
+	}
+	// Client đã hủy (vd. đóng tab): không mở lượt đọc gốc tách rời (chạy tới loadTimeout) mà không ai nhận kết quả.
+	if err := ctx.Err(); err != nil {
+		return zero, false, err
 	}
 	ch := c.group.DoChan(flight, func() (v any, err error) {
 		// DoChan chạy hàm này trên goroutine riêng và panic lại ở đó (không recover được, sập cả API): đổi panic của load
@@ -136,7 +143,13 @@ func (c *VersionedCache) fill(ctx context.Context, full string, ttl time.Duratio
 	if err != nil {
 		return nil, fmt.Errorf("mã hóa giá trị cache: %w", err)
 	}
-	if full == "" || !store || len(raw) > MaxValueBytes {
+	if full == "" || !store {
+		return raw, nil
+	}
+	if len(raw) > MaxValueBytes {
+		// Không bỏ qua im lặng: key này sẽ luôn đọc dữ liệu gốc, cần thu nhỏ dữ liệu hoặc nâng MaxValueBytes.
+		slog.WarnContext(ctx, "không cache giá trị quá lớn", slog.String("key", full), slog.Int("bytes", len(raw)),
+			slog.Int("max_bytes", MaxValueBytes))
 		return raw, nil
 	}
 	wctx, wcancel := context.WithTimeout(ctx, c.readBudget)
@@ -145,56 +158,6 @@ func (c *VersionedCache) fill(ctx context.Context, full string, ttl time.Duratio
 		slog.WarnContext(ctx, "không ghi được cache", slog.String("key", full), slog.Any("error", err))
 	}
 	return raw, nil
-}
-
-// Invalidate tăng version sau khi dữ liệu gốc đã đổi (đã commit) rồi xóa key của version trước (không để rác dồn tới
-// hết TTL trên Redis noeviction khi admin sửa liên tục). Chạy tách khỏi việc hủy request (admin đóng tab sau commit
-// vẫn phải invalidate), mỗi lần hạn 1s, thử lại 1 lần; vẫn lỗi thì ghi ERROR (bản cũ còn tới hết TTL) chứ không trả
-// lỗi, vì thay đổi đã commit.
-func (c *VersionedCache) Invalidate(ctx context.Context) {
-	if c == nil {
-		return
-	}
-	c.gen.Add(1)
-	ctx = context.WithoutCancel(ctx)
-	var (
-		ver int64
-		err error
-	)
-	for range 2 {
-		bctx, cancel := context.WithTimeout(ctx, bumpTimeout)
-		ver, err = c.rdb.Incr(bctx, c.versionKey()).Result()
-		cancel()
-		if err == nil {
-			c.dropVersion(ctx, ver-1)
-			return
-		}
-	}
-	slog.ErrorContext(ctx, "không invalidate được cache, bản cũ còn tới hết TTL", slog.String("namespace", c.ns),
-		slog.Any("error", err))
-}
-
-// dropVersion xóa (UNLINK) mọi key của một version đã bỏ, xóa theo từng trang SCAN (hết hạn giữa chừng thì các trang đã
-// quét vẫn được xóa). Lỗi chỉ log: key còn lại tự hết hạn theo TTL, kể cả key do request đang đọc gốc ghi sau lượt dọn.
-func (c *VersionedCache) dropVersion(ctx context.Context, ver int64) {
-	ctx, cancel := context.WithTimeout(ctx, bumpTimeout)
-	defer cancel()
-	match := c.versionPrefix(ver) + "*"
-	var cursor uint64
-	for {
-		keys, next, err := c.rdb.Scan(ctx, cursor, match, 1000).Result()
-		if err == nil && len(keys) > 0 {
-			err = c.rdb.Unlink(ctx, keys...).Err()
-		}
-		if err != nil {
-			slog.WarnContext(ctx, "không dọn được key cache của version cũ", slog.String("namespace", c.ns), slog.Any("error", err))
-			return
-		}
-		if next == 0 {
-			return
-		}
-		cursor = next
-	}
 }
 
 func (c *VersionedCache) versionKey() string { return c.ns + ":ver" }
