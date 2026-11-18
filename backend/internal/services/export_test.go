@@ -14,6 +14,9 @@ var (
 	SupplementAllowed = supplementAllowed
 )
 
+// CatalogListKey mở bộ dựng key trang danh mục để test danh sách page / size được cache.
+var CatalogListKey = catalogListKey
+
 // SetWorkflowTxTimeout rút ngắn hạn transaction xử lý hồ sơ để test không phải chờ submitTxTimeout.
 func SetWorkflowTxTimeout(s *ApplicationWorkflowService, d time.Duration) {
 	s.txTimeout = d

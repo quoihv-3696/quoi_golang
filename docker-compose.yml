@@ -20,7 +20,7 @@ services:
     image: redis:7
     # noeviction: Redis giữ token đã đăng xuất (key có TTL). Chính sách volatile-*/allkeys-* sẽ xóa các key này khi đầy bộ nhớ,
     # token đã đăng xuất dùng lại được mà không ai biết; noeviction thì lệnh ghi báo lỗi và API trả 503.
-    command: ["redis-server", "--maxmemory", "64mb", "--maxmemory-policy", "noeviction"]
+    command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "noeviction"]
     ports:
       - "127.0.0.1:6381:6379"
     healthcheck:

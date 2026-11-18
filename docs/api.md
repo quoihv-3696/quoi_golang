@@ -6,6 +6,7 @@ Tài liệu tham chiếu cho API của hệ thống: quy ước chung (lỗi, ph
 
 - [Quy ước API](#quy-ước-api)
 - [Rate limit route xác thực](#rate-limit-route-xác-thực)
+- [Cache danh mục công khai](#cache-danh-mục-công-khai)
 - [Dùng CSV với Excel (export / import)](#dùng-csv-với-excel-export--import)
 
 ## Quy ước API
@@ -115,6 +116,21 @@ GCRA trên Redis (`go-redis/redis_rate`), đếm chung giữa mọi instance API
 - Login / register fail-closed (Redis lỗi → 503 `service_unavailable`). Refresh fail-open: refresh token đã là credential (256 bit ngẫu nhiên), còn chặn nhầm thì frontend đăng xuất người dùng; bucket refresh chỉ để chặn vòng lặp dội DB. Token đổi sau mỗi lần refresh nên bucket đếm theo family: vòng lặp refresh thành công (frontend lỗi) bị 429 ở lần thứ 6 liên tiếp; 429 không xoay token, không xóa cookie. Bucket này kiểm sau các bước thu hồi phiên (reuse, tài khoản bị khóa / đổi mật khẩu) nên rate limit không che chúng; 409 không tính vì tự hết sau 10 giây (thành reuse), token rác chỉ bị bucket IP chặn. Mỗi lần kiểm có hạn 200ms.
 - IP client: IPv6 đếm theo dải /64. `X-Forwarded-For` chỉ được đọc khi kết nối đến từ `TRUSTED_PROXIES` (xem README, mục "Rate limit và IP client").
 - `RATE_LIMIT_PROFILE=relaxed` nhân mọi giới hạn ×100 cho dev / e2e; đặt `relaxed` cùng `COOKIE_SECURE=true` thì API ghi WARN lúc khởi động. Key trong Redis là `rate:rl:<bucket>:<subject>`, tự hết hạn; `make rl-reset` xóa hết. Key không chứa CCCD, email hay refresh token ở dạng gốc (bucket refresh dùng `family_id`, UUID ngẫu nhiên không dùng thay token được), nhưng sha256 không muối của số CCCD 12 chữ số dò ngược được bằng vét cạn, nên Redis phải được bảo vệ như DB (không mở ra ngoài).
+
+## Cache danh mục công khai
+
+Cache-aside trên Redis ở service cho 3 endpoint công khai; response mang `X-Cache: HIT` (từ cache) hoặc `MISS` (đọc DB).
+
+| Endpoint | Cache khi | TTL |
+|---|---|---|
+| `GET /api/service-categories` | luôn | 5 phút |
+| `GET /api/services` | không có `q`, `page` ≤ 10, `size` là 20 hoặc 100, trang có dữ liệu | 5 phút |
+| `GET /api/services/:id` | dịch vụ đang nhận hồ sơ (404 không cache) | 60 giây |
+
+- Lưu JSON của DTO công khai (không lưu trường nội bộ), nên lần trúng trả đúng từng byte như lần đọc DB. Tham số khác (tìm kiếm, trang sau, size khác, nhóm không tồn tại) luôn đọc DB để số key có trần: Redis chạy `noeviction` chung với blacklist đăng xuất, đầy thì đăng xuất lỗi 503. Giá trị > 256KB không cache.
+- Invalidation theo version: key là `cache:catalog:v<n>:…`, version ở `cache:catalog:ver`. Sau khi commit, 8 thao tác admin (nhóm, dịch vụ: tạo / sửa / xóa; phòng ban: sửa / xóa) và mỗi lần API khởi động đều `INCR` version, nên lần đọc ngay sau đó lấy bản mới (`MISS`), rồi xóa key của version trước (SCAN + UNLINK) để rác không dồn trên Redis khi admin sửa liên tục; key sót lại (request đang đọc lúc dọn) tự hết hạn. Đọc version trước khi đọc DB, nên request đọc DB cũ chỉ ghi vào key của version cũ. Chi tiết mang `updated_at` làm `service_version` khi nộp hồ sơ, nên không vì cache mà nộp bị 409 `stale_update`.
+- Fail-open: Redis lỗi hoặc quá 100ms thì đọc DB (log WARN). Tăng version lỗi (vd. Redis đầy từ chối `INCR`) thì thử lại 1 lần rồi log ERROR, bản cũ sống tới hết TTL (chi tiết tối đa 60 giây). Nhiều request cùng trượt một key chỉ đọc DB một lần (singleflight), kể cả khi Redis lỗi; request đang chờ rời đi khi client hủy, lượt đọc DB dùng chung có hạn 5 giây.
+- Sửa danh mục thẳng trong DB (psql, không qua API admin) thì bản cũ còn tới hết TTL; khởi động lại API để làm mới ngay.
 
 ## Dùng CSV với Excel (export / import)
 

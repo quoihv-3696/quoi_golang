@@ -55,6 +55,8 @@ func main() {
 		log.Fatal(err) // lỗi đã có tiền tố "migrate: "
 	}
 	seed(cfg, db)
+	// server.New bỏ cache danh mục của lần chạy trước (seed / migrate có thể đã đổi danh mục).
+	catalogCache := cache.NewVersionedCache(rdb, services.CatalogNamespace)
 
 	jwt, err := auth.NewJWT(cfg.JWTPrivateKey, cfg.AccessTokenTTL)
 	if err != nil {
@@ -89,6 +91,7 @@ func main() {
 		UploadGuard:    ratelimit.NewRedisUploadGuard(rdb),
 		RateLimiter:    ratelimit.NewRedisLimiter(rdb),
 		RatePolicies:   ratelimit.Policies(cfg.RateLimitProfile),
+		CatalogCache:   catalogCache,
 		CookieSecure:   cfg.CookieSecure,
 		TrustedProxies: cfg.TrustedProxies,
 

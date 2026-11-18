@@ -28,7 +28,7 @@ func newDepartmentFixture(t *testing.T) departmentFixture {
 	db := testutil.DB(t)
 	store := repository.NewDepartmentStore(db)
 	activity := services.NewActivityLogService(repository.NewActivityLogRepository(db))
-	return departmentFixture{db: db, svc: services.NewDepartmentService(store, activity),
+	return departmentFixture{db: db, svc: services.NewDepartmentService(store, activity, nil),
 		members: services.NewDepartmentMembershipService(store, activity),
 		admin:   testutil.Staff(t, db, "admin@dvc.local", models.RoleSuperAdmin, nil)}
 }

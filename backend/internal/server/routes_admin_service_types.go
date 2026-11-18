@@ -12,8 +12,8 @@ import (
 // phòng mình, kiểm ở service); tạo / sửa / xóa nhóm và dịch vụ chỉ super admin.
 func registerServiceTypeRoutes(managers, superAdmin *echo.Group, deps Deps, activity *services.ActivityLogService) {
 	store := repository.NewServiceTypeStore(deps.DB)
-	categories := handlers.NewAdminServiceCategoryHandler(services.NewServiceCategoryService(store, activity))
-	serviceTypes := handlers.NewAdminServiceTypeHandler(services.NewServiceTypeService(store, activity))
+	categories := handlers.NewAdminServiceCategoryHandler(services.NewServiceCategoryService(store, activity, catalogInvalidator(deps.CatalogCache)))
+	serviceTypes := handlers.NewAdminServiceTypeHandler(services.NewServiceTypeService(store, activity, catalogInvalidator(deps.CatalogCache)))
 	assignees := handlers.NewAdminServiceAssigneeHandler(services.NewServiceAssignmentService(store, activity))
 
 	managers.GET("/service-categories", categories.List)

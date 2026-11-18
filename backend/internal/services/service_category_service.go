@@ -26,10 +26,12 @@ const (
 type ServiceCategoryService struct {
 	store    *repository.ServiceTypeStore
 	activity ActivityRecorder
+	// catalog đánh dấu cache danh mục công khai đã cũ sau mỗi thay đổi đã commit; nil = không có cache.
+	catalog CatalogInvalidator
 }
 
-func NewServiceCategoryService(store *repository.ServiceTypeStore, activity ActivityRecorder) *ServiceCategoryService {
-	return &ServiceCategoryService{store: store, activity: activity}
+func NewServiceCategoryService(store *repository.ServiceTypeStore, activity ActivityRecorder, catalog CatalogInvalidator) *ServiceCategoryService {
+	return &ServiceCategoryService{store: store, activity: activity, catalog: catalog}
 }
 
 func (s *ServiceCategoryService) List(ctx context.Context) ([]repository.CategoryRow, error) {
@@ -51,6 +53,7 @@ func (s *ServiceCategoryService) Create(ctx context.Context, req dto.ServiceCate
 	if err != nil {
 		return nil, err
 	}
+	invalidateCatalog(ctx, s.catalog)
 	s.activity.Log(ctx, ActivityEntry{Action: models.ActionServiceCategoryCreate, EntityType: models.EntityServiceCategory,
 		EntityID: category.ID, Description: fmt.Sprintf("Tạo nhóm dịch vụ %s (%s)", category.Name, category.Code)})
 	return s.store.Categories.Find(ctx, category.ID)
@@ -84,6 +87,7 @@ func (s *ServiceCategoryService) Update(ctx context.Context, id uint, full dto.U
 	if err != nil {
 		return nil, err
 	}
+	invalidateCatalog(ctx, s.catalog)
 	s.activity.Log(ctx, ActivityEntry{Action: models.ActionServiceCategoryUpdate, EntityType: models.EntityServiceCategory,
 		EntityID: id, Description: fmt.Sprintf("Sửa nhóm dịch vụ %s (%s)", category.Name, category.Code)})
 	return s.store.Categories.Find(ctx, id)
@@ -110,6 +114,7 @@ func (s *ServiceCategoryService) Delete(ctx context.Context, id uint) error {
 	if err != nil {
 		return err
 	}
+	invalidateCatalog(ctx, s.catalog)
 	s.activity.Log(ctx, ActivityEntry{Action: models.ActionServiceCategoryDelete, EntityType: models.EntityServiceCategory,
 		EntityID: id, Description: fmt.Sprintf("Xóa nhóm dịch vụ %s (%s)", category.Name, category.Code)})
 	return nil

@@ -6631,7 +6631,7 @@ export interface paths {
         };
         /**
          * Nhóm dịch vụ công
-         * @description Công khai. Chỉ nhóm có ít nhất một dịch vụ đang nhận hồ sơ, xếp theo thứ tự hiển thị rồi tên.
+         * @description Công khai. Chỉ nhóm có ít nhất một dịch vụ đang nhận hồ sơ, xếp theo thứ tự hiển thị rồi tên. Cache Redis 5 phút; admin sửa danh mục thì lần đọc sau lấy bản mới ngay.
          */
         get: {
             parameters: {
@@ -6645,6 +6645,8 @@ export interface paths {
                 /** @description OK */
                 200: {
                     headers: {
+                        /** @description HIT (từ cache) hoặc MISS (đọc DB) */
+                        "X-Cache"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -6670,7 +6672,7 @@ export interface paths {
         };
         /**
          * Danh sách dịch vụ công
-         * @description Công khai. Chỉ dịch vụ đang nhận hồ sơ, xếp theo tên. q tìm theo tên hoặc mã, không phân biệt hoa thường và không cần gõ dấu ("dang ky" khớp "Đăng ký").
+         * @description Công khai. Chỉ dịch vụ đang nhận hồ sơ, xếp theo tên. q tìm theo tên hoặc mã, không phân biệt hoa thường và không cần gõ dấu ("dang ky" khớp "Đăng ký"). Cache Redis 5 phút khi không có q, page ≤ 10, size là 20 hoặc 100 và trang có dữ liệu; tham số khác luôn đọc DB.
          */
         get: {
             parameters: {
@@ -6693,6 +6695,8 @@ export interface paths {
                 /** @description OK */
                 200: {
                     headers: {
+                        /** @description HIT (từ cache) hoặc MISS (đọc DB) */
+                        "X-Cache"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -6727,7 +6731,7 @@ export interface paths {
         };
         /**
          * Chi tiết dịch vụ công
-         * @description Công khai. Mô tả, ghi chú hồ sơ, thời hạn xử lý, lệ phí, cơ quan tiếp nhận và các trường cần khai (chỉ trường đang bật; giấy tờ cần nộp là các trường type file). Dịch vụ đang tắt hoặc đã xóa trả 404.
+         * @description Công khai. Mô tả, ghi chú hồ sơ, thời hạn xử lý, lệ phí, cơ quan tiếp nhận và các trường cần khai (chỉ trường đang bật; giấy tờ cần nộp là các trường type file). Dịch vụ đang tắt hoặc đã xóa trả 404. Cache Redis 60 giây; admin sửa dịch vụ / nhóm / phòng ban thì lần đọc sau lấy bản mới ngay.
          */
         get: {
             parameters: {
@@ -6744,6 +6748,8 @@ export interface paths {
                 /** @description OK */
                 200: {
                     headers: {
+                        /** @description HIT (từ cache) hoặc MISS (đọc DB) */
+                        "X-Cache"?: string;
                         [name: string]: unknown;
                     };
                     content: {

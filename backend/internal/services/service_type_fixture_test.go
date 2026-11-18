@@ -32,8 +32,8 @@ func newServiceTypeFixture(t *testing.T) serviceTypeFixture {
 	if err := db.Create(category).Error; err != nil {
 		t.Fatal(err)
 	}
-	return serviceTypeFixture{db: db, categories: services.NewServiceCategoryService(store, activity),
-		svc: services.NewServiceTypeService(store, activity), assignees: services.NewServiceAssignmentService(store, activity),
+	return serviceTypeFixture{db: db, categories: services.NewServiceCategoryService(store, activity, nil),
+		svc: services.NewServiceTypeService(store, activity, nil), assignees: services.NewServiceAssignmentService(store, activity),
 		admin: testutil.Staff(t, db, "admin@dvc.local", models.RoleSuperAdmin, nil), category: category,
 		department: testutil.Department(t, db, "CAP")}
 }

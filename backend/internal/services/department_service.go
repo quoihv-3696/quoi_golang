@@ -22,10 +22,12 @@ const (
 type DepartmentService struct {
 	store    *repository.DepartmentStore
 	activity ActivityRecorder
+	// catalog đánh dấu cache danh mục công khai đã cũ sau mỗi thay đổi đã commit; nil = không có cache.
+	catalog CatalogInvalidator
 }
 
-func NewDepartmentService(store *repository.DepartmentStore, activity ActivityRecorder) *DepartmentService {
-	return &DepartmentService{store: store, activity: activity}
+func NewDepartmentService(store *repository.DepartmentStore, activity ActivityRecorder, catalog CatalogInvalidator) *DepartmentService {
+	return &DepartmentService{store: store, activity: activity, catalog: catalog}
 }
 
 func (s *DepartmentService) List(ctx context.Context, viewer *models.StaffAccount, q string, p pagination.Page) ([]repository.DepartmentRow, int64, error) {
@@ -109,6 +111,7 @@ func (s *DepartmentService) Update(ctx context.Context, id uint, full dto.Update
 	if err != nil {
 		return nil, err
 	}
+	invalidateCatalog(ctx, s.catalog)
 	s.activity.Log(ctx, ActivityEntry{Action: models.ActionDepartmentUpdate, EntityType: models.EntityDepartment,
 		EntityID: id, Description: fmt.Sprintf("Sửa phòng ban %s (%s)%s", department.Name, department.Code, leaderChange.describe())})
 	leaderChange.logMove(ctx, s.activity, department)
@@ -160,6 +163,7 @@ func (s *DepartmentService) Delete(ctx context.Context, id uint) error {
 	if err != nil {
 		return err
 	}
+	invalidateCatalog(ctx, s.catalog)
 	s.activity.Log(ctx, ActivityEntry{Action: models.ActionDepartmentDelete, EntityType: models.EntityDepartment, EntityID: id,
 		Description: fmt.Sprintf("Xóa phòng ban %s (%s): gỡ %d cán bộ, tắt %d dịch vụ", department.Name, department.Code, len(detached), deactivated)})
 	// Mỗi cán bộ bị gỡ một dòng staff.unassign: tra được lịch sử phòng ban của từng người.

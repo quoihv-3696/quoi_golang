@@ -14,7 +14,7 @@ import (
 // đếm hồ sơ thành viên đang giữ; chuyển hồ sơ khóa FOR SHARE người nhận và chỉ nhận cán bộ còn phòng.
 
 func (f *workflowFixture) departments() *services.DepartmentService {
-	return services.NewDepartmentService(repository.NewDepartmentStore(f.db), f.activity)
+	return services.NewDepartmentService(repository.NewDepartmentStore(f.db), f.activity, nil)
 }
 
 // Xóa phòng commit trước → chuyển hồ sơ tới cán bộ vừa bị gỡ phòng 422, hồ sơ không đổi người giữ.

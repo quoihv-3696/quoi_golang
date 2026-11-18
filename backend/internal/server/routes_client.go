@@ -51,7 +51,7 @@ func registerClientRoutes(api *echo.Group, deps Deps, activity *services.Activit
 	api.GET("/upload-limits", handlers.NewUploadLimitsHandler(deps.MaxUploadBytes).Get)
 
 	// Danh mục dịch vụ công khai, không cần đăng nhập.
-	catalog := handlers.NewServiceCatalogHandler(services.NewServiceCatalogService(repository.NewServiceTypeStore(deps.DB)))
+	catalog := handlers.NewServiceCatalogHandler(services.NewServiceCatalogService(repository.NewServiceTypeStore(deps.DB), deps.CatalogCache))
 	api.GET("/service-categories", catalog.Categories)
 	api.GET("/services", catalog.List)
 	api.GET("/services/:id", catalog.Get)
