@@ -36,10 +36,12 @@ type AuthPolicies struct {
 	// và nhiều IP (botnet) dồn vào một tài khoản. Kho đếm lỗi → 503.
 	LoginIP Policy
 	LoginID Policy
-	// RefreshToken theo refresh token đã băm (chặn vòng lặp refresh), RefreshIP theo IP làm trần ngoài. Kho đếm lỗi →
-	// cho qua: refresh token tự nó là credential, còn chặn nhầm là đăng xuất người dùng.
-	RefreshToken Policy
-	RefreshIP    Policy
+	// RefreshFamily theo family của refresh token (một lần đăng nhập, gồm mọi token xoay từ đó): token đổi sau mỗi lần
+	// refresh nên đếm theo token thì vòng lặp refresh thành công không bao giờ chạm giới hạn. RefreshIP theo IP làm trần
+	// ngoài (kể cả token rác, không có family). Kho đếm lỗi → cho qua: refresh token tự nó là credential, còn chặn nhầm
+	// là đăng xuất người dùng.
+	RefreshFamily Policy
+	RefreshIP     Policy
 }
 
 // PolicySet là mọi bucket rate limit của route xác thực.
@@ -61,10 +63,10 @@ func Policies(profile Profile) PolicySet {
 	}
 	audience := func(aud string) AuthPolicies {
 		return AuthPolicies{
-			LoginIP:      Policy{Name: "login_ip_" + aud, Limit: limit(20, 10, time.Minute)},
-			LoginID:      Policy{Name: "login_id_" + aud, Limit: limit(10, 5, time.Minute)},
-			RefreshToken: Policy{Name: "refresh_token_" + aud, Limit: limit(10, 5, time.Minute), FailOpen: true},
-			RefreshIP:    Policy{Name: "refresh_ip_" + aud, Limit: limit(300, 100, time.Minute), FailOpen: true},
+			LoginIP:       Policy{Name: "login_ip_" + aud, Limit: limit(20, 10, time.Minute)},
+			LoginID:       Policy{Name: "login_id_" + aud, Limit: limit(10, 5, time.Minute)},
+			RefreshFamily: Policy{Name: "refresh_family_" + aud, Limit: limit(10, 5, time.Minute), FailOpen: true},
+			RefreshIP:     Policy{Name: "refresh_ip_" + aud, Limit: limit(300, 100, time.Minute), FailOpen: true},
 		}
 	}
 	return PolicySet{

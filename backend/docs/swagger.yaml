@@ -2804,9 +2804,11 @@ paths:
         → 409 refresh_superseded, giữ cookie, thử lại. Quá 10 giây là reuse: thu hồi
         cả chuỗi phiên và ghi nhật ký auth.token_reuse. Origin (nếu có) phải thuộc
         APP_ALLOWED_ORIGINS và header X-Requested-With: psms bắt buộc (chống CSRF).
-        Thiếu / sai / hết hạn / đã thu hồi → 401 và xóa cookie. Rate limit theo refresh
-        token (10 lần / phút, dồn tối đa 5) và theo IP (300 lần / phút, dồn tối đa
-        100); Redis lỗi thì bỏ qua rate limit (không đăng xuất người dùng).'
+        Thiếu / sai / hết hạn / đã thu hồi → 401 và xóa cookie. Rate limit theo phiên
+        đăng nhập (số lần xoay của cả family refresh token: 10 lần / phút, dồn tối
+        đa 5) và theo IP (300 lần / phút, dồn tối đa 100); bị 429 thì token không
+        bị xoay, cookie giữ nguyên. Redis lỗi thì bỏ qua rate limit (không đăng xuất
+        người dùng).'
       parameters:
       - description: Phải là psms
         in: header
@@ -2836,8 +2838,8 @@ paths:
           schema:
             $ref: '#/definitions/apperr.Response'
         "429":
-          description: Vượt rate limit theo refresh token hoặc theo IP; header Retry-After
-            là số giây phải chờ, phiên vẫn còn
+          description: Vượt rate limit theo phiên đăng nhập hoặc theo IP; header Retry-After
+            là số giây phải chờ, phiên và cookie vẫn còn
           schema:
             $ref: '#/definitions/apperr.Response'
         "503":
@@ -4979,9 +4981,11 @@ paths:
         → 409 refresh_superseded, giữ cookie, thử lại. Quá 10 giây là reuse: thu hồi
         cả chuỗi phiên và ghi nhật ký auth.token_reuse. Origin (nếu có) phải thuộc
         APP_ALLOWED_ORIGINS và header X-Requested-With: psms bắt buộc (chống CSRF).
-        Thiếu / sai / hết hạn / đã thu hồi → 401 và xóa cookie. Rate limit theo refresh
-        token (10 lần / phút, dồn tối đa 5) và theo IP (300 lần / phút, dồn tối đa
-        100); Redis lỗi thì bỏ qua rate limit (không đăng xuất người dùng).'
+        Thiếu / sai / hết hạn / đã thu hồi → 401 và xóa cookie. Rate limit theo phiên
+        đăng nhập (số lần xoay của cả family refresh token: 10 lần / phút, dồn tối
+        đa 5) và theo IP (300 lần / phút, dồn tối đa 100); bị 429 thì token không
+        bị xoay, cookie giữ nguyên. Redis lỗi thì bỏ qua rate limit (không đăng xuất
+        người dùng).'
       parameters:
       - description: Phải là psms
         in: header
@@ -5011,8 +5015,8 @@ paths:
           schema:
             $ref: '#/definitions/apperr.Response'
         "429":
-          description: Vượt rate limit theo refresh token hoặc theo IP; header Retry-After
-            là số giây phải chờ, phiên vẫn còn
+          description: Vượt rate limit theo phiên đăng nhập hoặc theo IP; header Retry-After
+            là số giây phải chờ, phiên và cookie vẫn còn
           schema:
             $ref: '#/definitions/apperr.Response'
         "503":

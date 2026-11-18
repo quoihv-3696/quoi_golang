@@ -1362,7 +1362,7 @@ const docTemplate = `{
         },
         "/admin/auth/refresh": {
             "post": {
-                "description": "Đọc refresh token từ cookie admin_refresh (không có body), xoay vòng: trả access token mới và cookie refresh mới; token cũ dùng một lần. Trình lại token vừa bị request khác xoay trong 10 giây (vd. hai tab cùng refresh) → 409 refresh_superseded, giữ cookie, thử lại. Quá 10 giây là reuse: thu hồi cả chuỗi phiên và ghi nhật ký auth.token_reuse. Origin (nếu có) phải thuộc APP_ALLOWED_ORIGINS và header X-Requested-With: psms bắt buộc (chống CSRF). Thiếu / sai / hết hạn / đã thu hồi → 401 và xóa cookie. Rate limit theo refresh token (10 lần / phút, dồn tối đa 5) và theo IP (300 lần / phút, dồn tối đa 100); Redis lỗi thì bỏ qua rate limit (không đăng xuất người dùng).",
+                "description": "Đọc refresh token từ cookie admin_refresh (không có body), xoay vòng: trả access token mới và cookie refresh mới; token cũ dùng một lần. Trình lại token vừa bị request khác xoay trong 10 giây (vd. hai tab cùng refresh) → 409 refresh_superseded, giữ cookie, thử lại. Quá 10 giây là reuse: thu hồi cả chuỗi phiên và ghi nhật ký auth.token_reuse. Origin (nếu có) phải thuộc APP_ALLOWED_ORIGINS và header X-Requested-With: psms bắt buộc (chống CSRF). Thiếu / sai / hết hạn / đã thu hồi → 401 và xóa cookie. Rate limit theo phiên đăng nhập (số lần xoay của cả family refresh token: 10 lần / phút, dồn tối đa 5) và theo IP (300 lần / phút, dồn tối đa 100); bị 429 thì token không bị xoay, cookie giữ nguyên. Redis lỗi thì bỏ qua rate limit (không đăng xuất người dùng).",
                 "produces": [
                     "application/json"
                 ],
@@ -1405,7 +1405,7 @@ const docTemplate = `{
                         }
                     },
                     "429": {
-                        "description": "Vượt rate limit theo refresh token hoặc theo IP; header Retry-After là số giây phải chờ, phiên vẫn còn",
+                        "description": "Vượt rate limit theo phiên đăng nhập hoặc theo IP; header Retry-After là số giây phải chờ, phiên và cookie vẫn còn",
                         "schema": {
                             "$ref": "#/definitions/apperr.Response"
                         }
@@ -4446,7 +4446,7 @@ const docTemplate = `{
         },
         "/auth/refresh": {
             "post": {
-                "description": "Đọc refresh token từ cookie citizen_refresh (không có body), xoay vòng: trả access token mới và cookie refresh mới; token cũ dùng một lần. Trình lại token vừa bị request khác xoay trong 10 giây (vd. hai tab cùng refresh) → 409 refresh_superseded, giữ cookie, thử lại. Quá 10 giây là reuse: thu hồi cả chuỗi phiên và ghi nhật ký auth.token_reuse. Origin (nếu có) phải thuộc APP_ALLOWED_ORIGINS và header X-Requested-With: psms bắt buộc (chống CSRF). Thiếu / sai / hết hạn / đã thu hồi → 401 và xóa cookie. Rate limit theo refresh token (10 lần / phút, dồn tối đa 5) và theo IP (300 lần / phút, dồn tối đa 100); Redis lỗi thì bỏ qua rate limit (không đăng xuất người dùng).",
+                "description": "Đọc refresh token từ cookie citizen_refresh (không có body), xoay vòng: trả access token mới và cookie refresh mới; token cũ dùng một lần. Trình lại token vừa bị request khác xoay trong 10 giây (vd. hai tab cùng refresh) → 409 refresh_superseded, giữ cookie, thử lại. Quá 10 giây là reuse: thu hồi cả chuỗi phiên và ghi nhật ký auth.token_reuse. Origin (nếu có) phải thuộc APP_ALLOWED_ORIGINS và header X-Requested-With: psms bắt buộc (chống CSRF). Thiếu / sai / hết hạn / đã thu hồi → 401 và xóa cookie. Rate limit theo phiên đăng nhập (số lần xoay của cả family refresh token: 10 lần / phút, dồn tối đa 5) và theo IP (300 lần / phút, dồn tối đa 100); bị 429 thì token không bị xoay, cookie giữ nguyên. Redis lỗi thì bỏ qua rate limit (không đăng xuất người dùng).",
                 "produces": [
                     "application/json"
                 ],
@@ -4489,7 +4489,7 @@ const docTemplate = `{
                         }
                     },
                     "429": {
-                        "description": "Vượt rate limit theo refresh token hoặc theo IP; header Retry-After là số giây phải chờ, phiên vẫn còn",
+                        "description": "Vượt rate limit theo phiên đăng nhập hoặc theo IP; header Retry-After là số giây phải chờ, phiên và cookie vẫn còn",
                         "schema": {
                             "$ref": "#/definitions/apperr.Response"
                         }

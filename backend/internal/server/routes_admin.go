@@ -3,7 +3,6 @@ package server
 import (
 	"github.com/labstack/echo/v5"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/auth"
 	"github.com/awesome-academy/quoi_golang/backend/internal/handlers"
 	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
 	"github.com/awesome-academy/quoi_golang/backend/internal/services"
@@ -17,7 +16,7 @@ func registerAdminRoutes(api *echo.Group, deps Deps, activity *services.Activity
 	staffAccounts := repository.NewStaffAccountRepository(deps.DB)
 	rl, limits := deps.RateLimiter, deps.RatePolicies
 	h := handlers.NewStaffAuthHandler(services.NewStaffAuthService(staffAccounts, ss.sessions, deps.LoginThrottle, activity),
-		deps.CookieSecure, loginIDLimit(rl, limits.Staff.LoginID))
+		deps.CookieSecure, authLimits(rl, limits.Staff))
 	staff := requireStaff(deps.JWT, deps.Blacklist, staffAccounts)
 
 	admin := api.Group("/admin")
@@ -25,8 +24,7 @@ func registerAdminRoutes(api *echo.Group, deps Deps, activity *services.Activity
 	admin.POST("/auth/login", h.Login, RateLimit(rl, limits.Staff.LoginIP, byClientIP))
 	// Refresh và đăng xuất đọc cookie nên chống CSRF; rate limit refresh fail-open (xem registerClientRoutes).
 	origin := originGuard(deps.AllowedOrigins)
-	admin.POST("/auth/refresh", h.Refresh, origin, clientHeaderGuard, RateLimit(rl, limits.Staff.RefreshIP, byClientIP),
-		RateLimit(rl, limits.Staff.RefreshToken, byRefreshCookie(auth.AdminRefreshCookie)))
+	admin.POST("/auth/refresh", h.Refresh, origin, clientHeaderGuard, RateLimit(rl, limits.Staff.RefreshIP, byClientIP))
 	// Luôn 204 dù token hỏng / hết hạn / tài khoản bị khóa hay đã xóa: không có middleware phiên ở đây.
 	admin.POST("/auth/logout", h.Logout, origin, clientHeaderGuard)
 

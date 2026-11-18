@@ -20,19 +20,19 @@ func TestRotate_ReplayRightAfterRotationIsSupersededNotReuse(t *testing.T) {
 	services.SetRefreshSessionClock(f.sessions, func() time.Time { return now })
 	_, token := loginCitizen(t, f)
 
-	winner, err := f.sessions.Rotate(ctx, auth.TokenCitizen, token)
+	winner, err := f.sessions.Rotate(ctx, auth.TokenCitizen, token, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	now = now.Add(time.Second)
-	_, err = f.sessions.Rotate(ctx, auth.TokenCitizen, token)
+	_, err = f.sessions.Rotate(ctx, auth.TokenCitizen, token, nil)
 	if e := wantAppErr(t, err, 409); e.Code != apperr.CodeRefreshSuperseded {
 		t.Errorf("code = %q, muốn %q", e.Code, apperr.CodeRefreshSuperseded)
 	}
 	if n := countReuse(t, f); n != 0 {
 		t.Errorf("request song song không phải reuse, nhưng có %d dòng auth.token_reuse", n)
 	}
-	if _, err := f.sessions.Rotate(ctx, auth.TokenCitizen, winner.RefreshToken); err != nil {
+	if _, err := f.sessions.Rotate(ctx, auth.TokenCitizen, winner.RefreshToken, nil); err != nil {
 		t.Errorf("token của request thắng phải còn dùng được: %v", err)
 	}
 }
@@ -51,11 +51,11 @@ func TestRotate_ReuseGraceWindowBoundary(t *testing.T) {
 			now := time.Now().Truncate(time.Microsecond)
 			services.SetRefreshSessionClock(f.sessions, func() time.Time { return now })
 			_, token := loginCitizen(t, f)
-			if _, err := f.sessions.Rotate(ctx, auth.TokenCitizen, token); err != nil {
+			if _, err := f.sessions.Rotate(ctx, auth.TokenCitizen, token, nil); err != nil {
 				t.Fatal(err)
 			}
 			now = now.Add(tc.after)
-			_, err := f.sessions.Rotate(ctx, auth.TokenCitizen, token)
+			_, err := f.sessions.Rotate(ctx, auth.TokenCitizen, token, nil)
 			wantAppErr(t, err, tc.status)
 		})
 	}
@@ -69,16 +69,16 @@ func TestRotate_ReplayAfterGraceWindowIsReuse(t *testing.T) {
 	services.SetRefreshSessionClock(f.sessions, func() time.Time { return now })
 	_, token := loginCitizen(t, f)
 
-	winner, err := f.sessions.Rotate(ctx, auth.TokenCitizen, token)
+	winner, err := f.sessions.Rotate(ctx, auth.TokenCitizen, token, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	now = now.Add(time.Minute)
-	_, err = f.sessions.Rotate(ctx, auth.TokenCitizen, token)
+	_, err = f.sessions.Rotate(ctx, auth.TokenCitizen, token, nil)
 	wantAppErr(t, err, 401)
 	if n := countReuse(t, f); n != 1 {
 		t.Errorf("trình lại token đã xoay 1 phút trước phải ghi auth.token_reuse, có %d dòng", n)
 	}
-	_, err = f.sessions.Rotate(ctx, auth.TokenCitizen, winner.RefreshToken)
+	_, err = f.sessions.Rotate(ctx, auth.TokenCitizen, winner.RefreshToken, nil)
 	wantAppErr(t, err, 401) // cả family đã bị thu hồi
 }

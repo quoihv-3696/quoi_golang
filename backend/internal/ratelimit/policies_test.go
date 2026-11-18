@@ -9,8 +9,8 @@ import (
 
 func allPolicies(s ratelimit.PolicySet) []ratelimit.Policy {
 	return []ratelimit.Policy{s.Register,
-		s.Citizen.LoginIP, s.Citizen.LoginID, s.Citizen.RefreshToken, s.Citizen.RefreshIP,
-		s.Staff.LoginIP, s.Staff.LoginID, s.Staff.RefreshToken, s.Staff.RefreshIP}
+		s.Citizen.LoginIP, s.Citizen.LoginID, s.Citizen.RefreshFamily, s.Citizen.RefreshIP,
+		s.Staff.LoginIP, s.Staff.LoginID, s.Staff.RefreshFamily, s.Staff.RefreshIP}
 }
 
 // Bảng giới hạn của profile standard (đọc kèm docs/api.md); chỉ bucket refresh được fail-open.
@@ -21,15 +21,15 @@ func TestPolicies_Standard(t *testing.T) {
 		period      time.Duration
 		failOpen    bool
 	}{
-		"register_ip":           {10, 3, time.Hour, false},
-		"login_ip_citizen":      {20, 10, time.Minute, false},
-		"login_id_citizen":      {10, 5, time.Minute, false},
-		"refresh_token_citizen": {10, 5, time.Minute, true},
-		"refresh_ip_citizen":    {300, 100, time.Minute, true},
-		"login_ip_staff":        {20, 10, time.Minute, false},
-		"login_id_staff":        {10, 5, time.Minute, false},
-		"refresh_token_staff":   {10, 5, time.Minute, true},
-		"refresh_ip_staff":      {300, 100, time.Minute, true},
+		"register_ip":            {10, 3, time.Hour, false},
+		"login_ip_citizen":       {20, 10, time.Minute, false},
+		"login_id_citizen":       {10, 5, time.Minute, false},
+		"refresh_family_citizen": {10, 5, time.Minute, true},
+		"refresh_ip_citizen":     {300, 100, time.Minute, true},
+		"login_ip_staff":         {20, 10, time.Minute, false},
+		"login_id_staff":         {10, 5, time.Minute, false},
+		"refresh_family_staff":   {10, 5, time.Minute, true},
+		"refresh_ip_staff":       {300, 100, time.Minute, true},
 	}
 	seen := map[string]bool{}
 	for _, p := range allPolicies(s) {

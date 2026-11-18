@@ -49,7 +49,7 @@ func TestRotate_DetectsReuseAfterOwnerIdlesForDays(t *testing.T) {
 	attacker := stolen
 	for range 2 { // kẻ tấn công xoay hai lần, cách nhau 25 giờ
 		now = now.Add(25 * time.Hour)
-		sess, err := f.sessions.Rotate(ctx, auth.TokenCitizen, attacker)
+		sess, err := f.sessions.Rotate(ctx, auth.TokenCitizen, attacker, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -57,12 +57,12 @@ func TestRotate_DetectsReuseAfterOwnerIdlesForDays(t *testing.T) {
 	}
 
 	now = now.Add(time.Hour) // chủ thật quay lại sau ~2 ngày, token gốc vẫn còn hạn 7 ngày
-	_, err := f.sessions.Rotate(ctx, auth.TokenCitizen, stolen)
+	_, err := f.sessions.Rotate(ctx, auth.TokenCitizen, stolen, nil)
 	wantAppErr(t, err, 401)
 	if n := countReuse(t, f); n != 1 {
 		t.Errorf("trình lại token đã xoay sau 2 ngày phải ghi auth.token_reuse, có %d dòng", n)
 	}
-	_, err = f.sessions.Rotate(ctx, auth.TokenCitizen, attacker)
+	_, err = f.sessions.Rotate(ctx, auth.TokenCitizen, attacker, nil)
 	wantAppErr(t, err, 401) // family đã bị thu hồi: kẻ tấn công mất phiên
 }
 
@@ -79,7 +79,7 @@ func TestRotate_PrunesOnlyExpiredTokens(t *testing.T) {
 	tokens := []string{token}
 	for range 3 {
 		now = now.Add(3 * 24 * time.Hour)
-		sess, err := f.sessions.Rotate(ctx, auth.TokenCitizen, tokens[len(tokens)-1])
+		sess, err := f.sessions.Rotate(ctx, auth.TokenCitizen, tokens[len(tokens)-1], nil)
 		if err != nil {
 			t.Fatalf("xoay lần %d: %v", len(tokens), err)
 		}
@@ -103,13 +103,13 @@ func TestRotate_PrunesOnlyExpiredTokens(t *testing.T) {
 	}
 
 	// Token đã hết hạn và bị dọn: chỉ là "không có" (401), không phải reuse.
-	_, err := f.sessions.Rotate(ctx, auth.TokenCitizen, tokens[0])
+	_, err := f.sessions.Rotate(ctx, auth.TokenCitizen, tokens[0], nil)
 	wantAppErr(t, err, 401)
 	if n := countReuse(t, f); n != 0 {
 		t.Errorf("token đã hết hạn bị dọn không được tính là reuse: %d dòng auth.token_reuse", n)
 	}
 	// Token đã xoay từ 3 ngày trước nhưng còn hạn vẫn nhận ra được là reuse.
-	_, err = f.sessions.Rotate(ctx, auth.TokenCitizen, tokens[1])
+	_, err = f.sessions.Rotate(ctx, auth.TokenCitizen, tokens[1], nil)
 	wantAppErr(t, err, 401)
 	if n := countReuse(t, f); n != 1 {
 		t.Errorf("trình lại token đã xoay còn hạn phải ghi auth.token_reuse, có %d dòng", n)
@@ -124,7 +124,7 @@ func TestLogout_RevokesFamilyWhenClientDisconnects(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	f.sessions.Logout(ctx, auth.TokenCitizen, "", token)
-	_, err := f.sessions.Rotate(context.Background(), auth.TokenCitizen, token)
+	_, err := f.sessions.Rotate(context.Background(), auth.TokenCitizen, token, nil)
 	wantAppErr(t, err, 401)
 }
 
@@ -141,7 +141,7 @@ func TestRotate_FamilyMaxAgeCapsAndEnds(t *testing.T) {
 	var last *services.Session
 	for range 4 { // ngày 6, 12, 18, 24: mỗi lần cách nhau < hạn refresh token (7 ngày)
 		now = now.Add(6 * 24 * time.Hour)
-		sess, err := f.sessions.Rotate(ctx, auth.TokenCitizen, token)
+		sess, err := f.sessions.Rotate(ctx, auth.TokenCitizen, token, nil)
 		if err != nil {
 			t.Fatalf("xoay tại %v: %v", now.Sub(start), err)
 		}
@@ -152,7 +152,7 @@ func TestRotate_FamilyMaxAgeCapsAndEnds(t *testing.T) {
 		t.Errorf("hạn token con = %v, muốn bị cắt về hạn family %v", last.RefreshExpiresAt, familyEnd)
 	}
 	now = familyEnd // đúng mốc hết hạn family
-	_, err := f.sessions.Rotate(ctx, auth.TokenCitizen, token)
+	_, err := f.sessions.Rotate(ctx, auth.TokenCitizen, token, nil)
 	wantAppErr(t, err, 401)
 }
 
@@ -160,11 +160,11 @@ func TestRotate_RejectsEmptyAndWrongAudienceToken(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
 	_, token := loginCitizen(t, f)
-	_, err := f.sessions.Rotate(ctx, auth.TokenCitizen, "")
+	_, err := f.sessions.Rotate(ctx, auth.TokenCitizen, "", nil)
 	wantAppErr(t, err, 401)
-	_, err = f.sessions.Rotate(ctx, auth.TokenStaff, token)
+	_, err = f.sessions.Rotate(ctx, auth.TokenStaff, token, nil)
 	wantAppErr(t, err, 401)
-	if _, err := f.sessions.Rotate(ctx, auth.TokenCitizen, token); err != nil {
+	if _, err := f.sessions.Rotate(ctx, auth.TokenCitizen, token, nil); err != nil {
 		t.Errorf("token công dân thử nhầm ở nhóm cán bộ không được làm hỏng token: %v", err)
 	}
 }
@@ -176,7 +176,7 @@ func TestRotate_InfrastructureErrorIs503(t *testing.T) {
 	_, token := loginCitizen(t, f)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	_, err := f.sessions.Rotate(ctx, auth.TokenCitizen, token)
+	_, err := f.sessions.Rotate(ctx, auth.TokenCitizen, token, nil)
 	wantAppErr(t, err, 503)
 	if !errors.Is(err, context.Canceled) {
 		t.Errorf("lỗi gốc phải còn trong chuỗi: %v", err)

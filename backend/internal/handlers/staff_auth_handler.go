@@ -12,15 +12,16 @@ import (
 )
 
 type StaffAuthHandler struct {
-	svc        *services.StaffAuthService
-	cookies    authCookies
-	loginLimit LoginLimiter
+	svc     *services.StaffAuthService
+	cookies authCookies
+	limits  AuthLimits
 }
 
 // NewStaffAuthHandler: cookieSecure bật cờ Secure cho cookie phiên (admin_token, admin_refresh, admin_signed_in) khi chạy
-// sau HTTPS (COOKIE_SECURE); loginLimit là bucket rate limit theo email (nil = không giới hạn).
-func NewStaffAuthHandler(svc *services.StaffAuthService, cookieSecure bool, loginLimit LoginLimiter) *StaffAuthHandler {
-	return &StaffAuthHandler{svc: svc, cookies: staffCookies(cookieSecure), loginLimit: loginLimit}
+// sau HTTPS (COOKIE_SECURE); limits là các bucket rate limit theo email và theo family refresh token (trường nil = không
+// giới hạn).
+func NewStaffAuthHandler(svc *services.StaffAuthService, cookieSecure bool, limits AuthLimits) *StaffAuthHandler {
+	return &StaffAuthHandler{svc: svc, cookies: staffCookies(cookieSecure), limits: limits}
 }
 
 // Login godoc
@@ -43,7 +44,7 @@ func (h *StaffAuthHandler) Login(c *echo.Context) error {
 	if err := c.Bind(&req); err != nil {
 		return err
 	}
-	if err := h.loginLimit.check(c, req.Email); err != nil {
+	if err := h.limits.Login.check(c, req.Email); err != nil {
 		return err
 	}
 	res, err := h.svc.Login(c.Request().Context(), req, c.RealIP())

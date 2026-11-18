@@ -24,7 +24,7 @@ func withRateLimiter(t *testing.T) func(*server.Deps) {
 	for _, a := range []*ratelimit.AuthPolicies{&policies.Citizen, &policies.Staff} {
 		slow(&a.LoginIP)
 		slow(&a.LoginID)
-		slow(&a.RefreshToken)
+		slow(&a.RefreshFamily)
 		slow(&a.RefreshIP)
 	}
 	slow(&policies.Register)
@@ -102,25 +102,6 @@ func TestRateLimitAPI_LoginIdentifierFromSixIPs(t *testing.T) {
 	res := testutil.Do(t, s.e, http.MethodPost, "/api/admin/auth/login", testutil.WithJSON(body),
 		testutil.WithRemoteAddr("198.51.100.6:4000"))
 	wantRateLimited(t, res, "5", 360)
-}
-
-// Refresh dội một cookie (vòng lặp refresh) bị chặn theo token sau 5 lần; token khác (phiên thật) vẫn refresh được.
-func TestRateLimitAPI_RefreshTokenBucket(t *testing.T) {
-	s := newAuthServer(t, nil, withRateLimiter(t))
-	for _, a := range bothAudiences() {
-		a.setup(t, s)
-		token := refreshCookieValue(t, s.login(t, a), a.refreshCookie)
-		bogus := "khong-phai-token-" + a.refreshCookie
-		for i := 1; i <= 5; i++ {
-			if res := s.refreshCall(t, a, bogus); res.Status != http.StatusUnauthorized {
-				t.Fatalf("%s lần %d: %d %s; muốn 401", a.name, i, res.Status, res.Body)
-			}
-		}
-		wantRateLimited(t, s.refreshCall(t, a, bogus), "5", 360)
-		if res := s.refreshCall(t, a, token); res.Status != http.StatusOK {
-			t.Errorf("%s token thật: %d %s; muốn 200", a.name, res.Status, res.Body)
-		}
-	}
 }
 
 // Đăng ký theo IP dồn tối đa 3: request bị chặn trước khi đọc body nên body hỏng cũng được tính.

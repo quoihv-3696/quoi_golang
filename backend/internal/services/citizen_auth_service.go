@@ -177,9 +177,9 @@ func (s *CitizenAuthService) Logout(ctx context.Context, accessToken, refreshTok
 		"Công dân đăng xuất"))
 }
 
-// Refresh đổi refresh token lấy cặp token mới (xem RefreshSessionService.Rotate).
-func (s *CitizenAuthService) Refresh(ctx context.Context, refreshToken string) (*Session, error) {
-	return s.sessions.Rotate(ctx, auth.TokenCitizen, refreshToken)
+// Refresh đổi refresh token lấy cặp token mới (xem RefreshSessionService.Rotate); gate là rate limit theo family.
+func (s *CitizenAuthService) Refresh(ctx context.Context, refreshToken string, gate RefreshGate) (*Session, error) {
+	return s.sessions.Rotate(ctx, auth.TokenCitizen, refreshToken, gate)
 }
 
 // ChangePassword đổi mật khẩu của công dân đang đăng nhập và cấp token mới; mọi token cũ bị thu hồi.

@@ -12,15 +12,16 @@ import (
 )
 
 type CitizenAuthHandler struct {
-	svc        *services.CitizenAuthService
-	cookies    authCookies
-	loginLimit LoginLimiter
+	svc     *services.CitizenAuthService
+	cookies authCookies
+	limits  AuthLimits
 }
 
 // NewCitizenAuthHandler: cookieSecure bật cờ Secure cho cookie phiên (citizen_token, citizen_refresh) khi chạy sau HTTPS
-// (COOKIE_SECURE); loginLimit là bucket rate limit theo số CCCD (nil = không giới hạn).
-func NewCitizenAuthHandler(svc *services.CitizenAuthService, cookieSecure bool, loginLimit LoginLimiter) *CitizenAuthHandler {
-	return &CitizenAuthHandler{svc: svc, cookies: citizenCookies(cookieSecure), loginLimit: loginLimit}
+// (COOKIE_SECURE); limits là các bucket rate limit theo số CCCD và theo family refresh token (trường nil = không
+// giới hạn).
+func NewCitizenAuthHandler(svc *services.CitizenAuthService, cookieSecure bool, limits AuthLimits) *CitizenAuthHandler {
+	return &CitizenAuthHandler{svc: svc, cookies: citizenCookies(cookieSecure), limits: limits}
 }
 
 // Register godoc
@@ -70,7 +71,7 @@ func (h *CitizenAuthHandler) Login(c *echo.Context) error {
 	if err := c.Bind(&req); err != nil {
 		return err
 	}
-	if err := h.loginLimit.check(c, req.CitizenIDNumber); err != nil {
+	if err := h.limits.Login.check(c, req.CitizenIDNumber); err != nil {
 		return err
 	}
 	res, err := h.svc.Login(c.Request().Context(), req, c.RealIP())

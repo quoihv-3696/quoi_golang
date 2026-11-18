@@ -3,7 +3,6 @@ package server
 import (
 	"github.com/labstack/echo/v5"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/auth"
 	"github.com/awesome-academy/quoi_golang/backend/internal/handlers"
 	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
 	"github.com/awesome-academy/quoi_golang/backend/internal/services"
@@ -15,7 +14,7 @@ func registerClientRoutes(api *echo.Group, deps Deps, activity *services.Activit
 	citizens := repository.NewCitizenRepository(deps.DB)
 	rl, limits := deps.RateLimiter, deps.RatePolicies
 	h := handlers.NewCitizenAuthHandler(services.NewCitizenAuthService(citizens, ss.sessions, deps.LoginThrottle, activity),
-		deps.CookieSecure, loginIDLimit(rl, limits.Citizen.LoginID))
+		deps.CookieSecure, authLimits(rl, limits.Citizen))
 	citizen := requireCitizen(deps.JWT, deps.Blacklist, citizens)
 
 	authGroup := api.Group("/auth")
@@ -25,8 +24,7 @@ func registerClientRoutes(api *echo.Group, deps Deps, activity *services.Activit
 	// Refresh và đăng xuất đọc cookie nên chống CSRF: Origin phải nằm trong danh sách cho phép và bắt buộc header tùy biến.
 	// Rate limit refresh fail-open: Redis lỗi không được đăng xuất người dùng.
 	origin := originGuard(deps.AllowedOrigins)
-	authGroup.POST("/refresh", h.Refresh, origin, clientHeaderGuard, RateLimit(rl, limits.Citizen.RefreshIP, byClientIP),
-		RateLimit(rl, limits.Citizen.RefreshToken, byRefreshCookie(auth.CitizenRefreshCookie)))
+	authGroup.POST("/refresh", h.Refresh, origin, clientHeaderGuard, RateLimit(rl, limits.Citizen.RefreshIP, byClientIP))
 	// Luôn 204 dù token hỏng / hết hạn / tài khoản bị khóa hay đã xóa: không có middleware phiên ở đây.
 	authGroup.POST("/logout", h.Logout, origin, clientHeaderGuard)
 

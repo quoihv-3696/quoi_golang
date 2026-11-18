@@ -40,36 +40,31 @@ func RateLimit(l ratelimit.Limiter, p ratelimit.Policy, subject func(*echo.Conte
 	}
 }
 
-// loginIDLimit dựng bucket theo định danh đăng nhập cho handler (cần body nên không đặt ở middleware được). Định danh
-// được trim + chữ thường rồi băm; trống thì bỏ qua để service trả 422 như cũ. l nil = không giới hạn.
-func loginIDLimit(l ratelimit.Limiter, p ratelimit.Policy) handlers.LoginLimiter {
+// authLimits dựng các bucket kiểm trong handler / service của một loại tài khoản. l nil = không giới hạn.
+//   - Login: định danh đăng nhập (cần body nên không đặt ở middleware được) được trim + chữ thường rồi băm; trống thì
+//     bỏ qua để service trả 422 như cũ.
+//   - RefreshFamily: family_id (UUID ngẫu nhiên, không dùng thay refresh token được) làm subject luôn.
+func authLimits(l ratelimit.Limiter, p ratelimit.AuthPolicies) handlers.AuthLimits {
 	if l == nil {
-		return nil
+		return handlers.AuthLimits{}
 	}
-	return func(c *echo.Context, identifier string) error {
-		id := strings.ToLower(strings.TrimSpace(identifier))
-		if id == "" {
-			return nil
-		}
-		return checkLimit(c, l, p, ratelimit.HashSubject(id))
+	return handlers.AuthLimits{
+		Login: func(c *echo.Context, identifier string) error {
+			id := strings.ToLower(strings.TrimSpace(identifier))
+			if id == "" {
+				return nil
+			}
+			return checkLimit(c, l, p.LoginID, ratelimit.HashSubject(id))
+		},
+		RefreshFamily: func(c *echo.Context, familyID string) error {
+			return checkLimit(c, l, p.RefreshFamily, familyID)
+		},
 	}
 }
 
 // byClientIP: subject là IP client do clientIPExtractor chọn (chỉ tin X-Forwarded-For từ TRUSTED_PROXIES); IPv6 theo /64.
 func byClientIP(c *echo.Context) (string, error) {
 	return ratelimit.IPKey(c.RealIP()), nil
-}
-
-// byRefreshCookie: subject là refresh token (cookie name) đã băm. Không có cookie thì bỏ bucket: handler trả 401 ngay
-// mà không đụng DB, còn bucket IP vẫn chặn vòng lặp.
-func byRefreshCookie(name string) func(*echo.Context) (string, error) {
-	return func(c *echo.Context) (string, error) {
-		ck, err := c.Cookie(name)
-		if err != nil || ck.Value == "" {
-			return "", nil
-		}
-		return ratelimit.HashSubject(ck.Value), nil
-	}
 }
 
 // checkLimit kiểm một bucket rồi gắn header. Kho đếm lỗi: policy FailOpen thì ghi log và cho qua, còn lại 503 (không
