@@ -1269,7 +1269,7 @@ const docTemplate = `{
         },
         "/admin/auth/login": {
             "post": {
-                "description": "Trả access token (Bearer, EdDSA) trong access_token, đặt cookie admin_refresh (HttpOnly, SameSite=Strict, Path=/api/admin/auth) giữ refresh token để gọi POST /admin/auth/refresh, và cookie admin_signed_in=1 cho admin UI. Sai email hay sai mật khẩu đều báo cùng một lỗi. staff.must_change_password = true thì phải đổi mật khẩu trước khi dùng chức năng khác.",
+                "description": "Trả access token (Bearer, EdDSA) trong access_token, đặt cookie admin_refresh (HttpOnly, SameSite=Strict, Path=/api/admin/auth) giữ refresh token để gọi POST /admin/auth/refresh, và cookie admin_signed_in=1 cho admin UI. Sai email hay sai mật khẩu đều báo cùng một lỗi. staff.must_change_password = true thì phải đổi mật khẩu trước khi dùng chức năng khác. Rate limit theo IP (login_ip_staff, 20 lần / phút, dồn tối đa 10) và theo email (login_id_staff, 10 lần / phút, dồn tối đa 5), tính cả lần đúng; response mang X-RateLimit-Limit / -Remaining / -Reset của bucket chặt nhất.",
                 "consumes": [
                     "application/json"
                 ],
@@ -1317,13 +1317,13 @@ const docTemplate = `{
                         }
                     },
                     "429": {
-                        "description": "Sai quá 5 lần trong 15 phút (theo email + IP); header Retry-After là số giây phải chờ",
+                        "description": "Vượt rate limit (theo IP hoặc email), hoặc sai quá 5 lần trong 15 phút (theo email + IP); header Retry-After là số giây phải chờ",
                         "schema": {
                             "$ref": "#/definitions/apperr.Response"
                         }
                     },
                     "503": {
-                        "description": "Không kiểm tra được giới hạn đăng nhập (Redis)",
+                        "description": "Không kiểm tra được rate limit / giới hạn đăng nhập (Redis)",
                         "schema": {
                             "$ref": "#/definitions/apperr.Response"
                         }
@@ -1362,7 +1362,7 @@ const docTemplate = `{
         },
         "/admin/auth/refresh": {
             "post": {
-                "description": "Đọc refresh token từ cookie admin_refresh (không có body), xoay vòng: trả access token mới và cookie refresh mới; token cũ dùng một lần. Trình lại token vừa bị request khác xoay trong 10 giây (vd. hai tab cùng refresh) → 409 refresh_superseded, giữ cookie, thử lại. Quá 10 giây là reuse: thu hồi cả chuỗi phiên và ghi nhật ký auth.token_reuse. Origin (nếu có) phải thuộc APP_ALLOWED_ORIGINS và header X-Requested-With: psms bắt buộc (chống CSRF). Thiếu / sai / hết hạn / đã thu hồi → 401 và xóa cookie.",
+                "description": "Đọc refresh token từ cookie admin_refresh (không có body), xoay vòng: trả access token mới và cookie refresh mới; token cũ dùng một lần. Trình lại token vừa bị request khác xoay trong 10 giây (vd. hai tab cùng refresh) → 409 refresh_superseded, giữ cookie, thử lại. Quá 10 giây là reuse: thu hồi cả chuỗi phiên và ghi nhật ký auth.token_reuse. Origin (nếu có) phải thuộc APP_ALLOWED_ORIGINS và header X-Requested-With: psms bắt buộc (chống CSRF). Thiếu / sai / hết hạn / đã thu hồi → 401 và xóa cookie. Rate limit theo phiên đăng nhập (số lần xoay của cả family refresh token: 10 lần / phút, dồn tối đa 5) và theo IP (300 lần / phút, dồn tối đa 100); bị 429 thì token không bị xoay, cookie giữ nguyên. Redis lỗi thì bỏ qua rate limit (không đăng xuất người dùng).",
                 "produces": [
                     "application/json"
                 ],
@@ -1400,6 +1400,12 @@ const docTemplate = `{
                     },
                     "409": {
                         "description": "Token vừa được request khác xoay trong 10 giây (error.code = refresh_superseded): phiên còn, cookie giữ nguyên, thử lại",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "429": {
+                        "description": "Vượt rate limit theo phiên đăng nhập hoặc theo IP; header Retry-After là số giây phải chờ, phiên và cookie vẫn còn",
                         "schema": {
                             "$ref": "#/definitions/apperr.Response"
                         }
@@ -4347,7 +4353,7 @@ const docTemplate = `{
         },
         "/auth/login": {
             "post": {
-                "description": "Trả access token (Bearer, EdDSA) trong access_token và đặt cookie citizen_refresh (HttpOnly, SameSite=Strict, Path=/api/auth) giữ refresh token để gọi POST /auth/refresh. Sai CCCD hay sai mật khẩu đều báo cùng một lỗi.",
+                "description": "Trả access token (Bearer, EdDSA) trong access_token và đặt cookie citizen_refresh (HttpOnly, SameSite=Strict, Path=/api/auth) giữ refresh token để gọi POST /auth/refresh. Sai CCCD hay sai mật khẩu đều báo cùng một lỗi. Rate limit theo IP (login_ip_citizen, 20 lần / phút, dồn tối đa 10) và theo số CCCD (login_id_citizen, 10 lần / phút, dồn tối đa 5), tính cả lần đúng; response mang X-RateLimit-Limit / -Remaining / -Reset của bucket chặt nhất.",
                 "consumes": [
                     "application/json"
                 ],
@@ -4395,13 +4401,13 @@ const docTemplate = `{
                         }
                     },
                     "429": {
-                        "description": "Sai quá 5 lần trong 15 phút (theo số CCCD + IP); header Retry-After là số giây phải chờ",
+                        "description": "Vượt rate limit (theo IP hoặc số CCCD), hoặc sai quá 5 lần trong 15 phút (theo số CCCD + IP); header Retry-After là số giây phải chờ",
                         "schema": {
                             "$ref": "#/definitions/apperr.Response"
                         }
                     },
                     "503": {
-                        "description": "Không kiểm tra được giới hạn đăng nhập (Redis)",
+                        "description": "Không kiểm tra được rate limit / giới hạn đăng nhập (Redis)",
                         "schema": {
                             "$ref": "#/definitions/apperr.Response"
                         }
@@ -4440,7 +4446,7 @@ const docTemplate = `{
         },
         "/auth/refresh": {
             "post": {
-                "description": "Đọc refresh token từ cookie citizen_refresh (không có body), xoay vòng: trả access token mới và cookie refresh mới; token cũ dùng một lần. Trình lại token vừa bị request khác xoay trong 10 giây (vd. hai tab cùng refresh) → 409 refresh_superseded, giữ cookie, thử lại. Quá 10 giây là reuse: thu hồi cả chuỗi phiên và ghi nhật ký auth.token_reuse. Origin (nếu có) phải thuộc APP_ALLOWED_ORIGINS và header X-Requested-With: psms bắt buộc (chống CSRF). Thiếu / sai / hết hạn / đã thu hồi → 401 và xóa cookie.",
+                "description": "Đọc refresh token từ cookie citizen_refresh (không có body), xoay vòng: trả access token mới và cookie refresh mới; token cũ dùng một lần. Trình lại token vừa bị request khác xoay trong 10 giây (vd. hai tab cùng refresh) → 409 refresh_superseded, giữ cookie, thử lại. Quá 10 giây là reuse: thu hồi cả chuỗi phiên và ghi nhật ký auth.token_reuse. Origin (nếu có) phải thuộc APP_ALLOWED_ORIGINS và header X-Requested-With: psms bắt buộc (chống CSRF). Thiếu / sai / hết hạn / đã thu hồi → 401 và xóa cookie. Rate limit theo phiên đăng nhập (số lần xoay của cả family refresh token: 10 lần / phút, dồn tối đa 5) và theo IP (300 lần / phút, dồn tối đa 100); bị 429 thì token không bị xoay, cookie giữ nguyên. Redis lỗi thì bỏ qua rate limit (không đăng xuất người dùng).",
                 "produces": [
                     "application/json"
                 ],
@@ -4482,6 +4488,12 @@ const docTemplate = `{
                             "$ref": "#/definitions/apperr.Response"
                         }
                     },
+                    "429": {
+                        "description": "Vượt rate limit theo phiên đăng nhập hoặc theo IP; header Retry-After là số giây phải chờ, phiên và cookie vẫn còn",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
                     "503": {
                         "description": "Lỗi hạ tầng tạm thời",
                         "schema": {
@@ -4493,7 +4505,7 @@ const docTemplate = `{
         },
         "/auth/register": {
             "post": {
-                "description": "Tên đăng nhập là số CCCD 12 chữ số (không nhận CMND 9 số). Mật khẩu 8–72 byte.",
+                "description": "Tên đăng nhập là số CCCD 12 chữ số (không nhận CMND 9 số). Mật khẩu 8–72 byte. Rate limit theo IP (bucket register_ip, 10 lần / giờ, dồn tối đa 3); response mang X-RateLimit-Limit / -Remaining / -Reset.",
                 "consumes": [
                     "application/json"
                 ],
@@ -4536,6 +4548,18 @@ const docTemplate = `{
                     },
                     "422": {
                         "description": "Dữ liệu không hợp lệ (fields theo từng trường)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "429": {
+                        "description": "Vượt rate limit đăng ký theo IP; header Retry-After là số giây phải chờ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "503": {
+                        "description": "Không kiểm tra được rate limit (Redis)",
                         "schema": {
                             "$ref": "#/definitions/apperr.Response"
                         }

@@ -5,6 +5,7 @@ Tài liệu tham chiếu cho API của hệ thống: quy ước chung (lỗi, ph
 ## Mục lục
 
 - [Quy ước API](#quy-ước-api)
+- [Rate limit route xác thực](#rate-limit-route-xác-thực)
 - [Dùng CSV với Excel (export / import)](#dùng-csv-với-excel-export--import)
 
 ## Quy ước API
@@ -16,7 +17,7 @@ Tài liệu tham chiếu cho API của hệ thống: quy ước chung (lỗi, ph
   - Đăng xuất (`POST /api/auth/logout`, `POST /api/admin/auth/logout`) luôn trả 204 kể cả khi token thiếu / sai (không còn 401; lỗi từng bước chỉ ghi log server), trừ khi thiếu header `X-Requested-With: psms` hoặc `Origin` ngoài `APP_ALLOWED_ORIGINS` (mặc định: origin của `APP_BASE_URL`) → 403. Thu hồi vẫn chạy hết dù client ngắt kết nối giữa chừng. Thu hồi chuỗi phiên của refresh token đang gửi, chặn access token (Bearer) nếu hợp lệ, rồi xóa cookie refresh, dấu hiệu `admin_signed_in` và cookie legacy.
   - Đổi / cấp lại mật khẩu, khóa, mở khóa, xóa tài khoản thu hồi mọi phiên của tài khoản (access token cũ bị từ chối, refresh token bị thu hồi). Sau khi super admin khóa, refresh trả 401 vì các dòng refresh đã bị thu hồi; đăng nhập lại mới báo `account_locked`. Mốc thu hồi `pwv` (micro giây) lưu Redis ở key `auth:revoked-acct:<typ>:<id>` với TTL = `ACCESS_TOKEN_TTL`, dành cho bên kiểm token không đọc DB (gateway); bản thân API kiểm `pwv` và trạng thái tài khoản trong DB ở mỗi request.
 - Mã lỗi cần client xử lý riêng: 403 `account_locked` (tài khoản bị super admin khóa; cả hai site tự đăng xuất và báo lý do ở trang đăng nhập); 409 `stale_update` (khóa lạc quan ở mọi `PUT` có `updated_at`: `updated_at` đã cũ, tải lại bản mới rồi mới sửa, không bỏ chỉnh sửa như khi gặp lỗi khác) khác 409 `conflict` (vi phạm luật nghiệp vụ, vd. còn hồ sơ chưa trả kết quả, trùng dữ liệu). Client hủy request giữa chừng → 499 không body, log mức INFO (không phải sự cố server).
-- Giới hạn đăng nhập sai đếm theo tên đăng nhập + IP client. Sau Next mọi request đến API từ IP của Next, nên khi deploy đặt `TRUSTED_PROXIES` (IP server Next) và cho proxy ngoài cùng (nginx / LB) ghi IP thật vào `X-Forwarded-For`; không thì ai biết email cán bộ cũng khóa được tài khoản đó 15 phút. Chặn flood theo IP để ở proxy (vd. nginx `limit_req`) — xem "Ngoài DB" trong [docs/database-erd.md](database-erd.md).
+- Giới hạn đăng nhập sai đếm theo tên đăng nhập + IP client. Sau Next mọi request đến API từ IP của Next, nên khi deploy đặt `TRUSTED_PROXIES` (IP server Next) và cho proxy ngoài cùng (nginx / LB) ghi IP thật vào `X-Forwarded-For`; không thì ai biết email cán bộ cũng khóa được tài khoản đó 15 phút. Chặn flood theo IP có rate limit riêng, xem [mục Rate limit](#rate-limit-route-xác-thực).
 - Giới hạn request (áp cho mọi request): body tối đa 1MB và phải gửi xong trong 30s, vượt thì 413 `payload_too_large` / 408 `request_timeout`; route nhận tệp gắn thêm `server.UploadLimits` để nâng lên 10 tệp × `MAX_UPLOAD_MB` + 1MB, tối đa 10 phút. Giới hạn kiểm khi handler đọc body (`Bind`...): route không dùng body thì bỏ qua phần body, không đọc vào bộ nhớ.
 
 - Nhật ký hoạt động (chỉ super_admin):
@@ -83,6 +84,7 @@ Tài liệu tham chiếu cho API của hệ thống: quy ước chung (lỗi, ph
   - Tệp pdf / jpg / png (sniff nội dung), ≤ `MAX_UPLOAD_MB` / tệp (quá → 413), ≤ 10 tệp; tên tệp được làm sạch.
   - 201 `{id, code, status, status_name, submitted_at}`; mã `HS-YYYYMMDD-NNNNNN` (ngày giờ Việt Nam, số từ sequence). Trong một transaction: tạo hồ sơ + tài liệu + lịch sử `submit` + thông báo `received`, tự giao cho cán bộ phụ trách dịch vụ đang xử lý ít hồ sơ chưa trả nhất (hòa → id nhỏ hơn), không có thì trưởng phòng, không có nữa thì chưa giao. Transaction có hạn 15s (chờ khóa quá lâu → 503, tệp đã lưu bị xóa). Sau commit gửi email xác nhận tới email tài khoản nếu bật `email_notifications` (lỗi chỉ log). Ghi log `application.submit` (không có CCCD / dữ liệu form). Chi tiết: D38–D42 trong [docs/database-erd.md](database-erd.md).
   - Header `Idempotency-Key` (tùy chọn, UUID; sai định dạng → 400): lưu trong DB, duy nhất theo công dân. Gửi lại cùng key → 201 trả hồ sơ đã tạo kèm `Idempotent-Replayed: true`; hồ sơ của key đó đã bị xóa mềm → 409. Kiểm trước khi đọc body (D60).
+- Rate limit route xác thực: xem [mục riêng](#rate-limit-route-xác-thực).
 - Giới hạn upload theo công dân (Redis, áp cho nộp hồ sơ và nộp bổ sung): 1 request chạy cùng lúc, 10 request / 10 phút; vượt → 429 kèm `Retry-After`, Redis lỗi → 503 (không bỏ qua giới hạn). Mọi request upload đều bị đếm, kể cả request bị 422 / 413 và request gửi lại cùng key (D61).
 - `GET /api/upload-limits` (công khai): `{max_file_bytes, max_files, allowed_types}`; frontend dùng thay cho giá trị cứng.
 - Tải tài liệu (công dân và cán bộ) trả `Cache-Control: private, no-store`.
@@ -94,6 +96,25 @@ Tài liệu tham chiếu cho API của hệ thống: quy ước chung (lỗi, ph
 - Danh mục công khai (không cần đăng nhập): `GET /api/service-categories` (chỉ nhóm có dịch vụ đang nhận, `{data:[{id, name, description}]}`), `GET /api/services?page&size&q&category_id` (dịch vụ đang nhận, xếp theo tên), `GET /api/services/:id` (chỉ trường đang bật, kèm `updated_at` để gửi lại làm `service_version` khi nộp hồ sơ; dịch vụ tắt / đã xóa → 404). Tìm `q` (cả ở admin) không phân biệt hoa thường và không cần dấu nhờ extension `unaccent` (migration 000008): user DB khi deploy cần quyền tạo extension (unaccent là trusted extension từ PostgreSQL 13).
 - Body JSON sai UTF-8 → 400; ký tự NUL trong ô văn bản → 422 cho ô đó (cả `full_name`, `permanent_address`, `address`, `email` có NUL / UTF-8 sai: đăng ký, admin tạo / sửa công dân, sửa hồ sơ cá nhân dùng chung một validator; trước đây trả 500).
 - Ghi log (cho dev): sau khi một thao tác thay đổi dữ liệu thành công, service gọi `ActivityLogService.Log(ctx, services.ActivityEntry{...})`. Ghi theo kiểu best-effort (lỗi ghi log không làm hỏng thao tác chính); người thực hiện và IP client lấy từ context của request. Mã hành động và nhãn tiếng Việt khai báo trong `backend/internal/models/activity_log_actions.go`.
+
+## Rate limit route xác thực
+
+GCRA trên Redis (`go-redis/redis_rate`), đếm chung giữa mọi instance API. Mỗi request đi qua một hoặc hai bucket; bị chặn thì không bị tính.
+
+| Bucket | Route | Đếm theo | Giới hạn (`standard`) | Redis lỗi |
+|---|---|---|---|---|
+| `login_ip_citizen` / `login_ip_staff` | `POST /api/auth/login`, `POST /api/admin/auth/login` | IP client | 20 / phút, dồn tối đa 10 | 503 |
+| `login_id_citizen` / `login_id_staff` | như trên (sau khi đọc body) | sha256 của số CCCD / email đã trim + chữ thường | 10 / phút, dồn tối đa 5 | 503 |
+| `register_ip` | `POST /api/auth/register` | IP client | 10 / giờ, dồn tối đa 3 | 503 |
+| `refresh_family_citizen` / `refresh_family_staff` | `POST /api/auth/refresh`, `POST /api/admin/auth/refresh` | `family_id` của refresh token (một lần đăng nhập, gồm mọi token xoay từ đó); chỉ tính lần xoay thật, kiểm trong transaction ngay trước khi xoay: token rác / thu hồi / reuse / hết hạn và 409 `refresh_superseded` không tính | 10 / phút, dồn tối đa 5 | cho qua + log WARN |
+| `refresh_ip_citizen` / `refresh_ip_staff` | như trên | IP client | 300 / phút, dồn tối đa 100 | cho qua + log WARN |
+
+- Login tính cả lần đúng. Bucket định danh chặn nhiều IP dồn vào một tài khoản; `LoginThrottle` (sai 5 lần / 15 phút theo tài khoản + IP → 429) vẫn giữ nguyên, chạy sau rate limit.
+- Đánh đổi đã chấp nhận: ai biết số CCCD / email của người khác và gửi liên tục ≥ 10 lần / phút (một IP là đủ) thì chính chủ cũng nhận 429 khi đăng nhập trong lúc đó. GCRA tự hồi (mỗi 6 giây một lượt, không khóa cứng) nên hết bị dội là đăng nhập lại được ngay.
+- Response của các route trên mang `X-RateLimit-Limit` (sức chứa bucket = số request dồn được), `X-RateLimit-Remaining` (số request còn gửi ngay được) và `X-RateLimit-Reset` (số giây tới khi bucket đầy lại). Qua nhiều bucket thì header là của bucket chặt nhất. Vượt → 429 `too_many_requests` kèm `Retry-After` (giây).
+- Login / register fail-closed (Redis lỗi → 503 `service_unavailable`). Refresh fail-open: refresh token đã là credential (256 bit ngẫu nhiên), còn chặn nhầm thì frontend đăng xuất người dùng; bucket refresh chỉ để chặn vòng lặp dội DB. Token đổi sau mỗi lần refresh nên bucket đếm theo family: vòng lặp refresh thành công (frontend lỗi) bị 429 ở lần thứ 6 liên tiếp; 429 không xoay token, không xóa cookie. Bucket này kiểm sau các bước thu hồi phiên (reuse, tài khoản bị khóa / đổi mật khẩu) nên rate limit không che chúng; 409 không tính vì tự hết sau 10 giây (thành reuse), token rác chỉ bị bucket IP chặn. Mỗi lần kiểm có hạn 200ms.
+- IP client: IPv6 đếm theo dải /64. `X-Forwarded-For` chỉ được đọc khi kết nối đến từ `TRUSTED_PROXIES` (xem README, mục "Rate limit và IP client").
+- `RATE_LIMIT_PROFILE=relaxed` nhân mọi giới hạn ×100 cho dev / e2e; đặt `relaxed` cùng `COOKIE_SECURE=true` thì API ghi WARN lúc khởi động. Key trong Redis là `rate:rl:<bucket>:<subject>`, tự hết hạn; `make rl-reset` xóa hết. Key không chứa CCCD, email hay refresh token ở dạng gốc (bucket refresh dùng `family_id`, UUID ngẫu nhiên không dùng thay token được), nhưng sha256 không muối của số CCCD 12 chữ số dò ngược được bằng vét cạn, nên Redis phải được bảo vệ như DB (không mở ra ngoài).
 
 ## Dùng CSV với Excel (export / import)
 

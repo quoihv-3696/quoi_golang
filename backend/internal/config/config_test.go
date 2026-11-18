@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/awesome-academy/quoi_golang/backend/internal/config"
+	"github.com/awesome-academy/quoi_golang/backend/internal/ratelimit"
 )
 
 // setRequiredEnv đặt các biến bắt buộc để test tập trung vào phần cấu hình đang kiểm.
@@ -22,6 +23,9 @@ func setRequiredEnv(t *testing.T) {
 	t.Setenv("JWT_PRIVATE_KEY", testJWTPrivateKey)
 	t.Setenv("JWT_SECRET", "")
 	t.Setenv("REDIS_URL", "redis://from-env:6379/0")
+	// COOKIE_SECURE mặc định true đòi TRUSTED_PROXIES; test kiểm riêng trường hợp trống tự đặt lại.
+	t.Setenv("TRUSTED_PROXIES", "10.0.0.5")
+	t.Setenv("RATE_LIMIT_PROFILE", "")
 }
 
 // testJWTPrivateKey là base64 của seed 32 byte toàn số 7: chỉ để test, không dùng được ở đâu khác.
@@ -138,16 +142,16 @@ func TestLoad_RequiresRedisURL(t *testing.T) {
 func TestLoad_ServerSettings(t *testing.T) {
 	setRequiredEnv(t)
 	missing := filepath.Join(t.TempDir(), "missing.env")
-	for _, k := range []string{"PORT", "SMTP_ADDR", "MAIL_FROM", "STORAGE_DIR", "MAX_UPLOAD_MB", "COOKIE_SECURE", "ADMIN_COOKIE_SECURE", "SEED_DEMO", "TRUSTED_PROXIES"} {
+	for _, k := range []string{"PORT", "SMTP_ADDR", "MAIL_FROM", "STORAGE_DIR", "MAX_UPLOAD_MB", "COOKIE_SECURE", "ADMIN_COOKIE_SECURE", "SEED_DEMO"} {
 		t.Setenv(k, "")
 	}
 	cfg, err := config.Load(missing)
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Quên đặt COOKIE_SECURE khi deploy thì cookie vẫn chỉ gửi qua HTTPS; không đặt proxy tin cậy thì dùng IP kết nối.
+	// Quên đặt COOKIE_SECURE khi deploy thì cookie vẫn chỉ gửi qua HTTPS; rate limit mặc định profile standard.
 	if cfg.Port != "8080" || cfg.SMTPAddr != "localhost:1025" || cfg.StorageDir != "./storage" || cfg.MaxUploadMB != 10 ||
-		!cfg.CookieSecure || len(cfg.TrustedProxies) != 0 ||
+		!cfg.CookieSecure || cfg.RateLimitProfile != ratelimit.ProfileStandard ||
 		!strings.Contains(cfg.MailFrom, "no-reply@dvc.local") {
 		t.Errorf("mặc định sai: %+v", cfg)
 	}

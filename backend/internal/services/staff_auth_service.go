@@ -97,9 +97,9 @@ func (s *StaffAuthService) Logout(ctx context.Context, accessToken, refreshToken
 		"Cán bộ đăng xuất"))
 }
 
-// Refresh đổi refresh token lấy cặp token mới (xem RefreshSessionService.Rotate).
-func (s *StaffAuthService) Refresh(ctx context.Context, refreshToken string) (*Session, error) {
-	return s.sessions.Rotate(ctx, auth.TokenStaff, refreshToken)
+// Refresh đổi refresh token lấy cặp token mới (xem RefreshSessionService.Rotate); gate là rate limit theo family.
+func (s *StaffAuthService) Refresh(ctx context.Context, refreshToken string, gate RefreshGate) (*Session, error) {
+	return s.sessions.Rotate(ctx, auth.TokenStaff, refreshToken, gate)
 }
 
 // ChangePassword đổi mật khẩu của cán bộ đang đăng nhập và cấp token mới; mọi token cũ bị thu hồi.

@@ -218,7 +218,7 @@ func TestLogout_RevokesAccessAndRefreshTokens(t *testing.T) {
 	if revoked, err := f.bl.IsRevoked(ctx, res.Claims.ID); err != nil || !revoked {
 		t.Errorf("sau đăng xuất jti phải nằm trong blacklist: revoked=%v err=%v", revoked, err)
 	}
-	_, err = f.svc.Refresh(ctx, res.RefreshToken)
+	_, err = f.svc.Refresh(ctx, res.RefreshToken, nil)
 	wantAppErr(t, err, 401)
 	var logouts int64
 	f.db.Model(&models.ActivityLog{}).Where("action = ? AND actor_id = ?", models.ActionAuthLogout, res.Citizen.ID).Count(&logouts)

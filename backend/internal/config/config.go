@@ -14,6 +14,7 @@ import (
 	"github.com/joho/godotenv"
 
 	"github.com/awesome-academy/quoi_golang/backend/internal/auth"
+	"github.com/awesome-academy/quoi_golang/backend/internal/ratelimit"
 )
 
 const (
@@ -51,8 +52,11 @@ type Config struct {
 	// CookieSecure bật cờ Secure cho cookie đăng nhập (admin_token, citizen_token). Không đặt thì bật: quên cấu hình khi
 	// deploy không được làm lộ cookie qua HTTP; chạy local bằng http thì đặt COOKIE_SECURE=false.
 	CookieSecure bool
-	// TrustedProxies là dải IP proxy được tin header X-Forwarded-For (vd. server Next). Rỗng = dùng IP kết nối trực tiếp.
+	// TrustedProxies là dải IP proxy được tin header X-Forwarded-For (vd. server Next). Rỗng = dùng IP kết nối trực tiếp;
+	// bắt buộc khi CookieSecure (xem checkTrustedProxies).
 	TrustedProxies []*net.IPNet
+	// RateLimitProfile (RATE_LIMIT_PROFILE) chọn bộ giới hạn của route xác thực: standard hoặc relaxed (dev / e2e).
+	RateLimitProfile ratelimit.Profile
 	// SeedDemo bật dữ liệu demo (tài khoản dùng chung mật khẩu mẫu). Mặc định tắt, chỉ bật ở dev / demo.
 	SeedDemo bool
 }
@@ -87,6 +91,13 @@ func Load(envFile string) (Config, error) {
 		return Config{}, err
 	}
 	trustedProxies, err := getIPNets("TRUSTED_PROXIES")
+	if err != nil {
+		return Config{}, err
+	}
+	if err := checkTrustedProxies(cookieSecure, trustedProxies); err != nil {
+		return Config{}, err
+	}
+	rateLimitProfile, err := loadRateLimitProfile(cookieSecure)
 	if err != nil {
 		return Config{}, err
 	}
@@ -137,6 +148,7 @@ func Load(envFile string) (Config, error) {
 		DefaultUserPassword: os.Getenv("DEFAULT_USER_PASSWORD"),
 		CookieSecure:        cookieSecure,
 		TrustedProxies:      trustedProxies,
+		RateLimitProfile:    rateLimitProfile,
 		SeedDemo:            seedDemo,
 	}, nil
 }

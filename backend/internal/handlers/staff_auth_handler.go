@@ -14,18 +14,20 @@ import (
 type StaffAuthHandler struct {
 	svc     *services.StaffAuthService
 	cookies authCookies
+	limits  AuthLimits
 }
 
 // NewStaffAuthHandler: cookieSecure bật cờ Secure cho cookie phiên (admin_token, admin_refresh, admin_signed_in) khi chạy
-// sau HTTPS (COOKIE_SECURE).
-func NewStaffAuthHandler(svc *services.StaffAuthService, cookieSecure bool) *StaffAuthHandler {
-	return &StaffAuthHandler{svc: svc, cookies: staffCookies(cookieSecure)}
+// sau HTTPS (COOKIE_SECURE); limits là các bucket rate limit theo email và theo family refresh token (trường nil = không
+// giới hạn).
+func NewStaffAuthHandler(svc *services.StaffAuthService, cookieSecure bool, limits AuthLimits) *StaffAuthHandler {
+	return &StaffAuthHandler{svc: svc, cookies: staffCookies(cookieSecure), limits: limits}
 }
 
 // Login godoc
 //
 //	@Summary		Cán bộ đăng nhập bằng email
-//	@Description	Trả access token (Bearer, EdDSA) trong access_token, đặt cookie admin_refresh (HttpOnly, SameSite=Strict, Path=/api/admin/auth) giữ refresh token để gọi POST /admin/auth/refresh, và cookie admin_signed_in=1 cho admin UI. Sai email hay sai mật khẩu đều báo cùng một lỗi. staff.must_change_password = true thì phải đổi mật khẩu trước khi dùng chức năng khác.
+//	@Description	Trả access token (Bearer, EdDSA) trong access_token, đặt cookie admin_refresh (HttpOnly, SameSite=Strict, Path=/api/admin/auth) giữ refresh token để gọi POST /admin/auth/refresh, và cookie admin_signed_in=1 cho admin UI. Sai email hay sai mật khẩu đều báo cùng một lỗi. staff.must_change_password = true thì phải đổi mật khẩu trước khi dùng chức năng khác. Rate limit theo IP (login_ip_staff, 20 lần / phút, dồn tối đa 10) và theo email (login_id_staff, 10 lần / phút, dồn tối đa 5), tính cả lần đúng; response mang X-RateLimit-Limit / -Remaining / -Reset của bucket chặt nhất.
 //	@Tags			Admin Auth
 //	@Accept			json
 //	@Produce		json
@@ -34,12 +36,15 @@ func NewStaffAuthHandler(svc *services.StaffAuthService, cookieSecure bool) *Sta
 //	@Failure		401		{object}	apperr.Response	"Email hoặc mật khẩu không đúng"
 //	@Failure		403		{object}	apperr.Response	"Tài khoản đã bị khóa (error.code = account_locked)"
 //	@Failure		422		{object}	apperr.Response	"Thiếu email hoặc mật khẩu"
-//	@Failure		429		{object}	apperr.Response	"Sai quá 5 lần trong 15 phút (theo email + IP); header Retry-After là số giây phải chờ"
-//	@Failure		503		{object}	apperr.Response	"Không kiểm tra được giới hạn đăng nhập (Redis)"
+//	@Failure		429		{object}	apperr.Response	"Vượt rate limit (theo IP hoặc email), hoặc sai quá 5 lần trong 15 phút (theo email + IP); header Retry-After là số giây phải chờ"
+//	@Failure		503		{object}	apperr.Response	"Không kiểm tra được rate limit / giới hạn đăng nhập (Redis)"
 //	@Router			/admin/auth/login [post]
 func (h *StaffAuthHandler) Login(c *echo.Context) error {
 	var req dto.LoginStaffRequest
 	if err := c.Bind(&req); err != nil {
+		return err
+	}
+	if err := h.limits.Login.check(c, req.Email); err != nil {
 		return err
 	}
 	res, err := h.svc.Login(c.Request().Context(), req, c.RealIP())
