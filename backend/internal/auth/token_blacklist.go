@@ -2,10 +2,11 @@ package auth
 
 import (
 	"context"
-	"fmt"
 	"time"
 
 	"github.com/redis/go-redis/v9"
+
+	"github.com/awesome-academy/quoi_golang/events/authcontract"
 )
 
 // TokenBlacklist giữ jti của token đã đăng xuất cho tới khi token tự hết hạn.
@@ -13,8 +14,6 @@ type TokenBlacklist interface {
 	Revoke(ctx context.Context, jti string, expiresAt time.Time) error
 	IsRevoked(ctx context.Context, jti string) (bool, error)
 }
-
-const revokedKeyPrefix = "auth:revoked:"
 
 type RedisBlacklist struct {
 	client *redis.Client
@@ -32,11 +31,11 @@ func (b *RedisBlacklist) Revoke(ctx context.Context, jti string, expiresAt time.
 	if ttl <= 0 {
 		return nil
 	}
-	return b.client.Set(ctx, revokedKeyPrefix+jti, 1, ttl).Err()
+	return b.client.Set(ctx, authcontract.RevokedTokenKey(jti), 1, ttl).Err()
 }
 
 func (b *RedisBlacklist) IsRevoked(ctx context.Context, jti string) (bool, error) {
-	n, err := b.client.Exists(ctx, revokedKeyPrefix+jti).Result()
+	n, err := b.client.Exists(ctx, authcontract.RevokedTokenKey(jti)).Result()
 	if err != nil {
 		return false, err
 	}
@@ -51,12 +50,8 @@ type AccountCutoffStore interface {
 
 var _ AccountCutoffStore = (*RedisBlacklist)(nil)
 
-const accountCutoffKeyPrefix = "auth:revoked-acct:"
-
 // AccountCutoffKey là key Redis giữ mốc thu hồi của một tài khoản (giá trị = mốc, micro giây Unix).
-func AccountCutoffKey(typ TokenType, id uint) string {
-	return fmt.Sprintf("%s%s:%d", accountCutoffKeyPrefix, typ, id)
-}
+func AccountCutoffKey(typ TokenType, id uint) string { return authcontract.RevokedAccountKey(typ, id) }
 
 // setCutoffMax ghi mốc chỉ khi key chưa có hoặc mốc đang lưu nhỏ hơn mốc mới, và luôn đặt lại TTL khi ghi. Một script
 // Lua nên atomic: hai lần thu hồi đồng thời (đổi mật khẩu + khóa) không thể để mốc cũ ghi đè mốc mới.

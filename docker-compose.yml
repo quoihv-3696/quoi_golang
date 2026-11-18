@@ -9,7 +9,7 @@ services:
       - "127.0.0.1:5434:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./docker/init-test-db.sql:/docker-entrypoint-initdb.d/init-test-db.sql:ro
+      - ./docker/init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U public_service -d public_service"]
       interval: 2s
@@ -40,5 +40,24 @@ services:
       timeout: 3s
       retries: 20
 
+  # Broker event giữa API và notification-service. Không dùng guest: guest chỉ đăng nhập được từ loopback trong container,
+  # qua cổng Docker bị từ chối. UI quản trị: http://localhost:15673 (psms / psms).
+  rabbitmq:
+    image: rabbitmq:4-management
+    environment:
+      RABBITMQ_DEFAULT_USER: psms
+      RABBITMQ_DEFAULT_PASS: psms
+    ports:
+      - "127.0.0.1:5673:5672"
+      - "127.0.0.1:15673:15672"
+    volumes:
+      - rabbitmqdata:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
 volumes:
   pgdata:
+  rabbitmqdata:

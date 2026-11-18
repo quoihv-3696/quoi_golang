@@ -9,6 +9,28 @@ permissions:
   contents: read
 
 jobs:
+  # Kiểm chung cho mọi module Go trong go.work (không cần Postgres / Redis / RabbitMQ).
+  workspace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Lịch sử đầy đủ: check-migration-versions.sh so migration với nhánh đích.
+          fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.work
+          cache-dependency-path: "**/go.sum"
+      - name: Migration versions (không trùng, không lùi số, không sửa file đã merge)
+        # Tên nhánh đích qua env, không chèn thẳng ${{ }} vào lệnh shell.
+        env:
+          BASE_REF: ${{ github.base_ref || 'master' }}
+        run: scripts/check-migration-versions.sh "origin/$BASE_REF"
+      - name: Each module builds on its own (GOWORK=off bắt require / replace lệch)
+        run: for m in backend events notification-service; do (cd "$m" && GOWORK=off go build ./...); done
+      - name: Lint (gofmt, vet, staticcheck, errcheck...)
+        run: make lint
+
   backend:
     runs-on: ubuntu-latest
     services:
@@ -41,10 +63,8 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
-          go-version-file: backend/go.mod
-          cache-dependency-path: backend/go.sum
-      - name: Lint (gofmt, vet, staticcheck, errcheck...)
-        run: make lint
+          go-version-file: go.work
+          cache-dependency-path: "**/go.sum"
       - name: Swagger is up to date
         run: |
           make swag
@@ -55,6 +75,50 @@ jobs:
         # -timeout như GO_TEST_TIMEOUT trong Makefile: internal/server mất ~8 phút trên runner, runner chậm vượt hạn mặc
         # định 10 phút thì package fail vì timeout dù không test nào sai.
         run: go test -race -count=1 -cover -timeout 20m ./cmd/... ./internal/...
+
+  notification-service:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: public_service
+          POSTGRES_PASSWORD: public_service
+          POSTGRES_DB: notification_service_test
+        ports:
+          - 5434:5432
+        options: >-
+          --health-cmd "pg_isready -U public_service -d notification_service_test"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 20
+      rabbitmq:
+        image: rabbitmq:4-management
+        env:
+          RABBITMQ_DEFAULT_USER: psms
+          RABBITMQ_DEFAULT_PASS: psms
+        ports:
+          - 5673:5672
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 30
+    env:
+      TEST_DATABASE_URL: postgres://public_service:public_service@localhost:5434/notification_service_test?sslmode=disable
+      TEST_RABBITMQ_URL: amqp://psms:psms@localhost:5673/
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.work
+          cache-dependency-path: "**/go.sum"
+      - name: Test events
+        working-directory: events
+        run: go test -race -count=1 -cover ./...
+      - name: Test notification-service (Postgres + RabbitMQ thật)
+        working-directory: notification-service
+        run: go test -race -count=1 -cover ./...
 
   frontend:
     runs-on: ubuntu-latest
