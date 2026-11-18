@@ -5,19 +5,24 @@ import (
 	"crypto/ed25519"
 	"crypto/rand"
 	"encoding/hex"
-	"errors"
 	"strconv"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
+
+	"github.com/awesome-academy/quoi_golang/events/authcontract"
 )
 
-// TokenType tách token công dân và token cán bộ: hai bảng đánh id riêng nên công dân #5 khác cán bộ #5 (ERD D3).
-type TokenType string
+// TokenType, Claims và cách ký / kiểm access token định nghĩa một lần ở events/authcontract (gateway WebSocket kiểm cùng
+// một hợp đồng); các alias dưới giữ tên cũ cho code backend.
+type (
+	TokenType = authcontract.TokenType
+	Claims    = authcontract.Claims
+)
 
 const (
-	TokenCitizen TokenType = "citizen"
-	TokenStaff   TokenType = "staff"
+	TokenCitizen = authcontract.TokenCitizen
+	TokenStaff   = authcontract.TokenStaff
 )
 
 // AdminCookie là cookie HttpOnly giữ token cán bộ cho trình duyệt (admin UI); Swagger vẫn dùng header Bearer.
@@ -41,40 +46,10 @@ const (
 )
 
 // ErrInvalidToken gom mọi lý do token không dùng được (sai chữ ký, hết hạn, thiếu trường...): client chỉ cần biết 401.
-var ErrInvalidToken = errors.New("token không hợp lệ")
+var ErrInvalidToken = authcontract.ErrInvalidToken
 
-// Claims là nội dung token: sub (id tài khoản), typ (loại tài khoản), jti (id token để đăng xuất), iat, exp và pwv.
-type Claims struct {
-	jwt.RegisteredClaims
-	Type TokenType `json:"typ"`
-	// PasswordVersion (pwv) là mốc đổi mật khẩu của tài khoản lúc ký token (micro giây Unix, 0 = chưa đổi lần nào).
-	PasswordVersion int64 `json:"pwv,omitempty"`
-}
-
-// AccountID là id tài khoản trong sub.
-func (c *Claims) AccountID() (uint, error) {
-	id, err := strconv.ParseUint(c.Subject, 10, 64)
-	if err != nil || id == 0 {
-		return 0, ErrInvalidToken
-	}
-	return uint(id), nil
-}
-
-// RevokedByPasswordChange cho biết token đã bị thu hồi vì mật khẩu đổi sau lúc ký: pwv khác mốc đổi mật khẩu hiện tại
-// changedAt (nil = chưa đổi). So bằng nhau chứ không so iat: đăng nhập đọc hash cũ rồi bcrypt ~50ms mới ký, lần đổi
-// mật khẩu xen vào giữa thì token ký sau lần đổi vẫn mang mốc cũ nên vẫn bị thu hồi.
-func (c *Claims) RevokedByPasswordChange(changedAt *time.Time) bool {
-	return c.PasswordVersion != PasswordVersion(changedAt)
-}
-
-// PasswordVersion là mốc đổi mật khẩu ghi vào token. Nơi lưu mốc phải cắt về micro giây (độ chính xác của timestamptz)
-// để giá trị đọc lại từ DB khớp đúng giá trị đã ký.
-func PasswordVersion(changedAt *time.Time) int64 {
-	if changedAt == nil {
-		return 0
-	}
-	return changedAt.UnixMicro()
-}
+// PasswordVersion là mốc đổi mật khẩu ghi vào token (xem authcontract.PasswordVersion).
+func PasswordVersion(changedAt *time.Time) int64 { return authcontract.PasswordVersion(changedAt) }
 
 // JWT ký access token bằng Ed25519 (EdDSA): chỉ API giữ khóa riêng, bên kiểm (gateway) chỉ cần khóa công khai
 // nên không tự ký được token.
@@ -117,29 +92,16 @@ func (j *JWT) Sign(accountID uint, typ TokenType, passwordChangedAt *time.Time) 
 		Type:            typ,
 		PasswordVersion: PasswordVersion(passwordChangedAt),
 	}
-	token, err := jwt.NewWithClaims(jwt.SigningMethodEdDSA, claims).SignedString(j.priv)
+	token, err := authcontract.Sign(j.priv, claims)
 	if err != nil {
 		return "", nil, err
 	}
 	return token, claims, nil
 }
 
-// Parse kiểm chữ ký (chỉ nhận EdDSA: chặn "alg: none", token HS256 cũ và đổi thuật toán), hạn dùng và các trường bắt buộc.
+// Parse kiểm chữ ký (chỉ nhận EdDSA), hạn dùng và các trường bắt buộc theo authcontract.Parse.
 func (j *JWT) Parse(token string) (*Claims, error) {
-	claims := &Claims{}
-	_, err := jwt.ParseWithClaims(token, claims, func(*jwt.Token) (any, error) { return j.pub, nil },
-		jwt.WithValidMethods([]string{jwt.SigningMethodEdDSA.Alg()}),
-		jwt.WithExpirationRequired(),
-		// Base64 chặt: ký tự cuối của chữ ký có bit thừa, giải mã lỏng thì một token có nhiều cách viết vẫn hợp lệ.
-		jwt.WithStrictDecoding(),
-	)
-	if err != nil || claims.ID == "" || (claims.Type != TokenCitizen && claims.Type != TokenStaff) {
-		return nil, ErrInvalidToken
-	}
-	if _, err := claims.AccountID(); err != nil {
-		return nil, err
-	}
-	return claims, nil
+	return authcontract.Parse(j.pub, token)
 }
 
 func randomID() (string, error) {

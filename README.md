@@ -9,9 +9,14 @@ Mục lục: [Kiến trúc](#kiến-trúc) · [Chạy local](#chạy-local-dư�
 | Thư mục | Nội dung |
 |---|---|
 | `backend/` | API Go (Echo, GORM, PostgreSQL, Redis): `cmd/api`, `internal/`, migration SQL trong `backend/migrations/`, Swagger sinh ra trong `backend/docs/` |
+| `notification-service/` | Service Go thứ hai (Echo, pgx, RabbitMQ): nhận event từ API để gửi email và đẩy realtime (đang dựng dần). DB riêng `notification_service`, migration trong `notification-service/migrations/`, cổng 8081 |
+| `events/` | Module Go dùng chung: envelope event, exchange `psms.events`, routing key; package `events/authcontract` là hợp đồng access token (claims, EdDSA, key Redis thu hồi, ký / kiểm) |
 | `frontend/` | Site công dân và trang quản trị `/admin` bằng Next.js (shadcn/ui); trình duyệt chỉ gọi `/api/*` của Next, Next chuyển tiếp sang API Go |
 | `docs/` | Tài liệu thiết kế và hướng dẫn (bảng dưới) |
 | `docker/` | Script khởi tạo cho docker-compose |
+| `scripts/` | Script cho CI (kiểm số migration) |
+
+Ba module Go nằm chung `go.work` ở gốc repo (`backend`, `events`, `notification-service`), nên `go build` / `go test` trong từng thư mục tự dùng code `events` ngay bên cạnh. `backend/go.mod` và `notification-service/go.mod` vẫn khai báo `require` + `replace github.com/awesome-academy/quoi_golang/events => ../events` vì `go mod tidy` bỏ qua `go.work`; CI build từng module với `GOWORK=off` để bắt `require` / `replace` lệch. Lệnh `make test` / `vet` / `lint` lặp qua cả 3 module (`./...` không vượt ranh giới module).
 
 | Tài liệu | Nội dung |
 |---|---|
@@ -30,11 +35,22 @@ Yêu cầu: Go 1.27, Docker, Node.js 22, pnpm. Mọi lệnh `make` chạy từ t
 ```bash
 cp backend/.env.example backend/.env   # đặt SUPER_ADMIN_PASSWORD (>= 12 ký tự) và DEFAULT_USER_PASSWORD; SEED_DEMO=true để có dữ liệu demo
 make keygen                            # in JWT_PRIVATE_KEY= (bắt buộc) và JWT_PUBLIC_KEY=; dán dòng JWT_PRIVATE_KEY= vào backend/.env
-make up                                # postgres, redis, mailpit (chờ healthy)
+make up                                # postgres, redis, mailpit, rabbitmq (chờ healthy)
+make db-create                         # tạo DB test + DB notification_service (chạy lại được; volume mới thì đã tự tạo)
 make run                               # migrate + seed, rồi chạy API ở cổng PORT (mặc định 8080); để chạy nguyên terminal này
 ```
 
 `DEFAULT_USER_PASSWORD` phải hợp lệ (>= 8 ký tự, không còn là giá trị mẫu `change-me`), nếu không import tài khoản bằng CSV trả 503. Đổi `PORT` thì đặt `API_ORIGIN` trong `frontend/.env.local` trùng cổng đó (vd. `PORT=18080` thì `API_ORIGIN=http://localhost:18080`), nếu không frontend gọi nhầm cổng 8080.
+
+notification-service (chưa bắt buộc cho luồng hiện tại; chạy ở terminal riêng):
+
+```bash
+cp notification-service/.env.example notification-service/.env
+make run-notification                  # migrate DB notification_service rồi chạy ở cổng 8081; Ctrl+C dừng êm (< 15s)
+curl localhost:8081/health             # {"status":"ok","db":"ok","rabbitmq":"ok"}
+```
+
+RabbitMQ tắt thì service vẫn chạy và tự nối lại; `/health` trả 200 `"status":"degraded","rabbitmq":"down"`. Mất DB thì 503.
 
 Mở terminal thứ hai cho frontend:
 
@@ -51,6 +67,8 @@ pnpm dev                     # http://localhost:3000
 | http://localhost:3000/admin/login | Đăng nhập cán bộ / quản trị |
 | http://localhost:8080/docs | Swagger UI (spec: `/docs/swagger.json`, health: `/api/health`) |
 | http://localhost:8025 | Mailpit: xem email thông báo gửi cho công dân |
+| http://localhost:15673 | RabbitMQ UI (`psms` / `psms`): exchange, queue, kết nối |
+| http://localhost:8081/health | Health của notification-service |
 
 Cổng dịch vụ docker (127.0.0.1):
 
@@ -59,18 +77,22 @@ Cổng dịch vụ docker (127.0.0.1):
 | PostgreSQL | 5434 |
 | Redis | 6381 |
 | Mailpit SMTP / giao diện web | 1025 / 8025 |
+| RabbitMQ AMQP / giao diện web | 5673 / 15673 |
 
 Các lệnh `make` khác:
 
 ```bash
-make test              # go test -race (cần postgres, redis và DB public_service_test, xem mục Test)
+make test              # go test -race cả 3 module (cần make up && make db-create, xem mục Test)
 make cover             # như make test, kèm coverage từng package
-make lint              # golangci-lint
+make lint              # golangci-lint cả 3 module
 make swag              # sinh lại Swagger từ annotation trên handler
 make gen-api           # sinh lại frontend/src/lib/api-types.ts từ Swagger (chạy sau make swag)
 make keygen            # sinh cặp khóa Ed25519 ký access token (in JWT_PRIVATE_KEY= và JWT_PUBLIC_KEY=)
 make rl-reset          # xóa bộ đếm rate limit (key rate:rl:*) trong Redis của docker-compose
-make migrate-new NAME=add_xxx   # tạo cặp file migration mới trong backend/migrations
+make migrate-new NAME=add_xxx   # tạo cặp file migration mới trong backend/migrations (SERVICE=notification: notification-service/migrations)
+make migrate-goto V=12          # rollback có chủ đích về version 12 (cần DATABASE_URL; xem Số migration và rollback)
+make run-notification  # chạy notification-service (cổng 8081)
+make db-create         # tạo DB phụ cho volume postgres cũ (chạy lại được)
 make mock              # mock API (Prism) từ backend/docs/swagger.json ở cổng 4010 (cần Node.js)
 make erd               # sinh lại ảnh ERD từ khối Mermaid (cần Node.js)
 make down              # dừng dịch vụ (giữ dữ liệu)
@@ -108,6 +130,16 @@ Backend đọc `backend/.env` (mẫu: `backend/.env.example`); frontend đọc `
 
 Biến `E2E_BASE` của `make e2e` ghi ở mục [Test](#test).
 
+notification-service đọc `notification-service/.env` (mẫu: `notification-service/.env.example`):
+
+| Biến | Bắt buộc | Mặc định / ví dụ | Ý nghĩa |
+|---|---|---|---|
+| `PORT` | Không | `8081` | Cổng HTTP (`/health`) |
+| `DATABASE_URL` | Có | `postgres://…@localhost:5434/notification_service?sslmode=disable` | DB riêng của service (không dùng DB của API); thiếu hoặc không kết nối được thì dừng |
+| `RABBITMQ_URL` | Có | `amqp://psms:psms@localhost:5673/` | RabbitMQ; sai cú pháp thì dừng lúc khởi động, broker tắt thì service vẫn chạy và tự nối lại |
+| `TEST_DATABASE_URL` | Chỉ khi chạy test | `postgres://…@localhost:5434/notification_service_test?sslmode=disable` | DB test của service |
+| `TEST_RABBITMQ_URL` | Chỉ khi chạy test | `amqp://psms:psms@localhost:5673/` | RabbitMQ cho test (mỗi test dùng exchange / queue tên riêng) |
+
 ## Tài khoản demo theo role
 
 Chỉ có khi `SEED_DEMO=true`. Mật khẩu chung `password123`, chỉ dùng cho dev. Cán bộ đăng nhập bằng email ở `/admin/login`, công dân bằng CCCD ở `/login`.
@@ -131,23 +163,19 @@ Seed demo chỉ chạy khi DB chưa có phòng ban nào (kể cả đã xóa m�
 ## Test
 
 ```bash
-make up                # test cần postgres và redis
-make test              # go test -race -count=1 toàn bộ backend
+make up && make db-create   # test cần postgres, redis, rabbitmq và các DB test
+make test              # go test -race -count=1 cả backend, events, notification-service
 make cover             # như make test, kèm coverage từng package
-make lint              # gofmt + go vet + staticcheck... theo backend/.golangci.yml
+make lint              # gofmt + go vet + staticcheck... theo .golangci.yml ở gốc repo (cả 3 module)
 
 cd frontend
 pnpm format:check && pnpm lint && pnpm typecheck
 API_ORIGIN=http://localhost:8080 pnpm build   # CI chạy thêm bước build
 ```
 
-`make test` cần database `public_service_test`. Container postgres tạo DB này lúc khởi tạo volume mới (`docker/init-test-db.sql`). Volume tạo từ trước khi có script đó thì không có DB này và test sẽ lỗi kết nối; tạo tay, không mất dữ liệu đang có:
+`make test` cần các database `public_service_test` và `notification_service_test`. Container postgres tạo chúng lúc khởi tạo volume mới (`docker/init-databases.sql`). Volume tạo từ trước thì chạy `make db-create`: chỉ tạo DB còn thiếu, không đụng dữ liệu đang có. (Không cần `docker compose down -v` cho việc này: lệnh đó xóa vĩnh viễn toàn bộ dữ liệu postgres, redis và rabbitmq.)
 
-```bash
-docker compose exec postgres psql -U public_service -c 'CREATE DATABASE public_service_test OWNER public_service'
-```
-
-(Không cần `docker compose down -v` cho việc này: lệnh đó xóa vĩnh viễn toàn bộ dữ liệu postgres và redis.)
+Test hợp đồng thư viện `notification-service/internal/libcompat` ghi lại hành vi Echo v5 / coder/websocket / amqp091-go / RabbitMQ 4 mà outbox (relay) và gateway WebSocket dựa vào; nâng version thư viện mà test này đỏ thì xem lại thiết kế trước khi sửa test (xem [RabbitMQ](#rabbitmq)).
 
 Coverage (`make cover`): package `services` đạt 90.8%. Package `handlers` có số riêng thấp vì được kiểm qua test API của package `server`, không có test riêng.
 
@@ -190,13 +218,25 @@ hurl --test --variable base=http://localhost:8080 --variable 'cccd="001234567890
 - Vì vậy local để `TRUSTED_PROXIES` trống (API dùng IP kết nối, mọi người chung một bucket theo IP; dùng `RATE_LIMIT_PROFILE=relaxed`). Khi deploy phải có proxy ngoài cùng (nginx / LB) trước Next tự ghi IP thật, vd. nginx `proxy_set_header X-Forwarded-For $remote_addr;` (hoặc `$proxy_add_x_forwarded_for`), rồi đặt `TRUSTED_PROXIES` = IP server Next. API lấy IP gần nhất không thuộc dải tin cậy trong `X-Forwarded-For`, nên IP giả client tự thêm ở đầu header không có tác dụng. `COOKIE_SECURE=true` mà thiếu `TRUSTED_PROXIES` thì API dừng lúc khởi động.
 - API không tự biết proxy ngoài cùng có ghi `X-Forwarded-For` hay không: đặt `TRUSTED_PROXIES` mà thiếu proxy đó thì kẻ gian đổi XFF giả mỗi request là né được mọi giới hạn theo IP (chỉ còn bucket theo CCCD / email). Sau khi deploy phải kiểm một lần: gọi đăng nhập qua địa chỉ công khai với `-H 'X-Forwarded-For: 1.2.3.4'`, rồi xem dòng log request của API: trường `remote_ip` (IP API dùng để đếm) phải là IP thật của máy gọi, không phải `1.2.3.4`.
 
+### Số migration và rollback
+
+- `backend/migrations` và `notification-service/migrations` đánh số riêng (hai DB riêng). Số migration của nhánh chốt lúc rebase lên master trước khi merge: hai nhánh cùng tạo `000014_*` thì nhánh merge sau đổi số.
+- CI chạy `scripts/check-migration-versions.sh` (chạy tay được: `scripts/check-migration-versions.sh origin/master`): fail khi trùng version, khi migration mới có version không lớn hơn version lớn nhất trên master, hoặc khi sửa / xóa / đổi tên file migration đã merge.
+- Rollback có chủ đích: `DATABASE_URL=postgres://... make migrate-goto V=<N-1>` (thêm `SERVICE=notification` cho DB của service) chạy các file `.down.sql` sau version đó. Xem version hiện tại trong bảng `schema_migrations` trước, không "down 1" mù; với migration đã chạy trên DB có dữ liệu thật, ưu tiên viết migration mới tiến lên (vd. drop cột) thay vì chạy down.
+
+### RabbitMQ
+
+- `notification-service` giữ kết nối bằng `internal/rabbit`: tự nối lại (backoff 1s → 30s, có jitter; chỉ về 1s sau một kết nối sống ≥ 10s, nên broker đóng kết nối ngay sau khi nối thì không bị nối lại mỗi giây) và chạy lại hook (khai báo exchange / queue, sau này là consumer) sau mỗi lần nối. Không bật `Config.Recovery` của amqp091-go: tính năng tự phục hồi đó mới có từ v1.12 và còn được sửa lỗi qua từng bản; dùng amqp091-go v1.16.0.
+- Khai báo topology: mỗi queue trên một channel riêng nên một queue có args lệch (broker trả `PRECONDITION_FAILED`, đóng channel) không chặn queue khác; lỗi log ERROR kèm args mong đợi. Queue phải bền hoặc exclusive: RabbitMQ 4 từ chối queue vừa không bền vừa không exclusive và đóng **cả kết nối** (lỗi 541).
+- Publish của amqp091-go chỉ kiểm `ctx` trước khi ghi: broker treo (socket đầy) thì publish nghẽn bỏ qua hạn của `ctx`. Gỡ bằng `Connection.CloseDeadline(...)` (đặt hạn lên socket). Publish `mandatory` tới routing key không có queue: broker vẫn ack, và `basic.return` tới channel `NotifyReturn` trước ack (channel này phải có buffer, nếu không treo cả kết nối).
+
 ### Khi migration bị dirty
 
 Migration lỗi giữa chừng (vd. dữ liệu cũ vi phạm ràng buộc mới) thì `schema_migrations.dirty = true` và app không khởi động cho tới khi xử lý:
 
 1. Đọc lỗi trong log (có tên ràng buộc / index), sửa dữ liệu hoặc sửa file migration chưa merge.
 2. Nếu migration đã chạy dở một phần thì tự hoàn tác phần đó (mỗi file chạy trong 1 transaction nên thường không có).
-3. Đánh dấu version cuối chạy thành công: `DATABASE_URL=postgres://... make migrate-force V=<version>` rồi `make run`.
+3. Đánh dấu version cuối chạy thành công: `DATABASE_URL=postgres://... make migrate-force V=<version>` rồi `make run` (DB của notification-service: thêm `SERVICE=notification`, rồi `make run-notification`).
 
 Ví dụ migration `000004` (SĐT bắt buộc, email/SĐT duy nhất): DB local có công dân thiếu SĐT hoặc trùng email/SĐT thì migration lỗi và dirty. Sửa dữ liệu rồi `make migrate-force V=3` và `make run`; hoặc, nếu bỏ được dữ liệu cũ, tạo lại DB như cảnh báo ở trên.
 
