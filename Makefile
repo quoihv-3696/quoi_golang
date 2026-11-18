@@ -4,6 +4,9 @@ GO_PKGS := ./cmd/... ./internal/...
 SWAG := go run github.com/swaggo/swag/cmd/swag@v1.16.6
 GOLANGCI_LINT := go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
 MIGRATE := go run -tags pgx5 github.com/golang-migrate/migrate/v4/cmd/migrate@v4.20.1
+# Hạn mỗi package test (mặc định go test 10m): test của internal/server (Postgres + Redis thật, -race) mất ~8 phút, máy
+# chậm vượt 10 phút thì cả package fail vì timeout dù không test nào sai. Giữ bằng -timeout trong .github/workflows/ci.yml.
+GO_TEST_TIMEOUT := 20m
 
 .PHONY: up down run test cover vet lint swag gen-api keygen migrate-new migrate-force mock erd e2e rl-reset
 
@@ -18,11 +21,11 @@ run:
 	cd $(BACKEND) && go run ./cmd/api
 
 test:
-	cd $(BACKEND) && go test -race -count=1 $(GO_PKGS)
+	cd $(BACKEND) && go test -race -count=1 -timeout $(GO_TEST_TIMEOUT) $(GO_PKGS)
 
 # Coverage theo package (cần Postgres + Redis của make up). handlers chỉ được kiểm qua test của server nên số riêng của nó thấp.
 cover:
-	cd $(BACKEND) && go test -race -count=1 -cover $(GO_PKGS)
+	cd $(BACKEND) && go test -race -count=1 -cover -timeout $(GO_TEST_TIMEOUT) $(GO_PKGS)
 
 vet:
 	cd $(BACKEND) && go vet $(GO_PKGS)

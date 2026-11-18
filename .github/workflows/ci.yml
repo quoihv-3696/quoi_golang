@@ -52,7 +52,9 @@ jobs:
           test -z "$(git status --porcelain -- backend/docs/)" || { git status --porcelain -- backend/docs/; exit 1; }
       - name: Test
         working-directory: backend
-        run: go test -race -count=1 -cover ./cmd/... ./internal/...
+        # -timeout như GO_TEST_TIMEOUT trong Makefile: internal/server mất ~8 phút trên runner, runner chậm vượt hạn mặc
+        # định 10 phút thì package fail vì timeout dù không test nào sai.
+        run: go test -race -count=1 -cover -timeout 20m ./cmd/... ./internal/...
 
   frontend:
     runs-on: ubuntu-latest
