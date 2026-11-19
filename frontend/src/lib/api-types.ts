@@ -5511,7 +5511,7 @@ export interface paths {
         };
         /**
          * Kiểm tra trạng thái dịch vụ
-         * @description Trả về ok khi API đang chạy và kết nối được PostgreSQL.
+         * @description Trả về ok khi API đang chạy và kết nối được PostgreSQL, kèm độ trễ outbox (tuổi event chờ đẩy sang RabbitMQ lâu nhất).
          */
         get: {
             parameters: {
@@ -7897,6 +7897,13 @@ export interface components {
         "handlers.HealthResponse": {
             /** @example ok */
             database?: string;
+            /**
+             * @description OutboxLagSeconds là tuổi (giây) của event chờ đẩy sang RabbitMQ lâu nhất, 0 khi không còn event chờ. Tăng dần nghĩa
+             *     là relay không đẩy được (RabbitMQ tắt, lỗi lặp lại); API vẫn phục vụ bình thường nên status vẫn ok. Vắng mặt khi
+             *     không đo được (lỗi chỉ ghi log, không làm health 503).
+             * @example 0
+             */
+            outbox_lag_seconds?: number;
             /** @example ok */
             status?: string;
         };

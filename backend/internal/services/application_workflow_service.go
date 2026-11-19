@@ -156,6 +156,9 @@ func (s *ApplicationWorkflowService) perform(ctx context.Context, staff *models.
 		if err := tx.Submissions.CreateNotification(txCtx, &notice); err != nil {
 			return err
 		}
+		if err := addNotificationCreated(txCtx, tx.Outbox, notice, d.ServiceName, d.Code, note); err != nil {
+			return err
+		}
 		res.markReachedCommit()
 		return nil
 	})

@@ -23,6 +23,7 @@ func setRequiredEnv(t *testing.T) {
 	t.Setenv("JWT_PRIVATE_KEY", testJWTPrivateKey)
 	t.Setenv("JWT_SECRET", "")
 	t.Setenv("REDIS_URL", "redis://from-env:6379/0")
+	t.Setenv("RABBITMQ_URL", "amqp://psms:psms@localhost:5673/")
 	// COOKIE_SECURE mặc định true đòi TRUSTED_PROXIES; test kiểm riêng trường hợp trống tự đặt lại.
 	t.Setenv("TRUSTED_PROXIES", "10.0.0.5")
 	t.Setenv("RATE_LIMIT_PROFILE", "")

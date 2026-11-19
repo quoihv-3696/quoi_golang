@@ -7,6 +7,7 @@ Tài liệu tham chiếu cho API của hệ thống: quy ước chung (lỗi, ph
 - [Quy ước API](#quy-ước-api)
 - [Rate limit route xác thực](#rate-limit-route-xác-thực)
 - [Cache danh mục công khai](#cache-danh-mục-công-khai)
+- [Event qua RabbitMQ](#event-qua-rabbitmq)
 - [Dùng CSV với Excel (export / import)](#dùng-csv-với-excel-export--import)
 
 ## Quy ước API
@@ -96,6 +97,8 @@ Tài liệu tham chiếu cho API của hệ thống: quy ước chung (lỗi, ph
 - Frontend công dân: hết phiên giữa chừng thì hiện hộp thoại đăng nhập lại ngay tại chỗ, giữ nguyên form và tệp đã chọn.
 - Danh mục công khai (không cần đăng nhập): `GET /api/service-categories` (chỉ nhóm có dịch vụ đang nhận, `{data:[{id, name, description}]}`), `GET /api/services?page&size&q&category_id` (dịch vụ đang nhận, xếp theo tên), `GET /api/services/:id` (chỉ trường đang bật, kèm `updated_at` để gửi lại làm `service_version` khi nộp hồ sơ; dịch vụ tắt / đã xóa → 404). Tìm `q` (cả ở admin) không phân biệt hoa thường và không cần dấu nhờ extension `unaccent` (migration 000008): user DB khi deploy cần quyền tạo extension (unaccent là trusted extension từ PostgreSQL 13).
 - Body JSON sai UTF-8 → 400; ký tự NUL trong ô văn bản → 422 cho ô đó (cả `full_name`, `permanent_address`, `address`, `email` có NUL / UTF-8 sai: đăng ký, admin tạo / sửa công dân, sửa hồ sơ cá nhân dùng chung một validator; trước đây trả 500).
+- Health: `GET /api/health` → 200 `{status, database, outbox_lag_seconds?}`; không kết nối được PostgreSQL → 503. `outbox_lag_seconds` là tuổi (giây) của event chờ đẩy sang RabbitMQ lâu nhất, 0 khi không còn event chờ; tăng dần nghĩa là relay không đẩy được (RabbitMQ tắt, lỗi lặp lại) nhưng `status` vẫn `ok`. Vắng mặt khi không đo được (lỗi chỉ ghi log, health không 503): hệ thống giám sát nên cảnh báo cả khi thiếu trường này, không chỉ khi giá trị lớn.
+- `X-Request-ID`: giữ nguyên nếu client / proxy gửi chuỗi ≤ 128 ký tự chỉ gồm `[A-Za-z0-9._-]`; ngược lại API bỏ và dùng id tự sinh. Id này vào log, cột `outbox_events.request_id` và envelope event gửi sang service khác.
 - Ghi log (cho dev): sau khi một thao tác thay đổi dữ liệu thành công, service gọi `ActivityLogService.Log(ctx, services.ActivityEntry{...})`. Ghi theo kiểu best-effort (lỗi ghi log không làm hỏng thao tác chính); người thực hiện và IP client lấy từ context của request. Mã hành động và nhãn tiếng Việt khai báo trong `backend/internal/models/activity_log_actions.go`.
 
 ## Rate limit route xác thực
@@ -131,6 +134,41 @@ Cache-aside trên Redis ở service cho 3 endpoint công khai; response mang `X-
 - Invalidation theo version: key là `cache:catalog:v<n>:…`, version ở `cache:catalog:ver`. Sau khi commit, 8 thao tác admin (nhóm, dịch vụ: tạo / sửa / xóa; phòng ban: sửa / xóa) và mỗi lần API khởi động đều `INCR` version, nên lần đọc ngay sau đó lấy bản mới (`MISS`), rồi chạy nền (admin không phải chờ) xóa key của mọi version cũ (SCAN + UNLINK, hạn 1 giây) để rác không dồn trên Redis khi admin sửa liên tục; key sót lại (request đang đọc lúc dọn, lượt dọn hết hạn giữa chừng) được lượt invalidate sau xóa hoặc tự hết hạn. Đọc version trước khi đọc DB, nên request đọc DB cũ chỉ ghi vào key của version cũ. Chi tiết mang `updated_at` làm `service_version` khi nộp hồ sơ, nên không vì cache mà nộp bị 409 `stale_update`.
 - Fail-open: Redis lỗi hoặc quá 100ms thì đọc DB (log WARN). Redis đầy (`noeviction` từ chối `INCR` / `SET` nhưng vẫn nhận `SCAN` / `UNLINK`) thì xóa mọi key `cache:catalog:v*` (cả version đang dùng, hạn 1 giây) trước khi thử `INCR` lại và xóa thêm nếu vẫn bị từ chối, nên lần đọc sau đọc DB thay vì nhận bản cũ (trừ key SCAN chưa kịp quét). Redis hỏng thì admin chờ tối đa khoảng 3 giây. Tăng version lỗi vì lý do khác (Redis treo, mất kết nối) thì thử lại 1 lần rồi log ERROR, bản cũ sống tới hết TTL (chi tiết tối đa 60 giây). Nhiều request cùng trượt một key chỉ đọc DB một lần (singleflight), kể cả khi Redis lỗi; request đang chờ rời đi khi client hủy, request đã bị hủy không mở lượt đọc DB, lượt đọc DB dùng chung có hạn 5 giây.
 - Sửa danh mục thẳng trong DB (psql, không qua API admin) thì bản cũ còn tới hết TTL; khởi động lại API để làm mới ngay.
+
+## Event qua RabbitMQ
+
+API ghi event vào bảng `outbox_events` cùng transaction với thay đổi dữ liệu, relay nền đẩy sang RabbitMQ (cột, retry, janitor: [database-erd.md](database-erd.md#outbox_events--transactional-outbox-migration-000014); code hợp đồng: `events/`). RabbitMQ tắt thì API vẫn chạy, event chờ trong bảng.
+
+- Exchange `psms.events`, kiểu `topic`, bền. Routing key = `type` của event.
+- Message: `DeliveryMode` persistent, `MessageId` = `id` của event, `Type` = type, `Timestamp` = `occurred_at`, `ContentType` `application/json`; publish `mandatory` và chờ publisher confirm. Body là envelope:
+
+| Trường | Ý nghĩa |
+|---|---|
+| `id` | uuid của event; giao at-least-once nên consumer chống trùng theo `id` |
+| `type` | routing key |
+| `version` | phiên bản schema của `payload` |
+| `occurred_at` | thời điểm tạo event (UTC) |
+| `request_id` | `X-Request-ID` của request tạo event; bỏ qua khi rỗng |
+| `payload` | theo từng type |
+
+- Không bảo đảm thứ tự giữa các event.
+- Message bị broker trả lại (không queue nào nhận): type bền (`events.DurableQueues`) bị coi là lỗi và thử lại sau; type chỉ-push được đánh dấu đã publish với `last_error` = `unroutable: push-only`.
+
+Payload v1 (`recipients[].kind` là `citizen` hoặc `staff`):
+
+`notification.created`: công dân có thông báo mới (`note` bỏ khi rỗng).
+
+```json
+{"notification_id":12,"citizen_id":3,"type":"approved","title":"...","body":"...","note":"...",
+ "application":{"id":7,"code":"HS-20261119-000007","service_name":"..."},
+ "recipients":[{"kind":"citizen","id":3}]}
+```
+
+`account.sessions_revoked`: mọi phiên của tài khoản bị thu hồi; `account_type` là `citizen` hoặc `staff`, `cutoff_pwv` (micro giây Unix) trùng mốc ghi lên Redis. Ghi sau commit của thao tác tài khoản, best-effort.
+
+```json
+{"account_type":"staff","account_id":5,"cutoff_pwv":1763520000000000,"recipients":[{"kind":"staff","id":5}]}
+```
 
 ## Dùng CSV với Excel (export / import)
 

@@ -8,7 +8,7 @@ Mục lục: [Kiến trúc](#kiến-trúc) · [Chạy local](#chạy-local-dư�
 
 | Thư mục | Nội dung |
 |---|---|
-| `backend/` | API Go (Echo, GORM, PostgreSQL, Redis): `cmd/api`, `internal/`, migration SQL trong `backend/migrations/`, Swagger sinh ra trong `backend/docs/` |
+| `backend/` | API Go (Echo, GORM, PostgreSQL, Redis; đẩy event sang RabbitMQ qua outbox): `cmd/api`, `internal/`, migration SQL trong `backend/migrations/`, Swagger sinh ra trong `backend/docs/` |
 | `notification-service/` | Service Go thứ hai (Echo, pgx, RabbitMQ): nhận event từ API để gửi email và đẩy realtime (đang dựng dần). DB riêng `notification_service`, migration trong `notification-service/migrations/`, cổng 8081 |
 | `events/` | Module Go dùng chung: envelope event, exchange `psms.events`, routing key; package `events/authcontract` là hợp đồng access token (claims, EdDSA, key Redis thu hồi, ký / kiểm) |
 | `frontend/` | Site công dân và trang quản trị `/admin` bằng Next.js (shadcn/ui); trình duyệt chỉ gọi `/api/*` của Next, Next chuyển tiếp sang API Go |
@@ -109,6 +109,8 @@ Backend đọc `backend/.env` (mẫu: `backend/.env.example`); frontend đọc `
 | `TEST_DATABASE_URL` | Chỉ khi chạy test | `postgres://…@localhost:5434/public_service_test?sslmode=disable` | DB riêng cho `make test` |
 | `REDIS_URL` | Có | `redis://localhost:6381/0` | Redis giữ token đã đăng xuất, giới hạn đăng nhập, rate limit, giới hạn upload và cache danh mục công khai; không kết nối được thì app dừng |
 | `TEST_REDIS_URL` | Chỉ khi chạy test | `redis://localhost:6381/15` | Redis DB riêng cho test |
+| `RABBITMQ_URL` | Có | `amqp://psms:psms@localhost:5673/` | RabbitMQ nhận event từ relay outbox. Thiếu hoặc sai cú pháp thì API dừng lúc khởi động; broker tắt thì API vẫn chạy, event chờ trong bảng `outbox_events` và được gửi khi nối lại. Đã có `backend/.env` từ trước thì thêm biến này sau khi pull |
+| `TEST_RABBITMQ_URL` | Chỉ khi chạy test | `amqp://psms:psms@localhost:5673/` | RabbitMQ cho test của API |
 | `JWT_PRIVATE_KEY` | Có | không có mặc định; sinh bằng `make keygen` | Khóa ký access token (EdDSA / Ed25519), base64 của seed 32 byte. Chạy `make keygen`, dán dòng `JWT_PRIVATE_KEY=` vào `backend/.env`; dòng `JWT_PUBLIC_KEY=` in kèm là khóa công khai cho gateway WebSocket sau này (chưa dùng). Mỗi môi trường một khóa riêng. `JWT_SECRET` (HS256) đã bỏ: còn đặt thì API ghi WARN và bỏ qua. Đổi khóa hoặc nâng từ HS256 làm mọi người phải đăng nhập lại một lần |
 | `ACCESS_TOKEN_TTL` | Không | `15m` | Hạn access token (chỉ đi qua header Bearer; frontend tự refresh bằng cookie refresh token) |
 | `REFRESH_TOKEN_TTL` | Không | `168h` | Hạn mỗi refresh token (cookie `citizen_refresh` / `admin_refresh`), xoay vòng ở mỗi lần refresh |
@@ -229,6 +231,19 @@ hurl --test --variable base=http://localhost:8080 --variable 'cccd="001234567890
 - `notification-service` giữ kết nối bằng `internal/rabbit`: tự nối lại (backoff 1s → 30s, có jitter; chỉ về 1s sau một kết nối sống ≥ 10s, nên broker đóng kết nối ngay sau khi nối thì không bị nối lại mỗi giây) và chạy lại hook (khai báo exchange / queue, sau này là consumer) sau mỗi lần nối. Không bật `Config.Recovery` của amqp091-go: tính năng tự phục hồi đó mới có từ v1.12 và còn được sửa lỗi qua từng bản; dùng amqp091-go v1.16.0.
 - Khai báo topology: mỗi queue trên một channel riêng nên một queue có args lệch (broker trả `PRECONDITION_FAILED`, đóng channel) không chặn queue khác; lỗi log ERROR kèm args mong đợi. Queue phải bền hoặc exclusive: RabbitMQ 4 từ chối queue vừa không bền vừa không exclusive và đóng **cả kết nối** (lỗi 541).
 - Publish của amqp091-go chỉ kiểm `ctx` trước khi ghi: broker treo (socket đầy) thì publish nghẽn bỏ qua hạn của `ctx`. Gỡ bằng `Connection.CloseDeadline(...)` (đặt hạn lên socket). Publish `mandatory` tới routing key không có queue: broker vẫn ack, và `basic.return` tới channel `NotifyReturn` trước ack (channel này phải có buffer, nếu không treo cả kết nối).
+
+### Outbox (event sang RabbitMQ)
+
+- API ghi event vào bảng `outbox_events` cùng transaction với thay đổi dữ liệu; relay nền trong API đẩy sang exchange `psms.events` (định dạng: [docs/api.md](docs/api.md#event-qua-rabbitmq)). RabbitMQ tắt chỉ làm event đến muộn, không mất, không chặn API. Giao at-least-once, consumer chống trùng theo `id`.
+- Theo dõi: `outbox_lag_seconds` trong `GET /api/health` (tuổi event chờ lâu nhất, 0 = không còn; tăng mãi = relay kẹt); relay log WARN `outbox: event chờ publish quá lâu` khi lag > 5 phút. Xem row kẹt:
+
+```sql
+SELECT id, type, attempts, next_attempt_at, last_error, created_at
+FROM outbox_events WHERE published_at IS NULL ORDER BY next_attempt_at LIMIT 20;
+```
+
+- Row đã publish bị xóa sau 7 ngày. Retry không giới hạn (lùi tối đa 5 phút giữa các lần): event của type bền chờ tới khi queue nhận được tạo.
+- Rollback tính năng: revert PR rồi đưa DB về version 13: `DATABASE_URL=postgres://... make migrate-goto V=13` (down 000014 = xóa bảng `outbox_events`, event chưa gửi sẽ mất).
 
 ### Khi migration bị dirty
 

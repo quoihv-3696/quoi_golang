@@ -4569,7 +4569,7 @@ const docTemplate = `{
         },
         "/health": {
             "get": {
-                "description": "Trả về ok khi API đang chạy và kết nối được PostgreSQL.",
+                "description": "Trả về ok khi API đang chạy và kết nối được PostgreSQL, kèm độ trễ outbox (tuổi event chờ đẩy sang RabbitMQ lâu nhất).",
                 "produces": [
                     "application/json"
                 ],
@@ -8150,6 +8150,11 @@ const docTemplate = `{
                 "database": {
                     "type": "string",
                     "example": "ok"
+                },
+                "outbox_lag_seconds": {
+                    "description": "OutboxLagSeconds là tuổi (giây) của event chờ đẩy sang RabbitMQ lâu nhất, 0 khi không còn event chờ. Tăng dần nghĩa\nlà relay không đẩy được (RabbitMQ tắt, lỗi lặp lại); API vẫn phục vụ bình thường nên status vẫn ok. Vắng mặt khi\nkhông đo được (lỗi chỉ ghi log, không làm health 503).",
+                    "type": "integer",
+                    "example": 0
                 },
                 "status": {
                     "type": "string",

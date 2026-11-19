@@ -30,6 +30,8 @@ type Config struct {
 	Port        string
 	DatabaseURL string
 	RedisURL    string
+	// RabbitMQURL (RABBITMQ_URL) là broker relay outbox đẩy event tới.
+	RabbitMQURL string
 	// JWTPrivateKey ký access token Ed25519 (JWT_PRIVATE_KEY); chỉ API giữ khóa riêng.
 	JWTPrivateKey ed25519.PrivateKey
 	// AccessTokenTTL (ACCESS_TOKEN_TTL), RefreshTokenTTL (REFRESH_TOKEN_TTL) và RefreshFamilyMaxAge
@@ -62,7 +64,7 @@ type Config struct {
 }
 
 // Load đọc biến môi trường, ưu tiên giá trị đã có sẵn trong môi trường hơn file envFile.
-// DATABASE_URL, REDIS_URL và JWT_PRIVATE_KEY bắt buộc: thiếu thì trả lỗi để app dừng ngay, không lặng lẽ chạy với giá trị mặc định.
+// DATABASE_URL, REDIS_URL, RABBITMQ_URL và JWT_PRIVATE_KEY bắt buộc: thiếu thì trả lỗi để app dừng ngay, không lặng lẽ chạy với giá trị mặc định.
 func Load(envFile string) (Config, error) {
 	if err := godotenv.Load(envFile); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return Config{}, fmt.Errorf("đọc %s: %w", envFile, err)
@@ -75,6 +77,10 @@ func Load(envFile string) (Config, error) {
 	redisURL := strings.TrimSpace(os.Getenv("REDIS_URL"))
 	if redisURL == "" {
 		return Config{}, errors.New("thiếu REDIS_URL: đặt trong biến môi trường hoặc file .env (giá trị cho máy local xem .env.example)")
+	}
+	rabbitURL, err := loadRabbitMQURL()
+	if err != nil {
+		return Config{}, err
 	}
 	seedDemo, err := getbool("SEED_DEMO")
 	if err != nil {
@@ -133,6 +139,7 @@ func Load(envFile string) (Config, error) {
 		Port:                getenv("PORT", defaultPort),
 		DatabaseURL:         databaseURL,
 		RedisURL:            redisURL,
+		RabbitMQURL:         rabbitURL,
 		JWTPrivateKey:       jwtKey,
 		AccessTokenTTL:      accessTTL,
 		RefreshTokenTTL:     refreshTTL,

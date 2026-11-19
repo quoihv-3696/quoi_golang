@@ -10,6 +10,7 @@ const (
 	actorContextKey requestContextKey = iota
 	clientIPContextKey
 	userAgentContextKey
+	requestIDContextKey
 )
 
 // WithActor gắn tài khoản đang thao tác vào ctx; middleware xác thực gọi qua SetActor.
@@ -43,4 +44,15 @@ func WithUserAgent(ctx context.Context, ua string) context.Context {
 func UserAgent(ctx context.Context) string {
 	ua, _ := ctx.Value(userAgentContextKey).(string)
 	return ua
+}
+
+// WithRequestID gắn request id (X-Request-Id) vào ctx để service ghi vào outbox, nối event với request gốc.
+func WithRequestID(ctx context.Context, id string) context.Context {
+	return context.WithValue(ctx, requestIDContextKey, id)
+}
+
+// RequestID lấy request id; rỗng khi ctx không đi qua middleware của server.
+func RequestID(ctx context.Context) string {
+	id, _ := ctx.Value(requestIDContextKey).(string)
+	return id
 }

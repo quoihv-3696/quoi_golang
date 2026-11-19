@@ -15,6 +15,8 @@ type ApplicationStore struct {
 	Services     *ServiceTypeRepository
 	Applications *ApplicationRepository
 	Submissions  *ApplicationSubmissionRepository
+	// Outbox ghi event cùng transaction với thay đổi của hồ sơ (vd. notification.created).
+	Outbox *OutboxRepository
 }
 
 func NewApplicationStore(db *gorm.DB) *ApplicationStore {
@@ -26,6 +28,7 @@ func NewApplicationStore(db *gorm.DB) *ApplicationStore {
 		Services:     NewServiceTypeRepository(db),
 		Applications: NewApplicationRepository(db),
 		Submissions:  NewApplicationSubmissionRepository(db),
+		Outbox:       NewOutboxRepository(db),
 	}
 }
 

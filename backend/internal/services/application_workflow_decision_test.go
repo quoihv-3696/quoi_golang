@@ -83,8 +83,16 @@ func TestWorkflowApprove_FromReceivedWithEmptyNote(t *testing.T) {
 	if app.Status != models.StatusApproved || app.ResultNote != nil || app.DecidedAt == nil {
 		t.Errorf("sau duyệt: %+v", app)
 	}
-	if h := g.histories(t); h[len(h)-1].Note != nil || *h[len(h)-1].ToStatus != models.StatusApproved {
-		t.Errorf("history = %+v", h[len(h)-1])
+	// Email kết quả gửi bất đồng bộ rồi tự trả hồ sơ (thêm history return_result): chờ xong rồi tìm dòng approve theo action.
+	g.emails.Wait()
+	var approve *models.ApplicationHistory
+	for _, h := range g.histories(t) {
+		if h.Action == models.ActionApprove {
+			approve = &h
+		}
+	}
+	if approve == nil || approve.Note != nil || *approve.ToStatus != models.StatusApproved {
+		t.Errorf("history approve = %+v", approve)
 	}
 	if n := g.notifications(t); n[len(n)-1].Type != models.NotificationApproved {
 		t.Errorf("notification = %+v", n)

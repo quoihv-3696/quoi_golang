@@ -1,6 +1,6 @@
 # Thiết kế cơ sở dữ liệu — Public Service Management System
 
-> v15.6 · 2026-11-18 · PostgreSQL 17 · migration SQL có version (golang-migrate, `backend/migrations`) · 13 bảng
+> v15.7 · 2026-11-19 · PostgreSQL 17 · migration SQL có version (golang-migrate, `backend/migrations`) · 14 bảng
 > v2: tách tài khoản công dân (`citizens`, đăng nhập bằng CCCD) và tài khoản cán bộ (`staff_accounts`, đăng nhập bằng email, do super admin cấp).
 > v3: chốt với mentor — trưởng phòng là tài khoản manager (`departments.leader_id`); luồng xử lý theo chuyển tiếp (forward) + bước trả kết quả.
 > v4: phòng ban xóa mềm (`departments.deleted_at`, migration 000006); mã phòng ban và trưởng phòng chỉ phải duy nhất trong các phòng chưa xóa.
@@ -21,6 +21,7 @@
 > v15.4: email có template HTML + email tạo tài khoản (D66); không đổi bảng / migration.
 > v15.5: issue #43 (bước expand): migration 000013 thêm bảng `refresh_tokens` (refresh token xoay vòng, lưu sha256, không FK tới tài khoản); access token ký EdDSA; thêm action `auth.token_reuse` (D67).
 > v15.6: issue #47 (notification-service): thêm DB riêng `notification_service` với bảng `processed_events` (mục 3, cuối từ điển); không đổi `public_service`, 13 bảng và sơ đồ giữ nguyên.
+> v15.7: issue #48 (transactional outbox): migration 000014 thêm bảng `outbox_events` (mục 3, sau `refresh_tokens`) + 3 index partial; relay trong API đẩy event sang RabbitMQ. Bảng không có FK nên không vẽ trong sơ đồ mục 2 (sơ đồ vẫn 13 bảng).
 
 **Sơ đồ quan hệ:** [Xem trên mermaid.live](https://mermaid.live/view#pako:eNrtWVlv2zgQ_iuEn7aAk9jxZoN0sU8NFgv0QIGiBXZhgKDEkcRGIlWKSus2_e87PGRJ1mGn6KJ9WD8kNsXhMfPNN4e-LGLFYfGULEDfCpZqVmwlwQ-HkmlTgDQVeVBnZ-oLqQxLEsriWNV29CnZLjJW-eHtwosdzHGSD73FrFgOjFeNSG-nB78T6HsRAzW7EryEhhjEPcwJsbLMRcyMUNLLlFrFUFWtULMsToJUaQEzG6Za1WU1da2-FKsqkcr2ekKSOGM6BaKSw739DkcWyJjkOXAS7RrxWBjxGeT0Zas6KoSp5uwwIiUq4veGo2cdyLoBPGSidCPYmUPxBKauZuTjWmu8MfET55cYHJ9mojLehHatRKuCXBCjRpYZOwHlKq5bfTNjWJzB6do7kK_LXCGiiYaqxA3h1FP0L2E0i-8ecYa-NIvNN8s23mVt-ZFpPoU6qYxIekY89Mv-jdWEFItUbazIwTZf_G_7iUQqEByCk9fP29F7pq1nNRJUcCrrIgJN3j7HdZ89e3ZL1pek2tZr4OslMdt6tQImCf5fr9f272ojUyIzO4PxcknuMjsn-RVHnRhw1lymu2OJfvJRaU6R8rLOMZXK7fpFXRmKE2UKtJnqTFoD7iAI4wWygnG7rtWFKEqlzdg-SZ3nVLIC2kcc6cr9oSqhkdAmG4qlIDlqYbsoWA7kgSQQviiTgR69EOiCSYQwZZwjcCsUbrS0hjhiyGHu2w0xVkXraOW0ylFRRjudjSrq6Gq5aIziR65HT5cpCWjU4RO8mMi9uRsrSn9Cb8TIrb5W3VUbKzlZ2sfjdsEhYXVuiDXW2Fk8DXkXQ6yjUnMV3wHvzjWiAJxXlOYzyRliIVeIX8rM-JQ9mjxkOE7sKYxfCVL4yxmHUPx2U5PcfbnG8FJ7hIupM8QaEDB88gB1yWefc8jBNOeqVGLCSLPf11GiOdl_O0Y86qL_gTdWNaI_-GTstrkqLxC1cKpL9mA66QPDBxrPZxVq1YY4QgdkKZ7kwZ-IuhN9KwSDxtvMCNmR_On8BC9A_nAeaN2Yobt4_NzEeAPnOZfWc5j8H9K9zPL0eIRJ9ChbjcNmgI-wus2LEQaN3RzNNryboIU6xvolYOfJj2aAYU79fbRmywR7_csbmZF7q4JkHfcuC5_smapYi9JSefvEbllhfKUIRxcUjYMb3PgAnKxJJlzo2fjIYQPUT6JGn3J_b9xNq8o90fChFho85rH6cHjb2HRotWaYRUVBW3Vw4KgOrIluKz2RlCNMFCCx83g-hahivyP5UCOJG7drlJT7UNCjJ7tEqPCETKnVOeVsN3SqBCyW3r26XZIVsmDhL3Mlgzf1SfR9pWRk0-CCJgJyfpjHIBZlmnlcMjeP6CafScdSDlFRz9k_Bby6heYQZL1oTh3klmOW64J1bNrcBb_OlHlfJgD--nlbafBlx-pLcn5-PhYvA4FIb-FNCyZkznceANfmEE0tZYyaMRGS5VOXeLzP4vH-enP2N35evry9PVutEFKbMS_alzqnmOJEP_MuvjY2_NpEPp7z46ZD0OYTabceECFzQwcgqdMtJOSAQ2Zymu6JO96HsGc2Nw_r5cFoNRI2qK6DHvPeyHHHRoYCBK5K0ourtp5pLxA1GcqsYgJrVlg12GoCBk_eQ-ygjeCvenTb8QzfsZl37ljwmecaTK1l4_32Vvam5M5D3SCN-pFlm1uvEptbz1inu_7e8BWA9Ju8evviBZLoIQL2dm9zzMJnLeQTFN316xpRhLfCAtiAjHf0Dnbtup1iPPXFuGjGNuwHh-jx9s9Rt2-cqCM94cqH7NvL3fd64Y7SLptmwkZ4qAIbLRzuhORNdxCtqaSvNcrcRXv8cdiy6hU-1oeCgQY-kwgsZVwaANc-Ev5OwmEjn-_jRjjvwsVZ74IBd2J8sxwmqizbqmKulBtrfRQ28lv-G2oUiZNGOwPVN8emtk_2Aw2dMRU6Wf0MOKyHkVGUolfwHbhn2yj5JXT4bLM05MKpwOUHdPdktLfjWG3fbbZ9prDcg0siUbO0h67eD9SMVq549QTpvlgGo55K8bdvpNJZUGpV0JHY0Tw3auyp42VL1RbKWPUHjSQSFeHvzglXpzJMAEq_kXQqQOYD-gA-ARosykfVYYHfyY56Oqchseet8vle-_28d7-cMPlhOIsU300FIDZNq67HM0O7U95ns2Vhdrbd8IisCsWUpkEbQcVWGd2XU101u-nCcmMn5qA9FlNLh5Ry367ae8ykew685p53zXvunWhMAm1nNTBKauGZ4KeUd82CoqSDnsMJttCQoExGjboDuX-bdzDqXwOUOYt7b6wOZh33DuRpRtxs19XzKXKVscur39o4o9lHP2eQUySsEPnOm9TnHjem7S6d0lx0amxo-RFI2vP4DJbC5H2T7B505UHhz7qOybFW2RQ5wacSfbya9LOgmGPTtDKDLGkfYLx1MZaGxpS1QJNnojJDcl5MHVHDPUp04LVYkkVhX0AIbt89O3DYNg3S1nbxtO3J2wXdZFYb9WYnY3xou7g4olWdZvgzYXllf_ssL7zDbqeVTP6jVDPw9V_kbyIN) · [Mở bản chỉnh sửa](https://mermaid.live/edit#pako:eNrtWVlv2zgQ_iuEn7aAk9jxZoN0sU8NFgv0QIGiBXZhgKDEkcRGIlWKSus2_e87PGRJ1mGn6KJ9WD8kNsXhMfPNN4e-LGLFYfGULEDfCpZqVmwlwQ-HkmlTgDQVeVBnZ-oLqQxLEsriWNV29CnZLjJW-eHtwosdzHGSD73FrFgOjFeNSG-nB78T6HsRAzW7EryEhhjEPcwJsbLMRcyMUNLLlFrFUFWtULMsToJUaQEzG6Za1WU1da2-FKsqkcr2ekKSOGM6BaKSw739DkcWyJjkOXAS7RrxWBjxGeT0Zas6KoSp5uwwIiUq4veGo2cdyLoBPGSidCPYmUPxBKauZuTjWmu8MfET55cYHJ9mojLehHatRKuCXBCjRpYZOwHlKq5bfTNjWJzB6do7kK_LXCGiiYaqxA3h1FP0L2E0i-8ecYa-NIvNN8s23mVt-ZFpPoU6qYxIekY89Mv-jdWEFItUbazIwTZf_G_7iUQqEByCk9fP29F7pq1nNRJUcCrrIgJN3j7HdZ89e3ZL1pek2tZr4OslMdt6tQImCf5fr9f272ojUyIzO4PxcknuMjsn-RVHnRhw1lymu2OJfvJRaU6R8rLOMZXK7fpFXRmKE2UKtJnqTFoD7iAI4wWygnG7rtWFKEqlzdg-SZ3nVLIC2kcc6cr9oSqhkdAmG4qlIDlqYbsoWA7kgSQQviiTgR69EOiCSYQwZZwjcCsUbrS0hjhiyGHu2w0xVkXraOW0ylFRRjudjSrq6Gq5aIziR65HT5cpCWjU4RO8mMi9uRsrSn9Cb8TIrb5W3VUbKzlZ2sfjdsEhYXVuiDXW2Fk8DXkXQ6yjUnMV3wHvzjWiAJxXlOYzyRliIVeIX8rM-JQ9mjxkOE7sKYxfCVL4yxmHUPx2U5PcfbnG8FJ7hIupM8QaEDB88gB1yWefc8jBNOeqVGLCSLPf11GiOdl_O0Y86qL_gTdWNaI_-GTstrkqLxC1cKpL9mA66QPDBxrPZxVq1YY4QgdkKZ7kwZ-IuhN9KwSDxtvMCNmR_On8BC9A_nAeaN2Yobt4_NzEeAPnOZfWc5j8H9K9zPL0eIRJ9ChbjcNmgI-wus2LEQaN3RzNNryboIU6xvolYOfJj2aAYU79fbRmywR7_csbmZF7q4JkHfcuC5_smapYi9JSefvEbllhfKUIRxcUjYMb3PgAnKxJJlzo2fjIYQPUT6JGn3J_b9xNq8o90fChFho85rH6cHjb2HRotWaYRUVBW3Vw4KgOrIluKz2RlCNMFCCx83g-hahivyP5UCOJG7drlJT7UNCjJ7tEqPCETKnVOeVsN3SqBCyW3r26XZIVsmDhL3Mlgzf1SfR9pWRk0-CCJgJyfpjHIBZlmnlcMjeP6CafScdSDlFRz9k_Bby6heYQZL1oTh3klmOW64J1bNrcBb_OlHlfJgD--nlbafBlx-pLcn5-PhYvA4FIb-FNCyZkznceANfmEE0tZYyaMRGS5VOXeLzP4vH-enP2N35evry9PVutEFKbMS_alzqnmOJEP_MuvjY2_NpEPp7z46ZD0OYTabceECFzQwcgqdMtJOSAQ2Zymu6JO96HsGc2Nw_r5cFoNRI2qK6DHvPeyHHHRoYCBK5K0ourtp5pLxA1GcqsYgJrVlg12GoCBk_eQ-ygjeCvenTb8QzfsZl37ljwmecaTK1l4_32Vvam5M5D3SCN-pFlm1uvEptbz1inu_7e8BWA9Ju8evviBZLoIQL2dm9zzMJnLeQTFN316xpRhLfCAtiAjHf0Dnbtup1iPPXFuGjGNuwHh-jx9s9Rt2-cqCM94cqH7NvL3fd64Y7SLptmwkZ4qAIbLRzuhORNdxCtqaSvNcrcRXv8cdiy6hU-1oeCgQY-kwgsZVwaANc-Ev5OwmEjn-_jRjjvwsVZ74IBd2J8sxwmqizbqmKulBtrfRQ28lv-G2oUiZNGOwPVN8emtk_2Aw2dMRU6Wf0MOKyHkVGUolfwHbhn2yj5JXT4bLM05MKpwOUHdPdktLfjWG3fbbZ9prDcg0siUbO0h67eD9SMVq549QTpvlgGo55K8bdvpNJZUGpV0JHY0Tw3auyp42VL1RbKWPUHjSQSFeHvzglXpzJMAEq_kXQqQOYD-gA-ARosykfVYYHfyY56Oqchseet8vle-_28d7-cMPlhOIsU300FIDZNq67HM0O7U95ns2Vhdrbd8IisCsWUpkEbQcVWGd2XU101u-nCcmMn5qA9FlNLh5Ry367ae8ykew685p53zXvunWhMAm1nNTBKauGZ4KeUd82CoqSDnsMJttCQoExGjboDuX-bdzDqXwOUOYt7b6wOZh33DuRpRtxs19XzKXKVscur39o4o9lHP2eQUySsEPnOm9TnHjem7S6d0lx0amxo-RFI2vP4DJbC5H2T7B505UHhz7qOybFW2RQ5wacSfbya9LOgmGPTtDKDLGkfYLx1MZaGxpS1QJNnojJDcl5MHVHDPUp04LVYkkVhX0AIbt89O3DYNg3S1nbxtO3J2wXdZFYb9WYnY3xou7g4olWdZvgzYXllf_ssL7zDbqeVTP6jVDPw9V_kbyIN) · [Ảnh PNG](./images/database-erd.png)
 
@@ -481,9 +482,35 @@ Raw token chỉ nằm ở cookie `citizen_refresh` / `admin_refresh` của clien
 | created_ip | text | ✓ | IP lúc cấp |
 | user_agent | text | ✓ | User-Agent lúc cấp |
 
+### outbox_events — transactional outbox (migration 000014)
+
+Event ghi **cùng transaction** với thay đổi dữ liệu (rollback thì không có event); relay (`backend/internal/outbox`) đẩy sang exchange `psms.events` rồi đặt `published_at`. Không có FK (không vẽ trong sơ đồ). Định dạng message và payload: [docs/api.md](api.md#event-qua-rabbitmq).
+
+| Cột | Kiểu | Null | Ràng buộc / mô tả |
+|---|---|---|---|
+| id | uuid | | PK, default `gen_random_uuid()`; là `id` của envelope và `MessageId` của message, khóa chống trùng của consumer |
+| aggregate | text | | đối tượng gốc (`notification`, `account`); để tra cứu khi điều tra, relay không đọc |
+| aggregate_id | text | | id của đối tượng gốc (`notification`: id thông báo; `account`: `<citizen\|staff>:<id>`) |
+| type | text | | routing key trên `psms.events` (vd. `notification.created`); tập mở theo phase nên không CHECK |
+| version | int | | default 1; phiên bản schema của payload |
+| payload | jsonb | | payload của event (xem `events/*.go`) |
+| request_id | text | ✓ | `X-Request-ID` của request tạo event; NULL khi sinh ngoài request |
+| created_at | timestamptz | | default now(); thành `occurred_at` của envelope |
+| next_attempt_at | timestamptz | | default now(); relay chỉ lấy row tới hạn |
+| published_at | timestamptz | ✓ | có giá trị = đã publish (broker xác nhận) |
+| attempts | int | | default 0; số lần publish lỗi |
+| last_error | text | ✓ | lý do lần lỗi gần nhất; event chỉ-push bị trả lại ghi `unroutable: push-only` (vẫn đã publish) |
+
+Ghi chú:
+
+- Giao **at-least-once**: crash giữa publish và COMMIT thì event gửi lại, consumer chống trùng theo `id`. **Không bảo đảm thứ tự** giữa các event (lô claim bằng `FOR UPDATE SKIP LOCKED`, nhiều relay chạy song song; row lỗi lùi hạn nên event sau có thể đi trước).
+- Publish lỗi: `attempts + 1`, `next_attempt_at` lùi `min(2^attempts giây, 5 phút)` (attempts tính trước khi tăng: lỗi đầu 1s). **Không giới hạn số lần thử, chủ ý**: event của type bền (`events.DurableQueues`) chưa có queue nhận thì chờ tới khi queue được khai báo, không bỏ event. Báo động bằng `outbox_lag_seconds` ở `/api/health` và log WARN của relay khi event chờ quá 5 phút.
+- Janitor (mỗi giờ) xóa row đã publish quá 7 ngày; payload có thông tin công dân nên không giữ lâu hơn.
+- `notification.created` ghi cùng transaction nộp hồ sơ / quyết định hồ sơ. `account.sessions_revoked` thì ghi **sau** commit của thao tác tài khoản, best-effort (lỗi ghi chỉ log, như bước ghi Redis cùng chỗ), nên event này không bảo đảm có.
+
 ### notification_service.processed_events — DB riêng của notification-service (migration 000001)
 
-Đây là **database khác** `public_service` (tạo bởi `docker/init-databases.sql` / `make db-create`; test dùng `notification_service_test`), migration riêng ở `notification-service/migrations`, không có FK sang bảng nào của API và **không nằm trong sơ đồ ERD ở mục 2** (13 bảng ở trên chỉ của `public_service`). Giao event at-least-once nên consumer claim `(event_id, consumer)` bằng `INSERT ... ON CONFLICT DO NOTHING` trong transaction trước khi làm việc; claim không được = event trùng, bỏ qua.
+Đây là **database khác** `public_service` (tạo bởi `docker/init-databases.sql` / `make db-create`; test dùng `notification_service_test`), migration riêng ở `notification-service/migrations`, không có FK sang bảng nào của API và **không nằm trong sơ đồ ERD ở mục 2** (các bảng ở trên chỉ của `public_service`). Giao event at-least-once nên consumer claim `(event_id, consumer)` bằng `INSERT ... ON CONFLICT DO NOTHING` trong transaction trước khi làm việc; claim không được = event trùng, bỏ qua.
 
 | Cột | Kiểu | Null | Ràng buộc / mô tả |
 |---|---|---|---|
@@ -617,6 +644,7 @@ Ràng buộc đặt sai loại → 422 đúng thuộc tính. Tối đa 20 trư�
 | notifications | (citizen_id, created_at DESC); (citizen_id) WHERE read_at IS NULL | danh sách + đếm chưa đọc |
 | activity_logs | (created_at); (action); (actor_type, actor_id) | lọc log, xóa log cũ |
 | refresh_tokens | UNIQUE(token_hash); `ix_refresh_tokens_family` (family_id); `ix_refresh_tokens_account` (account_type, account_id), không partial | tra token khi refresh; thu hồi cả family khi reuse; thu hồi / dọn mọi phiên của một tài khoản |
+| outbox_events | `ix_outbox_events_due` (next_attempt_at, created_at) WHERE published_at IS NULL; `ix_outbox_events_unpublished_created` (created_at) WHERE published_at IS NULL; `ix_outbox_events_published` (published_at) WHERE published_at IS NOT NULL | relay lấy row tới hạn; đo `outbox_lag_seconds` (min `created_at` đọc đầu index) kể cả khi hàng đợi phình lúc RabbitMQ tắt; janitor xóa row cũ |
 
 ## 6. Quyết định thiết kế
 

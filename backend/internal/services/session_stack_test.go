@@ -24,7 +24,7 @@ func newSessionStack(t *testing.T, db *gorm.DB, bl *auth.RedisBlacklist, activit
 	t.Helper()
 	jwt := testutil.JWT(t, auth.DefaultAccessTTL)
 	tokens := repository.NewRefreshTokenRepository(db)
-	revoker := services.NewAccountSessionRevoker(tokens, bl, jwt.TTL())
+	revoker := services.NewAccountSessionRevoker(tokens, repository.NewOutboxRepository(db), bl, jwt.TTL())
 	sessions, err := services.NewRefreshSessionService(services.RefreshSessionDeps{
 		Tokens: tokens, Citizens: repository.NewCitizenRepository(db), Staff: repository.NewStaffAccountRepository(db),
 		JWT: jwt, Blacklist: bl, Revoker: revoker, Activity: activity,
@@ -38,5 +38,5 @@ func newSessionStack(t *testing.T, db *gorm.DB, bl *auth.RedisBlacklist, activit
 
 // newTestRevoker là AccountSessionRevoker không ghi mốc lên Redis, cho test service quản lý tài khoản không cần Redis.
 func newTestRevoker(db *gorm.DB) *services.AccountSessionRevoker {
-	return services.NewAccountSessionRevoker(repository.NewRefreshTokenRepository(db), nil, auth.DefaultAccessTTL)
+	return services.NewAccountSessionRevoker(repository.NewRefreshTokenRepository(db), repository.NewOutboxRepository(db), nil, auth.DefaultAccessTTL)
 }
