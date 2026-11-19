@@ -18,5 +18,6 @@ func All() []any {
 		&Notification{},
 		&ActivityLog{},
 		&RefreshToken{},
+		&OutboxEvent{},
 	}
 }

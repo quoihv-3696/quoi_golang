@@ -56,9 +56,23 @@ jobs:
           --health-interval 2s
           --health-timeout 3s
           --health-retries 20
+      # Relay outbox (internal/outbox) test với broker thật.
+      rabbitmq:
+        image: rabbitmq:4-management
+        env:
+          RABBITMQ_DEFAULT_USER: psms
+          RABBITMQ_DEFAULT_PASS: psms
+        ports:
+          - 5673:5672
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 30
     env:
       TEST_DATABASE_URL: postgres://public_service:public_service@localhost:5434/public_service_test?sslmode=disable
       TEST_REDIS_URL: redis://localhost:6381/15
+      TEST_RABBITMQ_URL: amqp://psms:psms@localhost:5673/
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7

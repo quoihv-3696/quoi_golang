@@ -16,16 +16,17 @@ import (
 // kiểm lại tài khoản, nên lỗi ở đây chỉ được ghi log chứ không làm hỏng thao tác đã commit.
 type AccountSessionRevoker struct {
 	tokens *repository.RefreshTokenRepository
+	outbox *repository.OutboxRepository
 	// cutoffs nil = chưa có bên kiểm token nào đọc Redis (test, chạy không gateway): bỏ qua bước ghi mốc.
 	cutoffs   auth.AccountCutoffStore
 	cutoffTTL time.Duration
 	now       func() time.Time
 }
 
-// NewAccountSessionRevoker: cutoffTTL là thời hạn access token (ACCESS_TOKEN_TTL): token cũ hơn đã tự hết hạn nên mốc
+// NewAccountSessionRevoker: outbox nhận event account.sessions_revoked; cutoffTTL là thời hạn access token (ACCESS_TOKEN_TTL): token cũ hơn đã tự hết hạn nên mốc
 // không cần sống lâu hơn.
-func NewAccountSessionRevoker(tokens *repository.RefreshTokenRepository, cutoffs auth.AccountCutoffStore, cutoffTTL time.Duration) *AccountSessionRevoker {
-	return &AccountSessionRevoker{tokens: tokens, cutoffs: cutoffs, cutoffTTL: cutoffTTL, now: time.Now}
+func NewAccountSessionRevoker(tokens *repository.RefreshTokenRepository, outbox *repository.OutboxRepository, cutoffs auth.AccountCutoffStore, cutoffTTL time.Duration) *AccountSessionRevoker {
+	return &AccountSessionRevoker{tokens: tokens, outbox: outbox, cutoffs: cutoffs, cutoffTTL: cutoffTTL, now: time.Now}
 }
 
 // RevokeAll thu hồi mọi refresh token của tài khoản và ghi mốc cutoff (micro giây Unix) lên Redis: token có pwv nhỏ hơn
@@ -39,11 +40,15 @@ func (r *AccountSessionRevoker) RevokeAll(ctx context.Context, typ auth.TokenTyp
 	if err := r.tokens.RevokeAccount(ctx, models.ActorType(typ), id, r.now()); err != nil {
 		slog.ErrorContext(ctx, "thu hồi refresh token của tài khoản thất bại", "account_type", string(typ), "account_id", id, "error", err)
 	}
-	if r.cutoffs == nil {
-		return
+	if r.cutoffs != nil {
+		if err := r.cutoffs.SetAccountCutoff(ctx, typ, id, cutoff, r.cutoffTTL); err != nil {
+			slog.ErrorContext(ctx, "ghi mốc thu hồi lên Redis thất bại", "account_type", string(typ), "account_id", id, "error", err)
+		}
 	}
-	if err := r.cutoffs.SetAccountCutoff(ctx, typ, id, cutoff, r.cutoffTTL); err != nil {
-		slog.ErrorContext(ctx, "ghi mốc thu hồi lên Redis thất bại", "account_type", string(typ), "account_id", id, "error", err)
+	// Event cho notification-service đẩy phiên bị thu hồi tới client; luôn ghi dù không có Redis. Best-effort như các
+	// bước trên: thao tác đã commit, lỗi chỉ ghi log.
+	if err := addSessionsRevoked(ctx, r.outbox, typ, id, cutoff); err != nil {
+		slog.ErrorContext(ctx, "ghi event thu hồi phiên vào outbox thất bại", "account_type", string(typ), "account_id", id, "error", err)
 	}
 }
 

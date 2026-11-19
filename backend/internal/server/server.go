@@ -76,6 +76,7 @@ func New(deps Deps) *echo.Echo {
 		NoGroupAutoRegister404Routes: true,
 	})
 	e.Use(
+		sanitizeRequestID,
 		middleware.RequestID(),
 		clientIPContext,
 		requestLogger(),
@@ -114,7 +115,7 @@ func newSessionServices(deps Deps, activity *services.ActivityLogService) sessio
 	if deps.JWT != nil { // test dựng server chỉ để thử route không cần đăng nhập thì không có JWT
 		accessTTL = deps.JWT.TTL()
 	}
-	revoker := services.NewAccountSessionRevoker(tokens, cutoffs, accessTTL)
+	revoker := services.NewAccountSessionRevoker(tokens, repository.NewOutboxRepository(deps.DB), cutoffs, accessTTL)
 	refreshTTL, familyAge := deps.RefreshTokenTTL, deps.RefreshFamilyMaxAge
 	if refreshTTL <= 0 {
 		refreshTTL = auth.DefaultRefreshTTL
@@ -150,12 +151,14 @@ func clientIPExtractor(trusted []*net.IPNet) echo.IPExtractor {
 	return echo.ExtractIPFromXFFHeader(opts...)
 }
 
-// clientIPContext gắn IP client (chọn bởi clientIPExtractor) vào request context để service ghi activity log
+// clientIPContext gắn IP client (chọn bởi clientIPExtractor), User-Agent và request id vào request context để service ghi activity log
 // không phải nhận IP qua tham số.
 func clientIPContext(next echo.HandlerFunc) echo.HandlerFunc {
 	return func(c *echo.Context) error {
 		r := c.Request()
-		ctx := auth.WithUserAgent(auth.WithClientIP(r.Context(), c.RealIP()), r.UserAgent())
+		// middleware.RequestID() chạy trước, luôn đặt id (của client nếu hợp lệ, xem sanitizeRequestID) lên response header.
+		reqID := c.Response().Header().Get(echo.HeaderXRequestID)
+		ctx := auth.WithRequestID(auth.WithUserAgent(auth.WithClientIP(r.Context(), c.RealIP()), r.UserAgent()), reqID)
 		c.SetRequest(r.WithContext(ctx))
 		return next(c)
 	}

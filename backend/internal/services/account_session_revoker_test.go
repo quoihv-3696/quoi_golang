@@ -23,7 +23,7 @@ func TestAccountSessionRevoker_RedisDownStillRevokesAndLogsError(t *testing.T) {
 	citizen, _ := loginCitizen(t, f)
 	down := redis.NewClient(&redis.Options{Addr: "127.0.0.1:1", DialTimeout: 200 * time.Millisecond, MaxRetries: -1})
 	t.Cleanup(func() { _ = down.Close() })
-	revoker := services.NewAccountSessionRevoker(repository.NewRefreshTokenRepository(f.db), auth.NewRedisBlacklist(down), time.Minute)
+	revoker := services.NewAccountSessionRevoker(repository.NewRefreshTokenRepository(f.db), repository.NewOutboxRepository(f.db), auth.NewRedisBlacklist(down), time.Minute)
 
 	var logs bytes.Buffer
 	prev := slog.Default()
