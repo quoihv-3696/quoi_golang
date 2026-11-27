@@ -21,9 +21,26 @@ import (
 // openTimeout là hạn ping lần đầu: Postgres chưa chạy thì báo lỗi ngay khi khởi động.
 const openTimeout = 5 * time.Second
 
-// Open mở pool tới dsn và ping để chắc DB dùng được.
+// PoolHeadroom là số kết nối pool giữ dư ngoài các worker email: /health (Ping), janitor và lệnh ghi dòng "dead" cần kết
+// nối ngay cả khi mọi worker đang giữ kết nối suốt lúc gửi SMTP (tối đa vài chục giây).
+const PoolHeadroom = 2
+
+// Open mở pool tới dsn (cỡ pool theo pool_max_conns trong dsn hoặc mặc định của pgx) và ping để chắc DB dùng được.
 func Open(ctx context.Context, dsn string) (*pgxpool.Pool, error) {
-	pool, err := pgxpool.New(ctx, dsn)
+	return OpenSized(ctx, dsn, 0)
+}
+
+// OpenSized như Open nhưng bảo đảm MaxConns >= minConns: pool_max_conns nhỏ hơn (hoặc mặc định của pgx, chỉ
+// max(4, số CPU)) bị nâng lên minConns; pool_max_conns lớn hơn được giữ nguyên.
+func OpenSized(ctx context.Context, dsn string, minConns int32) (*pgxpool.Pool, error) {
+	cfg, err := pgxpool.ParseConfig(dsn)
+	if err != nil {
+		return nil, err
+	}
+	if cfg.MaxConns < minConns {
+		cfg.MaxConns = minConns
+	}
+	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
 		return nil, err
 	}

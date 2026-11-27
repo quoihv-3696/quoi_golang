@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/mailer"
 	"github.com/awesome-academy/quoi_golang/backend/internal/models"
 	"github.com/awesome-academy/quoi_golang/backend/internal/services"
+	"github.com/awesome-academy/quoi_golang/events/mailer"
 )
 
 // gatedMailer chặn mọi lần gửi tới khi mở cổng, rồi trả lỗi (để không đụng tới MarkEmailed / DB).

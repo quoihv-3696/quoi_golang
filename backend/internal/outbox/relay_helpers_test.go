@@ -13,16 +13,17 @@ import (
 	"github.com/awesome-academy/quoi_golang/backend/internal/models"
 	"github.com/awesome-academy/quoi_golang/backend/internal/outbox"
 	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
-	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
 	"github.com/awesome-academy/quoi_golang/events"
+	"github.com/awesome-academy/quoi_golang/events/rabbitmq"
+	"github.com/awesome-academy/quoi_golang/events/rabbitmq/rabbittest"
 )
 
 // newExchange trả exchange riêng của test (đã khai báo, xóa khi test xong): broker dùng chung giữa các test.
 func newExchange(t *testing.T) string {
 	t.Helper()
-	ex := testutil.Name(t, "ex")
-	testutil.CleanupTopology(t, []string{ex}, nil)
-	ch, err := testutil.Dial(t).Channel()
+	ex := rabbittest.Name(t, "ex")
+	rabbittest.CleanupTopology(t, []string{ex}, nil)
+	ch, err := rabbittest.Dial(t).Channel()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -35,7 +36,7 @@ func newExchange(t *testing.T) string {
 // consume bind một queue exclusive tạm vào ex theo keys; trả channel nhận message (autoAck).
 func consume(t *testing.T, ex string, keys ...string) <-chan amqp.Delivery {
 	t.Helper()
-	ch, err := testutil.Dial(t).Channel()
+	ch, err := rabbittest.Dial(t).Channel()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -94,7 +95,7 @@ func start(t *testing.T, r *outbox.Relay) (stop func() time.Duration) {
 }
 
 func newRelay(db *gorm.DB, url, ex string) *outbox.Relay {
-	return outbox.NewRelay(db, outbox.NewAMQPPublisher(url, "test-relay", ex))
+	return outbox.NewRelay(db, outbox.NewAMQPPublisher(url, "test-relay", rabbitmq.Topology{Exchange: ex}))
 }
 
 // waitFor lặp cond tới khi đúng hoặc quá within.

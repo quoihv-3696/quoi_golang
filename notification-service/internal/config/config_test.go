@@ -71,3 +71,58 @@ func TestLoad_ReadsEnvFile(t *testing.T) {
 		t.Fatalf("cfg = %+v", cfg)
 	}
 }
+
+func baseEnv(t *testing.T) {
+	t.Helper()
+	t.Setenv("DATABASE_URL", dbURL)
+	t.Setenv("RABBITMQ_URL", rabbitURL)
+	t.Setenv("SMTP_ADDR", "")
+	t.Setenv("MAIL_FROM", "")
+	t.Setenv("EMAIL_WORKERS", "")
+}
+
+func TestLoad_EmailDefaults(t *testing.T) {
+	baseEnv(t)
+	cfg, err := config.Load(noEnvFile(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.SMTPAddr != "localhost:1025" || cfg.MailFrom != "Dịch vụ công <no-reply@dvc.local>" ||
+		cfg.MailDomain != "dvc.local" || cfg.EmailWorkers != 4 {
+		t.Fatalf("cfg = %+v", cfg)
+	}
+}
+
+func TestLoad_EmailOverrides(t *testing.T) {
+	baseEnv(t)
+	t.Setenv("SMTP_ADDR", "smtp.example.com:587")
+	t.Setenv("MAIL_FROM", "noreply@mail.example.gov.vn")
+	t.Setenv("EMAIL_WORKERS", "32")
+	cfg, err := config.Load(noEnvFile(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.SMTPAddr != "smtp.example.com:587" || cfg.MailDomain != "mail.example.gov.vn" || cfg.EmailWorkers != 32 {
+		t.Fatalf("cfg = %+v", cfg)
+	}
+}
+
+func TestLoad_RejectsInvalidEmailSettings(t *testing.T) {
+	cases := []struct{ name, key, value string }{
+		{"MAIL_FROM sai", "MAIL_FROM", "không phải email"},
+		{"MAIL_FROM domain unicode (Message-ID bị mailer từ chối)", "MAIL_FROM", "no-reply@tên-miền.vn"},
+		{"MAIL_FROM domain có dấu ngoặc", "MAIL_FROM", "no-reply@dvc>.local"},
+		{"workers = 0", "EMAIL_WORKERS", "0"},
+		{"workers quá lớn", "EMAIL_WORKERS", "33"},
+		{"workers không phải số", "EMAIL_WORKERS", "nhiều"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			baseEnv(t)
+			t.Setenv(tc.key, tc.value)
+			if _, err := config.Load(noEnvFile(t)); err == nil || !strings.Contains(err.Error(), tc.key) {
+				t.Fatalf("err = %v; muốn lỗi nhắc %s", err, tc.key)
+			}
+		})
+	}
+}

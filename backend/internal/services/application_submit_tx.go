@@ -89,7 +89,8 @@ func (s *ApplicationSubmitService) create(ctx context.Context, citizenID uint, v
 		if err := tx.Submissions.CreateNotification(ctx, &notice); err != nil {
 			return err
 		}
-		if err := addNotificationCreated(ctx, tx.Outbox, notice, svc.Name, code, ""); err != nil {
+		if err := addNotificationCreated(ctx, tx.Outbox, notice, svc.Name, code, "",
+			s.emails.EmailBlock(citizen, code)); err != nil {
 			return err
 		}
 		statusName, err := tx.Submissions.StatusName(ctx, received)

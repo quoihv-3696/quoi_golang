@@ -42,6 +42,9 @@ type Config struct {
 	// AllowedOrigins (APP_ALLOWED_ORIGINS) là các origin được gọi /refresh và /logout từ trình duyệt (chống CSRF).
 	AllowedOrigins []string
 	SMTPAddr       string
+	// EmailTransport (EMAIL_TRANSPORT) chọn nơi gửi email thông báo: queue (mặc định, notification-service) hoặc memory.
+	// Email tài khoản luôn do API gửi, nên SMTP_ADDR / MAIL_FROM vẫn dùng ở cả hai chế độ.
+	EmailTransport EmailTransport
 	MailFrom       string
 	// AppBaseURL là gốc địa chỉ frontend (không có "/" cuối); email dựng link hồ sơ / đăng nhập từ đây, không từ header request.
 	AppBaseURL         string
@@ -79,6 +82,10 @@ func Load(envFile string) (Config, error) {
 		return Config{}, errors.New("thiếu REDIS_URL: đặt trong biến môi trường hoặc file .env (giá trị cho máy local xem .env.example)")
 	}
 	rabbitURL, err := loadRabbitMQURL()
+	if err != nil {
+		return Config{}, err
+	}
+	emailTransport, err := loadEmailTransport()
 	if err != nil {
 		return Config{}, err
 	}
@@ -146,6 +153,7 @@ func Load(envFile string) (Config, error) {
 		RefreshFamilyMaxAge: familyAge,
 		AllowedOrigins:      allowedOrigins,
 		SMTPAddr:            getenv("SMTP_ADDR", defaultSMTPAddr),
+		EmailTransport:      emailTransport,
 		MailFrom:            getenv("MAIL_FROM", defaultMailFrom),
 		AppBaseURL:          appBaseURL,
 		StorageDir:          getenv("STORAGE_DIR", defaultStorageDir),

@@ -44,14 +44,14 @@ type ApplicationSubmitService struct {
 	store     *repository.ApplicationStore
 	storage   storage.Storage
 	activity  ActivityRecorder
-	emails    *NotificationEmailer
+	emails    NotificationDelivery
 	now       func() time.Time
 	txTimeout time.Duration
 }
 
 func NewApplicationSubmitService(store *repository.ApplicationStore, files storage.Storage, activity ActivityRecorder,
-	emails *NotificationEmailer) *ApplicationSubmitService {
-	return &ApplicationSubmitService{store: store, storage: files, activity: activity, emails: emails, now: time.Now,
+	emails NotificationDelivery) *ApplicationSubmitService {
+	return &ApplicationSubmitService{store: store, storage: files, activity: activity, emails: orNoDelivery(emails), now: time.Now,
 		txTimeout: submitTxTimeout}
 }
 

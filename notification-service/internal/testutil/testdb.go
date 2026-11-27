@@ -1,5 +1,5 @@
-// Package testutil gồm hạ tầng thật cho test của notification-service: Postgres (DB notification_service_test),
-// RabbitMQ và proxy TCP để mô phỏng mạng đứt / broker treo.
+// Package testutil gồm hạ tầng thật cho test của notification-service: Postgres (DB notification_service_test). Helper
+// RabbitMQ (URL test, proxy TCP) dùng chung ở events/rabbitmq/rabbittest.
 package testutil
 
 import (

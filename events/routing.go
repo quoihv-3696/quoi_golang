@@ -10,6 +10,17 @@ const (
 const (
 	TypeNotificationCreated    = "notification.created"
 	TypeAccountSessionsRevoked = "account.sessions_revoked"
+	// TypeNotificationEmailed: notification-service đã gửi xong email của một notification.created (API ghi emailed_at và
+	// tự trả kết quả hồ sơ).
+	TypeNotificationEmailed = "notification.emailed"
+)
+
+// Queue bền (tên cố định, khai báo bởi cả bên publish lẫn bên consume với cùng args nil).
+const (
+	// QueueEmail nhận notification.created để notification-service gửi email.
+	QueueEmail = "psms.email"
+	// QueueAPIEmailed nhận notification.emailed để API ghi emailed_at / tự trả kết quả.
+	QueueAPIEmailed = "psms.api.notification-emailed"
 )
 
 // QueueBinding là một queue và các routing key (pattern topic) nó nhận từ Exchange.
@@ -18,9 +29,13 @@ type QueueBinding struct {
 	Keys  []string
 }
 
-// DurableQueues là các queue bền mà event gửi tới PHẢI có người nhận (vd. queue email). Keys ở đây là type cụ thể, không
-// wildcard, để relay biết type nào bền (Durable). Rỗng tới khi có consumer bền đầu tiên (email).
-var DurableQueues []QueueBinding
+// DurableQueues là các queue bền mà event gửi tới PHẢI có người nhận. Keys ở đây là type cụ thể, không wildcard, để bên
+// publish biết type nào bền (Durable). Bên publish khai báo các queue này trước khi gửi (rabbitmq.DurableTopology) nên
+// message không bao giờ bị mất vì consumer chưa chạy lần nào.
+var DurableQueues = []QueueBinding{
+	{Queue: QueueEmail, Keys: []string{TypeNotificationCreated}},
+	{Queue: QueueAPIEmailed, Keys: []string{TypeNotificationEmailed}},
+}
 
 // Durable cho biết typ có queue bền nhận hay không. Relay dùng để xử lý message bị broker trả lại (mandatory, không queue
 // nào nhận): type bền → lỗi, thử lại sau; type khác là chỉ-push (best-effort, không ai online thì bỏ).

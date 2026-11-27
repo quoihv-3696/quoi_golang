@@ -12,6 +12,7 @@ import (
 	"github.com/awesome-academy/quoi_golang/backend/internal/models"
 	"github.com/awesome-academy/quoi_golang/backend/internal/outbox"
 	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
+	"github.com/awesome-academy/quoi_golang/events/rabbitmq/rabbittest"
 )
 
 // locked cho biết còn row outbox chưa publish đang bị khóa (relay đang giữ lô).
@@ -27,9 +28,9 @@ func locked(db *gorm.DB) bool {
 // row được nhả khóa ngay cho transaction khác, không row nào bị đánh dấu published.
 func TestRelay_HungBrokerEndsBatchWithinDeadline(t *testing.T) {
 	db, ex := testutil.DB(t), newExchange(t)
-	proxy := testutil.NewProxy(t, testutil.BrokerAddr(t))
+	proxy := rabbittest.NewProxy(t, rabbittest.BrokerAddr(t))
 	addEvents(t, db, "warmup.created", 1, 0)
-	start(t, newRelay(db, testutil.ViaProxy(t, proxy.Addr()), ex))
+	start(t, newRelay(db, rabbittest.ViaProxy(t, proxy.Addr()), ex))
 	waitFor(t, 5*time.Second, "relay nối được qua proxy", func() bool { return countPublished(db) == 1 })
 
 	proxy.Pause()
@@ -56,7 +57,7 @@ func TestRelay_UnreachableBrokerKeepsRowsThenDelivers(t *testing.T) {
 	addr := ln.Addr().String()
 	_ = ln.Close()
 	ids := addEvents(t, db, "late.created", 3, 0)
-	start(t, newRelay(db, testutil.ViaProxy(t, addr), ex))
+	start(t, newRelay(db, rabbittest.ViaProxy(t, addr), ex))
 
 	time.Sleep(1500 * time.Millisecond)
 	for _, id := range ids {
@@ -64,7 +65,7 @@ func TestRelay_UnreachableBrokerKeepsRowsThenDelivers(t *testing.T) {
 			t.Fatalf("row khi chưa có broker = %+v; muốn giữ nguyên", got)
 		}
 	}
-	testutil.NewProxyAt(t, addr, testutil.BrokerAddr(t))
+	rabbittest.NewProxyAt(t, addr, rabbittest.BrokerAddr(t))
 	begin := time.Now()
 	waitFor(t, 5*time.Second, "3 row published sau khi broker xuất hiện", func() bool { return countPublished(db) == 3 })
 	t.Logf("published sau %s", time.Since(begin).Round(time.Millisecond))
@@ -73,7 +74,7 @@ func TestRelay_UnreachableBrokerKeepsRowsThenDelivers(t *testing.T) {
 // Hủy ctx: Run trả về nhanh khi đang chờ, cả khi đang nối thất bại liên tục.
 func TestRelay_StopsOnCancel(t *testing.T) {
 	db, ex := testutil.DB(t), newExchange(t)
-	stop := start(t, newRelay(db, testutil.RabbitURL(), ex))
+	stop := start(t, newRelay(db, rabbittest.RabbitURL(), ex))
 	time.Sleep(300 * time.Millisecond)
 	if took := stop(); took > time.Second {
 		t.Fatalf("Run dừng sau %s; muốn < 1s", took)
