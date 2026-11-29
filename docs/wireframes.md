@@ -10,7 +10,7 @@ Trường, quyền và luồng lấy từ [database-erd.md](database-erd.md) và
 
 Mọi màn trừ 01, 02 và 13 (trang công dân, không có sidebar) dùng chung một khung (frame 1280×800):
 
-- **Sidebar trái**: tên app "Dịch vụ công – Quản trị" + menu: Tổng quan (trang chủ, lối tắt theo role), Hồ sơ, Người dùng, Phòng ban, Dịch vụ, Nhật ký hoạt động, Import/Export. Mục đang mở được tô màu nhấn.
+- **Sidebar trái**: tên app "Dịch vụ công – Quản trị" + menu: Tổng quan (trang chủ, lối tắt theo role), Hồ sơ, Người dùng, Phòng ban, Dịch vụ, Tin nhắn (chat nội bộ, mọi role, mục 14), Nhật ký hoạt động, Import/Export. Mục đang mở được tô màu nhấn.
 - **Header trên**: breadcrumb / tiêu đề trang · tên người dùng + badge role · nút Đăng xuất.
 - **Vùng nội dung**: thanh lọc (giữ trên URL) → bảng có phân trang phía server → ghi chú.
 
@@ -139,6 +139,39 @@ Menu ẩn theo role (lấy role từ `GET /api/admin/me`; quyền thật vẫn k
 - Footer có liên kết "Cán bộ đăng nhập" → `/admin/login`.
 - Ảnh chỉ minh họa 2 trong 5 nhóm, mỗi nhóm 3 dịch vụ; thực tế có 5 nhóm, 21 dịch vụ.
 - Tạm thời (đến phase 09): danh mục là dữ liệu mẫu trong frontend, lệ phí / thời hạn không phải số chính thức.
+
+## 14. Chat nội bộ (đã làm ở issue #52, chưa có ảnh)
+
+Cả cán bộ mọi role; mục sidebar "Tin nhắn" kèm badge chưa đọc. Chi tiết hành vi: [frontend.md](frontend.md#chat-nội-bộ).
+
+```text
+Desktop /admin/messages?thread=12
++----------------------+-----------------------------------------+
+| Cuộc trò chuyện [Nhắn tin] | < (chỉ mobile)  Hồ sơ HS-2026…  [Xem hồ sơ] |
+|----------------------|-----------------------------------------|
+| > Hồ sơ HS-…     (2) |          [ Tải tin cũ hơn ]             |
+|   Trần Văn B      1  |  Trần Văn B                              |
+|   ...  [Tải thêm]    |  (tin của người khác, nền xám)           |
+|                      |                     (tin của mình) ---->|
+|                      |-----------------------------------------|
+|                      | [Nhập tin nhắn…                  ] [Gửi] |
+|                      | (lỗi / 429 ở đây)               12/2000  |
++----------------------+-----------------------------------------+
+
+Mobile (< md): một cột
+  /admin/messages            -> danh sách thread
+  /admin/messages?thread=12  -> khung trò chuyện, nút "<" về danh sách
+
+Panel "Trao đổi nội bộ" (cuối chi tiết hồ sơ, cao 28rem)
++---------------------------------------------------+
+| Trao đổi nội bộ                                   |
+| [ khung trò chuyện như trên, không có cột danh sách ] |
+| [Nhập tin nhắn…                          ] [Gửi]  |
++---------------------------------------------------+
+```
+
+- Chưa chọn thread: "Chọn một cuộc trò chuyện". Mất quyền (404): thông báo không có quyền, không có ô soạn.
+- Nút "Nhắn tin" mở hộp thoại tìm cán bộ (danh bạ), chọn người để mở / tạo thread 1-1.
 
 ## Luồng công dân
 

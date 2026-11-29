@@ -245,7 +245,7 @@ Giới hạn đã biết:
 
 ## Chat nội bộ
 
-Chat giữa cán bộ (mọi role), tiền tố `/api/admin`. Hai loại thread: `direct` (1-1) và `application` (mỗi hồ sơ một thread). Chỉ nhắn chữ: tin lưu vĩnh viễn, không sửa / xóa / đính kèm. Chi tiết bảng: [database-erd.md](database-erd.md#chat_threads-chat_participants-chat_messages--chat-nội-bộ-migration-000015). Giao diện chat chưa có, hiện dùng qua API + gợi ý WebSocket.
+Chat giữa cán bộ (mọi role), tiền tố `/api/admin`. Hai loại thread: `direct` (1-1) và `application` (mỗi hồ sơ một thread). Chỉ nhắn chữ: tin lưu vĩnh viễn, không sửa / xóa / đính kèm. Chi tiết bảng: [database-erd.md](database-erd.md#chat_threads-chat_participants-chat_messages--chat-nội-bộ-migration-000015). Giao diện: trang `/admin/messages` và panel "Trao đổi nội bộ" trong chi tiết hồ sơ (xem [frontend.md](frontend.md#chat-nội-bộ)).
 
 | Endpoint | Mô tả | Mã trả về |
 |---|---|---|

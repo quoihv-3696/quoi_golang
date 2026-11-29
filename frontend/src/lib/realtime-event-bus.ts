@@ -2,7 +2,8 @@
 // client và bus không cần sửa, hook use-realtime-event tự có kiểu dữ liệu đúng.
 export type RealtimeEventMap = {
   "notification.created": { notification_id: number; application_id: number };
-  // Điểm mở rộng: "chat.message.created": { thread_id: number; message_id: number } (issue #51)
+  // Tin chat mới (#51): chỉ mang id, client tải nội dung qua REST (REST kiểm quyền).
+  "chat.message.created": { thread_id: number; message_id: number };
   // Server báo client có thể đã lỡ sự kiện (Redis mất kết nối...): tải lại dữ liệu.
   resync: undefined;
   // Cục bộ (không do server gửi): vừa xác thực lại thành công sau một lần mất kết nối.

@@ -69,6 +69,14 @@ Dịch vụ dùng xuyên suốt: **Xác nhận thông tin về cư trú** (`CT-X
 - **UI:** mở lại hồ sơ, bấm "Chuyển hồ sơ", chọn người nhận "Phạm Quốc Huy (Trưởng phòng)", nhập tin nhắn nội bộ (công dân không thấy), xác nhận. Hồ sơ rời tab "Đang xử lý", sang tab "Đã xử lý" của staff (chỉ xem).
 - **Swagger dự phòng:** `GET /api/admin/applications/forward-recipients`, `POST /api/admin/applications/{id}/forward` (`{"to_staff_account_id":<id>,"message":"..."}`).
 
+### (tùy chọn, thêm 45 giây ngoài khung 15 phút) Chat nội bộ
+
+- **Tài khoản:** `staff.congan1@dvc.local` và `manager.congan@dvc.local` (hai cửa sổ), thêm `staff.tuphap1@dvc.local` (phòng khác). Cần notification-service đang chạy để thấy realtime.
+- **UI:**
+  1. Staff mở hồ sơ vừa xử lý, ở panel "Trao đổi nội bộ" gõ một tin rồi Enter. Manager (đang ở trang bất kỳ) thấy badge "Tin nhắn" ở sidebar tăng trong < 1 giây; vào `/admin/messages` thấy tin, mở thread thì badge về 0.
+  2. Staff Tư pháp mở trực tiếp `/admin/applications/:id` của hồ sơ đó: không có quyền xem hồ sơ nên không thấy panel chat (mở `/admin/messages?thread=<id>` của thread hồ sơ cũng chỉ ra "Bạn không còn quyền xem cuộc trò chuyện này.").
+- **Swagger dự phòng:** `GET /api/admin/applications/{id}/chat-thread`, `POST /api/admin/chat/threads/{id}/messages` (`{"body":"..."}`), `GET /api/admin/chat/unread-count` (cán bộ phòng khác nhận 404).
+
 ### 7:00 - 8:30 Manager: duyệt, export hồ sơ
 
 - **Tài khoản:** `manager.congan@dvc.local` / `password123`.
@@ -102,7 +110,7 @@ Dịch vụ dùng xuyên suốt: **Xác nhận thông tin về cư trú** (`CT-X
 - **Lệnh:** `make e2e` (cần `hurl`; biến `E2E_BASE` mặc định `http://localhost:8080`, `E2E_PASSWORD` mặc định `password123`; API phải chạy với `SEED_DEMO=true`).
 - **Nội dung:** `tests/hurl/demo_flow.hurl` chạy lại toàn bộ luồng bằng API qua 13 request: (1) đăng ký công dân mới, (2) đăng nhập, (3) tìm dịch vụ `CT-XACNHAN`, (4) nộp hồ sơ có tệp PDF và `Idempotency-Key` (tự giao cho `staff.congan1`), (5-6) đăng nhập `manager.congan` và `staff.congan1`, (7) staff mở hồ sơ, (8) staff chuyển cho trưởng phòng, (9) trưởng phòng duyệt, (10) chờ hồ sơ tự trả kết quả sau email (thử lại tối đa 10 giây, cần mailpit), (11) bấm trả kết quả tay bị 409, (12) công dân thấy hồ sơ đã duyệt, đã trả và có dòng tự động, (13) công dân có thông báo hồ sơ vừa duyệt. CCCD, email, SĐT sinh ngẫu nhiên nên chạy lại nhiều lần được.
 - **Lưu ý khi giải thích:** thông báo cho công dân sinh ở bước duyệt (9), không phải khi trả kết quả; trả kết quả (tự động hay tay) và tải tài liệu phản hồi không tạo thông báo (D54 ở [database-erd.md](database-erd.md)).
-- Kết luận ngắn: đối chiếu từng mục requirement ở [requirement-traceability.md](requirement-traceability.md), kèm các điểm ngoài phạm vi (eID; realtime chỉ có ở chuông thông báo, phần còn lại polling).
+- Kết luận ngắn: đối chiếu từng mục requirement ở [requirement-traceability.md](requirement-traceability.md), kèm các điểm ngoài phạm vi (eID; realtime có ở chuông thông báo và chat nội bộ, phần còn lại polling).
 
 ## Sau demo
 

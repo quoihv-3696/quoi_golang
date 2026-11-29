@@ -9,7 +9,7 @@ Mục lục: [Kiến trúc](#kiến-trúc) · [Chạy local](#chạy-local-dư�
 | Thư mục | Nội dung |
 |---|---|
 | `backend/` | API Go (Echo, GORM, PostgreSQL, Redis; đẩy event sang RabbitMQ qua outbox): `cmd/api`, `internal/`, migration SQL trong `backend/migrations/`, Swagger sinh ra trong `backend/docs/` |
-| `notification-service/` | Service Go thứ hai (Echo, pgx, RabbitMQ): nhận event từ API để gửi email (retry + DLQ) và đẩy realtime qua WebSocket `GET /ws` (thông báo mới cho công dân, tin chat nội bộ cho cán bộ; giao diện chat đang dựng). DB riêng `notification_service`, migration trong `notification-service/migrations/`, cổng 8081 |
+| `notification-service/` | Service Go thứ hai (Echo, pgx, RabbitMQ): nhận event từ API để gửi email (retry + DLQ) và đẩy realtime qua WebSocket `GET /ws` (thông báo mới cho công dân, tin chat nội bộ cho cán bộ, giao diện ở `/admin/messages`). DB riêng `notification_service`, migration trong `notification-service/migrations/`, cổng 8081 |
 | `events/` | Module Go dùng chung: envelope event, exchange `psms.events`, routing key; package `events/authcontract` là hợp đồng access token (claims, EdDSA, key Redis thu hồi, ký / kiểm) |
 | `frontend/` | Site công dân và trang quản trị `/admin` bằng Next.js (shadcn/ui); trình duyệt chỉ gọi `/api/*` của Next, Next chuyển tiếp sang API Go |
 | `docs/` | Tài liệu thiết kế và hướng dẫn (bảng dưới) |

@@ -39,8 +39,23 @@ Giao thức, mã đóng, giới hạn: [api.md](api.md#realtime-websocket). Trì
   - Khi nối lại thành công (không phải lần đầu), client phát sự kiện nội bộ `reconnected`.
 - Provider (`src/components/realtime-provider.tsx`): công dân gắn ở layout `(home)`, chỉ nối khi đã đăng nhập (đăng xuất thì client dừng); cán bộ gắn trong `DashboardShell` sau khi đã có tài khoản. Mỗi provider giữ một event bus (`src/lib/realtime-event-bus.ts`); component nghe sự kiện bằng `useRealtimeEvent(type, handler)`, context chỉ lộ `subscribe`.
 - `use-citizen-realtime-sync`: `notification.created` → invalidate số chưa đọc và danh sách thông báo ngay; `resync` / `reconnected` → invalidate sau trễ ngẫu nhiên 0–2s để nhiều tab không cùng dội API khi gateway hồi phục. Chuông vẫn polling 60s.
-- `use-admin-realtime-sync`: mới là khung: `resync` / `reconnected` → invalidate badge hồ sơ mới (polling 30s giữ nguyên); chỗ cắm cho sự kiện mới ở phase sau.
+- `use-admin-realtime-sync`: `chat.message.created` → invalidate tin của đúng thread đó, danh sách thread và số chưa đọc (xem [Chat nội bộ](#chat-nội-bộ)); `resync` / `reconnected` → invalidate badge hồ sơ mới (polling 30s giữ nguyên) và mọi query chat, sau trễ ngẫu nhiên 0–2s như phía công dân.
 - Hạn chế: khi 4003 làm refresh ra signed-out do tài khoản bị khóa, trang đăng nhập không hiện lý do "bị khóa" (mất `?reason=locked`, chỉ về đăng nhập như khách).
+
+## Chat nội bộ
+
+Chat giữa cán bộ (mọi role), issue #52. API, quyền, rate limit: [api.md](api.md#chat-nội-bộ). Code: `src/components/chat/`, `src/lib/admin-chat.ts` (khóa query, hàm gọi API, thông báo lỗi), hook `use-chat-*`. Mọi query chat nằm dưới khóa `["admin","chat"]` nên resync chỉ cần invalidate khóa gốc.
+
+- `/admin/messages`: desktop hai cột (danh sách thread | khung trò chuyện), dưới `md` một cột: chưa chọn thì hiện danh sách, chọn rồi hiện khung kèm nút quay lại. Thread đang mở nằm trên URL `?thread=<id>` (id không hợp lệ coi như chưa chọn). Danh sách chỉ có thread đã có tin; thread mở từ URL mà chưa nằm trong danh sách đã tải (hoặc chưa có tin) lấy tên từ bản lưu lúc mở, không có thì tiêu đề chung "Cuộc trò chuyện". Thread hồ sơ có nút "Xem hồ sơ".
+- Cuộn ngược vô hạn: tải trang tin mới nhất trước (50 tin), cuộn lên gần đầu (hoặc nút "Tải tin cũ hơn") thì lấy trang cũ hơn bằng `before_id` = id nhỏ nhất đã có, giữ nguyên vị trí đang đọc. Mở thread nhảy xuống cuối; tin mới chỉ tự cuộn xuống khi đang ở gần cuối hoặc là tin của chính mình.
+- Đánh dấu đã đọc: khi mở thread và khi tin mới nhất đổi lúc đang mở, gửi `PUT …/read` tới id mới nhất, mỗi id một lần; tab đang ẩn thì chờ tới khi hiện lại; lỗi bỏ qua, tin mới kế tiếp thử lại. Xong thì invalidate danh sách thread và số chưa đọc.
+- Ô soạn: bộ đếm `n/2000` tính như server (`runeCount` / `goTrimSpace` ở `src/lib/text-length.ts`: rune sau trim); Enter gửi, Shift+Enter xuống dòng; đang gõ IME (kể cả Safari báo `keyCode` 229) thì Enter chỉ chốt chữ. Ô bị khóa lúc gửi, xong thì lấy lại focus.
+- Lỗi gửi hiện dưới ô soạn: 422 → thông báo của trường `body`; 429 → "Gửi quá nhanh, thử lại sau N giây." lấy từ header `Retry-After` (header này đi qua rewrite `/api` của Next); 404 → "Bạn không còn quyền xem cuộc trò chuyện này." và khung chuyển sang trạng thái không có quyền, không còn ô soạn.
+- Nút "Nhắn tin" (đầu danh sách): hộp thoại tìm cán bộ trong danh bạ (`GET /chat/contacts`, debounce 300ms), chọn người thì lấy hoặc tạo thread 1-1 rồi chuyển tới `?thread=<id>`.
+- Panel "Trao đổi nội bộ" ở chi tiết hồ sơ (`/admin/applications/:id`): lấy hoặc tạo thread của hồ sơ khi xem, dùng chung khung trò chuyện; 404 hiện "Bạn không có quyền trao đổi về hồ sơ này." Theo thiết kế, chỉ mở panel đã biến người xem thành participant và đánh dấu đã đọc thread (xem mục "Đánh dấu đã đọc" ở api.md).
+- Sidebar "Tin nhắn": badge tổng tin chưa đọc, ẩn khi 0, hiện "9+" từ 10 trở lên; realtime cập nhật ngay, poll 60s chỉ là dự phòng (lỗi thì ẩn badge).
+- Realtime: xem `use-admin-realtime-sync` ở mục trên. Nội dung tin luôn tải qua REST, sự kiện chỉ là gợi ý.
+- Hiển thị tin là văn bản thuần: `whitespace-pre-wrap`, không render HTML / markdown.
 
 ## Theme / màu sắc
 
