@@ -247,7 +247,7 @@ hurl --test --variable base=http://localhost:8080 --variable 'cccd="001234567890
 
 ### Outbox (event sang RabbitMQ)
 
-- API ghi event vào bảng `outbox_events` cùng transaction với thay đổi dữ liệu; relay nền trong API đẩy sang exchange `psms.events` (định dạng: [docs/api.md](docs/api.md#event-qua-rabbitmq)). RabbitMQ tắt chỉ làm event đến muộn, không mất, không chặn API. Giao at-least-once, consumer chống trùng theo `id`. Relay đọc outbox mỗi 1s kể cả khi rỗng (không lùi khi rảnh) nên email thường tới dưới 2s sau thao tác; lỗi publish mới lùi dần tới 5 phút.
+- API ghi event vào bảng `outbox_events` cùng transaction với thay đổi dữ liệu; relay nền trong API đẩy sang exchange `psms.events` (định dạng: [docs/api.md](docs/api.md#event-qua-rabbitmq)). RabbitMQ tắt chỉ làm event đến muộn, không mất, không chặn API. Giao at-least-once, consumer chống trùng theo `id`. Relay đọc outbox mỗi 500ms kể cả khi rỗng (không lùi khi rảnh) nên chuông, chat và email tới dưới 1s sau thao tác; lỗi publish mới lùi dần tới 5 phút.
 - Relay khai báo các queue bền (`psms.email`, `psms.api.notification-emailed`) trước khi publish; khai báo lỗi (vd. args lệch) thì relay dừng publish tới khi sửa, `outbox_lag_seconds` tăng dần.
 - Theo dõi: `outbox_lag_seconds` trong `GET /api/health` (tuổi event chờ lâu nhất, 0 = không còn; tăng mãi = relay kẹt); relay log WARN `outbox: event chờ publish quá lâu` khi lag > 5 phút. Xem row kẹt:
 

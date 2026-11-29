@@ -508,7 +508,7 @@ Ghi chú:
 - Giao **at-least-once**: crash giữa publish và COMMIT thì event gửi lại, consumer chống trùng theo `id`. **Không bảo đảm thứ tự** giữa các event (lô claim bằng `FOR UPDATE SKIP LOCKED`, nhiều relay chạy song song; row lỗi lùi hạn nên event sau có thể đi trước).
 - Publish lỗi: `attempts + 1`, `next_attempt_at` lùi `min(2^attempts giây, 5 phút)` (attempts tính trước khi tăng: lỗi đầu 1s). **Không giới hạn số lần thử, chủ ý**: event của type bền (`events.DurableQueues`) chưa có queue nhận thì chờ tới khi queue được khai báo, không bỏ event. Báo động bằng `outbox_lag_seconds` ở `/api/health` và log WARN của relay khi event chờ quá 5 phút.
 - Janitor (mỗi giờ) xóa row đã publish quá 7 ngày; payload có thông tin công dân nên không giữ lâu hơn. Từ issue #49 payload `notification.created` có thêm email người nhận + họ tên (khối `email`, khi gửi email qua queue), nên tới lúc janitor xóa (và trong message RabbitMQ) đây là dữ liệu cá nhân; mật khẩu tạm của email tài khoản mới thì không bao giờ vào outbox (D68).
-- Relay đọc mỗi 1s kể cả khi outbox rỗng (không lùi khi rảnh); chỉ lỗi publish mới lùi theo công thức trên.
+- Relay đọc mỗi 500ms kể cả khi outbox rỗng (không lùi khi rảnh); chỉ lỗi publish mới lùi theo công thức trên.
 - `notification.created` ghi cùng transaction nộp hồ sơ / quyết định hồ sơ. `account.sessions_revoked` thì ghi **sau** commit của thao tác tài khoản, best-effort (lỗi ghi chỉ log, như bước ghi Redis cùng chỗ), nên event này không bảo đảm có.
 
 ### chat_threads, chat_participants, chat_messages — chat nội bộ (migration 000015)

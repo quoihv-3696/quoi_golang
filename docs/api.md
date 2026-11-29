@@ -156,7 +156,7 @@ API ghi event vào bảng `outbox_events` cùng transaction với thay đổi d�
 - Không bảo đảm thứ tự giữa các event.
 - Message bị broker trả lại (không queue nào nhận): type bền (`events.DurableQueues`) bị coi là lỗi và thử lại sau; type chỉ-push được đánh dấu đã publish với `last_error` = `unroutable: push-only`.
 
-- Relay đọc outbox mỗi 1s kể cả khi rỗng; queue bền được khai báo trước khi publish (khai báo lỗi thì dừng publish, `outbox_lag_seconds` tăng).
+- Relay đọc outbox mỗi 500ms kể cả khi rỗng; queue bền được khai báo trước khi publish (khai báo lỗi thì dừng publish, `outbox_lag_seconds` tăng).
 
 Queue bền (args nil trừ khi ghi chú; khai báo ở cả bên publish lẫn consume):
 

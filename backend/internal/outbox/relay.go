@@ -18,9 +18,10 @@ import (
 const (
 	// batchSize là số event tối đa mỗi lô (hằng số: buffer basic.return của publisher tính theo nó).
 	batchSize = 50
-	// pollInterval là nhịp đọc khi lô trước không đầy (kể cả outbox rỗng): event chờ tối đa ~1s trước khi publish (email
-	// tới công dân < 2s sau thao tác). Mỗi instance một câu query / giây trên partial index ix_outbox_events_due, rất nhẹ.
-	pollInterval = time.Second
+	// pollInterval là nhịp đọc khi lô trước không đầy (kể cả outbox rỗng): event chờ tối đa ~0,5s trước khi publish, nên
+	// chuông / chat / email tới < 1s sau thao tác kể cả trường hợp xấu nhất (nhịp 1s đo được 1003ms). Mỗi instance 2 câu
+	// query / giây trên partial index ix_outbox_events_due, rất nhẹ.
+	pollInterval = 500 * time.Millisecond
 	// batchTimeout là hạn CHUNG cho publish + confirm của cả lô: row bị khóa ≤ hạn này + thời gian DB, không phải hạn × số
 	// message.
 	batchTimeout = 5 * time.Second
