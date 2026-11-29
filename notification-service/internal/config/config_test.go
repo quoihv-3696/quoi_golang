@@ -21,6 +21,7 @@ func TestLoad_DefaultsAndRequired(t *testing.T) {
 	t.Setenv("PORT", "")
 	t.Setenv("DATABASE_URL", dbURL)
 	t.Setenv("RABBITMQ_URL", rabbitURL)
+	realtimeEnv(t)
 	cfg, err := config.Load(noEnvFile(t))
 	if err != nil {
 		t.Fatal(err)
@@ -52,6 +53,7 @@ func TestLoad_RejectsInvalidRabbitURL(t *testing.T) {
 // Giá trị trong .env được đọc khi biến môi trường chưa đặt; biến môi trường đã đặt thì thắng.
 func TestLoad_ReadsEnvFile(t *testing.T) {
 	t.Setenv("PORT", "9000")
+	realtimeEnv(t)
 	for _, name := range []string{"DATABASE_URL", "RABBITMQ_URL"} {
 		t.Setenv(name, "") // đăng ký khôi phục giá trị cũ sau test
 		if err := os.Unsetenv(name); err != nil {
@@ -79,6 +81,7 @@ func baseEnv(t *testing.T) {
 	t.Setenv("SMTP_ADDR", "")
 	t.Setenv("MAIL_FROM", "")
 	t.Setenv("EMAIL_WORKERS", "")
+	realtimeEnv(t)
 }
 
 func TestLoad_EmailDefaults(t *testing.T) {

@@ -15,6 +15,10 @@ const (
 	TypeNotificationEmailed = "notification.emailed"
 )
 
+// PushKeys là các type gateway WebSocket đẩy tới trình duyệt: mỗi instance gateway bind queue riêng (exclusive) với các
+// key này. Payload push chỉ mang id; nội dung lấy lại qua REST (REST kiểm quyền).
+var PushKeys = []string{TypeNotificationCreated, TypeAccountSessionsRevoked}
+
 // Queue bền (tên cố định, khai báo bởi cả bên publish lẫn bên consume với cùng args nil).
 const (
 	// QueueEmail nhận notification.created để notification-service gửi email.

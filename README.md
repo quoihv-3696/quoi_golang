@@ -9,7 +9,7 @@ Mục lục: [Kiến trúc](#kiến-trúc) · [Chạy local](#chạy-local-dư�
 | Thư mục | Nội dung |
 |---|---|
 | `backend/` | API Go (Echo, GORM, PostgreSQL, Redis; đẩy event sang RabbitMQ qua outbox): `cmd/api`, `internal/`, migration SQL trong `backend/migrations/`, Swagger sinh ra trong `backend/docs/` |
-| `notification-service/` | Service Go thứ hai (Echo, pgx, RabbitMQ): nhận event từ API để gửi email (retry + DLQ) và đẩy realtime (đang dựng dần). DB riêng `notification_service`, migration trong `notification-service/migrations/`, cổng 8081 |
+| `notification-service/` | Service Go thứ hai (Echo, pgx, RabbitMQ): nhận event từ API để gửi email (retry + DLQ) và đẩy realtime qua WebSocket `GET /ws` (thông báo mới cho công dân; chat đang dựng). DB riêng `notification_service`, migration trong `notification-service/migrations/`, cổng 8081 |
 | `events/` | Module Go dùng chung: envelope event, exchange `psms.events`, routing key; package `events/authcontract` là hợp đồng access token (claims, EdDSA, key Redis thu hồi, ký / kiểm) |
 | `frontend/` | Site công dân và trang quản trị `/admin` bằng Next.js (shadcn/ui); trình duyệt chỉ gọi `/api/*` của Next, Next chuyển tiếp sang API Go |
 | `docs/` | Tài liệu thiết kế và hướng dẫn (bảng dưới) |
@@ -45,12 +45,12 @@ make run                               # migrate + seed, rồi chạy API ở c�
 notification-service (bắt buộc để email thông báo được gửi khi `EMAIL_TRANSPORT=queue`, mặc định; chạy ở terminal riêng, nên bật trước API):
 
 ```bash
-cp notification-service/.env.example notification-service/.env
+cp notification-service/.env.example notification-service/.env   # điền JWT_PUBLIC_KEY (dòng JWT_PUBLIC_KEY= của make keygen); REDIS_URL, WS_ALLOWED_ORIGINS xem bảng biến môi trường
 make run-notification                  # migrate DB notification_service rồi chạy ở cổng 8081; Ctrl+C dừng êm (< 15s)
-curl localhost:8081/health             # {"status":"ok","db":"ok","rabbitmq":"ok","topology":"ok","email_dlq_depth":0}
+curl localhost:8081/health             # {"status":"ok","db":"ok","rabbitmq":"ok","topology":"ok","email_dlq_depth":0,"ws_connections":0}
 ```
 
-RabbitMQ tắt thì service vẫn chạy và tự nối lại; `/health` trả 200 `"status":"degraded","rabbitmq":"down"` (bỏ trường `email_dlq_depth` vì không đọc được; broker không trả lời trong 2s cũng bỏ trường này). Mất DB thì 503. `email_dlq_depth` là số email đang park trong DLQ (khác 0 thì xem [Email qua notification-service](#email-qua-notification-service)); `topology` là `error` (status `degraded`, vẫn 200) khi một queue email đã tồn tại với args lệch định nghĩa, cần người xử lý.
+RabbitMQ tắt thì service vẫn chạy và tự nối lại; `/health` trả 200 `"status":"degraded","rabbitmq":"down"` (bỏ trường `email_dlq_depth` vì không đọc được; broker không trả lời trong 2s cũng bỏ trường này). Mất DB thì 503. `ws_connections` là số socket WebSocket đã xác thực của instance này. `email_dlq_depth` là số email đang park trong DLQ (khác 0 thì xem [Email qua notification-service](#email-qua-notification-service)); `topology` là `error` (status `degraded`, vẫn 200) khi một queue email đã tồn tại với args lệch định nghĩa, cần người xử lý.
 
 Mở terminal thứ hai cho frontend:
 
@@ -111,7 +111,7 @@ Backend đọc `backend/.env` (mẫu: `backend/.env.example`); frontend đọc `
 | `TEST_REDIS_URL` | Chỉ khi chạy test | `redis://localhost:6381/15` | Redis DB riêng cho test |
 | `RABBITMQ_URL` | Có | `amqp://psms:psms@localhost:5673/` | RabbitMQ nhận event từ relay outbox. Thiếu hoặc sai cú pháp thì API dừng lúc khởi động; broker tắt thì API vẫn chạy, event chờ trong bảng `outbox_events` và được gửi khi nối lại. Đã có `backend/.env` từ trước thì thêm biến này sau khi pull |
 | `TEST_RABBITMQ_URL` | Chỉ khi chạy test | `amqp://psms:psms@localhost:5673/` | RabbitMQ cho test của API |
-| `JWT_PRIVATE_KEY` | Có | không có mặc định; sinh bằng `make keygen` | Khóa ký access token (EdDSA / Ed25519), base64 của seed 32 byte. Chạy `make keygen`, dán dòng `JWT_PRIVATE_KEY=` vào `backend/.env`; dòng `JWT_PUBLIC_KEY=` in kèm là khóa công khai cho gateway WebSocket sau này (chưa dùng). Mỗi môi trường một khóa riêng. `JWT_SECRET` (HS256) đã bỏ: còn đặt thì API ghi WARN và bỏ qua. Đổi khóa hoặc nâng từ HS256 làm mọi người phải đăng nhập lại một lần |
+| `JWT_PRIVATE_KEY` | Có | không có mặc định; sinh bằng `make keygen` | Khóa ký access token (EdDSA / Ed25519), base64 của seed 32 byte. Chạy `make keygen`, dán dòng `JWT_PRIVATE_KEY=` vào `backend/.env`; dòng `JWT_PUBLIC_KEY=` in kèm là khóa công khai cho gateway WebSocket: dán vào `notification-service/.env` (cùng cặp với khóa ký của API). Mỗi môi trường một khóa riêng. `JWT_SECRET` (HS256) đã bỏ: còn đặt thì API ghi WARN và bỏ qua. Đổi khóa hoặc nâng từ HS256 làm mọi người phải đăng nhập lại một lần |
 | `ACCESS_TOKEN_TTL` | Không | `15m` | Hạn access token (chỉ đi qua header Bearer; frontend tự refresh bằng cookie refresh token) |
 | `REFRESH_TOKEN_TTL` | Không | `168h` | Hạn mỗi refresh token (cookie `citizen_refresh` / `admin_refresh`), xoay vòng ở mỗi lần refresh |
 | `REFRESH_FAMILY_MAX_AGE` | Không | `720h` | Tuổi tối đa của một chuỗi phiên tính từ lúc đăng nhập; quá hạn phải đăng nhập lại dù vẫn refresh liên tục |
@@ -130,6 +130,7 @@ Backend đọc `backend/.env` (mẫu: `backend/.env.example`); frontend đọc `
 | `DEFAULT_USER_PASSWORD` | Không | để trống | Mật khẩu gán cho tài khoản tạo bằng import CSV; trống, yếu hoặc còn là giá trị mẫu thì import tài khoản trả 503 |
 | `SEED_DEMO` | Không | `true` trong `.env.example` | Tạo cán bộ, công dân và hồ sơ mẫu dùng chung mật khẩu `password123`; chỉ dùng dev / demo |
 | `API_ORIGIN` (frontend) | Có khi `pnpm build` | `http://localhost:8080` | Địa chỉ API mà Next chuyển tiếp `/api/*` tới; được ghi vào bản build, đổi thì build lại; `pnpm dev` thiếu thì dùng `http://localhost:8080` |
+| `NEXT_PUBLIC_WS_URL` (frontend) | Không | `ws://localhost:8081/ws` | Địa chỉ WebSocket gateway mà **trình duyệt** nối thẳng tới (Next không chuyển tiếp WS). Để trống thì tắt realtime, thông báo vẫn cập nhật bằng polling. Được ghi vào bản build: đổi thì build lại |
 
 Biến `E2E_BASE` của `make e2e` ghi ở mục [Test](#test).
 
@@ -143,8 +144,16 @@ notification-service đọc `notification-service/.env` (mẫu: `notification-se
 | `SMTP_ADDR` | Không | `localhost:1025` | SMTP gửi email thông báo (dev dùng Mailpit); chưa hỗ trợ TLS / auth |
 | `MAIL_FROM` | Không | `"Dịch vụ công <no-reply@dvc.local>"` | Người gửi; domain của nó tạo `Message-ID` dạng `<event-id@domain>` (ổn định giữa các lần gửi lại để mail client nhận ra email trùng); domain phải là ASCII in được, không khoảng trắng / `<` / `>` / `@`, sai thì service không khởi động |
 | `EMAIL_WORKERS` | Không | `4` (1..32) | Số worker gửi email song song. Mỗi worker giữ một kết nối DB trong lúc gửi SMTP (tối đa 10s) nên pool DB tự được nới lên ít nhất `EMAIL_WORKERS + 2` |
+| `JWT_PUBLIC_KEY` | Có | không có mặc định; lấy từ `make keygen` | Khóa công khai Ed25519 (base64 32 byte) để kiểm access token ở gateway WebSocket; phải đúng cặp với `JWT_PRIVATE_KEY` của API. Chỉ kiểm được token, không ký được. Thiếu / sai thì service không khởi động |
+| `REDIS_URL` | Có | `redis://localhost:6381/0` | PHẢI là Redis (cùng host:port và DB) của API: key thu hồi token do API ghi, gateway chỉ đọc; trỏ nhầm Redis / DB thì token đã đăng xuất / bị khóa vẫn được chấp nhận. Còn dùng đếm giới hạn upgrade theo IP |
+| `WS_ALLOWED_ORIGINS` | Có | `http://localhost:3000` | Origin được mở WebSocket, cách nhau dấu phẩy; mỗi phần tử đúng dạng `scheme://host[:port]` (http / https, không đường dẫn, không `*`), khớp đủ scheme + host + cổng với header `Origin`. Rỗng, có `*` hoặc sai dạng thì service không khởi động |
 | `TEST_DATABASE_URL` | Chỉ khi chạy test | `postgres://…@localhost:5434/notification_service_test?sslmode=disable` | DB test của service |
+| `TEST_REDIS_URL` | Chỉ khi chạy test | `redis://localhost:6381/14` | Redis DB riêng cho test của service (CI dùng Redis service ở cổng 6381) |
 | `TEST_RABBITMQ_URL` | Chỉ khi chạy test | `amqp://psms:psms@localhost:5673/` | RabbitMQ cho test (mỗi test dùng exchange / queue tên riêng) |
+
+`JWT_PUBLIC_KEY`, `REDIS_URL`, `WS_ALLOWED_ORIGINS` là biến bắt buộc mới của notification-service: `notification-service/.env` có từ trước thì phải thêm cả ba (copy từ `.env.example`), nếu không service không khởi động.
+
+Chạy hai instance gateway (mỗi instance giữ socket riêng và nhận đủ event, nên client nối instance nào cũng được thông báo): terminal thứ hai chạy `PORT=8082 make run-notification` (cùng `.env`; biến môi trường có sẵn thắng giá trị trong file); thử bằng cách đặt `NEXT_PUBLIC_WS_URL` của hai bản frontend (hoặc hai tab đã build lại) trỏ `:8081` và `:8082` rồi duyệt một hồ sơ: chuông cả hai phải cập nhật. Giao thức và giới hạn: [docs/api.md](docs/api.md#realtime-websocket).
 
 ## Tài khoản demo theo role
 

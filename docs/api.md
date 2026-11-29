@@ -8,6 +8,7 @@ Tài liệu tham chiếu cho API của hệ thống: quy ước chung (lỗi, ph
 - [Rate limit route xác thực](#rate-limit-route-xác-thực)
 - [Cache danh mục công khai](#cache-danh-mục-công-khai)
 - [Event qua RabbitMQ](#event-qua-rabbitmq)
+- [Realtime (WebSocket)](#realtime-websocket)
 - [Dùng CSV với Excel (export / import)](#dùng-csv-với-excel-export--import)
 
 ## Quy ước API
@@ -186,6 +187,53 @@ Payload v1 (`recipients[].kind` là `citizen` hoặc `staff`):
 ```json
 {"account_type":"staff","account_id":5,"cutoff_pwv":1763520000000000,"recipients":[{"kind":"staff","id":5}]}
 ```
+
+## Realtime (WebSocket)
+
+Gateway nằm trong notification-service: `GET ws://<service>:8081/ws` (cổng `PORT`). Trình duyệt nối thẳng tới đây, Next không chuyển tiếp WebSocket. Chỉ đẩy gợi ý (id), không đẩy nội dung: client nhận gợi ý rồi tải lại qua REST, nơi quyền truy cập được kiểm. Cấu hình: [README](../README.md#biến-môi-trường); phía client: [frontend.md](frontend.md#realtime-websocket).
+
+Trước khi nâng cấp (HTTP thường):
+
+- `Origin` phải khớp đầy đủ `scheme://host[:port]` với một phần tử của `WS_ALLOWED_ORIGINS`; sai hoặc thiếu header → 403.
+- Upgrade tối đa 60 lần / phút / IP (burst 20) → 429. Redis lỗi thì cho qua (ghi WARN).
+
+Sau khi nâng cấp:
+
+1. Trong 5 giây client gửi đúng một message `{"type":"auth","token":"<access token>"}` (token không nằm trong URL). Thiếu, sai định dạng hoặc quá hạn → đóng 1008.
+2. Server trả `{"type":"auth_ok","expires_at":"2026-11-12T08:15:00Z"}` (hạn của access token).
+3. Từ đó chỉ server gửi; client gửi bất cứ gì → đóng 1008. Message > 4KB → đóng 1009.
+
+Message từ server:
+
+| `type` | Dữ liệu | Ý nghĩa |
+|---|---|---|
+| `auth_ok` | `expires_at` | Xác thực xong |
+| `notification.created` | `data: {notification_id, application_id}` | Công dân có thông báo mới (chỉ gửi cho công dân nhận, chỉ id: tải lại thông báo qua REST) |
+| `resync` | không | Gateway vừa nối lại RabbitMQ, có thể đã lỡ message: client invalidate dữ liệu đang hiển thị |
+
+Mã đóng:
+
+| Mã | Khi nào | Client nên |
+|---|---|---|
+| 1008 | auth thiếu / sai / token bị thu hồi, message sau auth | refresh token; signed-out thì kết thúc phiên |
+| 4001 | access token hết hạn (không re-auth trong kết nối) | lấy token mới rồi nối lại |
+| 4003 | `account.sessions_revoked`: chỉ đóng socket có `pwv` < `cutoff_pwv` của event (tab đã có token mới hơn không bị đóng) | refresh; thường là signed-out |
+| 1011 | lỗi nội bộ, gồm Redis lỗi lúc kiểm token | nối lại có backoff |
+| 1013 | vượt giới hạn: 1000 socket chưa auth / instance, 20 / IP, 10 / tài khoản, hoặc client đọc quá chậm | nối lại có backoff |
+| 1001 | gateway tắt | nối lại có backoff |
+| 1009 | message quá 4KB | |
+
+Server ping mỗi 30 giây, không có pong trong 10 giây thì ngắt (socket mất mạng được gỡ trong khoảng 40 giây).
+
+Kiểm token (`authcontract.Verifier` trong `events/authcontract`, cùng code với test hợp đồng ở backend): chữ ký EdDSA bằng khóa công khai `JWT_PUBLIC_KEY` (gateway không ký được token), có `exp`, `typ` là `citizen` hoặc `staff`; từ chối nếu jti nằm trong blacklist `auth:revoked:<jti>` hoặc `pwv` nhỏ hơn mốc thu hồi ở `auth:revoked-acct:<typ>:<id>` (cả hai do API ghi, xem [Quy ước API](#quy-ước-api)). Redis lỗi thì không kết luận được → 1011.
+
+Đường giao message: mỗi instance gateway tạo một queue push riêng (exclusive, auto-delete, `x-message-ttl` 10s, `x-max-length` 1000) bind exchange `psms.events` với `notification.created` và `account.sessions_revoked`. Message có thể mất theo thiết kế (queue đầy / quá 10s / broker rớt): chúng chỉ là gợi ý, client tải lại sau khi (nối lại) hoặc nhận `resync`; chuông vẫn polling 60 giây làm dự phòng. Chạy nhiều instance thì mỗi instance giữ socket riêng và nhận đủ event.
+
+Giới hạn đã biết:
+
+- IP lấy từ `RemoteAddr`. Sau proxy / LB mọi client dùng chung IP của proxy (giới hạn theo IP gộp chung); IPv6 chưa gom theo /64. Cấu hình trusted proxy chưa làm.
+- Đăng xuất một token không đóng socket đang mở của token đó (socket sống tới khi token hết hạn, tối đa `ACCESS_TOKEN_TTL`); chỉ thu hồi cấp tài khoản (đổi / cấp lại mật khẩu, khóa, xóa) mới đóng socket. Tab vừa đăng xuất tự dừng client của nó.
+- `GET /health` của service có thêm `ws_connections` (số socket đã xác thực của instance).
 
 ## Dùng CSV với Excel (export / import)
 

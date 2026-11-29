@@ -9,7 +9,7 @@ Mục lục: [Chuẩn bị](#chuẩn-bị-trước-demo) · [Dùng Swagger dự 
 1. Chạy theo README: `make up`, `make run`, `pnpm dev` trong `frontend/`. Cần `SEED_DEMO=true` trong `backend/.env` để có cán bộ, công dân và hồ sơ mẫu (mật khẩu chung `password123`, chỉ dùng dev).
 2. Seed demo chỉ chạy khi DB chưa có phòng ban nào (kể cả đã xóa mềm). Muốn dữ liệu sạch cho buổi demo, **tạo một database mới** rồi chạy API trỏ vào đó; cách này không đụng dữ liệu đang dùng. Ví dụ: `docker compose exec postgres psql -U public_service -c 'CREATE DATABASE public_service_demo'`, sau đó `DATABASE_URL='postgres://public_service:public_service@localhost:5434/public_service_demo?sslmode=disable' make run` (biến môi trường được ưu tiên hơn `backend/.env`; đặt `SEED_DEMO=true` như trên). Chỉ khi chắc chắn bỏ được toàn bộ dữ liệu local mới dùng `docker compose down -v` (lệnh **xóa vĩnh viễn** dữ liệu postgres và redis của docker-compose); không chạy lệnh này trên DB đang dùng.
 3. Mở sẵn 4 cửa sổ trình duyệt ẩn danh (hoặc 4 profile) để giữ song song 4 phiên: công dân, staff, manager, super admin. Cookie đăng nhập của công dân và cán bộ là hai cookie khác nhau nhưng cùng origin, dùng chung một cửa sổ dễ nhầm.
-4. Chạy notification-service (`make run-notification`) trước khi demo: email thông báo do service này gửi (mặc định `EMAIL_TRANSPORT=queue`; không chạy thì email không tới Mailpit, hoặc đặt `EMAIL_TRANSPORT=memory` cho API). Mở sẵn Mailpit `http://localhost:8025` để xem email thông báo (HTML, có nút "Xem hồ sơ") và email thông tin đăng nhập khi super admin tạo tài khoản.
+4. Chạy notification-service (`make run-notification`) trước khi demo: email thông báo do service này gửi (mặc định `EMAIL_TRANSPORT=queue`; không chạy thì email không tới Mailpit, hoặc đặt `EMAIL_TRANSPORT=memory` cho API). Service này cũng là WebSocket gateway nên `notification-service/.env` cần `JWT_PUBLIC_KEY`, `REDIS_URL` (Redis của API), `WS_ALLOWED_ORIGINS` (xem [README](../README.md#biến-môi-trường)); frontend dùng `NEXT_PUBLIC_WS_URL` (build lại nếu đổi). Mở sẵn Mailpit `http://localhost:8025` để xem email thông báo (HTML, có nút "Xem hồ sơ") và email thông tin đăng nhập khi super admin tạo tài khoản.
 5. Chuẩn bị một tệp PDF nhỏ (≤ 10 MB) để nộp, vd. `tests/hurl/fixtures/sample.pdf`.
 6. Demo đăng nhập nhiều lần mà bị 429 thì `make rl-reset` (xóa bộ đếm rate limit); `.env.example` đã đặt `RATE_LIMIT_PROFILE=relaxed` nên thường không gặp.
 7. Kiểm nhanh: `curl http://localhost:8080/api/health` trả OK; đăng nhập thử `manager.congan@dvc.local` / `password123`.
@@ -58,7 +58,7 @@ Dịch vụ dùng xuyên suốt: **Xác nhận thông tin về cư trú** (`CT-X
 
 - **Tài khoản:** công dân ở bước 0:45.
 - **UI:**
-  1. Chuông ở header có số chưa đọc; `/notifications` hiện thông báo "Hồ sơ HS-… cần bổ sung" (tiêu đề dạng `Hồ sơ <mã> cần bổ sung`) kèm ghi chú; bấm để đánh dấu đã đọc; Mailpit có email tương ứng. Công tắc "nhận email" bật tắt được tại đây.
+  1. Chuông ở header có số chưa đọc (khi gateway chạy, số này tăng ngay khi cán bộ xử lý hồ sơ mà không cần tải lại; tắt gateway thì chuông cập nhật bằng polling 60 giây); `/notifications` hiện thông báo "Hồ sơ HS-… cần bổ sung" (tiêu đề dạng `Hồ sơ <mã> cần bổ sung`) kèm ghi chú; bấm để đánh dấu đã đọc; Mailpit có email tương ứng. Công tắc "nhận email" bật tắt được tại đây.
   2. Bấm mã hồ sơ → `/applications/:code`: trạng thái "Yêu cầu bổ sung", dòng thời gian (không lộ tên cán bộ).
   3. Ở form bổ sung, chọn tệp, nhập ghi chú, bấm "Gửi bổ sung": hồ sơ về "Đang xử lý".
 - **Swagger dự phòng (token công dân):** `GET /api/me/notifications`, `PATCH /api/me/notifications/{id}/read`, `GET /api/me/applications`, `GET /api/me/applications/{code}`, `POST /api/me/applications/{code}/supplements` (multipart: `note`, `file_1`).
@@ -102,7 +102,7 @@ Dịch vụ dùng xuyên suốt: **Xác nhận thông tin về cư trú** (`CT-X
 - **Lệnh:** `make e2e` (cần `hurl`; biến `E2E_BASE` mặc định `http://localhost:8080`, `E2E_PASSWORD` mặc định `password123`; API phải chạy với `SEED_DEMO=true`).
 - **Nội dung:** `tests/hurl/demo_flow.hurl` chạy lại toàn bộ luồng bằng API qua 13 request: (1) đăng ký công dân mới, (2) đăng nhập, (3) tìm dịch vụ `CT-XACNHAN`, (4) nộp hồ sơ có tệp PDF và `Idempotency-Key` (tự giao cho `staff.congan1`), (5-6) đăng nhập `manager.congan` và `staff.congan1`, (7) staff mở hồ sơ, (8) staff chuyển cho trưởng phòng, (9) trưởng phòng duyệt, (10) chờ hồ sơ tự trả kết quả sau email (thử lại tối đa 10 giây, cần mailpit), (11) bấm trả kết quả tay bị 409, (12) công dân thấy hồ sơ đã duyệt, đã trả và có dòng tự động, (13) công dân có thông báo hồ sơ vừa duyệt. CCCD, email, SĐT sinh ngẫu nhiên nên chạy lại nhiều lần được.
 - **Lưu ý khi giải thích:** thông báo cho công dân sinh ở bước duyệt (9), không phải khi trả kết quả; trả kết quả (tự động hay tay) và tải tài liệu phản hồi không tạo thông báo (D54 ở [database-erd.md](database-erd.md)).
-- Kết luận ngắn: đối chiếu từng mục requirement ở [requirement-traceability.md](requirement-traceability.md), kèm các điểm ngoài phạm vi (eID, realtime thay bằng polling).
+- Kết luận ngắn: đối chiếu từng mục requirement ở [requirement-traceability.md](requirement-traceability.md), kèm các điểm ngoài phạm vi (eID; realtime chỉ có ở chuông thông báo, phần còn lại polling).
 
 ## Sau demo
 

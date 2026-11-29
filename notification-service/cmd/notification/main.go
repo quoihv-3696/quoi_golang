@@ -1,6 +1,6 @@
 // Command notification chạy notification-service: nhận notification.created từ RabbitMQ để gửi email (retry, DLQ, phát
-// notification.emailed) và, ở phase 07, đẩy realtime qua WebSocket. Gồm cấu hình, DB riêng + migration, kết nối RabbitMQ tự
-// nối lại, consumer email, /health và dừng êm.
+// notification.emailed) và đẩy realtime qua WebSocket (GET /ws). Gồm cấu hình, DB riêng + migration, kết nối RabbitMQ tự
+// nối lại, consumer email, gateway WebSocket, /health và dừng êm.
 package main
 
 import (
@@ -58,6 +58,11 @@ func main() {
 		pool.Close()
 		log.Fatal(err)
 	}
+	rt, err := newRealtimePipeline(cfg, broker)
+	if err != nil {
+		pool.Close()
+		log.Fatal(err)
+	}
 	brokerCtx, stopBroker := context.WithCancel(context.Background())
 	brokerDone := make(chan struct{})
 	go func() {
@@ -74,10 +79,13 @@ func main() {
 
 	slog.Info("notification-service: http://localhost:" + cfg.Port + "/health")
 	sc := echo.StartConfig{Address: ":" + cfg.Port, GracefulTimeout: httpGracefulTimeout}
-	err = sc.Start(ctx, server.New(server.Deps{DB: pool, Broker: broker, Email: pipeline.consumer}))
+	err = sc.Start(ctx, server.New(server.Deps{DB: pool, Broker: broker, Email: pipeline.consumer,
+		Realtime: rt.hub, WS: rt.gateway.Handle}))
 
-	// Thứ tự dừng: HTTP (xong ở trên) → consumer (chờ việc đang làm, message dở tự được giao lại) → RabbitMQ → DB.
+	// Thứ tự dừng: HTTP (xong ở trên) → socket WebSocket (đóng 1001) → consumer email (chờ việc đang làm, message dở tự
+	// được giao lại) → RabbitMQ → DB.
 	slog.Info("đang dừng notification-service")
+	rt.stop()
 	pipeline.consumer.Stop(consumerStopTimeout)
 	stopJanitor()
 	<-janitorDone
