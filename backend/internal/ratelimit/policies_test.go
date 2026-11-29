@@ -8,7 +8,7 @@ import (
 )
 
 func allPolicies(s ratelimit.PolicySet) []ratelimit.Policy {
-	return []ratelimit.Policy{s.Register,
+	return []ratelimit.Policy{s.Register, s.ChatSend, s.ChatContacts,
 		s.Citizen.LoginIP, s.Citizen.LoginID, s.Citizen.RefreshFamily, s.Citizen.RefreshIP,
 		s.Staff.LoginIP, s.Staff.LoginID, s.Staff.RefreshFamily, s.Staff.RefreshIP}
 }
@@ -22,6 +22,8 @@ func TestPolicies_Standard(t *testing.T) {
 		failOpen    bool
 	}{
 		"register_ip":            {10, 3, time.Hour, false},
+		"chat_send":              {30, 30, time.Minute, false},
+		"chat_contacts":          {60, 60, time.Minute, false},
 		"login_ip_citizen":       {20, 10, time.Minute, false},
 		"login_id_citizen":       {10, 5, time.Minute, false},
 		"refresh_family_citizen": {10, 5, time.Minute, true},

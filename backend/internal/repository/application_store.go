@@ -17,6 +17,8 @@ type ApplicationStore struct {
 	Submissions  *ApplicationSubmissionRepository
 	// Outbox ghi event cùng transaction với thay đổi của hồ sơ (vd. notification.created).
 	Outbox *OutboxRepository
+	// Chat là chat nội bộ (thread, tin nhắn); gửi tin ghi tin + outbox cùng transaction.
+	Chat *ChatRepository
 }
 
 func NewApplicationStore(db *gorm.DB) *ApplicationStore {
@@ -29,6 +31,7 @@ func NewApplicationStore(db *gorm.DB) *ApplicationStore {
 		Applications: NewApplicationRepository(db),
 		Submissions:  NewApplicationSubmissionRepository(db),
 		Outbox:       NewOutboxRepository(db),
+		Chat:         NewChatRepository(db),
 	}
 }
 

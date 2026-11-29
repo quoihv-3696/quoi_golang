@@ -13,7 +13,7 @@ import (
 )
 
 // withRateLimiter gắn rate limiter Redis thật (tên bucket ngẫu nhiên của riêng test) với bảng giới hạn standard nhưng chu
-// kỳ dài gấp 60 (phút → giờ): sức chứa (burst) giữ nguyên còn bucket gần như không hồi lượt trong lúc test. Mỗi lần
+// kỳ dài gấp 60 (phút → giờ; gồm cả bucket chat): sức chứa (burst) giữ nguyên còn bucket gần như không hồi lượt trong lúc test. Mỗi lần
 // đăng nhập tốn vài trăm ms bcrypt (chậm hơn nhiều dưới -race) trong khi bucket thật hồi một lượt mỗi 3 giây, nên dùng
 // chu kỳ thật thì kết quả phụ thuộc tốc độ máy. Bảng giới hạn thật được kiểm ở ratelimit.TestPolicies_Standard.
 func withRateLimiter(t *testing.T) func(*server.Deps) {
@@ -28,6 +28,8 @@ func withRateLimiter(t *testing.T) func(*server.Deps) {
 		slow(&a.RefreshIP)
 	}
 	slow(&policies.Register)
+	slow(&policies.ChatSend)
+	slow(&policies.ChatContacts)
 	return func(d *server.Deps) { d.RateLimiter, d.RatePolicies = rl, policies }
 }
 

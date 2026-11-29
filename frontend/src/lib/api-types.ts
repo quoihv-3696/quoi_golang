@@ -781,6 +781,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/applications/{id}/chat-thread": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mở cuộc trò chuyện của hồ sơ
+         * @description Lấy hoặc tạo thread của hồ sơ (mỗi hồ sơ một thread); người mở thành participant. Hồ sơ ngoài phạm vi xem, đã xóa hoặc không có là 404.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description ID hồ sơ */
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.ChatThreadRef"];
+                    };
+                };
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.ChatThreadRef"];
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tài khoản bị khóa hoặc phải đổi mật khẩu trước */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không có hồ sơ này trong phạm vi xem */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/applications/{id}/documents": {
         parameters: {
             query?: never;
@@ -1713,6 +1791,568 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/chat/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Danh bạ chat
+         * @description Cán bộ đang hoạt động, mọi vai trò, trừ mình; tối đa 20, tìm theo họ tên / email. Tối đa 60 lần / phút mỗi cán bộ.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Từ khóa họ tên / email */
+                    q?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.ChatContactListResponse"];
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tài khoản bị khóa hoặc phải đổi mật khẩu trước */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Từ khóa không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tra cứu quá nhanh (kèm Retry-After) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/chat/threads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Danh sách cuộc trò chuyện của tôi
+         * @description Thread 1-1 tôi tham gia và thread hồ sơ tôi theo dõi mà hồ sơ còn trong phạm vi xem của tôi; chỉ thread đã có tin nhắn. Tin mới nhất trước.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Trang, mặc định 1 */
+                    page?: number;
+                    /** @description Số dòng mỗi trang, mặc định 20, tối đa 100 */
+                    size?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.ChatThreadListResponse"];
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tài khoản bị khóa hoặc phải đổi mật khẩu trước */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tham số phân trang không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/chat/threads/direct": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mở cuộc trò chuyện 1-1
+         * @description Lấy hoặc tạo thread 1-1 với một cán bộ đang hoạt động (khác mình). 201 khi mới tạo, 200 khi đã có.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            /** @description staff_account_id bắt buộc */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["dto.OpenDirectChatRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.ChatThreadRef"];
+                    };
+                };
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.ChatThreadRef"];
+                    };
+                };
+                /** @description Body không phải JSON hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tài khoản bị khóa hoặc phải đổi mật khẩu trước */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không có cán bộ này hoặc cán bộ đã bị khóa / xóa */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Thiếu staff_account_id hoặc trùng chính mình */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/chat/threads/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tin nhắn của cuộc trò chuyện
+         * @description Mới nhất trước, phân trang keyset: before_id là id nhỏ nhất đã nhận. limit mặc định 50, tối đa 100.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Chỉ lấy tin có id nhỏ hơn */
+                    before_id?: number;
+                    /** @description Số tin, mặc định 50, tối đa 100 */
+                    limit?: number;
+                };
+                header?: never;
+                path: {
+                    /** @description ID thread */
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.ChatMessageListResponse"];
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tài khoản bị khóa hoặc phải đổi mật khẩu trước */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không có thread này hoặc không có quyền */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description before_id / limit không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Gửi tin nhắn
+         * @description Nội dung được trim; 1–2000 ký tự, tối đa 8000 byte, không ký tự điều khiển (trừ xuống dòng, tab) và không ký tự định hướng bidi. Tối đa 30 tin / phút mỗi cán bộ.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description ID thread */
+                    id: number;
+                };
+                cookie?: never;
+            };
+            /** @description body bắt buộc */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["dto.SendChatMessageRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.ChatMessageResponse"];
+                    };
+                };
+                /** @description Body không phải JSON hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tài khoản bị khóa hoặc phải đổi mật khẩu trước */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không có thread này hoặc không có quyền */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Nội dung rỗng, quá dài hoặc chứa ký tự không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Gửi quá nhanh (kèm Retry-After) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/chat/threads/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Đánh dấu đã đọc
+         * @description Đặt mốc đã đọc tới last_read_message_id; chỉ tăng (mốc nhỏ hơn mốc hiện tại bị bỏ qua) và không vượt tin mới nhất của thread.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description ID thread */
+                    id: number;
+                };
+                cookie?: never;
+            };
+            /** @description last_read_message_id bắt buộc, ≥ 1 */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["dto.MarkChatReadRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Body không phải JSON hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tài khoản bị khóa hoặc phải đổi mật khẩu trước */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Không có thread này hoặc không có quyền */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Thiếu last_read_message_id hoặc < 1 */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/chat/unread-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tổng tin chưa đọc
+         * @description Tổng tin của người khác chưa đọc trong mọi thread còn quyền xem (số trên badge chat).
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["dto.ChatUnreadResponse"];
+                    };
+                };
+                /** @description Chưa đăng nhập hoặc token không còn hiệu lực */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+                /** @description Tài khoản bị khóa hoặc phải đổi mật khẩu trước */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["apperr.Response"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -7149,6 +7789,96 @@ export interface components {
             /** @example mat-khau-moi-manh */
             new_password?: string;
         };
+        "dto.ChatContactListResponse": {
+            data?: components["schemas"]["dto.ChatContactResponse"][];
+        };
+        "dto.ChatContactResponse": {
+            /** @example Phòng Tư pháp */
+            department_name?: string | null;
+            /** @example an@dvc.local */
+            email?: string;
+            /** @example Nguyễn Văn An */
+            full_name?: string;
+            /** @example 12 */
+            id?: number;
+            /**
+             * @example staff
+             * @enum {string}
+             */
+            role?: "staff" | "manager" | "super_admin";
+        };
+        "dto.ChatLastMessage": {
+            /** @example Em đã bổ sung giấy tờ */
+            body?: string;
+            created_at?: string;
+            /** @example 991 */
+            id?: number;
+            /** @example 3 */
+            sender_id?: number;
+        };
+        "dto.ChatMessageListResponse": {
+            data?: components["schemas"]["dto.ChatMessageResponse"][];
+            /** @example true */
+            has_more?: boolean;
+        };
+        "dto.ChatMessageResponse": {
+            /** @example Em đã bổ sung giấy tờ */
+            body?: string;
+            created_at?: string;
+            /** @example 991 */
+            id?: number;
+            /** @example 3 */
+            sender_id?: number;
+            /** @example Trần Thị Bình */
+            sender_name?: string;
+            /** @example 7 */
+            thread_id?: number;
+        };
+        "dto.ChatPeer": {
+            /** @example Nguyễn Văn An */
+            full_name?: string;
+            /** @example 12 */
+            id?: number;
+        };
+        "dto.ChatThreadListResponse": {
+            data?: components["schemas"]["dto.ChatThreadResponse"][];
+            meta?: components["schemas"]["pagination.Meta"];
+        };
+        "dto.ChatThreadRef": {
+            /** @example HS-20261102-000042 */
+            application_code?: string | null;
+            /** @example 9 */
+            application_id?: number | null;
+            /** @example 7 */
+            id?: number;
+            /**
+             * @example direct
+             * @enum {string}
+             */
+            kind?: "direct" | "application";
+            peer?: components["schemas"]["dto.ChatPeer"] | null;
+        };
+        "dto.ChatThreadResponse": {
+            /** @example HS-20261102-000042 */
+            application_code?: string | null;
+            /** @example 9 */
+            application_id?: number | null;
+            /** @example 7 */
+            id?: number;
+            /**
+             * @example direct
+             * @enum {string}
+             */
+            kind?: "direct" | "application";
+            last_message?: components["schemas"]["dto.ChatLastMessage"];
+            peer?: components["schemas"]["dto.ChatPeer"] | null;
+            /** @example 2 */
+            unread_count?: number;
+        };
+        "dto.ChatUnreadResponse": {
+            /** @example 4 */
+            total?: number;
+        };
         "dto.CitizenLoginResponse": {
             /** @example eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9... */
             access_token?: string;
@@ -7302,6 +8032,10 @@ export interface components {
             /** @example mat-khau-manh */
             password?: string;
         };
+        "dto.MarkChatReadRequest": {
+            /** @example 991 */
+            last_read_message_id?: number;
+        };
         "dto.MyApplicationDetailResponse": {
             allowed_actions?: "supplement"[];
             /** @example HS-20261102-000042 */
@@ -7388,6 +8122,10 @@ export interface components {
         "dto.NotificationSettingsResponse": {
             /** @example true */
             email_enabled?: boolean;
+        };
+        "dto.OpenDirectChatRequest": {
+            /** @example 12 */
+            staff_account_id?: number;
         };
         "dto.PersonRef": {
             /** @example Trần Văn Nam */
@@ -7554,6 +8292,10 @@ export interface components {
         "dto.ResetPasswordRequest": {
             /** @example mat-khau-tam-thoi */
             password?: string;
+        };
+        "dto.SendChatMessageRequest": {
+            /** @example Em đã bổ sung giấy tờ */
+            body?: string;
         };
         "dto.ServiceAssigneeListResponse": {
             data?: components["schemas"]["dto.ServiceAssigneeResponse"][];

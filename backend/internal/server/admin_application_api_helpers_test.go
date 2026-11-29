@@ -25,14 +25,20 @@ type adminAppAPI struct {
 
 func newAdminAppAPI(t *testing.T) adminAppAPI {
 	t.Helper()
+	return newAdminAppAPIWith(t)
+}
+
+// newAdminAppAPIWith như newAdminAppAPI, thêm các tùy chọn Deps (vd. withRateLimiter).
+func newAdminAppAPIWith(t *testing.T, opts ...func(*server.Deps)) adminAppAPI {
+	t.Helper()
 	var files storage.Storage
-	s := newAuthServer(t, nil, func(d *server.Deps) {
+	s := newAuthServer(t, nil, append([]func(*server.Deps){func(d *server.Deps) {
 		local, err := storage.NewLocal(t.TempDir(), 1<<20)
 		if err != nil {
 			t.Fatal(err)
 		}
 		files, d.Storage = local, local
-	})
+	}}, opts...)...)
 	f := testutil.NewAdminScope(t, s.db)
 	hash, err := auth.HashPassword(staffPassword)
 	if err != nil {

@@ -25,6 +25,7 @@ var enumChecks = map[string][]string{
 	"HistoryAction":    {"chk_application_histories_action"},
 	"NotificationType": {"chk_notifications_type"},
 	"ActorType":        {"chk_activity_logs_actor_type", "chk_refresh_tokens_account_type"},
+	"ChatThreadKind":   {"chk_chat_threads_kind"},
 }
 
 // enumConstants đọc thẳng models/enums.go: thêm hằng enum mới là test thấy ngay, không cần ai nhớ cập nhật danh sách.

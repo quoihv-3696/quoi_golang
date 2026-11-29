@@ -19,5 +19,8 @@ func All() []any {
 		&ActivityLog{},
 		&RefreshToken{},
 		&OutboxEvent{},
+		&ChatThread{},
+		&ChatParticipant{},
+		&ChatMessage{},
 	}
 }

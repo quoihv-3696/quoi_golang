@@ -11,6 +11,7 @@ import (
 	"github.com/labstack/echo/v5"
 
 	"github.com/awesome-academy/quoi_golang/backend/internal/apperr"
+	"github.com/awesome-academy/quoi_golang/backend/internal/auth"
 	"github.com/awesome-academy/quoi_golang/backend/internal/handlers"
 	"github.com/awesome-academy/quoi_golang/backend/internal/ratelimit"
 )
@@ -65,6 +66,16 @@ func authLimits(l ratelimit.Limiter, p ratelimit.AuthPolicies) handlers.AuthLimi
 // byClientIP: subject là IP client do clientIPExtractor chọn (chỉ tin X-Forwarded-For từ TRUSTED_PROXIES); IPv6 theo /64.
 func byClientIP(c *echo.Context) (string, error) {
 	return ratelimit.IPKey(c.RealIP()), nil
+}
+
+// byStaffID: subject là id cán bộ đang đăng nhập (do requireStaff đặt). Không có cán bộ trong context thì trả 401, không bao
+// giờ bỏ qua giới hạn (subject rỗng sẽ bị checkLimit bỏ qua).
+func byStaffID(c *echo.Context) (string, error) {
+	staff, ok := auth.StaffFrom(c)
+	if !ok {
+		return "", apperr.Unauthorized("Chưa đăng nhập")
+	}
+	return strconv.FormatUint(uint64(staff.ID), 10), nil
 }
 
 // checkLimit kiểm một bucket rồi gắn header. Kho đếm lỗi: policy FailOpen thì ghi log và cho qua, còn lại 503 (không

@@ -9,6 +9,7 @@ Tài liệu tham chiếu cho API của hệ thống: quy ước chung (lỗi, ph
 - [Cache danh mục công khai](#cache-danh-mục-công-khai)
 - [Event qua RabbitMQ](#event-qua-rabbitmq)
 - [Realtime (WebSocket)](#realtime-websocket)
+- [Chat nội bộ](#chat-nội-bộ)
 - [Dùng CSV với Excel (export / import)](#dùng-csv-với-excel-export--import)
 
 ## Quy ước API
@@ -188,6 +189,12 @@ Payload v1 (`recipients[].kind` là `citizen` hoặc `staff`):
 {"account_type":"staff","account_id":5,"cutoff_pwv":1763520000000000,"recipients":[{"kind":"staff","id":5}]}
 ```
 
+`chat.message.created` (v1, push-only: không có queue bền, không bind email): một tin chat nội bộ vừa lưu, ghi cùng transaction với tin nhắn. `recipients` toàn `staff` = participants ∩ audience (quyền xem lúc gửi), gồm cả người gửi để tab khác của họ cập nhật; `application_id` chỉ có với thread hồ sơ. Không chứa nội dung tin.
+
+```json
+{"thread_id":7,"message_id":991,"sender_id":3,"kind":"application","application_id":9,"recipients":[{"kind":"staff","id":3},{"kind":"staff","id":5}]}
+```
+
 ## Realtime (WebSocket)
 
 Gateway nằm trong notification-service: `GET ws://<service>:8081/ws` (cổng `PORT`). Trình duyệt nối thẳng tới đây, Next không chuyển tiếp WebSocket. Chỉ đẩy gợi ý (id), không đẩy nội dung: client nhận gợi ý rồi tải lại qua REST, nơi quyền truy cập được kiểm. Cấu hình: [README](../README.md#biến-môi-trường); phía client: [frontend.md](frontend.md#realtime-websocket).
@@ -209,6 +216,7 @@ Message từ server:
 |---|---|---|
 | `auth_ok` | `expires_at` | Xác thực xong |
 | `notification.created` | `data: {notification_id, application_id}` | Công dân có thông báo mới (chỉ gửi cho công dân nhận, chỉ id: tải lại thông báo qua REST) |
+| `chat.message.created` | `data: {thread_id, message_id}` | Tin chat mới (chỉ gửi cho cán bộ nhận, chỉ id: tải tin / danh sách qua REST, nơi quyền được kiểm lại) |
 | `resync` | không | Gateway vừa nối lại RabbitMQ, có thể đã lỡ message: client invalidate dữ liệu đang hiển thị |
 
 Mã đóng:
@@ -227,13 +235,38 @@ Server ping mỗi 30 giây, không có pong trong 10 giây thì ngắt (socket m
 
 Kiểm token (`authcontract.Verifier` trong `events/authcontract`, cùng code với test hợp đồng ở backend): chữ ký EdDSA bằng khóa công khai `JWT_PUBLIC_KEY` (gateway không ký được token), có `exp`, `typ` là `citizen` hoặc `staff`; từ chối nếu jti nằm trong blacklist `auth:revoked:<jti>` hoặc `pwv` nhỏ hơn mốc thu hồi ở `auth:revoked-acct:<typ>:<id>` (cả hai do API ghi, xem [Quy ước API](#quy-ước-api)). Redis lỗi thì không kết luận được → 1011.
 
-Đường giao message: mỗi instance gateway tạo một queue push riêng (exclusive, auto-delete, `x-message-ttl` 10s, `x-max-length` 1000) bind exchange `psms.events` với `notification.created` và `account.sessions_revoked`. Message có thể mất theo thiết kế (queue đầy / quá 10s / broker rớt): chúng chỉ là gợi ý, client tải lại sau khi (nối lại) hoặc nhận `resync`; chuông vẫn polling 60 giây làm dự phòng. Chạy nhiều instance thì mỗi instance giữ socket riêng và nhận đủ event.
+Đường giao message: mỗi instance gateway tạo một queue push riêng (exclusive, auto-delete, `x-message-ttl` 10s, `x-max-length` 1000) bind exchange `psms.events` với `notification.created`, `chat.message.created` và `account.sessions_revoked`. Message có thể mất theo thiết kế (queue đầy / quá 10s / broker rớt): chúng chỉ là gợi ý, client tải lại sau khi (nối lại) hoặc nhận `resync`; chuông vẫn polling 60 giây làm dự phòng. Chạy nhiều instance thì mỗi instance giữ socket riêng và nhận đủ event.
 
 Giới hạn đã biết:
 
 - IP lấy từ `RemoteAddr`. Sau proxy / LB mọi client dùng chung IP của proxy (giới hạn theo IP gộp chung); IPv6 chưa gom theo /64. Cấu hình trusted proxy chưa làm.
 - Đăng xuất một token không đóng socket đang mở của token đó (socket sống tới khi token hết hạn, tối đa `ACCESS_TOKEN_TTL`); chỉ thu hồi cấp tài khoản (đổi / cấp lại mật khẩu, khóa, xóa) mới đóng socket. Tab vừa đăng xuất tự dừng client của nó.
 - `GET /health` của service có thêm `ws_connections` (số socket đã xác thực của instance).
+
+## Chat nội bộ
+
+Chat giữa cán bộ (mọi role), tiền tố `/api/admin`. Hai loại thread: `direct` (1-1) và `application` (mỗi hồ sơ một thread). Chỉ nhắn chữ: tin lưu vĩnh viễn, không sửa / xóa / đính kèm. Chi tiết bảng: [database-erd.md](database-erd.md#chat_threads-chat_participants-chat_messages--chat-nội-bộ-migration-000015). Giao diện chat chưa có, hiện dùng qua API + gợi ý WebSocket.
+
+| Endpoint | Mô tả | Mã trả về |
+|---|---|---|
+| `GET /chat/threads` | Thread của tôi, mới nhất trước; `page`, `size` (mặc định 20, tối đa 100). Chỉ thread đã có tin; mỗi dòng có `last_message`, `unread_count`, `peer` (direct) hoặc `application_id` / `application_code` | 200; 422 phân trang sai |
+| `POST /chat/threads/direct` | Body `{staff_account_id}`: lấy hoặc tạo thread 1-1 | 201 mới tạo, 200 đã có; 400 body JSON sai; 404 cán bộ không có / khóa / xóa; 422 thiếu id hoặc trùng chính mình |
+| `GET /applications/:id/chat-thread` | Lấy hoặc tạo thread của hồ sơ | 201 / 200; 404 |
+| `GET /chat/threads/:id/messages` | `{data, has_more}`, tin mới nhất trước; `before_id` (keyset: lấy tin có id nhỏ hơn), `limit` 1..100 mặc định 50 | 200; 404; 422 tham số sai |
+| `POST /chat/threads/:id/messages` | Body `{body}`; trả tin vừa lưu | 201; 400 body JSON sai; 404; 422 nội dung sai; 429 gửi quá nhanh; 503 kho đếm rate limit lỗi |
+| `PUT /chat/threads/:id/read` | Body `{last_read_message_id}` (≥ 1) | 204; 400 body JSON sai; 404; 422 |
+| `GET /chat/unread-count` | `{total}` tin chưa đọc của người khác | 200 |
+| `GET /chat/contacts` | Danh bạ: cán bộ đang hoạt động trừ mình, tối đa 20, tìm `q` theo họ tên / email; có `email`, `role`, `department_name` | 200; 422 `q` sai; 429; 503 |
+
+Mọi endpoint còn trả 401 / 403 theo quy ước chung. Mở thread 1-1 chỉ thêm người mở vào thread; đối phương vào khi gửi tin đầu tiên hoặc tự mở thread.
+
+- **404 thay cho 403**: không có quyền, thread không tồn tại, hồ sơ đã xóa mềm hay ngoài phạm vi xem đều trả 404, không lộ sự tồn tại. Quyền xem thread hồ sơ = phạm vi xem hồ sơ của cán bộ (`ApplicationAudience` trong `repository/application_audience.go` phản chiếu `ApplicationScope`, có test đối chiếu); mất quyền xem hồ sơ thì mất quyền đọc / gửi / đánh dấu đọc thread đó ngay.
+- **Nội dung tin** (sai → 422): cắt khoảng trắng hai đầu (gồm NBSP), 1-2000 ký tự (rune) và tối đa 8000 byte; ký tự điều khiển bị từ chối trừ `\n` và `\t` (gồm `\r`, nên xuống dòng kiểu Windows phải đổi thành `\n`); ký tự định hướng văn bản hai chiều (bidi: U+202A–202E, U+2066–2069, U+200E, U+200F, U+061C) và ký tự ngắt dòng / đoạn Unicode U+2028, U+2029 bị từ chối (ZWJ U+200D của emoji ghép vẫn hợp lệ). Cột `body` có CHECK tương ứng làm chốt cuối.
+- **Đánh dấu đã đọc**: mốc chỉ tăng (mốc nhỏ hơn mốc hiện tại bị bỏ qua), bị kẹp ở id tin mới nhất của thread, và tạo dòng participant nếu chưa có: đánh dấu đã đọc một thread hồ sơ cũng là đăng ký nhận push của thread đó.
+- **Người tham gia khi gửi tin**: thread 1-1 là cả hai người; thread hồ sơ là người gửi + người đang phụ trách hồ sơ + các manager của phòng ban hồ sơ. Người nhận push = participants ∩ audience (còn quyền xem lúc gửi), gồm cả người gửi.
+- **Rate limit** theo id cán bộ (không theo IP): `chat_send` 30 lần / phút, `chat_contacts` 60 lần / phút; vượt → 429 kèm `Retry-After`. Fail-closed: kho đếm (Redis) lỗi → 503 `service_unavailable`. `RATE_LIMIT_PROFILE=relaxed` nhân ×100.
+- **Realtime**: sau commit, event `chat.message.created` (xem [Event qua RabbitMQ](#event-qua-rabbitmq)) tới gateway, gateway đẩy `{type:"chat.message.created", data:{thread_id, message_id}}` cho socket của cán bộ nhận ([Realtime](#realtime-websocket)). Chỉ là gợi ý: client tải tin qua REST; lỡ message thì tải lại khi nối lại hoặc nhận `resync`.
+- **Không ghi activity log** cho chat (ngoại lệ cố ý: nhật ký không phải nơi lưu nội dung trao đổi riêng, tránh nhân bản dữ liệu và ngập log); tin nhắn là dữ liệu cá nhân, xem ghi chú ở ERD.
 
 ## Dùng CSV với Excel (export / import)
 

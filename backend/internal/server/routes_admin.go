@@ -44,6 +44,7 @@ func registerAdminRoutes(api *echo.Group, deps Deps, activity *services.Activity
 	registerServiceTypeRoutes(managers, superAdmin, deps, activity)
 	registerAccountRoutes(superAdmin, deps, activity, ss.revoker)
 	registerApplicationRoutes(allStaff, superAdmin, deps, activity)
+	registerChatRoutes(allStaff, deps)
 
 	logs := handlers.NewAdminActivityLogHandler(activity)
 	superAdmin.GET("/activity-logs", logs.List)

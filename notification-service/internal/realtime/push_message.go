@@ -30,6 +30,8 @@ func (p *PushConsumer) handlePush(body []byte) {
 		err = p.pushNotification(env.Payload)
 	case events.TypeAccountSessionsRevoked:
 		err = p.revokeSessions(env.Payload)
+	case events.TypeChatMessageCreated:
+		err = p.pushChat(env.Payload)
 	default:
 		slog.Debug("ws: bỏ qua event push không hỗ trợ", slog.String("type", env.Type))
 	}
@@ -70,5 +72,33 @@ func (p *PushConsumer) revokeSessions(payload json.RawMessage) error {
 		return fmt.Errorf("account_type %q không hợp lệ", r.AccountType)
 	}
 	p.hub.CloseAccount(AccountKey(r.AccountType, r.AccountID), r.CutoffPWV)
+	return nil
+}
+
+// chatData là data của message chat.message.created tới client: chỉ id thread + tin, nội dung client tải qua REST.
+type chatData struct {
+	ThreadID  int64 `json:"thread_id"`
+	MessageID int64 `json:"message_id"`
+}
+
+// pushChat gửi {"type":"chat.message.created","data":{thread_id,message_id}} tới socket của các người nhận là cán bộ
+// (API đã lọc participants ∩ audience lúc gửi).
+func (p *PushConsumer) pushChat(payload json.RawMessage) error {
+	var c events.ChatMessageCreated
+	if err := json.Unmarshal(payload, &c); err != nil {
+		return fmt.Errorf("payload chat.message.created: %w", err)
+	}
+	msg, err := json.Marshal(struct {
+		Type string   `json:"type"`
+		Data chatData `json:"data"`
+	}{events.TypeChatMessageCreated, chatData{c.ThreadID, c.MessageID}})
+	if err != nil {
+		return err
+	}
+	for _, r := range c.Recipients {
+		if r.Kind == events.RecipientStaff {
+			p.hub.SendTo(AccountKey(string(r.Kind), r.ID), msg)
+		}
+	}
 	return nil
 }

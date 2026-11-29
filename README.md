@@ -9,7 +9,7 @@ Mục lục: [Kiến trúc](#kiến-trúc) · [Chạy local](#chạy-local-dư�
 | Thư mục | Nội dung |
 |---|---|
 | `backend/` | API Go (Echo, GORM, PostgreSQL, Redis; đẩy event sang RabbitMQ qua outbox): `cmd/api`, `internal/`, migration SQL trong `backend/migrations/`, Swagger sinh ra trong `backend/docs/` |
-| `notification-service/` | Service Go thứ hai (Echo, pgx, RabbitMQ): nhận event từ API để gửi email (retry + DLQ) và đẩy realtime qua WebSocket `GET /ws` (thông báo mới cho công dân; chat đang dựng). DB riêng `notification_service`, migration trong `notification-service/migrations/`, cổng 8081 |
+| `notification-service/` | Service Go thứ hai (Echo, pgx, RabbitMQ): nhận event từ API để gửi email (retry + DLQ) và đẩy realtime qua WebSocket `GET /ws` (thông báo mới cho công dân, tin chat nội bộ cho cán bộ; giao diện chat đang dựng). DB riêng `notification_service`, migration trong `notification-service/migrations/`, cổng 8081 |
 | `events/` | Module Go dùng chung: envelope event, exchange `psms.events`, routing key; package `events/authcontract` là hợp đồng access token (claims, EdDSA, key Redis thu hồi, ký / kiểm) |
 | `frontend/` | Site công dân và trang quản trị `/admin` bằng Next.js (shadcn/ui); trình duyệt chỉ gọi `/api/*` của Next, Next chuyển tiếp sang API Go |
 | `docs/` | Tài liệu thiết kế và hướng dẫn (bảng dưới) |
@@ -124,7 +124,7 @@ Backend đọc `backend/.env` (mẫu: `backend/.env.example`); frontend đọc `
 | `MAX_UPLOAD_MB` | Không | `10` (khoảng 1-100) | Cỡ tối đa mỗi tệp tải lên (MB) |
 | `COOKIE_SECURE` | Không | Mặc định `true`; local http đặt `false` | Cờ Secure của cookie đăng nhập; tên cũ `ADMIN_COOKIE_SECURE` vẫn được đọc khi chưa đặt biến mới |
 | `TRUSTED_PROXIES` | Có khi `COOKIE_SECURE=true` | local để trống | Dải IP proxy được tin `X-Forwarded-For` khi đếm đăng nhập sai và rate limit, thường là IP server Next. `COOKIE_SECURE=true` mà trống thì API không khởi động; local trống thì chỉ WARN (xem [Rate limit và IP client](#rate-limit-và-ip-client)) |
-| `RATE_LIMIT_PROFILE` | Không | `standard`; `.env.example` đặt `relaxed` | Bộ rate limit của login / register / refresh: `standard` khi deploy, `relaxed` (giới hạn ×100) cho dev và `make e2e` |
+| `RATE_LIMIT_PROFILE` | Không | `standard`; `.env.example` đặt `relaxed` | Bộ rate limit của login / register / refresh và chat cán bộ (gửi tin, danh bạ): `standard` khi deploy, `relaxed` (giới hạn ×100) cho dev và `make e2e` |
 | `SUPER_ADMIN_EMAIL` | Nên đặt | `admin@dvc.local` | Email super admin đầu tiên (tạo khi chưa có); không đặt thì hệ thống chưa có tài khoản quản trị |
 | `SUPER_ADMIN_PASSWORD` | Nên đặt | `change-me-to-a-strong-password` (chỉ là mẫu) | Mật khẩu super admin do người chạy tự đặt, nên từ 12 ký tự và không bắt đầu bằng `change-me` (nếu không app chỉ cảnh báo) |
 | `DEFAULT_USER_PASSWORD` | Không | để trống | Mật khẩu gán cho tài khoản tạo bằng import CSV; trống, yếu hoặc còn là giá trị mẫu thì import tài khoản trả 503 |
