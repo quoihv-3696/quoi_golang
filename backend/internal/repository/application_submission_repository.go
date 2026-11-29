@@ -49,10 +49,33 @@ func (r *ApplicationSubmissionRepository) CreateNotification(ctx context.Context
 	return r.db.WithContext(ctx).Create(n).Error
 }
 
-// MarkEmailed ghi lúc đã gửi email cho thông báo.
+// MarkEmailed ghi lúc đã gửi email cho thông báo. Chỉ ghi khi chưa có (giữ lần đầu): event notification.emailed là
+// at-least-once nên có thể tới lặp, lần sau không được ghi đè.
 func (r *ApplicationSubmissionRepository) MarkEmailed(ctx context.Context, notificationID uint, at time.Time) error {
-	return r.db.WithContext(ctx).Model(&models.Notification{}).Where("id = ?", notificationID).
+	return r.db.WithContext(ctx).Model(&models.Notification{}).Where("id = ? AND emailed_at IS NULL", notificationID).
 		UpdateColumn("emailed_at", at).Error
+}
+
+// FindNotification đọc một thông báo theo id (ErrNotFound nếu không có).
+func (r *ApplicationSubmissionRepository) FindNotification(ctx context.Context, id uint) (*models.Notification, error) {
+	var n models.Notification
+	err := r.db.WithContext(ctx).Take(&n, id).Error
+	return &n, asErrNotFound(err)
+}
+
+// LatestDecisionStaffID trả id cán bộ của history duyệt / từ chối mới nhất của hồ sơ (ErrNotFound nếu chưa có hoặc dòng
+// đó không ghi cán bộ). Dùng để ghi người thao tác khi trả kết quả tự động mà không có request của cán bộ.
+func (r *ApplicationSubmissionRepository) LatestDecisionStaffID(ctx context.Context, applicationID uint) (uint, error) {
+	var h models.ApplicationHistory
+	err := r.db.WithContext(ctx).Where("application_id = ? AND action IN ?", applicationID,
+		[]models.HistoryAction{models.ActionApprove, models.ActionReject}).Order("id DESC").Take(&h).Error
+	if err = asErrNotFound(err); err != nil {
+		return 0, err
+	}
+	if h.StaffAccountID == nil {
+		return 0, ErrNotFound
+	}
+	return *h.StaffAccountID, nil
 }
 
 // StatusName đọc nhãn tiếng Việt của trạng thái hồ sơ.

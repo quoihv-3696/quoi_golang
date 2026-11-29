@@ -28,9 +28,10 @@ func addOutboxEvent(ctx context.Context, outbox *repository.OutboxRepository, ag
 }
 
 // addNotificationCreated ghi event notification.created cho thông báo vừa lưu (n.ID đã có), cùng transaction với
-// CreateNotification. note là ghi chú của cán bộ (rỗng thì bỏ khỏi payload).
+// CreateNotification. note là ghi chú của cán bộ (rỗng thì bỏ khỏi payload); email là khối gửi email do
+// NotificationDelivery.EmailBlock dựng.
 func addNotificationCreated(ctx context.Context, outbox *repository.OutboxRepository, n models.Notification,
-	serviceName, code, note string) error {
+	serviceName, code, note string, email *events.EmailDelivery) error {
 	if n.ApplicationID == nil {
 		return fmt.Errorf("thông báo %d không gắn hồ sơ", n.ID)
 	}
@@ -39,6 +40,7 @@ func addNotificationCreated(ctx context.Context, outbox *repository.OutboxReposi
 		Note:        note,
 		Application: events.ApplicationRef{ID: int64(*n.ApplicationID), Code: code, ServiceName: serviceName},
 		Recipients:  []events.Recipient{{Kind: events.RecipientCitizen, ID: int64(n.CitizenID)}},
+		Email:       email,
 	}
 	return addOutboxEvent(ctx, outbox, "notification", fmt.Sprint(n.ID), events.TypeNotificationCreated,
 		events.NotificationCreatedVersion, payload)

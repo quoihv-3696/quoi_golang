@@ -18,9 +18,9 @@ import (
 const (
 	// batchSize là số event tối đa mỗi lô (hằng số: buffer basic.return của publisher tính theo nó).
 	batchSize = 50
-	// pollInterval là nhịp đọc khi lô trước không đầy; outbox rỗng liên tiếp thì giãn dần tới idleMax.
+	// pollInterval là nhịp đọc khi lô trước không đầy (kể cả outbox rỗng): event chờ tối đa ~1s trước khi publish (email
+	// tới công dân < 2s sau thao tác). Mỗi instance một câu query / giây trên partial index ix_outbox_events_due, rất nhẹ.
 	pollInterval = time.Second
-	idleMax      = 5 * time.Second
 	// batchTimeout là hạn CHUNG cho publish + confirm của cả lô: row bị khóa ≤ hạn này + thời gian DB, không phải hạn × số
 	// message.
 	batchTimeout = 5 * time.Second
@@ -84,11 +84,11 @@ type errBroker struct{ err error }
 func (e errBroker) Error() string { return e.err.Error() }
 func (e errBroker) Unwrap() error { return e.err }
 
-// Run lặp tới khi ctx bị hủy: lô đầy thì chạy tiếp ngay; lô không đầy chờ pollInterval, outbox rỗng giãn dần tới idleMax;
-// lỗi chờ backoff 1s → 30s. Hủy ctx thì lô đang chạy vẫn làm xong (≤ batchTimeout + DB) rồi đóng publisher.
+// Run lặp tới khi ctx bị hủy: lô đầy thì chạy tiếp ngay; lô không đầy (kể cả rỗng) chờ pollInterval; lỗi chờ backoff
+// 1s → 30s. Hủy ctx thì lô đang chạy vẫn làm xong (≤ batchTimeout + DB) rồi đóng publisher.
 func (r *Relay) Run(ctx context.Context) {
 	defer r.pub.Close()
-	idle, backoff := pollInterval, minBackoff
+	backoff := minBackoff
 	for {
 		n, err := r.runBatch(ctx)
 		var wait time.Duration
@@ -100,12 +100,9 @@ func (r *Relay) Run(ctx context.Context) {
 			backoff = min(backoff*2, maxBackoff)
 			r.logError(ctx, err, wait)
 		case n == batchSize:
-			idle, backoff = pollInterval, minBackoff
-		case n == 0:
-			wait, idle = idle, min(idle*2, idleMax)
 			backoff = minBackoff
 		default:
-			wait, idle, backoff = pollInterval, pollInterval, minBackoff
+			wait, backoff = pollInterval, minBackoff
 		}
 		r.checkLag(ctx)
 		if !sleep(ctx, wait) {

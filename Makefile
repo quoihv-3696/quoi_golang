@@ -21,7 +21,7 @@ MIGRATE := go run -tags pgx5 github.com/golang-migrate/migrate/v4/cmd/migrate@v4
 GO_TEST_TIMEOUT := 20m
 
 .PHONY: up down db-create run run-notification test cover vet lint swag gen-api keygen migrate-new migrate-force \
-	migrate-goto mock erd e2e rl-reset
+	migrate-goto mock erd e2e rl-reset dlq-redrive
 
 up:
 	docker compose up -d --wait
@@ -41,6 +41,11 @@ run:
 # notification-service (cổng 8081) đọc notification-service/.env; cần `make up && make db-create`.
 run-notification:
 	cd $(NOTIFICATION) && go run ./cmd/notification
+
+# Chuyển mọi email park trong psms.email.dlq về psms.email để gửi lại (chạy sau khi sửa nguyên nhân, vd. SMTP hồi phục);
+# in số message đã chuyển. Đọc notification-service/.env.
+dlq-redrive:
+	cd $(NOTIFICATION) && go run ./cmd/dlq-redrive
 
 # Test cả 3 module (cần Postgres + Redis + RabbitMQ của make up và DB của make db-create).
 test:

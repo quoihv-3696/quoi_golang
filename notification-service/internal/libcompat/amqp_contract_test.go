@@ -10,7 +10,7 @@ import (
 
 	amqp "github.com/rabbitmq/amqp091-go"
 
-	"github.com/awesome-academy/quoi_golang/notification-service/internal/testutil"
+	"github.com/awesome-academy/quoi_golang/events/rabbitmq/rabbittest"
 )
 
 // Mục 2–5 của hợp đồng (xem websocket_contract_test.go): amqp091-go v1.16.0 với RabbitMQ 4.
@@ -18,8 +18,8 @@ import (
 // confirmChannel mở channel ở chế độ confirm với exchange riêng của test (topic, không bền, tự xóa sau test).
 func confirmChannel(t *testing.T, conn *amqp.Connection) (*amqp.Channel, string) {
 	t.Helper()
-	exchange := testutil.Name(t, "ex")
-	testutil.CleanupTopology(t, []string{exchange}, nil)
+	exchange := rabbittest.Name(t, "ex")
+	rabbittest.CleanupTopology(t, []string{exchange}, nil)
 	ch, err := conn.Channel()
 	if err != nil {
 		t.Fatal(err)
@@ -35,7 +35,7 @@ func confirmChannel(t *testing.T, conn *amqp.Connection) (*amqp.Channel, string)
 
 // 2. mandatory + không queue nào bind: ack vẫn true, return tới trước ack.
 func TestAMQP_MandatoryReturnArrivesBeforeConfirm(t *testing.T) {
-	ch, exchange := confirmChannel(t, testutil.Dial(t))
+	ch, exchange := confirmChannel(t, rabbittest.Dial(t))
 	returns := ch.NotifyReturn(make(chan amqp.Return, 1))
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
@@ -61,10 +61,10 @@ func TestAMQP_MandatoryReturnArrivesBeforeConfirm(t *testing.T) {
 
 // 3. Message route được tới queue: ack true, không có return, queue nhận đúng message.
 func TestAMQP_DeferredConfirmRoutable(t *testing.T) {
-	conn := testutil.Dial(t)
+	conn := rabbittest.Dial(t)
 	ch, exchange := confirmChannel(t, conn)
-	q := testutil.Name(t, "q")
-	testutil.CleanupTopology(t, nil, []string{q})
+	q := rabbittest.Name(t, "q")
+	rabbittest.CleanupTopology(t, nil, []string{q})
 	if _, err := ch.QueueDeclare(q, true, false, false, false, nil); err != nil {
 		t.Fatal(err)
 	}
@@ -96,8 +96,8 @@ func TestAMQP_DeferredConfirmRoutable(t *testing.T) {
 
 // 4. Broker ngừng đọc (proxy Pause): publish nghẽn quá hạn ctx của nó; CloseDeadline gỡ được.
 func TestAMQP_BlockedPublishIgnoresContextUntilCloseDeadline(t *testing.T) {
-	proxy := testutil.NewProxy(t, testutil.BrokerAddr(t))
-	conn, err := amqp.Dial(testutil.ViaProxy(t, proxy.Addr()))
+	proxy := rabbittest.NewProxy(t, rabbittest.BrokerAddr(t))
+	conn, err := amqp.Dial(rabbittest.ViaProxy(t, proxy.Addr()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -160,13 +160,13 @@ func TestAMQP_BlockedPublishIgnoresContextUntilCloseDeadline(t *testing.T) {
 
 // 5. Queue không bền, không exclusive bị RabbitMQ 4 từ chối và kết nối bị đóng; exclusive (không bền, tự xóa) vẫn được.
 func TestRabbitMQ4_RejectsTransientNonExclusiveQueues(t *testing.T) {
-	conn := testutil.Dial(t)
+	conn := rabbittest.Dial(t)
 	ch, err := conn.Channel()
 	if err != nil {
 		t.Fatal(err)
 	}
-	q := testutil.Name(t, "q")
-	testutil.CleanupTopology(t, nil, []string{q})
+	q := rabbittest.Name(t, "q")
+	rabbittest.CleanupTopology(t, nil, []string{q})
 	var amqpErr *amqp.Error
 	if _, err := ch.QueueDeclare(q, false, false, false, false, nil); !errors.As(err, &amqpErr) ||
 		!strings.Contains(amqpErr.Reason, "transient_nonexcl_queues") {
@@ -177,7 +177,7 @@ func TestRabbitMQ4_RejectsTransientNonExclusiveQueues(t *testing.T) {
 		t.Fatal("lỗi 541 mà kết nối vẫn mở: broker giờ chỉ đóng channel, cập nhật ghi chú mục 5")
 	}
 
-	ch, err = testutil.Dial(t).Channel() // kết nối cũ đã bị broker đóng
+	ch, err = rabbittest.Dial(t).Channel() // kết nối cũ đã bị broker đóng
 	if err != nil {
 		t.Fatal(err)
 	}

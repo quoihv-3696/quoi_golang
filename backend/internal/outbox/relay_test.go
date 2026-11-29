@@ -14,6 +14,7 @@ import (
 	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
 	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
 	"github.com/awesome-academy/quoi_golang/events"
+	"github.com/awesome-academy/quoi_golang/events/rabbitmq/rabbittest"
 )
 
 // Event được giao lên exchange với routing key = type, MessageId = id, persistent, body là envelope; row thành published.
@@ -26,7 +27,7 @@ func TestRelay_PublishesEnvelopeAndMarksPublished(t *testing.T) {
 	if err := repository.NewOutboxRepository(db).Add(context.Background(), e); err != nil {
 		t.Fatal(err)
 	}
-	start(t, newRelay(db, testutil.RabbitURL(), ex))
+	start(t, newRelay(db, rabbittest.RabbitURL(), ex))
 
 	var d amqp.Delivery
 	select {
@@ -56,7 +57,7 @@ func TestRelay_PublishesEnvelopeAndMarksPublished(t *testing.T) {
 func TestRelay_UnroutablePushOnlyTypeIsPublishedWithNote(t *testing.T) {
 	db, ex := testutil.DB(t), newExchange(t)
 	ids := addEvents(t, db, "push.only", 2, 0)
-	start(t, newRelay(db, testutil.RabbitURL(), ex))
+	start(t, newRelay(db, rabbittest.RabbitURL(), ex))
 
 	waitFor(t, 5*time.Second, "event chỉ-push được đánh dấu published", func() bool { return countPublished(db) == 2 })
 	for _, id := range ids {
@@ -72,7 +73,7 @@ func TestRelay_UnroutableDurableTypeIsRetriedLater(t *testing.T) {
 	consume(t, ex, "routed.created")
 	durable := addEvents(t, db, "durable.created", 1, 0)[0]
 	routed := addEvents(t, db, "routed.created", 1, 0)[0]
-	r := newRelay(db, testutil.RabbitURL(), ex)
+	r := newRelay(db, rabbittest.RabbitURL(), ex)
 	r.Durable = func(typ string) bool { return typ == "durable.created" }
 	start(t, r)
 
@@ -92,8 +93,8 @@ func TestRelay_TwoRelaysDeliverEachEventOnce(t *testing.T) {
 	db, ex := testutil.DB(t), newExchange(t)
 	deliveries := consume(t, ex, "bulk.created")
 	addEvents(t, db, "bulk.created", 200, 0)
-	start(t, newRelay(db, testutil.RabbitURL(), ex))
-	start(t, newRelay(db, testutil.RabbitURL(), ex))
+	start(t, newRelay(db, rabbittest.RabbitURL(), ex))
+	start(t, newRelay(db, rabbittest.RabbitURL(), ex))
 
 	seen := map[string]int{}
 	timeout := time.After(15 * time.Second)

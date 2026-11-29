@@ -7,11 +7,11 @@ import (
 	"testing"
 
 	"github.com/awesome-academy/quoi_golang/backend/internal/dto"
-	"github.com/awesome-academy/quoi_golang/backend/internal/mailer"
 	"github.com/awesome-academy/quoi_golang/backend/internal/models"
 	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
 	"github.com/awesome-academy/quoi_golang/backend/internal/services"
 	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
+	"github.com/awesome-academy/quoi_golang/events/mailer"
 )
 
 const (

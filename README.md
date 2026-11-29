@@ -9,14 +9,14 @@ Mục lục: [Kiến trúc](#kiến-trúc) · [Chạy local](#chạy-local-dư�
 | Thư mục | Nội dung |
 |---|---|
 | `backend/` | API Go (Echo, GORM, PostgreSQL, Redis; đẩy event sang RabbitMQ qua outbox): `cmd/api`, `internal/`, migration SQL trong `backend/migrations/`, Swagger sinh ra trong `backend/docs/` |
-| `notification-service/` | Service Go thứ hai (Echo, pgx, RabbitMQ): nhận event từ API để gửi email và đẩy realtime (đang dựng dần). DB riêng `notification_service`, migration trong `notification-service/migrations/`, cổng 8081 |
+| `notification-service/` | Service Go thứ hai (Echo, pgx, RabbitMQ): nhận event từ API để gửi email (retry + DLQ) và đẩy realtime (đang dựng dần). DB riêng `notification_service`, migration trong `notification-service/migrations/`, cổng 8081 |
 | `events/` | Module Go dùng chung: envelope event, exchange `psms.events`, routing key; package `events/authcontract` là hợp đồng access token (claims, EdDSA, key Redis thu hồi, ký / kiểm) |
 | `frontend/` | Site công dân và trang quản trị `/admin` bằng Next.js (shadcn/ui); trình duyệt chỉ gọi `/api/*` của Next, Next chuyển tiếp sang API Go |
 | `docs/` | Tài liệu thiết kế và hướng dẫn (bảng dưới) |
 | `docker/` | Script khởi tạo cho docker-compose |
 | `scripts/` | Script cho CI (kiểm số migration) |
 
-Ba module Go nằm chung `go.work` ở gốc repo (`backend`, `events`, `notification-service`), nên `go build` / `go test` trong từng thư mục tự dùng code `events` ngay bên cạnh. `backend/go.mod` và `notification-service/go.mod` vẫn khai báo `require` + `replace github.com/awesome-academy/quoi_golang/events => ../events` vì `go mod tidy` bỏ qua `go.work`; CI build từng module với `GOWORK=off` để bắt `require` / `replace` lệch. Lệnh `make test` / `vet` / `lint` lặp qua cả 3 module (`./...` không vượt ranh giới module).
+Ba module Go nằm chung `go.work` ở gốc repo (`backend`, `events`, `notification-service`), nên `go build` / `go test` trong từng thư mục tự dùng code `events` ngay bên cạnh. `backend/go.mod` và `notification-service/go.mod` vẫn khai báo `require` + `replace github.com/awesome-academy/quoi_golang/events => ../events` vì `go mod tidy` bỏ qua `go.work`; CI build từng module với `GOWORK=off` để bắt `require` / `replace` lệch. Module `events` ngoài hợp đồng event (package gốc, không phụ thuộc gì) còn chứa các gói dùng chung: `rabbitmq` (kết nối, topology, topology email, helper test `rabbittest`), `mailer` (SMTP) và `emailtemplate` (chuyển từ `backend/internal` và `notification-service/internal`). Lệnh `make test` / `vet` / `lint` lặp qua cả 3 module (`./...` không vượt ranh giới module).
 
 | Tài liệu | Nội dung |
 |---|---|
@@ -42,15 +42,15 @@ make run                               # migrate + seed, rồi chạy API ở c�
 
 `DEFAULT_USER_PASSWORD` phải hợp lệ (>= 8 ký tự, không còn là giá trị mẫu `change-me`), nếu không import tài khoản bằng CSV trả 503. Đổi `PORT` thì đặt `API_ORIGIN` trong `frontend/.env.local` trùng cổng đó (vd. `PORT=18080` thì `API_ORIGIN=http://localhost:18080`), nếu không frontend gọi nhầm cổng 8080.
 
-notification-service (chưa bắt buộc cho luồng hiện tại; chạy ở terminal riêng):
+notification-service (bắt buộc để email thông báo được gửi khi `EMAIL_TRANSPORT=queue`, mặc định; chạy ở terminal riêng, nên bật trước API):
 
 ```bash
 cp notification-service/.env.example notification-service/.env
 make run-notification                  # migrate DB notification_service rồi chạy ở cổng 8081; Ctrl+C dừng êm (< 15s)
-curl localhost:8081/health             # {"status":"ok","db":"ok","rabbitmq":"ok"}
+curl localhost:8081/health             # {"status":"ok","db":"ok","rabbitmq":"ok","topology":"ok","email_dlq_depth":0}
 ```
 
-RabbitMQ tắt thì service vẫn chạy và tự nối lại; `/health` trả 200 `"status":"degraded","rabbitmq":"down"`. Mất DB thì 503.
+RabbitMQ tắt thì service vẫn chạy và tự nối lại; `/health` trả 200 `"status":"degraded","rabbitmq":"down"` (bỏ trường `email_dlq_depth` vì không đọc được; broker không trả lời trong 2s cũng bỏ trường này). Mất DB thì 503. `email_dlq_depth` là số email đang park trong DLQ (khác 0 thì xem [Email qua notification-service](#email-qua-notification-service)); `topology` là `error` (status `degraded`, vẫn 200) khi một queue email đã tồn tại với args lệch định nghĩa, cần người xử lý.
 
 Mở terminal thứ hai cho frontend:
 
@@ -116,8 +116,9 @@ Backend đọc `backend/.env` (mẫu: `backend/.env.example`); frontend đọc `
 | `REFRESH_TOKEN_TTL` | Không | `168h` | Hạn mỗi refresh token (cookie `citizen_refresh` / `admin_refresh`), xoay vòng ở mỗi lần refresh |
 | `REFRESH_FAMILY_MAX_AGE` | Không | `720h` | Tuổi tối đa của một chuỗi phiên tính từ lúc đăng nhập; quá hạn phải đăng nhập lại dù vẫn refresh liên tục |
 | `APP_ALLOWED_ORIGINS` | Không | origin của `APP_BASE_URL` | Danh sách origin (cách nhau dấu phẩy) được gọi `/refresh` và `/logout` của công dân / cán bộ (chống CSRF; `/refresh` còn bắt header `X-Requested-With: psms`); request có `Origin` ngoài danh sách bị 403. Chỉ cần đặt khi frontend có thêm origin khác ngoài `APP_BASE_URL` |
-| `SMTP_ADDR` | Không | `localhost:1025` | SMTP gửi email thông báo và email tài khoản mới (dev dùng Mailpit). Hiện không có TLS / auth: production phải dùng SMTP có TLS trước khi gửi mật khẩu tạm thật |
-| `MAIL_FROM` | Không | `"Dịch vụ công <no-reply@dvc.local>"` | Người gửi email thông báo |
+| `EMAIL_TRANSPORT` | Không | `queue` | Đường gửi email thông báo: `queue` = notification-service gửi (phải đang chạy, xem [Email qua notification-service](#email-qua-notification-service)); `memory` = API tự gửi trong tiến trình như trước, không cần service. Email tài khoản mới (mật khẩu tạm) luôn do API gửi trực tiếp ở cả hai chế độ |
+| `SMTP_ADDR` | Không | `localhost:1025` | SMTP gửi email tài khoản mới (luôn) và email thông báo (chỉ khi `EMAIL_TRANSPORT=memory`) (dev dùng Mailpit). Hiện không có TLS / auth: production phải dùng SMTP có TLS trước khi gửi mật khẩu tạm thật |
+| `MAIL_FROM` | Không | `"Dịch vụ công <no-reply@dvc.local>"` | Người gửi email tài khoản mới (và email thông báo khi `memory`) |
 | `APP_BASE_URL` | Không | `http://localhost:3000` | Gốc địa chỉ frontend để dựng link trong email (hồ sơ, đăng nhập); http/https, có host, không userinfo / query / fragment / khoảng trắng (bỏ `/` cuối), sai thì app dừng; dùng http với host khác localhost thì ghi WARN |
 | `STORAGE_DIR` | Không | `./storage` (tức `backend/storage/`) | Thư mục lưu tệp tải lên |
 | `MAX_UPLOAD_MB` | Không | `10` (khoảng 1-100) | Cỡ tối đa mỗi tệp tải lên (MB) |
@@ -139,6 +140,9 @@ notification-service đọc `notification-service/.env` (mẫu: `notification-se
 | `PORT` | Không | `8081` | Cổng HTTP (`/health`) |
 | `DATABASE_URL` | Có | `postgres://…@localhost:5434/notification_service?sslmode=disable` | DB riêng của service (không dùng DB của API); thiếu hoặc không kết nối được thì dừng |
 | `RABBITMQ_URL` | Có | `amqp://psms:psms@localhost:5673/` | RabbitMQ; sai cú pháp thì dừng lúc khởi động, broker tắt thì service vẫn chạy và tự nối lại |
+| `SMTP_ADDR` | Không | `localhost:1025` | SMTP gửi email thông báo (dev dùng Mailpit); chưa hỗ trợ TLS / auth |
+| `MAIL_FROM` | Không | `"Dịch vụ công <no-reply@dvc.local>"` | Người gửi; domain của nó tạo `Message-ID` dạng `<event-id@domain>` (ổn định giữa các lần gửi lại để mail client nhận ra email trùng); domain phải là ASCII in được, không khoảng trắng / `<` / `>` / `@`, sai thì service không khởi động |
+| `EMAIL_WORKERS` | Không | `4` (1..32) | Số worker gửi email song song. Mỗi worker giữ một kết nối DB trong lúc gửi SMTP (tối đa 10s) nên pool DB tự được nới lên ít nhất `EMAIL_WORKERS + 2` |
 | `TEST_DATABASE_URL` | Chỉ khi chạy test | `postgres://…@localhost:5434/notification_service_test?sslmode=disable` | DB test của service |
 | `TEST_RABBITMQ_URL` | Chỉ khi chạy test | `amqp://psms:psms@localhost:5673/` | RabbitMQ cho test (mỗi test dùng exchange / queue tên riêng) |
 
@@ -207,7 +211,7 @@ hurl --test --variable base=http://localhost:8080 --variable 'cccd="001234567890
 - `make run` chạy các migration SQL trong `backend/migrations` (golang-migrate, ghi version vào bảng `schema_migrations`), seed trạng thái hồ sơ và super admin (`SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD`); dữ liệu demo chỉ khi `SEED_DEMO=true`.
 - Migration `000013` (bảng `refresh_tokens`) tự chạy khi API khởi động. Trước khi checkout nhánh cũ (chưa có migration này) trên cùng DB, đưa DB về version 12 bằng golang-migrate (`migrate -path backend/migrations -database <url pgx5://...> goto 12`, chạy down 000013 = xóa bảng `refresh_tokens`); đổi sang EdDSA cũng làm mọi phiên đang đăng nhập (token HS256) hết hiệu lực một lần.
 - Redis giữ danh sách token đã đăng xuất nên phải chạy `maxmemory-policy noeviction` (như `docker-compose.yml`, `--maxmemory 128mb`): chính sách có eviction sẽ xóa các key này khi đầy bộ nhớ và token đã đăng xuất dùng lại được. Cache danh mục (`cache:catalog:*`, xem [docs/api.md](docs/api.md#cache-danh-mục-công-khai)) có TTL và số key mỗi version có trần; mỗi lần invalidate xóa nền key của mọi version cũ (Redis đầy thì xóa cả version đang dùng), phần sót tự hết hạn theo TTL. Container Redis tạo từ cấu hình cũ (64mb): `docker compose up -d redis` để tạo lại với cấu hình mới.
-- API đọc `backend/.env`; tắt server thì API chờ email đang gửi.
+- API đọc `backend/.env`; tắt server thì API chờ email đang gửi (email tài khoản mới, và email thông báo khi `EMAIL_TRANSPORT=memory`).
 - Sau khi sửa annotation phải chạy `make swag` và commit kết quả (`backend/docs/docs.go`, `swagger.json`, `swagger.yaml`), nếu không CI sẽ fail. Sửa API xong chạy tiếp `make gen-api`; CI fail nếu `frontend/src/lib/api-types.ts` lệch với Swagger.
 - Đổi schema: tạo migration mới, không sửa file đã merge. DB local tạo từ bản cũ (AutoMigrate, chưa có `schema_migrations`) thì phải tạo lại DB. Cách nhanh là `docker compose down -v && make up`, nhưng lệnh này **xóa toàn bộ dữ liệu** của postgres và redis trong docker-compose: chỉ chạy khi chắc chắn không cần dữ liệu cũ, hoặc tạo một database riêng và trỏ `DATABASE_URL` vào đó.
 - Migration giữ advisory lock theo session: chạy thẳng vào PostgreSQL, không qua PgBouncer ở chế độ transaction.
@@ -234,7 +238,8 @@ hurl --test --variable base=http://localhost:8080 --variable 'cccd="001234567890
 
 ### Outbox (event sang RabbitMQ)
 
-- API ghi event vào bảng `outbox_events` cùng transaction với thay đổi dữ liệu; relay nền trong API đẩy sang exchange `psms.events` (định dạng: [docs/api.md](docs/api.md#event-qua-rabbitmq)). RabbitMQ tắt chỉ làm event đến muộn, không mất, không chặn API. Giao at-least-once, consumer chống trùng theo `id`.
+- API ghi event vào bảng `outbox_events` cùng transaction với thay đổi dữ liệu; relay nền trong API đẩy sang exchange `psms.events` (định dạng: [docs/api.md](docs/api.md#event-qua-rabbitmq)). RabbitMQ tắt chỉ làm event đến muộn, không mất, không chặn API. Giao at-least-once, consumer chống trùng theo `id`. Relay đọc outbox mỗi 1s kể cả khi rỗng (không lùi khi rảnh) nên email thường tới dưới 2s sau thao tác; lỗi publish mới lùi dần tới 5 phút.
+- Relay khai báo các queue bền (`psms.email`, `psms.api.notification-emailed`) trước khi publish; khai báo lỗi (vd. args lệch) thì relay dừng publish tới khi sửa, `outbox_lag_seconds` tăng dần.
 - Theo dõi: `outbox_lag_seconds` trong `GET /api/health` (tuổi event chờ lâu nhất, 0 = không còn; tăng mãi = relay kẹt); relay log WARN `outbox: event chờ publish quá lâu` khi lag > 5 phút. Xem row kẹt:
 
 ```sql
@@ -243,7 +248,22 @@ FROM outbox_events WHERE published_at IS NULL ORDER BY next_attempt_at LIMIT 20;
 ```
 
 - Row đã publish bị xóa sau 7 ngày. Retry không giới hạn (lùi tối đa 5 phút giữa các lần): event của type bền chờ tới khi queue nhận được tạo.
+- `outbox_events.payload` của `notification.created` chứa email người nhận và họ tên (khi gửi email qua queue) tới khi janitor xóa row đã publish (7 ngày); message trên RabbitMQ cũng vậy.
 - Rollback tính năng: revert PR rồi đưa DB về version 13: `DATABASE_URL=postgres://... make migrate-goto V=13` (down 000014 = xóa bảng `outbox_events`, event chưa gửi sẽ mất).
+
+### Email qua notification-service
+
+Luồng (`EMAIL_TRANSPORT=queue`): API ghi `notification.created` kèm `email{deliver,to,full_name,url}` vào outbox → relay → queue `psms.email` → notification-service gửi SMTP → publish `notification.emailed` → API ghi `notifications.emailed_at` (chỉ khi còn NULL) và tự trả kết quả hồ sơ approved / rejected. Consumer `notification.emailed` của API chạy ở cả hai chế độ. Định dạng event, queue: [docs/api.md](docs/api.md#event-qua-rabbitmq); bảng: [docs/database-erd.md](docs/database-erd.md).
+
+- **Xử lý mỗi message:** hỏng / type lạ / payload không hợp lệ (vd. ký tự NUL) / người nhận không hợp lệ → thẳng DLQ `psms.email.dlq` (header `x-park-reason`, log ERROR); lỗi dữ liệu từ DB khi claim / ghi `email_deliveries` (SQLSTATE 22xxx / 23xxx) cũng vào DLQ thay vì thử lại mãi. Lý do park và `last_error` không chứa địa chỉ người nhận. Claim `processed_events` (consumer `email`) chống trùng. Lỗi SMTP → retry sau 1 phút → 5 phút → 30 phút (header `x-retry`, log WARN) rồi DLQ + `email_deliveries` status `dead`: khoảng 36 phút mới vào DLQ, kể cả lỗi 5xx vĩnh viễn. Lỗi hạ tầng (DB, broker) lùi 1s → 30s và trả message về queue, không tốn lượt retry. Thành công: ghi `email_deliveries` `sent` + publish `notification.emailed` (chờ confirm) rồi mới ack; message trùng thì phát lại `notification.emailed`.
+- **Queue** (bền, khai báo ở cả bên publish lẫn consume): `psms.email`, `psms.email.retry.1m` / `.5m` / `.30m` (TTL, dead-letter về `psms.email`, không consumer), `psms.email.dlq`, `psms.api.notification-emailed`.
+- **Xem DLQ:** RabbitMQ UI http://localhost:15673 (vhost `/`, queue `psms.email.dlq`) hoặc `email_dlq_depth` ở `GET :8081/health`.
+- **Gửi lại DLQ:** sửa nguyên nhân (vd. SMTP hồi phục) rồi `make dlq-redrive`: chuyển tối đa số message DLQ đo lúc bắt đầu về `psms.email`, bỏ header `x-retry` và `x-park-reason`. Nên chạy khi consumer email đang dừng, nếu không message bị park trong lúc chạy có thể ở lại DLQ.
+- **Email trùng:** at-least-once nên có thể gửi 2 lần khi SMTP đã nhận nhưng phản hồi timeout, hoặc crash / commit lỗi sau khi SMTP thành công; message bị DB từ chối ghi `email_deliveries` sau khi đã gửi cũng vào DLQ, redrive nó sẽ gửi lại. Hai bản trùng của một event chạy song song mà lần gửi đầu lỗi thì tạo hai chuỗi retry (nhân đôi số lần thử), nhưng claim vẫn chỉ cho gửi một email. `Message-ID` ổn định nên mail client nhận ra trùng.
+- **Cutover:** bật notification-service trước, rồi API với `EMAIL_TRANSPORT=queue`.
+- **Rollback cấu hình:** `EMAIL_TRANSPORT=memory`. Thông báo đã tạo với `deliver=true` vẫn được service gửi; muốn dừng thì để service xử lý hết hoặc purge `psms.email` (purge là mất các email đó). Ở `memory` mà service không chạy thì `psms.email` vẫn tăng dần: purge sau khi đã đổi về `memory`.
+- **Rollback code:** revert PR rồi đưa DB của service về version 1: `make migrate-goto SERVICE=notification V=1` (down 000002 = xóa `email_deliveries`; cần `DATABASE_URL` của DB service như mục trên).
+- **Dữ liệu cá nhân:** `email_deliveries` lưu email người nhận, subject, `message_id`, status, attempts, `last_error` (địa chỉ người nhận đã được che khỏi lỗi SMTP; không lưu thân email); `processed_events` dọn sau 30 ngày. Email tài khoản mới không đi qua outbox / RabbitMQ nên mật khẩu tạm không vào các nơi này.
 
 ### Khi migration bị dirty
 

@@ -9,6 +9,7 @@ import (
 	amqp "github.com/rabbitmq/amqp091-go"
 
 	"github.com/awesome-academy/quoi_golang/events"
+	"github.com/awesome-academy/quoi_golang/events/rabbitmq"
 )
 
 const (
@@ -30,17 +31,22 @@ type AMQPPublisher struct {
 	url      string
 	cfg      amqp.Config
 	exchange string
+	// topology được khai báo mỗi lần nối, TRƯỚC khi publish: queue bền (psms.email, ...) luôn tồn tại nên message bền
+	// không bị broker trả lại chỉ vì consumer chưa chạy lần nào.
+	topology rabbitmq.Topology
 
 	conn    *amqp.Connection
 	ch      *amqp.Channel
 	returns chan amqp.Return
 }
 
-// NewAMQPPublisher dựng publisher tới url, chưa nối; name hiện trong tab Connections của RabbitMQ UI.
-func NewAMQPPublisher(url, name, exchange string) *AMQPPublisher {
+// NewAMQPPublisher dựng publisher tới url, chưa nối; name hiện trong tab Connections của RabbitMQ UI. topology là exchange +
+// queue bền khai báo lúc nối (production: rabbitmq.DurableTopology(events.Exchange); test truyền tên riêng để không động
+// vào queue psms.* của broker dùng chung).
+func NewAMQPPublisher(url, name string, topology rabbitmq.Topology) *AMQPPublisher {
 	props := amqp.NewConnectionProperties()
 	props.SetClientConnectionName(name)
-	return &AMQPPublisher{url: url, exchange: exchange,
+	return &AMQPPublisher{url: url, exchange: topology.Exchange, topology: topology,
 		cfg: amqp.Config{Heartbeat: heartbeat, Properties: props, Dial: amqp.DefaultDial(dialTimeout)}}
 }
 
@@ -76,6 +82,10 @@ func (p *AMQPPublisher) open() error {
 		return fmt.Errorf("khai báo exchange %s: %w", p.exchange, err)
 	}
 	p.returns = ch.NotifyReturn(make(chan amqp.Return, returnsBuffer))
+	// Declare tự log lỗi từng queue; trả về lỗi để relay chờ backoff thay vì publish khi queue bền chưa có.
+	if err := p.topology.Declare(p.conn); err != nil {
+		return fmt.Errorf("khai báo topology: %w", err)
+	}
 	return nil
 }
 

@@ -1,5 +1,4 @@
-// Package server dựng HTTP server (Echo v5) của notification-service. Phase này chỉ có /health; gateway WebSocket thêm ở
-// phase 07.
+// Package server dựng HTTP server (Echo v5) của notification-service. Hiện chỉ có /health; gateway WebSocket thêm ở phase 07.
 package server
 
 import (
@@ -19,9 +18,19 @@ type BrokerStatus interface {
 	Connected() bool
 }
 
+// EmailStatus là trạng thái consumer email (email.Consumer).
+type EmailStatus interface {
+	// TopologyOK: lần khai báo topology RabbitMQ gần nhất không lỗi (queue lệch args → false).
+	TopologyOK() bool
+	// DLQDepth là số email đang park trong DLQ; ok=false khi không đọc được (broker down).
+	DLQDepth() (depth int, ok bool)
+}
+
+// Deps là phụ thuộc của server; Email nil (test) thì /health bỏ qua email_dlq_depth và coi topology ok.
 type Deps struct {
 	DB     Pinger
 	Broker BrokerStatus
+	Email  EmailStatus
 }
 
 // New dựng Echo với các route của service.

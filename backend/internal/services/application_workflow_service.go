@@ -34,14 +34,14 @@ type ApplicationWorkflowService struct {
 	// storage nil khi chưa cấu hình nơi lưu tệp: tải tài liệu phản hồi trả 503, các thao tác khác vẫn chạy.
 	storage   storage.Storage
 	activity  ActivityRecorder
-	emails    *NotificationEmailer
+	emails    NotificationDelivery
 	now       func() time.Time
 	txTimeout time.Duration
 }
 
 func NewApplicationWorkflowService(store *repository.ApplicationStore, files storage.Storage, activity ActivityRecorder,
-	emails *NotificationEmailer) *ApplicationWorkflowService {
-	return &ApplicationWorkflowService{store: store, storage: files, activity: activity, emails: emails, now: time.Now,
+	emails NotificationDelivery) *ApplicationWorkflowService {
+	return &ApplicationWorkflowService{store: store, storage: files, activity: activity, emails: orNoDelivery(emails), now: time.Now,
 		txTimeout: submitTxTimeout}
 }
 
@@ -156,7 +156,8 @@ func (s *ApplicationWorkflowService) perform(ctx context.Context, staff *models.
 		if err := tx.Submissions.CreateNotification(txCtx, &notice); err != nil {
 			return err
 		}
-		if err := addNotificationCreated(txCtx, tx.Outbox, notice, d.ServiceName, d.Code, note); err != nil {
+		if err := addNotificationCreated(txCtx, tx.Outbox, notice, d.ServiceName, d.Code, note,
+			s.emails.EmailBlock(citizen, d.Code)); err != nil {
 			return err
 		}
 		res.markReachedCommit()

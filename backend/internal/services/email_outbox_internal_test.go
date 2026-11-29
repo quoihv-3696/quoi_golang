@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/mailer"
+	"github.com/awesome-academy/quoi_golang/events/mailer"
 )
 
 // onSent panic không được giết worker hay để pending treo: Wait phải trả về và email sau vẫn được gửi.

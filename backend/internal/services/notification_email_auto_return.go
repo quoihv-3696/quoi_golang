@@ -28,33 +28,20 @@ func (e *NotificationEmailer) SendDecisionAfterCommit(citizen *models.Citizen, n
 	e.enqueue(citizen, n, code, ref)
 }
 
-// deliverDecision chạy sau khi email kết quả đã gửi OK: một transaction khóa dòng hồ sơ trước (thứ tự khóa D44 / D52),
-// ghi emailed_at, rồi nếu hồ sơ còn đúng quyết định và chưa ai trả thì trả kết quả + history. Đã trả tay trước đó thì
-// chỉ ghi emailed_at (idempotent). Transaction lỗi → ghi emailed_at riêng và để hồ sơ chờ trả tay (D5, không retry).
+// deliverDecision chạy sau khi email kết quả đã gửi OK (chế độ memory): lõi returnAfterEmailed trong một transaction. Transaction lỗi → ghi emailed_at riêng và để hồ sơ chờ trả tay (D5, không retry).
 func (e *NotificationEmailer) deliverDecision(notificationID uint, ref *autoReturnRef) {
 	ctx, cancel := context.WithTimeout(context.Background(), autoReturnTimeout)
 	defer cancel()
 	var entry *ActivityEntry
 	err := e.store.Transaction(ctx, func(tx *repository.ApplicationStore) error {
-		app, err := tx.Applications.LockForUpdate(ctx, ref.applicationID)
-		if err != nil {
-			return err
-		}
-		if err := tx.Submissions.MarkEmailed(ctx, notificationID, e.now()); err != nil {
-			return err
-		}
-		// Bất biến: approved / rejected là trạng thái cuối và mỗi hồ sơ chỉ có đúng một quyết định, nên khớp status là đúng
-		// quyết định đã gửi email. Nếu sau này có "mở lại hồ sơ" thì phải so thêm decided_at.
-		if app.Status != ref.status || app.ReturnedAt != nil {
-			return nil
-		}
-		ok, err := tx.Applications.MarkReturned(ctx, app.ID, e.now())
-		if err != nil || !ok {
-			return err
-		}
-		actor := &ActivityActor{Type: models.ActorStaff, ID: ref.deciderID, Name: ref.deciderName}
-		en, err := recordAutoReturn(ctx, tx, app, ref.deciderID, autoReturnEmailed, actor)
-		entry = &en
+		var err error
+		entry, err = returnAfterEmailed(ctx, tx, emailedInput{
+			notificationID: notificationID, applicationID: ref.applicationID, status: ref.status, emailedAt: e.now(),
+			returnedAt: e.now(),
+			decider: func(context.Context, *repository.ApplicationStore) (uint, string, error) {
+				return ref.deciderID, ref.deciderName, nil
+			},
+		})
 		return err
 	})
 	if err != nil {

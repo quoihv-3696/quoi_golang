@@ -3,6 +3,7 @@ package events_test
 import (
 	"encoding/json"
 	"testing"
+	"time"
 
 	"github.com/awesome-academy/quoi_golang/events"
 )
@@ -42,5 +43,65 @@ func TestAccountSessionsRevoked_WireFormat(t *testing.T) {
 	want := `{"account_type":"staff","account_id":5,"cutoff_pwv":1763451000123456,"recipients":[{"kind":"staff","id":5}]}`
 	if string(raw) != want {
 		t.Fatalf("JSON %s; muốn %s", raw, want)
+	}
+}
+
+func TestNotificationCreated_EmailBlockWireFormat(t *testing.T) {
+	in := events.NotificationCreated{NotificationID: 7, Email: &events.EmailDelivery{Deliver: true, To: "a@b.vn",
+		FullName: "Nguyễn A", URL: "http://x/applications/HS-1"}}
+	raw, err := json.Marshal(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var m map[string]any
+	if err := json.Unmarshal(raw, &m); err != nil {
+		t.Fatal(err)
+	}
+	email, _ := json.Marshal(m["email"])
+	if want := `{"deliver":true,"full_name":"Nguyễn A","to":"a@b.vn","url":"http://x/applications/HS-1"}`; string(email) != want {
+		t.Fatalf("email %s; muốn %s", email, want)
+	}
+	in.Email = nil
+	raw, _ = json.Marshal(in)
+	m = nil
+	if err := json.Unmarshal(raw, &m); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := m["email"]; ok {
+		t.Fatalf("thiếu khối email phải bị bỏ (event cũ / chế độ memory): %s", raw)
+	}
+}
+
+func TestNotificationEmailed_WireFormat(t *testing.T) {
+	in := events.NotificationEmailed{NotificationID: 7, SourceEventID: "e1", MessageID: "<e1@dvc.local>",
+		SentAt: time.Date(2026, 11, 25, 9, 0, 0, 0, time.UTC)}
+	raw, err := json.Marshal(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// So từng trường sau khi giải mã: encoding/json escape "<" ">" thành \u003c \u003e, vẫn là cùng chuỗi.
+	var got map[string]any
+	if err := json.Unmarshal(raw, &got); err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]any{"notification_id": float64(7), "source_event_id": "e1", "message_id": "<e1@dvc.local>",
+		"sent_at": "2026-11-25T09:00:00Z"}
+	if len(got) != len(want) {
+		t.Fatalf("JSON %s; muốn đúng các trường %v", raw, want)
+	}
+	for k, v := range want {
+		if got[k] != v {
+			t.Errorf("%s = %v; muốn %v", k, got[k], v)
+		}
+	}
+}
+
+// Mọi type có queue bền là bền; type chỉ-push thì không.
+func TestDurable_EmailQueues(t *testing.T) {
+	for typ, want := range map[string]bool{events.TypeNotificationCreated: true, events.TypeNotificationEmailed: true,
+		events.TypeAccountSessionsRevoked: false} {
+		if got := events.Durable(typ); got != want {
+			t.Errorf("Durable(%s) = %v; muốn %v", typ, got, want)
+		}
 	}
 }

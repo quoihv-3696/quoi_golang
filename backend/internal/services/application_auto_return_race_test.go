@@ -6,10 +6,10 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/mailer"
 	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
 	"github.com/awesome-academy/quoi_golang/backend/internal/services"
 	"github.com/awesome-academy/quoi_golang/backend/internal/storage"
+	"github.com/awesome-academy/quoi_golang/events/mailer"
 )
 
 // gateMailer chặn Send tới khi mở cổng rồi gửi thật (FakeMailer), để test điều khiển thời điểm email "đến nơi".

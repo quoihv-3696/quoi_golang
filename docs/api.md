@@ -32,7 +32,7 @@ Tài liệu tham chiếu cho API của hệ thống: quy ước chung (lỗi, ph
   - Mỗi staff / manager thuộc tối đa 1 phòng; thêm người từ phòng khác = chuyển phòng, 409 nếu họ còn giữ hồ sơ chưa trả kết quả hoặc đang là trưởng phòng cũ. Trưởng phòng phải là manager (422), 409 nếu đang lãnh đạo phòng khác. Chi tiết: D24–D26 trong [docs/database-erd.md](database-erd.md).
 - Tài khoản công dân và cán bộ (`/api/admin/citizens`, `/api/admin/staff-accounts`, chỉ super_admin): `GET /?page&size&q&status` (cán bộ thêm `role`, `department_id`), `POST /`, `GET /:id`, `PUT /:id`, `PATCH /:id/lock`, `PATCH /:id/unlock`, `PATCH /:id/password`, `DELETE /:id`. Tìm `q` dùng index trigram (extension `pg_trgm`, migration 000009; trusted như `unaccent`).
   - Tạo: super admin nhập mật khẩu ban đầu, tài khoản phải đổi mật khẩu ở lần đăng nhập đầu. `PUT` thay toàn bộ, bắt buộc gửi lại `updated_at` (thiếu → 422, đã cũ → 409 `stale_update`); CCCD của công dân và email của cán bộ không sửa được.
-  - Email tài khoản mới: tạo xong (sau commit) backend xếp email HTML + text (`multipart/alternative`) gửi tới email của tài khoản, gồm tên đăng nhập (công dân: số CCCD; cán bộ: email), mật khẩu tạm và nút "Đăng nhập" (công dân `{APP_BASE_URL}/login`, cán bộ `{APP_BASE_URL}/admin/login`). Bỏ qua khi email tài khoản trống. Gửi bất đồng bộ qua cùng hàng đợi với email thông báo (256 chỗ, 4 worker, timeout gửi 10s; đầy thì bỏ email và ghi WARN); gửi lỗi chỉ ghi log, response 201 không đổi (không có cờ "đã gửi"); dialog thông tin đăng nhập ở frontend hiện "Thông tin đăng nhập cũng được gửi tới {email}". Mật khẩu chỉ nằm trong thân email, không vào log / activity log / DB. Chỉ `POST` tạo của super admin gửi: tự đăng ký, import CSV, cấp lại mật khẩu không gửi email. Production cần SMTP có TLS / auth (hiện chỉ hỗ trợ SMTP không mã hóa kiểu Mailpit).
+  - Email tài khoản mới: tạo xong (sau commit) backend xếp email HTML + text (`multipart/alternative`) gửi tới email của tài khoản, gồm tên đăng nhập (công dân: số CCCD; cán bộ: email), mật khẩu tạm và nút "Đăng nhập" (công dân `{APP_BASE_URL}/login`, cán bộ `{APP_BASE_URL}/admin/login`). Bỏ qua khi email tài khoản trống. Luôn do API gửi trực tiếp (không qua outbox / RabbitMQ để mật khẩu tạm không nằm trong `outbox_events` hay message), bất đồng bộ qua hàng đợi trong tiến trình (256 chỗ, 4 worker, timeout gửi 10s; đầy thì bỏ email và ghi WARN), cần `SMTP_ADDR` / `MAIL_FROM` của API ở cả hai chế độ `EMAIL_TRANSPORT`; gửi lỗi chỉ ghi log, response 201 không đổi (không có cờ "đã gửi"); dialog thông tin đăng nhập ở frontend hiện "Thông tin đăng nhập cũng được gửi tới {email}". Mật khẩu chỉ nằm trong thân email, không vào log / activity log / DB. Chỉ `POST` tạo của super admin gửi: tự đăng ký, import CSV, cấp lại mật khẩu không gửi email. Production cần SMTP có TLS / auth (hiện chỉ hỗ trợ SMTP không mã hóa kiểu Mailpit).
   - Khóa: tài khoản đang đăng nhập bị 403 `account_locked` ở request kế tiếp; mở khóa thu hồi mọi phiên cấp trước đó nên người dùng phải đăng nhập lại. Cấp lại mật khẩu (`PATCH /:id/password`) bắt đổi ở lần đăng nhập sau và thu hồi mọi phiên cũ (D22, D32). Khóa / mở khóa / mật khẩu / đăng nhập không đổi `updated_at`, form sửa đang mở vẫn lưu được (D36). Xóa là xóa mềm: 409 khi còn hồ sơ chưa trả kết quả (công dân: hồ sơ của họ; cán bộ: hồ sơ đang giữ).
   - Cán bộ: staff / manager bắt buộc có phòng ban, super_admin không thuộc phòng nào (422 `department_id`); đổi phòng, đổi trưởng phòng theo luật phase 07 (D25). Xóa cán bộ cùng transaction bỏ trưởng phòng, phân công dịch vụ và `department_id`. Không tự khóa / tự cấp lại mật khẩu / tự xóa / tự đổi vai trò (422; tự đổi mật khẩu qua `PUT /api/admin/me/password`); luôn còn ít nhất một super admin đang hoạt động (khóa, xóa, hạ vai trò người cuối → 409). Chi tiết: D31–D36 trong [docs/database-erd.md](database-erd.md).
 - Nhóm dịch vụ (`/api/admin/service-categories`): `GET /` (manager + super_admin, không phân trang, xếp `sort_order` rồi tên, kèm `service_count`); `POST /`, `PUT /:id` (kèm `updated_at`; cũ → 409 `stale_update`), `DELETE /:id` chỉ super_admin. Xóa mềm, 409 khi còn dịch vụ chưa xóa (kể cả đang tắt).
@@ -48,7 +48,7 @@ Tài liệu tham chiếu cho API của hệ thống: quy ước chung (lỗi, ph
   - `PATCH /api/me/notifications/:id/read` → 204, idempotent (đã đọc thì giữ `read_at` đầu tiên); thông báo của người khác / không có → 404. `PATCH /api/me/notifications/read-all` → 204.
   - `GET` / `PUT /api/me/notification-settings` `{email_enabled}` (thiếu → 422, sai kiểu → 400). Đổi cài đặt không đổi `citizens.updated_at` (D36) và được ghi log `citizen.notification_settings`; gửi lại đúng giá trị đang có → 200, không ghi DB / log. Đánh dấu đã đọc cố ý **không** ghi log (trạng thái hiển thị, tránh ngập nhật ký; ngoại lệ của quy tắc "mọi thao tác thay đổi dữ liệu đều ghi log").
   - Tắt email: nộp hồ sơ vẫn tạo thông báo `received` nhưng không gửi email (`emailed_at` NULL). Template 4 loại `received` / `supplement_required` (kèm ghi chú cán bộ) / `approved` (kèm ghi chú kết quả) / `rejected` (kèm lý do) nằm ở `backend/internal/services/notification_templates.go`, phase 16 chỉ việc gọi. Chi tiết: D43 (đã sửa ở D50) trong [docs/database-erd.md](database-erd.md).
-  - Email thông báo hồ sơ là `multipart/alternative` (text + HTML có thanh đỏ, chữ "DV" và nút "Xem hồ sơ"); nút trỏ tới `{APP_BASE_URL}/applications/{mã hồ sơ}` (chưa đăng nhập thì frontend đẩy về `/login?next=…` rồi quay lại). `APP_BASE_URL` (mặc định `http://localhost:3000`) kiểm lúc khởi động: http/https, có host, không query / fragment; sai thì app dừng. Link chỉ lấy từ config, không từ header request. Template nằm ở `backend/internal/emailtemplate`.
+  - Email thông báo hồ sơ là `multipart/alternative` (text + HTML có thanh đỏ, chữ "DV" và nút "Xem hồ sơ"); nút trỏ tới `{APP_BASE_URL}/applications/{mã hồ sơ}` (chưa đăng nhập thì frontend đẩy về `/login?next=…` rồi quay lại). `APP_BASE_URL` (mặc định `http://localhost:3000`) kiểm lúc khởi động: http/https, có host, không query / fragment; sai thì app dừng. Link chỉ lấy từ config, không từ header request. Template nằm ở `events/emailtemplate` (dùng chung API và notification-service).
 - Hồ sơ của tôi (`/api/me/applications`, chỉ token công dân đã đổi mật khẩu; staff / không token → 401, `must_change_password` → 403 `password_change_required`, bị khóa → 403 `account_locked`):
   - `GET /api/me/applications?page&size&status`: mới nộp trước (`submitted_at DESC, id DESC`), mỗi dòng như hồ sơ gần đây ở `/api/me/profile`; `status` sai → 422.
   - `GET /api/me/applications/:code`: chỉ hồ sơ của mình; hồ sơ người khác / không có / mã sai dạng → 404. Trả dịch vụ (có cả khi đã xóa mềm), `form_fields` (bản chụp lúc nộp) + `form_data`, `documents`, `timeline` (cũ nhất trước, không có id / tên cán bộ, tin nhắn chuyển nội bộ bị ẩn), `result_note`, `rejection_reason`, `decided_at`, `returned_at`, `allowed_actions` (`["supplement"]` hoặc `[]`). Client tự hỏi lại định kỳ để theo dõi tiến trình.
@@ -90,8 +90,8 @@ Tài liệu tham chiếu cho API của hệ thống: quy ước chung (lỗi, ph
 - Giới hạn upload theo công dân (Redis, áp cho nộp hồ sơ và nộp bổ sung): 1 request chạy cùng lúc, 10 request / 10 phút; vượt → 429 kèm `Retry-After`, Redis lỗi → 503 (không bỏ qua giới hạn). Mọi request upload đều bị đếm, kể cả request bị 422 / 413 và request gửi lại cùng key (D61).
 - `GET /api/upload-limits` (công khai): `{max_file_bytes, max_files, allowed_types}`; frontend dùng thay cho giá trị cứng.
 - Tải tài liệu (công dân và cán bộ) trả `Cache-Control: private, no-store`.
-- Vận hành (D62, D63):
-  - Email thông báo đi qua hàng đợi 4 worker, sức chứa 256; đầy thì bỏ email và ghi WARN (thông báo trong ứng dụng vẫn còn). Tắt server xả hàng đợi tối đa 15 giây.
+- Vận hành (D62, D63, D68):
+  - Email thông báo phụ thuộc `EMAIL_TRANSPORT`. `queue` (mặc định): API không gửi mà đặt `email{deliver,to,full_name,url}` vào event `notification.created`, notification-service gửi (retry + DLQ), thường dưới 2s sau thao tác; cần service đang chạy. `memory`: API tự gửi qua hàng đợi trong tiến trình 4 worker, sức chứa 256 (đầy thì bỏ email và ghi WARN, tắt server xả tối đa 15 giây). `emailed_at` giữ nghĩa cũ: ghi lần đầu email được SMTP nhận (chế độ `queue`: qua event `notification.emailed`).
   - Job dọn tệp mồ côi chạy 6 giờ một lần (advisory lock Postgres): chỉ xóa tệp đúng mẫu `yyyy/mm/<32hex>.<pdf|jpg|png>` và `.upload-*` cũ hơn 24 giờ mà không còn được tham chiếu, tối đa 1000 tệp mỗi lượt.
   - Chỉ xóa tệp đã lưu khi chắc chắn rollback trước COMMIT; COMMIT lỗi mà không rõ kết quả thì giữ tệp để job dọn sau.
 - Frontend công dân: hết phiên giữa chừng thì hiện hộp thoại đăng nhập lại ngay tại chỗ, giữ nguyên form và tệp đã chọn.
@@ -154,14 +154,31 @@ API ghi event vào bảng `outbox_events` cùng transaction với thay đổi d�
 - Không bảo đảm thứ tự giữa các event.
 - Message bị broker trả lại (không queue nào nhận): type bền (`events.DurableQueues`) bị coi là lỗi và thử lại sau; type chỉ-push được đánh dấu đã publish với `last_error` = `unroutable: push-only`.
 
+- Relay đọc outbox mỗi 1s kể cả khi rỗng; queue bền được khai báo trước khi publish (khai báo lỗi thì dừng publish, `outbox_lag_seconds` tăng).
+
+Queue bền (args nil trừ khi ghi chú; khai báo ở cả bên publish lẫn consume):
+
+| Queue | Nhận | Ghi chú |
+|---|---|---|
+| `psms.email` | `notification.created` | notification-service gửi email |
+| `psms.email.retry.1m` / `.5m` / `.30m` | không bind | `x-message-ttl` 1 / 5 / 30 phút, dead-letter qua exchange mặc định `""` về `psms.email`, không consumer |
+| `psms.email.dlq` | không bind | email hết lượt thử hoặc message hỏng, header `x-park-reason`; xem / gửi lại: README mục "Email qua notification-service" |
+| `psms.api.notification-emailed` | `notification.emailed` | API consume (cả hai chế độ) |
+
 Payload v1 (`recipients[].kind` là `citizen` hoặc `staff`):
 
-`notification.created`: công dân có thông báo mới (`note` bỏ khi rỗng).
+`notification.created`: công dân có thông báo mới (`note` bỏ khi rỗng). `email` bỏ khi không gửi qua service (chế độ `memory`, event cũ); `deliver` = chế độ `queue` + công dân bật nhận email + có địa chỉ; `url` là link "Xem hồ sơ" dựng từ `APP_BASE_URL`. Payload (và message RabbitMQ) chứa email người nhận và họ tên tới khi row outbox bị xóa (7 ngày).
 
 ```json
 {"notification_id":12,"citizen_id":3,"type":"approved","title":"...","body":"...","note":"...",
  "application":{"id":7,"code":"HS-20261119-000007","service_name":"..."},
  "recipients":[{"kind":"citizen","id":3}]}
+```
+
+`notification.emailed` (v1): notification-service đã gửi xong email, ghi sau khi SMTP nhận và publish có confirm trước khi ack; có thể tới nhiều lần (message trùng phát lại), nên API xử lý idempotent: ghi `notifications.emailed_at` chỉ khi còn NULL (giữ mốc đầu) và tự trả kết quả hồ sơ approved / rejected (history `return_result` của người duyệt / từ chối, activity log). Message hỏng chỉ log và ack.
+
+```json
+{"notification_id":12,"source_event_id":"<uuid của notification.created>","message_id":"<event-id@domain>","sent_at":"2026-11-27T01:23:45Z"}
 ```
 
 `account.sessions_revoked`: mọi phiên của tài khoản bị thu hồi; `account_type` là `citizen` hoặc `staff`, `cutoff_pwv` (micro giây Unix) trùng mốc ghi lên Redis. Ghi sau commit của thao tác tài khoản, best-effort.

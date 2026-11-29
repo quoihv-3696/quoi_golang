@@ -11,13 +11,14 @@ import (
 	"github.com/awesome-academy/quoi_golang/backend/internal/models"
 	"github.com/awesome-academy/quoi_golang/backend/internal/outbox"
 	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
+	"github.com/awesome-academy/quoi_golang/events/rabbitmq/rabbittest"
 )
 
 // Broker từ chối thật (basic.nack): queue nhận đã đầy với x-overflow=reject-publish → row không published, attempts + 1,
 // next_attempt_at lùi, last_error bắt đầu bằng "nack".
 func TestRelay_BrokerNackIsRetriedLater(t *testing.T) {
 	db, ex := testutil.DB(t), newExchange(t)
-	ch, err := testutil.Dial(t).Channel()
+	ch, err := rabbittest.Dial(t).Channel()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -30,7 +31,7 @@ func TestRelay_BrokerNackIsRetriedLater(t *testing.T) {
 		t.Fatal(err)
 	}
 	id := addEvents(t, db, "full.created", 1, 0)[0]
-	start(t, newRelay(db, testutil.RabbitURL(), ex))
+	start(t, newRelay(db, rabbittest.RabbitURL(), ex))
 
 	waitFor(t, 5*time.Second, "lần nack được ghi lỗi", func() bool { return load(t, db, id).Attempts > 0 })
 	got := load(t, db, id)

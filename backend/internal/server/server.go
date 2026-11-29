@@ -26,8 +26,9 @@ type Deps struct {
 	MaxUploadBytes int64
 	// Storage lưu tệp đính kèm hồ sơ; nil thì route nộp hồ sơ trả 503 (test không cần tệp có thể bỏ trống).
 	Storage storage.Storage
-	// Emails gửi email thông báo sau commit; nil thì không gửi. Bên tạo giữ lại để Wait() khi tắt server.
-	Emails *services.NotificationEmailer
+	// Emails là cách gửi email thông báo công dân (memory: gửi trong tiến trình; queue: qua notification-service); nil thì
+	// không gửi. Bên tạo giữ lại để chờ xả hàng đợi khi tắt server.
+	Emails services.NotificationDelivery
 	// AccountEmails gửi email thông tin đăng nhập khi super admin tạo tài khoản; nil thì không gửi.
 	AccountEmails *services.AccountEmailer
 	// JWT ký / kiểm access token (Ed25519); Blacklist giữ token đã đăng xuất (Redis). Blacklist cũng implement

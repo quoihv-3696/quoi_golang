@@ -1,6 +1,6 @@
-// Command notification chạy notification-service: nhận event từ RabbitMQ để gửi email (phase 06) và đẩy realtime qua
-// WebSocket (phase 07). Phase này dựng khung: cấu hình, DB riêng + migration, kết nối RabbitMQ tự nối lại, /health và
-// dừng êm.
+// Command notification chạy notification-service: nhận notification.created từ RabbitMQ để gửi email (retry, DLQ, phát
+// notification.emailed) và, ở phase 07, đẩy realtime qua WebSocket. Gồm cấu hình, DB riêng + migration, kết nối RabbitMQ tự
+// nối lại, consumer email, /health và dừng êm.
 package main
 
 import (
@@ -14,12 +14,11 @@ import (
 	"time"
 
 	"github.com/labstack/echo/v5"
-	amqp "github.com/rabbitmq/amqp091-go"
 
-	"github.com/awesome-academy/quoi_golang/events"
+	"github.com/awesome-academy/quoi_golang/events/rabbitmq"
 	"github.com/awesome-academy/quoi_golang/notification-service/internal/config"
 	"github.com/awesome-academy/quoi_golang/notification-service/internal/database"
-	"github.com/awesome-academy/quoi_golang/notification-service/internal/rabbit"
+	"github.com/awesome-academy/quoi_golang/notification-service/internal/idempotency"
 	"github.com/awesome-academy/quoi_golang/notification-service/internal/server"
 )
 
@@ -29,6 +28,9 @@ const (
 	// brokerStopTimeout bọc việc dừng RabbitMQ (đóng kết nối tối đa 2s); quá hạn (Run đang chờ bắt tay hoặc chạy hook trên
 	// broker treo) thì thoát luôn, kết nối chết theo process.
 	brokerStopTimeout = 3 * time.Second
+	// consumerStopTimeout là thời gian chờ email đang gửi dở xong trước khi hủy; quá hạn thì message chưa ack được
+	// broker giao lại.
+	consumerStopTimeout = 20 * time.Second
 )
 
 func main() {
@@ -39,7 +41,7 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	pool, err := database.Open(ctx, cfg.DatabaseURL)
+	pool, err := database.OpenSized(ctx, cfg.DatabaseURL, requiredPoolConns(cfg))
 	if err != nil {
 		log.Fatalf("kết nối PostgreSQL: %v (đã chạy `make up && make db-create` chưa?)", err)
 	}
@@ -49,10 +51,13 @@ func main() {
 	}
 
 	// RabbitMQ tắt lúc khởi động không chặn service: Run thử nối lại, /health báo "rabbitmq":"down" tới khi nối được.
-	broker := rabbit.New(cfg.RabbitMQURL, connectionName())
-	// Queue thêm ở phase 06 / 07. Lỗi khai báo đã được Declare log ERROR, lần nối lại sau khai báo lại.
-	topology := rabbit.Topology{Exchange: events.Exchange}
-	broker.OnConnect(func(conn *amqp.Connection) { _ = topology.Declare(conn) })
+	broker := rabbitmq.New(cfg.RabbitMQURL, connectionName())
+	// Consumer email gắn hook khai báo topology + chạy worker vào broker: phải gắn trước Run.
+	pipeline, err := newEmailPipeline(cfg, pool, broker)
+	if err != nil {
+		pool.Close()
+		log.Fatal(err)
+	}
 	brokerCtx, stopBroker := context.WithCancel(context.Background())
 	brokerDone := make(chan struct{})
 	go func() {
@@ -60,12 +65,22 @@ func main() {
 		broker.Run(brokerCtx)
 	}()
 
+	janitorCtx, stopJanitor := context.WithCancel(context.Background())
+	janitorDone := make(chan struct{})
+	go func() {
+		defer close(janitorDone)
+		idempotency.RunJanitor(janitorCtx, pool)
+	}()
+
 	slog.Info("notification-service: http://localhost:" + cfg.Port + "/health")
 	sc := echo.StartConfig{Address: ":" + cfg.Port, GracefulTimeout: httpGracefulTimeout}
-	err = sc.Start(ctx, server.New(server.Deps{DB: pool, Broker: broker}))
+	err = sc.Start(ctx, server.New(server.Deps{DB: pool, Broker: broker, Email: pipeline.consumer}))
 
-	// Thứ tự dừng: HTTP (xong ở trên) → consumer (phase 06 / 07) → RabbitMQ → DB.
+	// Thứ tự dừng: HTTP (xong ở trên) → consumer (chờ việc đang làm, message dở tự được giao lại) → RabbitMQ → DB.
 	slog.Info("đang dừng notification-service")
+	pipeline.consumer.Stop(consumerStopTimeout)
+	stopJanitor()
+	<-janitorDone
 	stopBroker()
 	select {
 	case <-brokerDone:

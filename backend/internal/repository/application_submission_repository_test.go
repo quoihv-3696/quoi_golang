@@ -76,6 +76,10 @@ func TestApplicationSubmission_InsertsRecords(t *testing.T) {
 	if err := repo.MarkEmailed(ctx, n.ID, at); err != nil {
 		t.Fatal(err)
 	}
+	// Lần ghi sau không đè lần đầu (event notification.emailed là at-least-once).
+	if err := repo.MarkEmailed(ctx, n.ID, at.Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
 
 	var got models.Application
 	db.First(&got, app.ID)
