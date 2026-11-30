@@ -684,6 +684,64 @@ const docTemplate = `{
                 }
             }
         },
+        "/admin/applications/{id}/chat-thread": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Lấy hoặc tạo thread của hồ sơ (mỗi hồ sơ một thread); người mở thành participant. Hồ sơ ngoài phạm vi xem, đã xóa hoặc không có là 404.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Chat"
+                ],
+                "summary": "Mở cuộc trò chuyện của hồ sơ",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID hồ sơ",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ChatThreadRef"
+                        }
+                    },
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ChatThreadRef"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Tài khoản bị khóa hoặc phải đổi mật khẩu trước",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Không có hồ sơ này trong phạm vi xem",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
         "/admin/applications/{id}/documents": {
             "post": {
                 "security": [
@@ -1412,6 +1470,452 @@ const docTemplate = `{
                     },
                     "503": {
                         "description": "Lỗi hạ tầng tạm thời",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/chat/contacts": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Cán bộ đang hoạt động, mọi vai trò, trừ mình; tối đa 20, tìm theo họ tên / email. Tối đa 60 lần / phút mỗi cán bộ.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Chat"
+                ],
+                "summary": "Danh bạ chat",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Từ khóa họ tên / email",
+                        "name": "q",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ChatContactListResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Tài khoản bị khóa hoặc phải đổi mật khẩu trước",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Từ khóa không hợp lệ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "429": {
+                        "description": "Tra cứu quá nhanh (kèm Retry-After)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/chat/threads": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Thread 1-1 tôi tham gia và thread hồ sơ tôi theo dõi mà hồ sơ còn trong phạm vi xem của tôi; chỉ thread đã có tin nhắn. Tin mới nhất trước.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Chat"
+                ],
+                "summary": "Danh sách cuộc trò chuyện của tôi",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Trang, mặc định 1",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Số dòng mỗi trang, mặc định 20, tối đa 100",
+                        "name": "size",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ChatThreadListResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Tài khoản bị khóa hoặc phải đổi mật khẩu trước",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Tham số phân trang không hợp lệ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/chat/threads/direct": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Lấy hoặc tạo thread 1-1 với một cán bộ đang hoạt động (khác mình). 201 khi mới tạo, 200 khi đã có.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Chat"
+                ],
+                "summary": "Mở cuộc trò chuyện 1-1",
+                "parameters": [
+                    {
+                        "description": "staff_account_id bắt buộc",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.OpenDirectChatRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ChatThreadRef"
+                        }
+                    },
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ChatThreadRef"
+                        }
+                    },
+                    "400": {
+                        "description": "Body không phải JSON hợp lệ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Tài khoản bị khóa hoặc phải đổi mật khẩu trước",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Không có cán bộ này hoặc cán bộ đã bị khóa / xóa",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Thiếu staff_account_id hoặc trùng chính mình",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/chat/threads/{id}/messages": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mới nhất trước, phân trang keyset: before_id là id nhỏ nhất đã nhận. limit mặc định 50, tối đa 100.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Chat"
+                ],
+                "summary": "Tin nhắn của cuộc trò chuyện",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID thread",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Chỉ lấy tin có id nhỏ hơn",
+                        "name": "before_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Số tin, mặc định 50, tối đa 100",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ChatMessageListResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Tài khoản bị khóa hoặc phải đổi mật khẩu trước",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Không có thread này hoặc không có quyền",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "before_id / limit không hợp lệ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Nội dung được trim; 1–2000 ký tự, tối đa 8000 byte, không ký tự điều khiển (trừ xuống dòng, tab) và không ký tự định hướng bidi. Tối đa 30 tin / phút mỗi cán bộ.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Chat"
+                ],
+                "summary": "Gửi tin nhắn",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID thread",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "body bắt buộc",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.SendChatMessageRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ChatMessageResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Body không phải JSON hợp lệ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Tài khoản bị khóa hoặc phải đổi mật khẩu trước",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Không có thread này hoặc không có quyền",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Nội dung rỗng, quá dài hoặc chứa ký tự không hợp lệ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "429": {
+                        "description": "Gửi quá nhanh (kèm Retry-After)",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/chat/threads/{id}/read": {
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Đặt mốc đã đọc tới last_read_message_id; chỉ tăng (mốc nhỏ hơn mốc hiện tại bị bỏ qua) và không vượt tin mới nhất của thread.",
+                "consumes": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Chat"
+                ],
+                "summary": "Đánh dấu đã đọc",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID thread",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "last_read_message_id bắt buộc, ≥ 1",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.MarkChatReadRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "400": {
+                        "description": "Body không phải JSON hợp lệ",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Tài khoản bị khóa hoặc phải đổi mật khẩu trước",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "404": {
+                        "description": "Không có thread này hoặc không có quyền",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "422": {
+                        "description": "Thiếu last_read_message_id hoặc \u003c 1",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/chat/unread-count": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Tổng tin của người khác chưa đọc trong mọi thread còn quyền xem (số trên badge chat).",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin Chat"
+                ],
+                "summary": "Tổng tin chưa đọc",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ChatUnreadResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Chưa đăng nhập hoặc token không còn hiệu lực",
+                        "schema": {
+                            "$ref": "#/definitions/apperr.Response"
+                        }
+                    },
+                    "403": {
+                        "description": "Tài khoản bị khóa hoặc phải đổi mật khẩu trước",
                         "schema": {
                             "$ref": "#/definitions/apperr.Response"
                         }
@@ -6425,6 +6929,224 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.ChatContactListResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.ChatContactResponse"
+                    }
+                }
+            }
+        },
+        "dto.ChatContactResponse": {
+            "type": "object",
+            "properties": {
+                "department_name": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "example": "Phòng Tư pháp"
+                },
+                "email": {
+                    "type": "string",
+                    "example": "an@dvc.local"
+                },
+                "full_name": {
+                    "type": "string",
+                    "example": "Nguyễn Văn An"
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 12
+                },
+                "role": {
+                    "type": "string",
+                    "enum": [
+                        "staff",
+                        "manager",
+                        "super_admin"
+                    ],
+                    "example": "staff"
+                }
+            }
+        },
+        "dto.ChatLastMessage": {
+            "type": "object",
+            "properties": {
+                "body": {
+                    "type": "string",
+                    "example": "Em đã bổ sung giấy tờ"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 991
+                },
+                "sender_id": {
+                    "type": "integer",
+                    "example": 3
+                }
+            }
+        },
+        "dto.ChatMessageListResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.ChatMessageResponse"
+                    }
+                },
+                "has_more": {
+                    "type": "boolean",
+                    "example": true
+                }
+            }
+        },
+        "dto.ChatMessageResponse": {
+            "type": "object",
+            "properties": {
+                "body": {
+                    "type": "string",
+                    "example": "Em đã bổ sung giấy tờ"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 991
+                },
+                "sender_id": {
+                    "type": "integer",
+                    "example": 3
+                },
+                "sender_name": {
+                    "type": "string",
+                    "example": "Trần Thị Bình"
+                },
+                "thread_id": {
+                    "type": "integer",
+                    "example": 7
+                }
+            }
+        },
+        "dto.ChatPeer": {
+            "type": "object",
+            "properties": {
+                "full_name": {
+                    "type": "string",
+                    "example": "Nguyễn Văn An"
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 12
+                }
+            }
+        },
+        "dto.ChatThreadListResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.ChatThreadResponse"
+                    }
+                },
+                "meta": {
+                    "$ref": "#/definitions/pagination.Meta"
+                }
+            }
+        },
+        "dto.ChatThreadRef": {
+            "type": "object",
+            "properties": {
+                "application_code": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "example": "HS-20261102-000042"
+                },
+                "application_id": {
+                    "type": "integer",
+                    "x-nullable": true,
+                    "example": 9
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 7
+                },
+                "kind": {
+                    "type": "string",
+                    "enum": [
+                        "direct",
+                        "application"
+                    ],
+                    "example": "direct"
+                },
+                "peer": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.ChatPeer"
+                        }
+                    ],
+                    "x-nullable": true
+                }
+            }
+        },
+        "dto.ChatThreadResponse": {
+            "type": "object",
+            "properties": {
+                "application_code": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "example": "HS-20261102-000042"
+                },
+                "application_id": {
+                    "type": "integer",
+                    "x-nullable": true,
+                    "example": 9
+                },
+                "id": {
+                    "type": "integer",
+                    "example": 7
+                },
+                "kind": {
+                    "type": "string",
+                    "enum": [
+                        "direct",
+                        "application"
+                    ],
+                    "example": "direct"
+                },
+                "last_message": {
+                    "$ref": "#/definitions/dto.ChatLastMessage"
+                },
+                "peer": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.ChatPeer"
+                        }
+                    ],
+                    "x-nullable": true
+                },
+                "unread_count": {
+                    "type": "integer",
+                    "example": 2
+                }
+            }
+        },
+        "dto.ChatUnreadResponse": {
+            "type": "object",
+            "properties": {
+                "total": {
+                    "type": "integer",
+                    "example": 4
+                }
+            }
+        },
         "dto.CitizenLoginResponse": {
             "type": "object",
             "properties": {
@@ -6770,6 +7492,15 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.MarkChatReadRequest": {
+            "type": "object",
+            "properties": {
+                "last_read_message_id": {
+                    "type": "integer",
+                    "example": 991
+                }
+            }
+        },
         "dto.MyApplicationDetailResponse": {
             "type": "object",
             "properties": {
@@ -7003,6 +7734,15 @@ const docTemplate = `{
                 "email_enabled": {
                     "type": "boolean",
                     "example": true
+                }
+            }
+        },
+        "dto.OpenDirectChatRequest": {
+            "type": "object",
+            "properties": {
+                "staff_account_id": {
+                    "type": "integer",
+                    "example": 12
                 }
             }
         },
@@ -7392,6 +8132,15 @@ const docTemplate = `{
                 "password": {
                     "type": "string",
                     "example": "mat-khau-tam-thoi"
+                }
+            }
+        },
+        "dto.SendChatMessageRequest": {
+            "type": "object",
+            "properties": {
+                "body": {
+                    "type": "string",
+                    "example": "Em đã bổ sung giấy tờ"
                 }
             }
         },

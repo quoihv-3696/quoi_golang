@@ -15,13 +15,14 @@ const healthDBTimeout = 2 * time.Second
 // trong broker / outbox), "down" khi mất DB (503: không claim được event nên không xử lý được gì). Topology "error" khi
 // queue đã tồn tại với args khác định nghĩa (cần người xử lý, không tự hết): worker email không chạy nên cũng "degraded"
 // (200: service vẫn sống, restart không sửa được). EmailDLQDepth là số
-// email đang park trong DLQ, bỏ trống khi không đọc được (broker down).
+// email đang park trong DLQ, bỏ trống khi không đọc được (broker down). WSConnections là số socket WebSocket đã xác thực.
 type HealthResponse struct {
 	Status        string `json:"status"`
 	DB            string `json:"db"`
 	RabbitMQ      string `json:"rabbitmq"`
 	Topology      string `json:"topology"`
 	EmailDLQDepth *int   `json:"email_dlq_depth,omitempty"`
+	WSConnections *int   `json:"ws_connections,omitempty"`
 }
 
 func healthHandler(d Deps) echo.HandlerFunc {
@@ -35,6 +36,10 @@ func healthHandler(d Deps) echo.HandlerFunc {
 		}
 		if !d.Broker.Connected() {
 			res.RabbitMQ = "down"
+		}
+		if d.Realtime != nil {
+			n := d.Realtime.Count()
+			res.WSConnections = &n
 		}
 		if d.Email != nil {
 			if !d.Email.TopologyOK() {

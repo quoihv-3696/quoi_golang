@@ -17,3 +17,8 @@ export const ADMIN_USERS = `${ADMIN_HOME}/users`;
 
 export const ADMIN_ACTIVITY_LOGS = `${ADMIN_HOME}/activity-logs`;
 export const ADMIN_IMPORT_EXPORT = `${ADMIN_HOME}/import-export`;
+
+// Tin nhắn nội bộ: mở thẳng một cuộc trò chuyện bằng ?thread=<id>.
+export const ADMIN_MESSAGES = `${ADMIN_HOME}/messages`;
+export const adminMessagesPath = (threadId?: number) =>
+  threadId ? `${ADMIN_MESSAGES}?thread=${threadId}` : ADMIN_MESSAGES;

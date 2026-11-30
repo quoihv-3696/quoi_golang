@@ -8,8 +8,8 @@ import (
 	"github.com/awesome-academy/quoi_golang/events/rabbitmq/rabbittest"
 )
 
-// Outbox rỗng một lúc lâu rồi mới có event: relay vẫn đọc mỗi ~1s (không giãn nhịp khi rỗng) nên event được publish
-// < 2s sau khi ghi — email tới công dân < 2s sau thao tác (issue #49).
+// Outbox rỗng một lúc lâu rồi mới có event: relay vẫn đọc mỗi ~0,5s (không giãn nhịp khi rỗng) nên event được publish
+// < 1s sau khi ghi — chuông / chat / email tới < 1s sau thao tác (issue #49, #50).
 func TestRelay_PublishesPromptlyAfterIdlePeriod(t *testing.T) {
 	db, ex := testutil.DB(t), newExchange(t)
 	deliveries := consume(t, ex, "test.idle")
@@ -20,8 +20,8 @@ func TestRelay_PublishesPromptlyAfterIdlePeriod(t *testing.T) {
 	addEvents(t, db, "test.idle", 1, 0)
 	select {
 	case <-deliveries:
-		if waited := time.Since(added); waited > 1500*time.Millisecond {
-			t.Fatalf("event publish sau %s; muốn < 1.5s dù outbox đã rỗng 4s", waited)
+		if waited := time.Since(added); waited > time.Second {
+			t.Fatalf("event publish sau %s; muốn < 1s dù outbox đã rỗng 4s", waited)
 		}
 	case <-time.After(3 * time.Second):
 		t.Fatal("không nhận được message trong 3s sau khi ghi event")

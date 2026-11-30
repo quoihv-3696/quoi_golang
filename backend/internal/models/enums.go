@@ -74,3 +74,11 @@ const (
 	ActorCitizen ActorType = "citizen"
 	ActorStaff   ActorType = "staff"
 )
+
+// ChatThreadKind là loại thread chat nội bộ: 1-1 giữa hai cán bộ hoặc một thread cho mỗi hồ sơ.
+type ChatThreadKind string
+
+const (
+	ChatThreadDirect      ChatThreadKind = "direct"
+	ChatThreadApplication ChatThreadKind = "application"
+)

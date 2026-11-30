@@ -9,6 +9,7 @@ import { ApplicationActionBar } from "@/components/applications/actions/applicat
 import { ApplicationHeader, CitizenCard, ResultBlock } from "@/components/applications/application-detail-parts";
 import { ApplicationStaffTimeline } from "@/components/applications/application-staff-timeline";
 import { DeleteApplicationButton } from "@/components/applications/delete-application-button";
+import { ApplicationChatPanel } from "@/components/chat/application-chat-panel";
 import { ApplicationDocuments } from "@/components/citizen/application-documents";
 import { ApplicationFormData } from "@/components/citizen/application-form-data";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -123,6 +124,7 @@ export function AdminApplicationDetailView({ id }: { id: number }) {
         fields={data.form_fields ?? []}
       />
       <ApplicationStaffTimeline events={data.timeline ?? []} />
+      <ApplicationChatPanel applicationId={id} />
     </div>
   );
 }

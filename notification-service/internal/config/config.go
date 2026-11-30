@@ -2,6 +2,7 @@
 package config
 
 import (
+	"crypto/ed25519"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -13,7 +14,9 @@ import (
 	"github.com/joho/godotenv"
 	amqp "github.com/rabbitmq/amqp091-go"
 
+	"github.com/awesome-academy/quoi_golang/events/authcontract"
 	"github.com/awesome-academy/quoi_golang/events/mailer"
+	"github.com/awesome-academy/quoi_golang/notification-service/internal/realtime"
 )
 
 const (
@@ -37,6 +40,12 @@ type Config struct {
 	// EmailWorkers là số worker gửi email song song; mỗi worker giữ một kết nối DB trong lúc gửi nên main tự nâng cỡ pool
 	// lên ít nhất EmailWorkers + 2 (pool_max_conns lớn hơn trong DATABASE_URL được giữ nguyên).
 	EmailWorkers int
+	// JWTPublicKey là khóa công khai Ed25519 của API để gateway WebSocket kiểm access token (không ký được token).
+	JWTPublicKey ed25519.PublicKey
+	// RedisURL PHẢI là Redis của API (cùng DB): key thu hồi token do API ghi, gateway chỉ đọc.
+	RedisURL string
+	// WSAllowedOrigins là các origin (scheme://host[:port], đã chuẩn hóa) được mở WebSocket.
+	WSAllowedOrigins []string
 }
 
 // Load đọc envFile nếu có (biến môi trường đã đặt thì giữ nguyên) rồi kiểm các biến bắt buộc.
@@ -78,6 +87,9 @@ func Load(envFile string) (Config, error) {
 	if cfg.EmailWorkers, err = emailWorkers(); err != nil {
 		return Config{}, err
 	}
+	if err := loadRealtime(&cfg); err != nil {
+		return Config{}, err
+	}
 	return cfg, nil
 }
 
@@ -102,4 +114,30 @@ func emailWorkers() (int, error) {
 
 func missing(name string) error {
 	return fmt.Errorf("thiếu %s: đặt trong biến môi trường hoặc file .env (giá trị cho máy local xem .env.example)", name)
+}
+
+// loadRealtime đọc cấu hình gateway WebSocket (JWT_PUBLIC_KEY, REDIS_URL, WS_ALLOWED_ORIGINS), đều bắt buộc. Lỗi không đưa
+// giá trị khóa / URL vào thông báo (URL Redis có thể có mật khẩu).
+func loadRealtime(cfg *Config) error {
+	raw := strings.TrimSpace(os.Getenv("JWT_PUBLIC_KEY"))
+	if raw == "" {
+		return missing("JWT_PUBLIC_KEY")
+	}
+	var err error
+	if cfg.JWTPublicKey, err = authcontract.ParsePublicKey(raw); err != nil {
+		return err
+	}
+	if cfg.RedisURL = strings.TrimSpace(os.Getenv("REDIS_URL")); cfg.RedisURL == "" {
+		return missing("REDIS_URL")
+	}
+	if !strings.HasPrefix(cfg.RedisURL, "redis://") && !strings.HasPrefix(cfg.RedisURL, "rediss://") {
+		return errors.New("REDIS_URL không hợp lệ: cần dạng redis://host:port/db")
+	}
+	if strings.TrimSpace(os.Getenv("WS_ALLOWED_ORIGINS")) == "" {
+		return missing("WS_ALLOWED_ORIGINS")
+	}
+	if cfg.WSAllowedOrigins, err = realtime.ParseAllowedOrigins(os.Getenv("WS_ALLOWED_ORIGINS")); err != nil {
+		return err
+	}
+	return nil
 }

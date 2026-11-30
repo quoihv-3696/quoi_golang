@@ -50,6 +50,9 @@ type PolicySet struct {
 	Staff   AuthPolicies
 	// Register theo IP (chỉ công dân tự đăng ký). Kho đếm lỗi → 503.
 	Register Policy
+	// ChatSend / ChatContacts theo id cán bộ (không phải IP): gửi tin (chống spam) và dò danh bạ. Kho đếm lỗi → 503.
+	ChatSend     Policy
+	ChatContacts Policy
 }
 
 // Policies dựng bộ bucket theo profile. Profile lạ được coi như standard (đã kiểm ở ParseProfile lúc đọc cấu hình).
@@ -73,5 +76,8 @@ func Policies(profile Profile) PolicySet {
 		Citizen:  audience("citizen"),
 		Staff:    audience("staff"),
 		Register: Policy{Name: "register_ip", Limit: limit(10, 3, time.Hour)},
+		// 30 tin / phút, 60 lần tìm danh bạ / phút mỗi cán bộ (burst = tối đa trong một phút).
+		ChatSend:     Policy{Name: "chat_send", Limit: limit(30, 30, time.Minute)},
+		ChatContacts: Policy{Name: "chat_contacts", Limit: limit(60, 60, time.Minute)},
 	}
 }

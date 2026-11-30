@@ -107,3 +107,18 @@ func TestHealth_EmailStatus(t *testing.T) {
 		})
 	}
 }
+
+type fakeRealtime int
+
+func (f fakeRealtime) Count() int { return int(f) }
+
+// ws_connections hiện số socket khi gateway được gắn; không gắn thì bỏ trường.
+func TestHealth_WSConnections(t *testing.T) {
+	_, body := health(t, server.Deps{DB: fakeDB{}, Broker: fakeBroker(true), Realtime: fakeRealtime(3)})
+	if body.WSConnections == nil || *body.WSConnections != 3 {
+		t.Fatalf("ws_connections = %v; muốn 3", body.WSConnections)
+	}
+	if _, body = health(t, server.Deps{DB: fakeDB{}, Broker: fakeBroker(true)}); body.WSConnections != nil {
+		t.Fatalf("ws_connections = %v; muốn bỏ trống", *body.WSConnections)
+	}
+}

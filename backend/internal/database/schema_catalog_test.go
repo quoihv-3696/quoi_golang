@@ -35,6 +35,13 @@ var wantForeignKeys = map[string]string{
 	"fk_notifications_application_id":           "RESTRICT",
 	// refresh_tokens trỏ về chính nó: xóa dòng token con (dọn) không được kéo theo hay chặn token cha.
 	"fk_refresh_tokens_replaced_by": "SET NULL",
+	// Chat nội bộ: xóa thread kéo theo tin nhắn / participant của nó (thread không bao giờ bị xóa trong luồng thường);
+	// cán bộ và hồ sơ chỉ bị xóa mềm nên RESTRICT.
+	"fk_chat_threads_application_id":        "RESTRICT",
+	"fk_chat_participants_thread_id":        "CASCADE",
+	"fk_chat_participants_staff_account_id": "RESTRICT",
+	"fk_chat_messages_thread_id":            "CASCADE",
+	"fk_chat_messages_sender_id":            "RESTRICT",
 }
 
 // wantChecks là CHECK constraint theo docs/database-erd.md mục 1.3 (BR) và mục 3.
@@ -46,6 +53,7 @@ var wantChecks = []string{
 	"chk_application_documents_kind", "chk_application_documents_uploader",
 	"chk_application_histories_action", "chk_application_histories_actor", "chk_application_histories_recipient",
 	"chk_notifications_type", "chk_activity_logs_actor_type", "chk_refresh_tokens_account_type",
+	"chk_chat_threads_kind", "chk_chat_threads_shape", "chk_chat_messages_body",
 }
 
 // wantUniqueIndexes là unique index không phải khóa chính, theo mục 5 của ERD.
@@ -53,7 +61,7 @@ var wantUniqueIndexes = []string{
 	"idx_applications_citizen_idempotency", "idx_applications_code", "idx_citizens_cccd_active", "idx_citizens_email_active", "idx_citizens_phone_active",
 	"idx_departments_code_active", "idx_departments_leader_id_active",
 	"idx_service_categories_code_active", "idx_service_types_code_active", "idx_staff_accounts_email_active",
-	"refresh_tokens_token_hash_key",
+	"refresh_tokens_token_hash_key", "uq_chat_threads_application", "uq_chat_threads_direct",
 }
 
 // fkActionNames đổi mã confdeltype của pg_constraint sang tên hành vi trong ERD.

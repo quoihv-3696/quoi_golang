@@ -105,3 +105,30 @@ func TestDurable_EmailQueues(t *testing.T) {
 		}
 	}
 }
+
+func TestChatMessageCreated_WireFormat(t *testing.T) {
+	app := int64(9)
+	in := events.ChatMessageCreated{ThreadID: 7, MessageID: 991, SenderID: 3, Kind: events.ChatThreadApplication,
+		ApplicationID: &app, Recipients: []events.Recipient{{Kind: events.RecipientStaff, ID: 3}, {Kind: events.RecipientStaff, ID: 12}}}
+	raw, err := json.Marshal(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `{"thread_id":7,"message_id":991,"sender_id":3,"kind":"application","application_id":9,` +
+		`"recipients":[{"kind":"staff","id":3},{"kind":"staff","id":12}]}`
+	if string(raw) != want {
+		t.Fatalf("JSON %s; muốn %s", raw, want)
+	}
+	in.ApplicationID, in.Kind = nil, events.ChatThreadDirect
+	raw, _ = json.Marshal(in)
+	var m map[string]any
+	if err := json.Unmarshal(raw, &m); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := m["application_id"]; ok {
+		t.Fatalf("thread direct không có application_id: %s", raw)
+	}
+	if events.Durable(events.TypeChatMessageCreated) {
+		t.Fatal("chat.message.created là type chỉ-push, không có queue bền")
+	}
+}

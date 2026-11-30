@@ -1,4 +1,4 @@
-// Package server dựng HTTP server (Echo v5) của notification-service. Hiện chỉ có /health; gateway WebSocket thêm ở phase 07.
+// Package server dựng HTTP server (Echo v5) của notification-service: /health và gateway WebSocket GET /ws.
 package server
 
 import (
@@ -26,11 +26,21 @@ type EmailStatus interface {
 	DLQDepth() (depth int, ok bool)
 }
 
-// Deps là phụ thuộc của server; Email nil (test) thì /health bỏ qua email_dlq_depth và coi topology ok.
+// RealtimeStatus là số socket WebSocket đang giữ (realtime.Hub).
+type RealtimeStatus interface {
+	Count() int
+}
+
+// Deps là phụ thuộc của server; Email nil (test) thì /health bỏ qua email_dlq_depth và coi topology ok; Realtime nil thì
+// bỏ ws_connections; WS nil thì không đăng ký GET /ws.
 type Deps struct {
-	DB     Pinger
-	Broker BrokerStatus
-	Email  EmailStatus
+	DB       Pinger
+	Broker   BrokerStatus
+	Email    EmailStatus
+	Realtime RealtimeStatus
+	// WS là handler GET /ws (realtime.Gateway.Handle). Đăng ký thẳng, không qua middleware bọc ResponseWriter: nâng cấp
+	// WebSocket cần hijack.
+	WS echo.HandlerFunc
 }
 
 // New dựng Echo với các route của service.
@@ -38,5 +48,8 @@ func New(d Deps) *echo.Echo {
 	e := echo.New()
 	e.Use(middleware.Recover())
 	e.GET("/health", healthHandler(d))
+	if d.WS != nil {
+		e.GET("/ws", d.WS)
+	}
 	return e
 }

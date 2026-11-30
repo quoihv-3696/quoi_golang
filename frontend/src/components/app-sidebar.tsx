@@ -18,6 +18,7 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar";
+import { useChatUnreadCount } from "@/hooks/use-chat-unread-count";
 import { useLogout } from "@/hooks/use-logout";
 import { useUnseenApplicationCount } from "@/hooks/use-unseen-application-count";
 import { STAFF_ROLE_LABELS } from "@/lib/admin-roles";
@@ -30,6 +31,7 @@ export function AppSidebar({ admin }: { admin: CurrentAdmin }) {
   const logout = useLogout();
   const active = activeNavItem(pathname);
   const unseen = useUnseenApplicationCount().data ?? 0;
+  const chatUnread = useChatUnreadCount().data ?? 0;
 
   return (
     <Sidebar collapsible="icon">
@@ -60,6 +62,11 @@ export function AppSidebar({ admin }: { admin: CurrentAdmin }) {
                   {item.showsUnseenCount && unseen > 0 && (
                     <SidebarMenuBadge aria-label={`${unseen} hồ sơ mới chưa xem`}>
                       {unseen > 99 ? "99+" : unseen}
+                    </SidebarMenuBadge>
+                  )}
+                  {item.showsChatUnread && chatUnread > 0 && (
+                    <SidebarMenuBadge aria-label={`${chatUnread} tin nhắn chưa đọc`}>
+                      {chatUnread > 9 ? "9+" : chatUnread}
                     </SidebarMenuBadge>
                   )}
                 </SidebarMenuItem>

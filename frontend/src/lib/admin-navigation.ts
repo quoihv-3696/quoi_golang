@@ -5,6 +5,7 @@ import {
   History,
   LayoutDashboard,
   type LucideIcon,
+  MessageSquare,
   Users,
   Wrench,
 } from "lucide-react";
@@ -15,6 +16,7 @@ import {
   ADMIN_DEPARTMENTS,
   ADMIN_HOME,
   ADMIN_IMPORT_EXPORT,
+  ADMIN_MESSAGES,
   ADMIN_SERVICE_TYPES,
   ADMIN_USERS,
 } from "@/lib/admin-paths";
@@ -29,6 +31,8 @@ export type NavItem = {
   description?: string;
   // Hiện badge số hồ sơ mới chưa xem (mục "Hồ sơ").
   showsUnseenCount?: boolean;
+  // Hiện badge số tin nhắn chưa đọc (mục "Tin nhắn").
+  showsChatUnread?: boolean;
 };
 
 const ALL_ROLES: readonly StaffRole[] = ["staff", "manager", "super_admin"];
@@ -49,6 +53,14 @@ export const NAV_ITEMS: readonly NavItem[] = [
     roles: ALL_ROLES,
     description: "Tiếp nhận, xử lý và trả kết quả hồ sơ",
     showsUnseenCount: true,
+  },
+  {
+    title: "Tin nhắn",
+    href: ADMIN_MESSAGES,
+    icon: MessageSquare,
+    roles: ALL_ROLES,
+    description: "Trao đổi nội bộ giữa các cán bộ",
+    showsChatUnread: true,
   },
   {
     title: "Người dùng",
