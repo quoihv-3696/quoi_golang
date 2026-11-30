@@ -13,10 +13,12 @@ export type ChatThreadPage = { threads: ChatThread[]; page: number; total: numbe
 export const THREAD_PAGE_SIZE = 30;
 export const MESSAGE_PAGE_SIZE = 50;
 
-// Mọi query chat nằm dưới khóa này (resync / kết nối lại chỉ cần invalidate khóa gốc).
+// Mọi query chat nằm dưới khóa này. Tin nhắn (infinite query) không invalidate mà làm mới trang mới nhất rồi ghép
+// (chat-message-cache.ts); các query khác invalidate bình thường.
 export const CHAT_QUERY_KEY = ["admin", "chat"] as const;
 export const CHAT_THREADS_KEY = [...CHAT_QUERY_KEY, "threads"] as const;
-export const chatMessagesKey = (threadId: number) => [...CHAT_QUERY_KEY, "messages", threadId] as const;
+export const CHAT_MESSAGES_PREFIX = [...CHAT_QUERY_KEY, "messages"] as const;
+export const chatMessagesKey = (threadId: number) => [...CHAT_MESSAGES_PREFIX, threadId] as const;
 export const CHAT_UNREAD_KEY = [...CHAT_QUERY_KEY, "unread-count"] as const;
 export const chatContactsKey = (q: string) => [...CHAT_QUERY_KEY, "contacts", q] as const;
 // Thông tin thread vừa mở (chưa có tin nên chưa nằm trong danh sách): chỉ được ghi bằng setQueryData, không tự tải.

@@ -13,7 +13,7 @@ import {
 } from "@/lib/admin-chat";
 
 // Tin của một thread, tải ngược: trang đầu là tin mới nhất, fetchNextPage lấy tin cũ hơn (before_id = id nhỏ nhất đã có).
-// `messages` đã đảo về cũ -> mới để hiển thị. Refetch (realtime) tính lại con trỏ từng trang từ kết quả mới nên không hở.
+// `messages` đã đảo về cũ -> mới để hiển thị. Tin realtime được ghép vào trang 0 (chat-message-cache) nên trang 0 có thể dài hơn 50; con trỏ trang cũ vẫn là id nhỏ nhất của trang cuối.
 export function useChatMessages(threadId: number) {
   const query = useInfiniteQuery({
     queryKey: chatMessagesKey(threadId),

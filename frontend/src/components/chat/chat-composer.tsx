@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { CHAT_THREADS_KEY, chatMessagesKey, isNoAccess, sendChatMessage, sendErrorMessage } from "@/lib/admin-chat";
+import { insertOwnMessage } from "@/lib/chat-message-cache";
 import { goTrimSpace, NOTE_MAX, runeCount } from "@/lib/text-length";
 
 const TEXTAREA_CLASS =
@@ -23,15 +24,15 @@ export function ChatComposer({ threadId }: { threadId: number }) {
 
   const send = useMutation({
     mutationFn: (body: string) => sendChatMessage(threadId, body),
-    onSuccess: () => {
+    onSuccess: (message) => {
       setText("");
-      void queryClient.invalidateQueries({ queryKey: chatMessagesKey(threadId) });
+      insertOwnMessage(queryClient, threadId, message); // chèn từ kết quả POST, không tải lại các trang tin
       void queryClient.invalidateQueries({ queryKey: CHAT_THREADS_KEY });
     },
     onError: (err) => {
       setError(sendErrorMessage(err));
-      // Mất quyền: tải lại tin để khung trò chuyện chuyển sang thông báo không có quyền.
-      if (isNoAccess(err)) void queryClient.invalidateQueries({ queryKey: chatMessagesKey(threadId) });
+      // Mất quyền: reset tin của thread (chỉ tải trang đầu) để khung trò chuyện chuyển sang thông báo không có quyền.
+      if (isNoAccess(err)) void queryClient.resetQueries({ queryKey: chatMessagesKey(threadId), exact: true });
     },
   });
 
