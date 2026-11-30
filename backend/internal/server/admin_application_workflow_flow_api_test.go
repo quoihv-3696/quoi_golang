@@ -1,7 +1,6 @@
 package server_test
 
 import (
-	"errors"
 	"net/http"
 	"strings"
 	"testing"
@@ -41,9 +40,8 @@ func TestAdminApplicationWorkflowAPI_FullFlow(t *testing.T) {
 
 	// 2. staffB chuyển trưởng phòng B; 3. trưởng phòng duyệt.
 	a.must(t, a.staffB, "/forward", a.forwardBody(a.mgrB, ""), http.StatusOK)
-	// Email kết quả lỗi nên hồ sơ không tự trả: luồng này đi tiếp bằng nút "Trả kết quả" dự phòng (tự trả có test riêng).
-	a.emails.Wait()
-	a.mail.Err = errors.New("smtp tắt")
+	// Email kết quả chưa gửi xong (không có notification.emailed) nên hồ sơ không tự trả: luồng này đi tiếp bằng nút "Trả kết
+	// quả" dự phòng (tự trả có test riêng).
 	res = a.must(t, a.mgrB, "/approve", `{"note":"Nhận kết quả tại quầy"}`, http.StatusOK)
 	if res.JSON["status"] != "approved" || res.JSON["result_note"] != "Nhận kết quả tại quầy" || res.JSON["decided_at"] == nil ||
 		strings.Join(allowed(res), ",") != "forward,return_result" {
@@ -131,9 +129,8 @@ func (a workflowAPI) checkFlowRecords(t *testing.T) {
 		!strings.Contains(ns[1].Body, "Nhận kết quả tại quầy") {
 		t.Errorf("notifications = %+v", ns)
 	}
-	a.emails.Wait()
-	if sent := a.mail.Sent(); len(sent) != 1 || ns[1].EmailedAt != nil { // chỉ email xác nhận; email duyệt bị lỗi
-		t.Errorf("emails = %+v, notification duyệt %+v", sent, ns[1])
+	if blocks := a.emailEvents(t); len(blocks) != 2 || ns[1].EmailedAt != nil { // email duyệt chưa được báo gửi xong
+		t.Errorf("events = %+v, notification duyệt %+v", blocks, ns[1])
 	}
 
 	var logs []models.ActivityLog

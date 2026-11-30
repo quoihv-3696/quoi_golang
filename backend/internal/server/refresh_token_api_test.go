@@ -36,10 +36,6 @@ func TestRefreshAPI_LoginReturnsAccessTokenAndRefreshCookie(t *testing.T) {
 			if strings.Contains(res.Body, refresh.Value) {
 				t.Error("refresh token thô không được nằm trong body JSON")
 			}
-			// Cookie access cũ chỉ bị xóa (dọn trình duyệt còn sót), không được đặt lại.
-			if legacy := cookieNamed(res, a.legacyCookie); legacy == nil || legacy.MaxAge >= 0 || legacy.Value != "" {
-				t.Errorf("cookie cũ %s phải được xóa, không được đặt: %+v", a.legacyCookie, legacy)
-			}
 			marker := cookieNamed(res, auth.AdminMarkerCookie)
 			if a.typ == models.ActorStaff {
 				if marker == nil || marker.Value != "1" || marker.Path != "/" || !marker.HttpOnly || marker.SameSite != http.SameSiteLaxMode {

@@ -29,7 +29,7 @@ func addOutboxEvent(ctx context.Context, outbox *repository.OutboxRepository, ag
 
 // addNotificationCreated ghi event notification.created cho thông báo vừa lưu (n.ID đã có), cùng transaction với
 // CreateNotification. note là ghi chú của cán bộ (rỗng thì bỏ khỏi payload); email là khối gửi email do
-// NotificationDelivery.EmailBlock dựng.
+// EmailBlockBuilder.EmailBlock dựng.
 func addNotificationCreated(ctx context.Context, outbox *repository.OutboxRepository, n models.Notification,
 	serviceName, code, note string, email *events.EmailDelivery) error {
 	if n.ApplicationID == nil {

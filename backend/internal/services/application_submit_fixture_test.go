@@ -15,16 +15,14 @@ import (
 	"github.com/awesome-academy/quoi_golang/backend/internal/services"
 	"github.com/awesome-academy/quoi_golang/backend/internal/storage"
 	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
-	"github.com/awesome-academy/quoi_golang/events/mailer"
 )
 
 // submitFixture: dịch vụ KS của phòng TP có form 5 trường (họ tên, ngày sinh, cam kết, ct01 một tệp, proof nhiều tệp),
-// một cán bộ phụ trách và một công dân bật nhận email; tệp lưu vào thư mục tạm, email vào FakeMailer.
+// một cán bộ phụ trách và một công dân bật nhận email; tệp lưu vào thư mục tạm, email thông báo đi theo event trong outbox (không gửi từ API).
 type submitFixture struct {
 	db      *gorm.DB
 	dir     string
-	mail    *mailer.FakeMailer
-	emails  *services.NotificationEmailer
+	emails  *services.EmailBlockBuilder
 	svc     *services.ApplicationSubmitService
 	dept    *models.Department
 	service *models.ServiceType
@@ -63,11 +61,8 @@ func newSubmitFixture(t *testing.T, maxFileBytes int64) *submitFixture {
 	if err != nil {
 		t.Fatal(err)
 	}
-	fake := &mailer.FakeMailer{}
 	activity := services.NewActivityLogService(repository.NewActivityLogRepository(db))
-	emails := services.NewNotificationEmailer(services.NewEmailOutbox(fake), testAppBaseURL, repository.NewApplicationStore(db), activity)
-
-	t.Cleanup(emails.Wait) // worker email có thể ghi DB (tự trả kết quả): chờ xong trước khi đóng DB
+	emails := services.NewEmailBlockBuilder(testAppBaseURL)
 	dept := testutil.Department(t, db, "TP")
 	service := testutil.ServiceType(t, db, "KS", dept.ID)
 	if err := db.Model(service).Update("form_fields", models.MustJSON(submitFormFields())).Error; err != nil {
@@ -81,7 +76,7 @@ func newSubmitFixture(t *testing.T, maxFileBytes int64) *submitFixture {
 	if err := db.Create(citizen).Error; err != nil {
 		t.Fatal(err)
 	}
-	return &submitFixture{db: db, dir: dir, mail: fake, emails: emails, dept: dept, service: service, staff: staff, citizen: citizen,
+	return &submitFixture{db: db, dir: dir, emails: emails, dept: dept, service: service, staff: staff, citizen: citizen,
 		svc: services.NewApplicationSubmitService(repository.NewApplicationStore(db), files, activity, emails)}
 }
 
@@ -119,10 +114,9 @@ func (f *submitFixture) count(t *testing.T, model any) int64 {
 	return n
 }
 
-// wantNothingCreated đòi submit lỗi không để lại hồ sơ, thông báo, email hay tệp nào.
+// wantNothingCreated đòi submit lỗi không để lại hồ sơ, thông báo, event outbox hay tệp nào.
 func (f *submitFixture) wantNothingCreated(t *testing.T) {
 	t.Helper()
-	f.emails.Wait()
 	if n := f.count(t, &models.Application{}); n != 0 {
 		t.Errorf("còn %d hồ sơ sau lần nộp lỗi", n)
 	}
@@ -132,8 +126,8 @@ func (f *submitFixture) wantNothingCreated(t *testing.T) {
 	if files := f.storedFiles(t); len(files) != 0 {
 		t.Errorf("còn %d tệp sau lần nộp lỗi: %v", len(files), files)
 	}
-	if sent := f.mail.Sent(); len(sent) != 0 {
-		t.Errorf("đã gửi %d email dù nộp lỗi", len(sent))
+	if n := f.count(t, &models.OutboxEvent{}); n != 0 {
+		t.Errorf("còn %d event outbox sau lần nộp lỗi", n)
 	}
 	var logs int64
 	f.db.Model(&models.ActivityLog{}).Where("action = ?", models.ActionApplicationSubmit).Count(&logs)

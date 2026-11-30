@@ -51,12 +51,7 @@ func (s authServer) staffToken(t *testing.T, email string) string {
 	return res.JSON["access_token"].(string)
 }
 
-// adminCookie lấy cookie admin_token (cookie cũ, nay chỉ bị xóa) trong Set-Cookie của response; nil nếu không có.
+// adminCookie lấy cookie admin_refresh trong Set-Cookie của response; nil nếu không có.
 func adminCookie(res testutil.Response) *http.Cookie {
-	for _, c := range (&http.Response{Header: res.Header}).Cookies() {
-		if c.Name == auth.AdminCookie {
-			return c
-		}
-	}
-	return nil
+	return cookieNamed(res, auth.AdminRefreshCookie)
 }

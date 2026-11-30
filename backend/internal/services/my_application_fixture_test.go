@@ -26,7 +26,6 @@ func newMyAppFixture(t *testing.T) *myAppFixture {
 	if _, err := sf.submit(validFormData, validParts()); err != nil {
 		t.Fatal(err)
 	}
-	sf.emails.Wait()
 	files, err := storage.NewLocal(sf.dir, oneMiB)
 	if err != nil {
 		t.Fatal(err)

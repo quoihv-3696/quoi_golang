@@ -1,7 +1,6 @@
 package services_test
 
 import (
-	"errors"
 	"fmt"
 	"testing"
 
@@ -73,7 +72,10 @@ func TestAutoReturn_EmailDeliveredReturnsApplication(t *testing.T) {
 			if _, err := c.act(f); err != nil {
 				t.Fatal(err)
 			}
-			f.emails.Wait()
+			if app := f.reload(t); app.ReturnedAt != nil {
+				t.Fatalf("hồ sơ đã trả trước khi notification.emailed tới: %+v", app)
+			}
+			f.deliverLastEmail(t) // notification-service gửi xong → event notification.emailed
 			f.wantAutoReturned(t, f.mgr, noteAutoEmailed)
 			ns := f.notifications(t)
 			if app := f.reload(t); app.Status != c.status || ns[len(ns)-1].EmailedAt == nil {
@@ -105,7 +107,6 @@ func TestAutoReturn_NoEmailReturnsInDecisionResponse(t *testing.T) {
 				f := newWorkflowFixture(t)
 				setup(t, f)
 				f.holdBy(t, f.mgr)
-				before := len(f.mail.Sent())
 				var d *dto.AdminApplicationDetailResponse
 				var err error
 				if reject {
@@ -124,24 +125,22 @@ func TestAutoReturn_NoEmailReturnsInDecisionResponse(t *testing.T) {
 				if n := len(hs); hs[n-2].Action == models.ActionReturnResult || hs[n-1].Action != models.ActionReturnResult {
 					t.Errorf("thứ tự history: %+v", hs)
 				}
-				f.emails.Wait()
-				if len(f.mail.Sent()) != before {
-					t.Error("không được gửi email")
+				if e := f.lastEmailBlock(t); e == nil || e.Deliver || e.To != "" {
+					t.Errorf("khối email = %+v; muốn deliver = false, không dữ liệu", e)
 				}
 			})
 		}
 	}
 }
 
-// SMTP lỗi: không trả, emailed_at trống; trả tay dự phòng vẫn chạy.
-func TestAutoReturn_SMTPFailureLeavesApplicationForManualReturn(t *testing.T) {
+// Email chưa gửi xong (notification-service lỗi / chưa có event notification.emailed): không trả, emailed_at trống; trả tay
+// dự phòng vẫn chạy.
+func TestAutoReturn_EmailNotDeliveredLeavesApplicationForManualReturn(t *testing.T) {
 	f := newWorkflowFixture(t)
-	f.mail.Err = errors.New("smtp chết")
 	f.holdBy(t, f.mgr)
 	if _, err := f.wf.Approve(as(f.mgr), f.mgr, f.app.ID, ""); err != nil {
 		t.Fatal(err)
 	}
-	f.emails.Wait()
 	ns := f.notifications(t)
 	if app := f.reload(t); app.ReturnedAt != nil || ns[len(ns)-1].EmailedAt != nil || len(f.returnHistories(t)) != 0 {
 		t.Fatalf("returned_at %v, notification %+v", app.ReturnedAt, ns[len(ns)-1])
@@ -155,18 +154,18 @@ func TestAutoReturn_SMTPFailureLeavesApplicationForManualReturn(t *testing.T) {
 // Thông báo đã nhận / yêu cầu bổ sung không bao giờ trả kết quả dù email gửi thành công.
 func TestAutoReturn_NonResultNoticesNeverReturn(t *testing.T) {
 	f := newWorkflowFixture(t)
-	f.emails.Wait() // email "đã nhận" của lúc nộp hồ sơ
 	if _, err := f.wf.RequestSupplement(as(f.staff), f.staff, f.app.ID, "Bổ sung CT01"); err != nil {
 		t.Fatal(err)
 	}
-	f.emails.Wait()
-	app := f.reload(t)
-	if app.ReturnedAt != nil || len(f.returnHistories(t)) != 0 || len(f.mail.Sent()) < 2 {
-		t.Errorf("returned_at %v, %d email", app.ReturnedAt, len(f.mail.Sent()))
+	for _, n := range f.notifications(t) {
+		f.deliverEmail(t, n.ID)
+	}
+	if app := f.reload(t); app.ReturnedAt != nil || len(f.returnHistories(t)) != 0 {
+		t.Errorf("returned_at %v", app.ReturnedAt)
 	}
 	for _, n := range f.notifications(t) {
 		if n.EmailedAt == nil {
-			t.Errorf("email %s phải gửi xong: %+v", n.Type, n)
+			t.Errorf("emailed_at của %s phải được ghi: %+v", n.Type, n)
 		}
 	}
 }

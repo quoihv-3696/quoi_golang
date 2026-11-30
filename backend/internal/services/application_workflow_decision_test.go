@@ -1,12 +1,12 @@
 package services_test
 
 import (
-	"errors"
 	"strings"
 	"testing"
 
 	"github.com/awesome-academy/quoi_golang/backend/internal/models"
 	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
+	"github.com/awesome-academy/quoi_golang/events"
 )
 
 func (f *workflowFixture) notifications(t *testing.T) []models.Notification {
@@ -37,11 +37,13 @@ func TestWorkflowRequestSupplement_NotifiesCitizen(t *testing.T) {
 	if len(ns) != 2 || ns[1].Type != models.NotificationSupplementRequired || !strings.Contains(ns[1].Body, "Bổ sung CT01") {
 		t.Fatalf("notifications = %+v", ns)
 	}
-	f.emails.Wait()
-	sent := f.mail.Sent()
-	if len(sent) != 2 || sent[1].To[0] != f.citizen.Email || !strings.Contains(sent[1].Body, "Bổ sung CT01") {
-		t.Errorf("emails = %+v", sent)
+	if e := f.lastEmailBlock(t); e == nil || !e.Deliver || e.To != f.citizen.Email {
+		t.Errorf("khối email = %+v; muốn deliver = true tới %s", e, f.citizen.Email)
 	}
+	if ns[1].EmailedAt != nil {
+		t.Error("emailed_at đã ghi trước khi notification-service gửi")
+	}
+	f.deliverLastEmail(t)
 	if ns = f.notifications(t); ns[1].EmailedAt == nil {
 		t.Error("emailed_at chưa ghi")
 	}
@@ -59,7 +61,7 @@ func TestWorkflowReject_WritesDecisionColumnsFromSupplementRequired(t *testing.T
 	if _, err := f.wf.Reject(as(f.staff), f.staff, f.app.ID, " Giấy tờ hết hạn "); err != nil {
 		t.Fatal(err)
 	}
-	f.emails.Wait() // email kết quả gửi xong thì worker tự trả kết quả
+	f.deliverLastEmail(t) // email kết quả gửi xong thì tự trả kết quả
 	app := f.reload(t)
 	if app.Status != models.StatusRejected || app.RejectionReason == nil || *app.RejectionReason != "Giấy tờ hết hạn" ||
 		app.DecidedAt == nil || app.ReturnedAt == nil {
@@ -83,8 +85,8 @@ func TestWorkflowApprove_FromReceivedWithEmptyNote(t *testing.T) {
 	if app.Status != models.StatusApproved || app.ResultNote != nil || app.DecidedAt == nil {
 		t.Errorf("sau duyệt: %+v", app)
 	}
-	// Email kết quả gửi bất đồng bộ rồi tự trả hồ sơ (thêm history return_result): chờ xong rồi tìm dòng approve theo action.
-	g.emails.Wait()
+	// Email gửi xong thì tự trả hồ sơ (thêm history return_result): tìm dòng approve theo action.
+	g.deliverLastEmail(t)
 	var approve *models.ApplicationHistory
 	for _, h := range g.histories(t) {
 		if h.Action == models.ActionApprove {
@@ -110,25 +112,22 @@ func TestWorkflowApprove_WithNoteStoresResultNote(t *testing.T) {
 	}
 }
 
-// Trả tay là đường dự phòng: email kết quả lỗi nên hồ sơ không tự trả.
+// Trả tay là đường dự phòng: email kết quả chưa gửi xong (chưa có notification.emailed) nên hồ sơ không tự trả.
 func TestWorkflowReturnResult_ClosesWithoutNotification(t *testing.T) {
 	f := newWorkflowFixture(t)
-	f.mail.Err = errors.New("smtp chết")
 	f.holdBy(t, f.mgr)
 	if _, err := f.wf.Approve(as(f.mgr), f.mgr, f.app.ID, ""); err != nil {
 		t.Fatal(err)
 	}
-	f.emails.Wait()
-	mails, notes := len(f.mail.Sent()), len(f.notifications(t))
+	mails, notes := len(outboxRows(t, f.db, events.TypeNotificationCreated)), len(f.notifications(t))
 	d, err := f.wf.ReturnResult(as(f.mgr), f.mgr, f.app.ID, "Đã trả bản giấy")
 	if err != nil {
 		t.Fatal(err)
 	}
-	f.emails.Wait()
 	app := f.reload(t)
 	h := f.histories(t)
 	if d.ReturnedAt == nil || app.ReturnedAt == nil || app.Status != models.StatusApproved || len(d.AllowedActions) != 0 ||
-		len(f.notifications(t)) != notes || len(f.mail.Sent()) != mails ||
+		len(f.notifications(t)) != notes || len(outboxRows(t, f.db, events.TypeNotificationCreated)) != mails ||
 		h[len(h)-1].Action != models.ActionReturnResult || h[len(h)-1].FromStatus != nil || h[len(h)-1].ToStatus != nil {
 		t.Errorf("returned_at %v, status %s, allowed %v, history %+v", app.ReturnedAt, app.Status, d.AllowedActions, h[len(h)-1])
 	}
@@ -192,18 +191,16 @@ func TestWorkflowDecisions_Permissions(t *testing.T) {
 	wantAppErr(t, err, 404)
 }
 
-// Công dân tắt nhận email: thông báo trong hệ thống vẫn tạo, không gửi email.
+// Công dân tắt nhận email: thông báo trong hệ thống vẫn tạo, khối email deliver = false.
 func TestWorkflowReject_EmailOffStillCreatesNotification(t *testing.T) {
 	f := newWorkflowFixture(t)
 	testutil.RequireOK(t, f.db.Model(f.citizen).Update("email_notifications", false))
-	before := len(f.mail.Sent())
 	if _, err := f.wf.Reject(as(f.staff), f.staff, f.app.ID, "Không đủ điều kiện"); err != nil {
 		t.Fatal(err)
 	}
-	f.emails.Wait()
 	ns := f.notifications(t)
-	if len(f.mail.Sent()) != before || ns[len(ns)-1].Type != models.NotificationRejected || ns[len(ns)-1].EmailedAt != nil {
-		t.Errorf("%d email (trước %d), notification %+v", len(f.mail.Sent()), before, ns[len(ns)-1])
+	if e := f.lastEmailBlock(t); e == nil || e.Deliver || ns[len(ns)-1].Type != models.NotificationRejected || ns[len(ns)-1].EmailedAt != nil {
+		t.Errorf("khối email %+v, notification %+v", e, ns[len(ns)-1])
 	}
 	// D1: không có email để chờ nên trả kết quả ngay (xem application_auto_return_test.go).
 	if app := f.reload(t); app.ReturnedAt == nil {

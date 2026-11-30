@@ -94,16 +94,16 @@ func TestAdminApplicationWorkflowAPI_ForwardRecipientValidation(t *testing.T) {
 	}
 }
 
-// Công dân tắt email: từ chối vẫn tạo thông báo nhưng không gửi thêm email.
+// Công dân tắt email: từ chối vẫn tạo thông báo, khối email của event deliver = false.
 func TestAdminApplicationWorkflowAPI_EmailOffStillNotifies(t *testing.T) {
 	a := newWorkflowAPI(t)
 	testutil.RequireOK(t, a.db.Model(&models.Citizen{}).Where("id = ?", a.citizen).Update("email_notifications", false))
 	a.must(t, a.staffA, "/reject", `{"reason":"Không đủ điều kiện"}`, http.StatusOK)
-	a.emails.Wait()
 	var n int64
 	a.db.Model(&models.Notification{}).Where("application_id = ? AND type = ?", a.appID, models.NotificationRejected).Count(&n)
-	if len(a.mail.Sent()) != 1 || n != 1 {
-		t.Errorf("%d email, %d thông báo từ chối; muốn 1 và 1", len(a.mail.Sent()), n)
+	blocks := a.emailEvents(t)
+	if last := blocks[len(blocks)-1]; last.Email == nil || last.Email.Deliver || n != 1 {
+		t.Errorf("event cuối = %+v, %d thông báo từ chối; muốn deliver = false và 1 thông báo", last, n)
 	}
 }
 

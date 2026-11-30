@@ -44,8 +44,8 @@ func TestPasswordChangeAPI_StaffForcedChangeRevokesOldSessions(t *testing.T) {
 	if res.JSON["token"] != nil {
 		t.Errorf("response đổi mật khẩu còn field token cũ: %s", res.Body)
 	}
-	if c := adminCookie(res); c != nil && c.MaxAge >= 0 {
-		t.Errorf("không được đặt lại cookie admin_token cũ, được %+v", c)
+	if c := adminCookie(res); c == nil || c.MaxAge < 0 || c.Value == "" {
+		t.Errorf("đổi mật khẩu phải đặt cookie admin_refresh mới, được %+v", c)
 	}
 	for name, token := range map[string]string{"phiên đang dùng": tokenA, "phiên khác": tokenB} {
 		if res := testutil.Do(t, s.e, http.MethodGet, "/api/admin/me", testutil.WithBearer(token)); res.Status != http.StatusUnauthorized {

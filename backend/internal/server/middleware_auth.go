@@ -44,7 +44,7 @@ func tokenSession(jwt *auth.JWT, blacklist auth.TokenBlacklist, typ auth.TokenTy
 	}
 }
 
-// citizenSession nhận token công dân chỉ qua header Bearer (cookie citizen_token cũ không còn được nhận).
+// citizenSession nhận token công dân chỉ qua header Bearer (cookie không bao giờ được nhận).
 func citizenSession(jwt *auth.JWT, blacklist auth.TokenBlacklist) echo.MiddlewareFunc {
 	return tokenSession(jwt, blacklist, auth.TokenCitizen, bearerToken)
 }

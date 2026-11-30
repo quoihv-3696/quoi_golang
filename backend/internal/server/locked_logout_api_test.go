@@ -22,8 +22,8 @@ func TestLockedAccount_LogoutClearsCookie(t *testing.T) {
 	cases := []struct {
 		name, me, logout, cookie, token string
 	}{
-		{"cán bộ", "/api/admin/me", "/api/admin/auth/logout", auth.AdminCookie, staffToken},
-		{"công dân", "/api/me", "/api/auth/logout", auth.CitizenCookie, citizenToken},
+		{"cán bộ", "/api/admin/me", "/api/admin/auth/logout", auth.AdminRefreshCookie, staffToken},
+		{"công dân", "/api/me", "/api/auth/logout", auth.CitizenRefreshCookie, citizenToken},
 	}
 	for _, tc := range cases {
 		bearer := testutil.WithBearer(tc.token)

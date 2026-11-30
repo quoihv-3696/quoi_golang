@@ -39,7 +39,6 @@ func TestSubmit_WritesOneNotificationCreatedEvent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f.emails.Wait()
 	var n models.Notification
 	if err := f.db.First(&n).Error; err != nil {
 		t.Fatal(err)
@@ -68,7 +67,6 @@ func TestSubmit_NoRequestIDLeavesColumnNull(t *testing.T) {
 	if _, err := f.submit(validFormData, validParts()); err != nil {
 		t.Fatal(err)
 	}
-	f.emails.Wait()
 	rows := outboxRows(t, f.db, events.TypeNotificationCreated)
 	if len(rows) != 1 || rows[0].RequestID != nil {
 		t.Errorf("rows = %+v; muốn 1 dòng request_id NULL", rows)
@@ -100,7 +98,6 @@ func TestWorkflowDecisions_WriteNotificationCreatedEvent(t *testing.T) {
 	if _, err := f.wf.RequestSupplement(ctx, f.staff, f.app.ID, "Bổ sung CT01"); err != nil {
 		t.Fatal(err)
 	}
-	f.emails.Wait()
 	ns := f.notifications(t)
 	rows := outboxRows(t, f.db, events.TypeNotificationCreated)
 	if len(ns) != 2 || len(rows) != 2 {
@@ -121,7 +118,6 @@ func TestWorkflowApproveAndReject_EachWriteOneEvent(t *testing.T) {
 	if _, err := f.wf.Approve(as(f.mgr), f.mgr, f.app.ID, ""); err != nil {
 		t.Fatal(err)
 	}
-	f.emails.Wait()
 	ns := f.notifications(t)
 	rows := outboxRows(t, f.db, events.TypeNotificationCreated)
 	last := ns[len(ns)-1]

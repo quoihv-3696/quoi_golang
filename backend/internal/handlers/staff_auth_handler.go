@@ -17,7 +17,7 @@ type StaffAuthHandler struct {
 	limits  AuthLimits
 }
 
-// NewStaffAuthHandler: cookieSecure bật cờ Secure cho cookie phiên (admin_token, admin_refresh, admin_signed_in) khi chạy
+// NewStaffAuthHandler: cookieSecure bật cờ Secure cho cookie phiên (admin_refresh, admin_signed_in) khi chạy
 // sau HTTPS (COOKIE_SECURE); limits là các bucket rate limit theo email và theo family refresh token (trường nil = không
 // giới hạn).
 func NewStaffAuthHandler(svc *services.StaffAuthService, cookieSecure bool, limits AuthLimits) *StaffAuthHandler {
@@ -51,7 +51,7 @@ func (h *StaffAuthHandler) Login(c *echo.Context) error {
 	if err != nil {
 		return err
 	}
-	h.cookies.setSession(c, res.Session)
+	h.cookies.setRefresh(c, res.Session)
 	return c.JSON(http.StatusOK, dto.StaffLoginResponse{
 		AccessTokenResponse: newAccessTokenResponse(res.Session),
 		Staff:               dto.NewStaffResponse(res.Staff),
@@ -123,6 +123,6 @@ func (h *StaffAuthHandler) ChangePassword(c *echo.Context) error {
 	if err != nil {
 		return err
 	}
-	h.cookies.setSession(c, res)
+	h.cookies.setRefresh(c, res)
 	return c.JSON(http.StatusOK, newAccessTokenResponse(res))
 }

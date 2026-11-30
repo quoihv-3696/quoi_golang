@@ -10,8 +10,7 @@ import (
 	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
 )
 
-// emailedInput là đầu vào của lõi "email thông báo đã gửi xong" dùng chung cho chế độ memory (deliverDecision) và queue
-// (NotificationEmailedService).
+// emailedInput là đầu vào của lõi "email thông báo đã gửi xong" của NotificationEmailedService.
 type emailedInput struct {
 	notificationID uint
 	applicationID  uint

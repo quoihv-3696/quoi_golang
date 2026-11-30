@@ -25,12 +25,6 @@ const (
 	TokenStaff   = authcontract.TokenStaff
 )
 
-// AdminCookie là cookie HttpOnly giữ token cán bộ cho trình duyệt (admin UI); Swagger vẫn dùng header Bearer.
-const AdminCookie = "admin_token"
-
-// CitizenCookie là cookie HttpOnly giữ token công dân cho trang công dân (phase 09); Swagger vẫn dùng header Bearer.
-const CitizenCookie = "citizen_token"
-
 // Tên cookie của refresh token (Path hẹp để chỉ gửi tới /refresh và /logout) và cookie đánh dấu đã đăng nhập admin.
 const (
 	CitizenRefreshCookie = "citizen_refresh"

@@ -54,16 +54,15 @@ func recordAutoReturn(ctx context.Context, tx *repository.ApplicationStore, app 
 		EntityID: app.ID, Description: fmt.Sprintf(kind.logFormat, app.Code), Actor: actor}, nil
 }
 
-// decide là changeStatus cho duyệt / từ chối: đọc công dân trong transaction, và khi tự trả được bật mà công dân sẽ
-// không nhận email (D1) thì gộp returned_at vào chính câu UPDATE của quyết định. perform dùng lại công dân đã đọc nên
-// quyết định D1 và việc xếp hàng email dựa trên cùng một bản ghi.
+// decide là changeStatus cho duyệt / từ chối: đọc công dân trong transaction, và khi công dân sẽ không nhận email (D1) thì gộp
+// returned_at vào chính câu UPDATE của quyết định. perform dùng lại công dân đã đọc nên quyết định D1 và khối email của event dựa trên cùng một bản ghi.
 func (s *ApplicationWorkflowService) decide(ctx context.Context, tx *repository.ApplicationStore, app *models.Application,
 	to models.StatusCode, fields map[string]any, note string, notice noticeSpec, logAction, logFormat string) (*stepResult, error) {
 	citizen, err := tx.Citizens.FindByID(ctx, app.CitizenID)
 	if err != nil {
 		return nil, err
 	}
-	auto := s.emails.AutoReturnEnabled() && !s.emails.WillEmail(citizen)
+	auto := !s.emails.WillEmail(citizen)
 	if auto {
 		fields["returned_at"] = s.now()
 	}

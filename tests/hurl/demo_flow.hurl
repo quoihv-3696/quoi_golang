@@ -14,8 +14,13 @@
 # Luồng: đăng ký -> đăng nhập -> nộp hồ sơ (PDF + Idempotency-Key) -> staff chuyển cho trưởng phòng -> trưởng phòng duyệt
 # -> email kết quả gửi xong thì hồ sơ tự trả kết quả (bước 10 chờ tối đa 10 giây; cần mailpit / SMTP_ADDR của API) ->
 # nút "Trả kết quả" tay bị 409 -> công dân thấy approved, đã trả và có thông báo -> refresh token xoay ra access token
-# mới -> đăng xuất thì refresh bị 401. Access token chỉ đi qua header Authorization: Bearer; refresh / logout đọc cookie
-# nên bắt buộc thêm header X-Requested-With: psms.
+# mới -> đăng xuất thì refresh bị 401 -> chat nội bộ: staff mở thread hồ sơ và gửi tin, trưởng phòng thấy 1 tin chưa đọc,
+# đánh dấu đã đọc thì về 0. Access token chỉ đi qua header Authorization: Bearer; refresh / logout đọc cookie
+# (citizen_refresh / admin_refresh) nên bắt buộc thêm header X-Requested-With: psms.
+#
+# Chạy lặp: API nên đặt RATE_LIMIT_PROFILE=relaxed (không kiểm 429 ở đây) và notification-service phải chạy (bước 10 chờ
+# notification.emailed). Mỗi lần chạy có công dân và hồ sơ mới nên thread chat cũng mới; unread-count của trưởng phòng
+# về 0 ở cuối mỗi lượt, nhưng DB dùng chung có tin chưa đọc khác của manager.congan thì bước 17 lệch: dùng stack cách ly.
 
 # --- 1. Công dân đăng ký tài khoản mới (không cần mật khẩu đổi lần đầu) ---
 POST {{base}}/api/auth/register
@@ -44,7 +49,7 @@ Content-Type: application/json
 }
 HTTP 200
 [Captures]
-citizen_token: jsonpath "$.access_token"
+citizen_access: jsonpath "$.access_token"
 [Asserts]
 jsonpath "$.access_token" isString
 jsonpath "$.token_type" == "Bearer"
@@ -62,7 +67,7 @@ jsonpath "$.data[0].code" == "CT-XACNHAN"
 # --- 4. Công dân nộp hồ sơ: multipart có form_data khớp schema (purpose + ct01_form) và tệp PDF mẫu ---
 # Idempotency-Key là UUID mới mỗi lần; hồ sơ được tự giao cho staff.congan1 (cán bộ phụ trách duy nhất).
 POST {{base}}/api/applications
-Authorization: Bearer {{citizen_token}}
+Authorization: Bearer {{citizen_access}}
 Idempotency-Key: {{newUuid}}
 [MultipartFormData]
 service_type_id: {{service_id}}
@@ -85,7 +90,7 @@ Content-Type: application/json
 }
 HTTP 200
 [Captures]
-manager_token: jsonpath "$.access_token"
+manager_access: jsonpath "$.access_token"
 manager_id: jsonpath "$.staff.id"
 [Asserts]
 jsonpath "$.staff.role" == "manager"
@@ -99,14 +104,14 @@ Content-Type: application/json
 }
 HTTP 200
 [Captures]
-staff_token: jsonpath "$.access_token"
+staff_access: jsonpath "$.access_token"
 staff_id: jsonpath "$.staff.id"
 [Asserts]
 jsonpath "$.staff.role" == "staff"
 
 # --- 7. Staff mở hồ sơ: đang được giao cho mình và là hồ sơ mới ---
 GET {{base}}/api/admin/applications/{{app_id}}
-Authorization: Bearer {{staff_token}}
+Authorization: Bearer {{staff_access}}
 HTTP 200
 [Asserts]
 jsonpath "$.code" == "{{app_code}}"
@@ -115,7 +120,7 @@ jsonpath "$.allowed_actions" contains "forward"
 
 # --- 8. Staff chuyển hồ sơ cho trưởng phòng ---
 POST {{base}}/api/admin/applications/{{app_id}}/forward
-Authorization: Bearer {{staff_token}}
+Authorization: Bearer {{staff_access}}
 Content-Type: application/json
 {
   "to_staff_account_id": {{manager_id}},
@@ -127,7 +132,7 @@ jsonpath "$.assignee.id" == {{manager_id}}
 
 # --- 9. Trưởng phòng duyệt hồ sơ (công dân nhận thông báo "approved" và email kết quả) ---
 POST {{base}}/api/admin/applications/{{app_id}}/approve
-Authorization: Bearer {{manager_token}}
+Authorization: Bearer {{manager_access}}
 Content-Type: application/json
 {
   "note": "Đã xác nhận, nhận kết quả tại quầy một cửa"
@@ -139,7 +144,7 @@ jsonpath "$.decided_at" isString
 
 # --- 10. Email kết quả gửi xong (nền) thì hồ sơ tự trả kết quả: chờ returned_at, không còn thao tác, có dòng tự động ---
 GET {{base}}/api/admin/applications/{{app_id}}
-Authorization: Bearer {{manager_token}}
+Authorization: Bearer {{manager_access}}
 [Options]
 retry: 20
 retry-interval: 500
@@ -152,14 +157,14 @@ jsonpath "$.timeline[?(@.action=='return_result')].note" == "Tự động trả 
 
 # --- 11. Nút tay chỉ là dự phòng: hồ sơ đã tự trả thì trả lần hai bị 409 ---
 POST {{base}}/api/admin/applications/{{app_id}}/return-result
-Authorization: Bearer {{manager_token}}
+Authorization: Bearer {{manager_access}}
 Content-Type: application/json
 {}
 HTTP 409
 
 # --- 12. Công dân xem chi tiết: approved, đã trả kết quả, có ghi chú kết quả và dòng tự động ---
 GET {{base}}/api/me/applications/{{app_code}}
-Authorization: Bearer {{citizen_token}}
+Authorization: Bearer {{citizen_access}}
 HTTP 200
 [Asserts]
 jsonpath "$.status" == "approved"
@@ -170,7 +175,7 @@ jsonpath "$.timeline[?(@.action=='return_result')].note" == "Tự động trả 
 
 # --- 13. Công dân có thông báo hồ sơ vừa duyệt trong /me/notifications ---
 GET {{base}}/api/me/notifications?unread_only=true
-Authorization: Bearer {{citizen_token}}
+Authorization: Bearer {{citizen_access}}
 HTTP 200
 [Asserts]
 jsonpath "$.unread_count" >= 2
@@ -182,18 +187,18 @@ POST {{base}}/api/auth/refresh
 X-Requested-With: psms
 HTTP 200
 [Captures]
-citizen_token: jsonpath "$.access_token"
+citizen_access: jsonpath "$.access_token"
 [Asserts]
 jsonpath "$.access_token" isString
 jsonpath "$.token_type" == "Bearer"
 
 GET {{base}}/api/me
-Authorization: Bearer {{citizen_token}}
+Authorization: Bearer {{citizen_access}}
 HTTP 200
 
 # --- 15. Công dân đăng xuất (204), rồi refresh bằng cookie vừa bị xóa / thu hồi thì 401 ---
 POST {{base}}/api/auth/logout
-Authorization: Bearer {{citizen_token}}
+Authorization: Bearer {{citizen_access}}
 X-Requested-With: psms
 HTTP 204
 
@@ -202,5 +207,50 @@ X-Requested-With: psms
 HTTP 401
 
 GET {{base}}/api/me
-Authorization: Bearer {{citizen_token}}
+Authorization: Bearer {{citizen_access}}
 HTTP 401
+
+# --- 16. Chat: staff.congan1 mở thread của hồ sơ (lần đầu 201, đã có thread thì 200) và gửi một tin ---
+POST {{base}}/api/admin/applications/{{app_id}}/chat-thread
+Authorization: Bearer {{staff_access}}
+HTTP 201
+[Captures]
+thread_id: jsonpath "$.id"
+[Asserts]
+jsonpath "$.kind" == "application"
+jsonpath "$.application_code" == "{{app_code}}"
+
+POST {{base}}/api/admin/chat/threads/{{thread_id}}/messages
+Authorization: Bearer {{staff_access}}
+Content-Type: application/json
+{
+  "body": "Hồ sơ {{app_code}} đã duyệt, nhờ trưởng phòng theo dõi"
+}
+HTTP 201
+[Captures]
+message_id: jsonpath "$.id"
+[Asserts]
+jsonpath "$.thread_id" == {{thread_id}}
+jsonpath "$.sender_id" == {{staff_id}}
+
+# --- 17. Trưởng phòng (là participant sau tin đầu tiên của thread hồ sơ) có đúng 1 tin chưa đọc ---
+GET {{base}}/api/admin/chat/unread-count
+Authorization: Bearer {{manager_access}}
+HTTP 200
+[Asserts]
+jsonpath "$.total" == 1
+
+# --- 18. Trưởng phòng đánh dấu đã đọc tới tin vừa nhận (204) thì chưa đọc về 0 ---
+PUT {{base}}/api/admin/chat/threads/{{thread_id}}/read
+Authorization: Bearer {{manager_access}}
+Content-Type: application/json
+{
+  "last_read_message_id": {{message_id}}
+}
+HTTP 204
+
+GET {{base}}/api/admin/chat/unread-count
+Authorization: Bearer {{manager_access}}
+HTTP 200
+[Asserts]
+jsonpath "$.total" == 0

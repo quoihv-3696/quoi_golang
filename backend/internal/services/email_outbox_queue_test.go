@@ -65,44 +65,46 @@ func queueCitizen() *models.Citizen {
 	return &models.Citizen{FullName: "An", Email: "an@example.com", EmailNotifications: true}
 }
 
-func TestEmailerDropsWhenQueueFull(t *testing.T) {
+func TestEmailOutboxDropsWhenQueueFull(t *testing.T) {
 	logs := captureLogs(t)
 	m := newGatedMailer()
-	e := services.NewNotificationEmailer(services.NewEmailOutbox(m), testAppBaseURL, nil, nil)
+	outbox := services.NewEmailOutbox(m)
+	e := services.NewAccountEmailer(outbox, testAppBaseURL)
 	defer func() {
 		close(m.gate)
-		e.Close(context.Background())
+		outbox.Close(context.Background())
 	}()
 
 	// 4 worker bận + 256 chỗ đệm = 260 email nhận được; email thứ 261 trở đi bị bỏ.
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		for i := range 300 {
-			e.SendAfterCommit(queueCitizen(), models.Notification{ID: uint(i + 1)}, "HS-1")
+		for range 300 {
+			e.SendCitizenCreated(queueCitizen(), "mat-khau-tam")
 		}
 	}()
 	select {
-	case <-done: // SendAfterCommit không bao giờ chặn
+	case <-done: // gửi email không bao giờ chặn
 	case <-time.After(5 * time.Second):
-		t.Fatal("SendAfterCommit bị chặn khi hàng đợi đầy")
+		t.Fatal("gửi email bị chặn khi hàng đợi đầy")
 	}
 	if !strings.Contains(logs.String(), "hàng đợi email đầy") {
 		t.Fatalf("thiếu WARN hàng đợi đầy, log: %q", logs.String())
 	}
 }
 
-func TestEmailerCloseDuringSendDoesNotPanicAndReturnsOnDeadline(t *testing.T) {
+func TestEmailOutboxCloseDuringSendDoesNotPanicAndReturnsOnDeadline(t *testing.T) {
 	logs := captureLogs(t)
 	m := newGatedMailer()
-	e := services.NewNotificationEmailer(services.NewEmailOutbox(m), testAppBaseURL, nil, nil)
-	e.SendAfterCommit(queueCitizen(), models.Notification{ID: 1}, "HS-1")
+	outbox := services.NewEmailOutbox(m)
+	e := services.NewAccountEmailer(outbox, testAppBaseURL)
+	e.SendCitizenCreated(queueCitizen(), "mat-khau-tam")
 	<-m.started // worker đang kẹt trong Send
 
 	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
 	defer cancel()
 	start := time.Now()
-	e.Close(ctx)
+	outbox.Close(ctx)
 	if time.Since(start) > 2*time.Second {
 		t.Fatal("Close không trả về khi ctx hết hạn")
 	}
@@ -112,16 +114,17 @@ func TestEmailerCloseDuringSendDoesNotPanicAndReturnsOnDeadline(t *testing.T) {
 
 	// Mở cổng để worker kết thúc, rồi Close lần nữa phải xả sạch.
 	close(m.gate)
-	e.Close(context.Background())
+	outbox.Close(context.Background())
 }
 
-func TestEmailerSendAfterCloseIsDropped(t *testing.T) {
+func TestEmailOutboxSendAfterCloseIsDropped(t *testing.T) {
 	logs := captureLogs(t)
 	fake := &mailer.FakeMailer{}
-	e := services.NewNotificationEmailer(services.NewEmailOutbox(fake), testAppBaseURL, nil, nil)
-	e.Close(context.Background())
-	e.SendAfterCommit(queueCitizen(), models.Notification{ID: 1}, "HS-1")
-	e.Wait()
+	outbox := services.NewEmailOutbox(fake)
+	e := services.NewAccountEmailer(outbox, testAppBaseURL)
+	outbox.Close(context.Background())
+	e.SendCitizenCreated(queueCitizen(), "mat-khau-tam")
+	outbox.Wait()
 	if len(fake.Sent()) != 0 {
 		t.Fatal("email gửi sau Close không được gửi đi")
 	}
@@ -130,22 +133,23 @@ func TestEmailerSendAfterCloseIsDropped(t *testing.T) {
 	}
 }
 
-func TestEmailerConcurrentSendAndClose(t *testing.T) {
+func TestEmailOutboxConcurrentSendAndClose(t *testing.T) {
 	fake := &mailer.FakeMailer{Err: errors.New("lỗi giả lập")} // lỗi nên không chạm DB
-	e := services.NewNotificationEmailer(services.NewEmailOutbox(fake), testAppBaseURL, nil, nil)
+	outbox := services.NewEmailOutbox(fake)
+	e := services.NewAccountEmailer(outbox, testAppBaseURL)
 	var wg sync.WaitGroup
-	for i := range 8 {
+	for range 8 {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			for j := range 50 {
-				e.SendAfterCommit(queueCitizen(), models.Notification{ID: uint(i*100 + j + 1)}, "HS-1")
+			for range 50 {
+				e.SendCitizenCreated(queueCitizen(), "mat-khau-tam")
 			}
 		}()
 	}
-	e.Close(context.Background())
+	outbox.Close(context.Background())
 	wg.Wait()
-	e.Wait()
+	outbox.Wait()
 }
 
 // countingMailer gửi chậm một chút rồi trả lỗi (để không chạm DB) và đếm số email đã xử lý xong.
@@ -170,16 +174,17 @@ func (c *countingMailer) count() int {
 }
 
 // Close với hạn đủ dài phải chờ worker gửi hết email đang chờ trong hàng đợi trước khi trả về.
-func TestEmailerCloseDrainsQueueBeforeReturning(t *testing.T) {
+func TestEmailOutboxCloseDrainsQueueBeforeReturning(t *testing.T) {
 	const total = 200 // vừa đủ chỗ: 4 worker + 256 đệm
 	m := &countingMailer{delay: 3 * time.Millisecond}
-	e := services.NewNotificationEmailer(services.NewEmailOutbox(m), testAppBaseURL, nil, nil)
-	for i := range total {
-		e.SendAfterCommit(queueCitizen(), models.Notification{ID: uint(i + 1)}, "HS-1")
+	outbox := services.NewEmailOutbox(m)
+	e := services.NewAccountEmailer(outbox, testAppBaseURL)
+	for range total {
+		e.SendCitizenCreated(queueCitizen(), "mat-khau-tam")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	e.Close(ctx)
+	outbox.Close(ctx)
 	if got := m.count(); got != total {
 		t.Fatalf("Close trả về khi mới gửi %d/%d email", got, total)
 	}

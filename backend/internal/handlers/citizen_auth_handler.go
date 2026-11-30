@@ -17,7 +17,7 @@ type CitizenAuthHandler struct {
 	limits  AuthLimits
 }
 
-// NewCitizenAuthHandler: cookieSecure bật cờ Secure cho cookie phiên (citizen_token, citizen_refresh) khi chạy sau HTTPS
+// NewCitizenAuthHandler: cookieSecure bật cờ Secure cho cookie phiên (citizen_refresh) khi chạy sau HTTPS
 // (COOKIE_SECURE); limits là các bucket rate limit theo số CCCD và theo family refresh token (trường nil = không
 // giới hạn).
 func NewCitizenAuthHandler(svc *services.CitizenAuthService, cookieSecure bool, limits AuthLimits) *CitizenAuthHandler {
@@ -78,7 +78,7 @@ func (h *CitizenAuthHandler) Login(c *echo.Context) error {
 	if err != nil {
 		return err
 	}
-	h.cookies.setSession(c, res.Session)
+	h.cookies.setRefresh(c, res.Session)
 	return c.JSON(http.StatusOK, dto.CitizenLoginResponse{
 		AccessTokenResponse: newAccessTokenResponse(res.Session),
 		Citizen:             dto.NewCitizenResponse(res.Citizen),
@@ -149,6 +149,6 @@ func (h *CitizenAuthHandler) ChangePassword(c *echo.Context) error {
 	if err != nil {
 		return err
 	}
-	h.cookies.setSession(c, res)
+	h.cookies.setRefresh(c, res)
 	return c.JSON(http.StatusOK, newAccessTokenResponse(res))
 }

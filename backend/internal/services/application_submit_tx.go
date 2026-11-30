@@ -18,18 +18,14 @@ import (
 // phòng hay sửa sau đó thì 409 để công dân tải lại form. INSERT hồ sơ kèm idempotencyKey: unique index mới chỉ làm hai
 // transaction CÙNG (công dân, key) chờ nhau ở dòng index, mà hai transaction đó đều chỉ giữ các khóa FOR SHARE tương
 // thích nhau ở bốn bước đầu nên không tạo vòng chờ mới (bên chờ chỉ chờ bên kia commit / rollback). *reachedCommit đặt
-// true ở cuối callback: sau đó chỉ còn COMMIT, lỗi lúc đó là kết quả không rõ. Trả thêm thông báo đã tạo và công dân vừa khóa (bản mới nhất,
-// cho email).
+// true ở cuối callback: sau đó chỉ còn COMMIT, lỗi lúc đó là kết quả không rõ.
+// Khối email của event notification.created dựng từ công dân vừa khóa (bản mới nhất).
 func (s *ApplicationSubmitService) create(ctx context.Context, citizenID uint, validated *models.ServiceType,
-	sub formschema.Submission, saved []savedFile, idempotencyKey string, reachedCommit *bool) (*SubmitResult, models.Notification, *models.Citizen, error) {
-	var (
-		result  *SubmitResult
-		notice  models.Notification
-		citizen *models.Citizen
-	)
+	sub formschema.Submission, saved []savedFile, idempotencyKey string, reachedCommit *bool) (*SubmitResult, error) {
+	var result *SubmitResult
 	err := s.store.Transaction(ctx, func(tx *repository.ApplicationStore) error {
-		var err error
-		if citizen, err = tx.Citizens.LockShared(ctx, citizenID); err != nil {
+		citizen, err := tx.Citizens.LockShared(ctx, citizenID)
+		if err != nil {
 			if errors.Is(err, repository.ErrNotFound) {
 				return apperr.Unauthorized(msgSessionInvalid)
 			}
@@ -84,7 +80,7 @@ func (s *ApplicationSubmitService) create(ctx context.Context, citizenID uint, v
 			return err
 		}
 		title, body := receivedNotice(svc.Name, code, submittedAt)
-		notice = models.Notification{CitizenID: citizen.ID, ApplicationID: &app.ID, Type: models.NotificationReceived,
+		notice := models.Notification{CitizenID: citizen.ID, ApplicationID: &app.ID, Type: models.NotificationReceived,
 			Title: title, Body: body}
 		if err := tx.Submissions.CreateNotification(ctx, &notice); err != nil {
 			return err
@@ -101,7 +97,7 @@ func (s *ApplicationSubmitService) create(ctx context.Context, citizenID uint, v
 		*reachedCommit = true
 		return nil
 	})
-	return result, notice, citizen, err
+	return result, err
 }
 
 // newApplication dựng hồ sơ mới: form_data là giá trị đã chuẩn hóa của trường không phải file, form_fields là bản chụp

@@ -26,16 +26,6 @@ const (
 	emailedStopTimeout = 15 * time.Second
 )
 
-// newNotificationDelivery chọn cách gửi email thông báo theo EMAIL_TRANSPORT: memory = API tự gửi qua outbox email + SMTP;
-// queue = ghi khối email vào event, notification-service gửi. Email tài khoản không qua đây (luôn từ API).
-func newNotificationDelivery(cfg config.Config, db *gorm.DB, emailOutbox *services.EmailOutbox) services.NotificationDelivery {
-	if cfg.EmailTransport == config.EmailTransportMemory {
-		return services.NewNotificationEmailer(emailOutbox, cfg.AppBaseURL, repository.NewApplicationStore(db),
-			services.NewActivityLogService(repository.NewActivityLogRepository(db)))
-	}
-	return services.NewQueueNotificationDelivery(cfg.AppBaseURL)
-}
-
 // backgroundWorkers là các việc nền của API ngoài HTTP: dọn tệp mồ côi, digest hồ sơ tồn đọng, relay + janitor
 // outbox, consumer notification.emailed.
 type backgroundWorkers struct {
@@ -47,8 +37,7 @@ type backgroundWorkers struct {
 }
 
 // startBackgroundWorkers chạy mọi việc nền. Relay và consumer nối lười: RabbitMQ tắt thì API vẫn chạy, event nằm chờ trong
-// outbox (theo dõi qua outbox_lag_seconds của /api/health). Consumer chạy ở CẢ HAI chế độ để xử lý nốt message còn lại khi
-// đổi chế độ.
+// outbox (theo dõi qua outbox_lag_seconds của /api/health).
 func startBackgroundWorkers(cfg config.Config, db *gorm.DB, storageRoot string) *backgroundWorkers {
 	// Dựng scheduler digest trước mọi việc nền: lỗi lịch (DIGEST_CRON đã kiểm lúc nạp cấu hình, đây chỉ là lưới an toàn)
 	// thì dừng khi chưa có worker nào chạy dở.

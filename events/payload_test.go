@@ -68,7 +68,7 @@ func TestNotificationCreated_EmailBlockWireFormat(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, ok := m["email"]; ok {
-		t.Fatalf("thiếu khối email phải bị bỏ (event cũ / chế độ memory): %s", raw)
+		t.Fatalf("thiếu khối email phải bị bỏ (event cũ / công dân không nhận email): %s", raw)
 	}
 }
 

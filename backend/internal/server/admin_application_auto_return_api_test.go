@@ -9,12 +9,12 @@ import (
 	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
 )
 
-// Email kết quả gửi xong → hồ sơ tự trả: công dân thấy returned_at, chi tiết của cán bộ không còn action, nút tay 409.
+// Email kết quả gửi xong (notification.emailed) → hồ sơ tự trả: công dân thấy returned_at, chi tiết của cán bộ không còn action, nút tay 409.
 func TestAdminApplicationAutoReturnAPI_EmailDeliveredReturnsApplication(t *testing.T) {
 	a := newWorkflowAPI(t)
 	a.setApp(t, map[string]any{"assignee_id": a.mgrA.ID})
 	a.must(t, a.mgrA, "/approve", `{"note":"Nhận tại quầy"}`, http.StatusOK)
-	a.emails.Wait()
+	a.deliverLastEmail(t) // notification-service gửi xong email kết quả → event notification.emailed
 
 	res := testutil.Do(t, a.e, http.MethodGet, myAppsPath+"/"+a.code, testutil.WithBearer(a.token))
 	if res.Status != http.StatusOK || res.JSON["status"] != "approved" || res.JSON["returned_at"] == nil {
@@ -29,10 +29,11 @@ func TestAdminApplicationAutoReturnAPI_EmailDeliveredReturnsApplication(t *testi
 		t.Errorf("history trả tự động = %+v", h)
 	}
 	a.must(t, a.mgrA, "/return-result", `{}`, http.StatusConflict)
-	// Email công dân nhận được đúng là email kết quả "đã được duyệt" kèm ghi chú.
-	sent := a.mail.Sent()
-	if last := sent[len(sent)-1]; !strings.Contains(last.Subject, a.code+" đã được duyệt") || !strings.Contains(last.Body, "Nhận tại quầy") {
-		t.Errorf("email kết quả = %+v", last)
+	// Email công dân nhận được đúng là email kết quả "đã được duyệt" kèm ghi chú (event mang nội dung cho notification-service).
+	blocks := a.emailEvents(t)
+	if last := blocks[len(blocks)-1]; !strings.Contains(last.Title, a.code+" đã được duyệt") || last.Note != "Nhận tại quầy" ||
+		last.Email == nil || !last.Email.Deliver {
+		t.Errorf("event kết quả = %+v", last)
 	}
 }
 
@@ -40,15 +41,16 @@ func TestAdminApplicationAutoReturnAPI_EmailDeliveredReturnsApplication(t *testi
 func TestAdminApplicationAutoReturnAPI_RejectEmailReturnsApplication(t *testing.T) {
 	a := newWorkflowAPI(t)
 	a.must(t, a.staffA, "/reject", `{"reason":"Thiếu giấy tờ"}`, http.StatusOK)
-	a.emails.Wait()
+	a.deliverLastEmail(t)
 	var app models.Application
 	testutil.RequireOK(t, a.db.First(&app, a.appID))
 	if app.Status != models.StatusRejected || app.ReturnedAt == nil {
 		t.Errorf("status %s, returned_at %v", app.Status, app.ReturnedAt)
 	}
-	sent := a.mail.Sent()
-	if last := sent[len(sent)-1]; !strings.Contains(last.Subject, a.code+" bị từ chối") || !strings.Contains(last.Body, "Thiếu giấy tờ") {
-		t.Errorf("email kết quả = %+v", last)
+	blocks := a.emailEvents(t)
+	if last := blocks[len(blocks)-1]; !strings.Contains(last.Title, a.code+" bị từ chối") || !strings.Contains(last.Body, "Thiếu giấy tờ") ||
+		last.Email == nil || !last.Email.Deliver {
+		t.Errorf("event kết quả = %+v", last)
 	}
 }
 

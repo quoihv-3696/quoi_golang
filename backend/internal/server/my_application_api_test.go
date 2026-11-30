@@ -16,7 +16,6 @@ func TestMyApplicationAPI_ListShapeFilterAndPaging(t *testing.T) {
 			t.Fatalf("nộp thêm: %d %s", res.Status, res.Body)
 		}
 	}
-	a.emails.Wait()
 	a.db.Model(&models.Application{}).Where("id = ?", a.id).Update("status", models.StatusProcessing)
 
 	res := a.get(t, a.token, myAppsPath+"?size=2")

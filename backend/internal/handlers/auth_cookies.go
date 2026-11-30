@@ -15,8 +15,6 @@ import (
 )
 
 // authCookies là các cookie phiên của một nhóm người dùng (công dân hoặc cán bộ):
-//   - legacy (admin_token / citizen_token, Path=/): cookie access token của frontend cũ. Không còn được đặt hay nhận
-//     (access token chỉ đi qua header Bearer); đăng nhập / đăng xuất vẫn xóa để dọn trình duyệt còn sót, phase 10 gỡ.
 //   - refresh (citizen_refresh / admin_refresh): HttpOnly, SameSite=Strict, Path hẹp (/api/auth hoặc /api/admin/auth)
 //     nên trình duyệt chỉ gửi nó tới /refresh và /logout của đúng nhóm.
 //   - marker (admin_signed_in=1, chỉ cán bộ, Path=/): cho proxy.ts của frontend chặn sớm trang admin khi chưa đăng nhập.
@@ -24,7 +22,6 @@ import (
 //
 // Secure bật khi chạy sau HTTPS (COOKIE_SECURE).
 type authCookies struct {
-	legacyName  string
 	refreshName string
 	refreshPath string
 	marker      bool
@@ -32,22 +29,16 @@ type authCookies struct {
 }
 
 func citizenCookies(secure bool) authCookies {
-	return authCookies{legacyName: auth.CitizenCookie, refreshName: auth.CitizenRefreshCookie, refreshPath: "/api/auth", secure: secure}
+	return authCookies{refreshName: auth.CitizenRefreshCookie, refreshPath: "/api/auth", secure: secure}
 }
 
 func staffCookies(secure bool) authCookies {
-	return authCookies{legacyName: auth.AdminCookie, refreshName: auth.AdminRefreshCookie, refreshPath: "/api/admin/auth",
+	return authCookies{refreshName: auth.AdminRefreshCookie, refreshPath: "/api/admin/auth",
 		marker: true, secure: secure}
 }
 
-// setSession đặt cookie cho phiên vừa cấp (đăng nhập, đổi mật khẩu): refresh token, marker, và xóa cookie access cũ
-// còn sót trong trình duyệt.
-func (a authCookies) setSession(c *echo.Context, s *services.Session) {
-	c.SetCookie(a.expired(a.legacyName, "/", time.Unix(0, 0), http.SameSiteStrictMode))
-	a.setRefresh(c, s)
-}
-
-// setRefresh đặt refresh token và marker (xoay token ở /refresh chỉ đổi hai cookie này).
+// setRefresh đặt refresh token và marker cho phiên vừa cấp (đăng nhập, đổi mật khẩu, xoay token ở /refresh). Access
+// token không nằm trong cookie: chỉ đi qua body response và header Bearer.
 func (a authCookies) setRefresh(c *echo.Context, s *services.Session) {
 	c.SetCookie(a.cookie(a.refreshName, s.RefreshToken, a.refreshPath, s.RefreshExpiresAt, http.SameSiteStrictMode))
 	if a.marker {
@@ -58,7 +49,6 @@ func (a authCookies) setRefresh(c *echo.Context, s *services.Session) {
 // clearAll xóa mọi cookie phiên (đăng xuất, hoặc refresh bị từ chối): phải khớp Path lúc đặt thì trình duyệt mới xóa.
 func (a authCookies) clearAll(c *echo.Context) {
 	gone := time.Unix(0, 0)
-	c.SetCookie(a.expired(a.legacyName, "/", gone, http.SameSiteStrictMode))
 	c.SetCookie(a.expired(a.refreshName, a.refreshPath, gone, http.SameSiteStrictMode))
 	if a.marker {
 		c.SetCookie(a.expired(auth.AdminMarkerCookie, "/", gone, http.SameSiteLaxMode))

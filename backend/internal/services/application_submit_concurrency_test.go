@@ -1,7 +1,7 @@
 package services_test
 
 import (
-	"errors"
+	"context"
 	"sync"
 	"testing"
 	"time"
@@ -11,6 +11,9 @@ import (
 
 	"github.com/awesome-academy/quoi_golang/backend/internal/apperr"
 	"github.com/awesome-academy/quoi_golang/backend/internal/models"
+	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
+	"github.com/awesome-academy/quoi_golang/backend/internal/services"
+	"github.com/awesome-academy/quoi_golang/events"
 )
 
 func TestApplicationSubmit_ConcurrentSubmitsGetDistinctCodes(t *testing.T) {
@@ -44,15 +47,14 @@ func TestApplicationSubmit_ConcurrentSubmitsGetDistinctCodes(t *testing.T) {
 	if len(seen) != n {
 		t.Errorf("có %d mã khác nhau trong %d lần nộp: %v", len(seen), n, seen)
 	}
-	f.emails.Wait()
 	if got := f.count(t, &models.Application{}); got != n {
 		t.Errorf("có %d hồ sơ, muốn %d", got, n)
 	}
 	if got := f.count(t, &models.Notification{}); got != n {
 		t.Errorf("có %d thông báo, muốn %d", got, n)
 	}
-	if got := len(f.mail.Sent()); got != n {
-		t.Errorf("đã gửi %d email, muốn %d", got, n)
+	if got := f.count(t, &models.OutboxEvent{}); got != n {
+		t.Errorf("có %d event outbox, muốn %d", got, n)
 	}
 	if got := len(f.storedFiles(t)); got != 3*n {
 		t.Errorf("có %d tệp, muốn %d", got, 3*n)
@@ -138,41 +140,38 @@ func TestApplicationSubmit_LockedCitizenGets403(t *testing.T) {
 	f.wantNothingCreated(t)
 }
 
+// Email thông báo đi theo cài đặt của công dân: khối email của event quyết định gửi hay không; emailed_at chỉ ghi khi
+// notification-service gửi xong và báo lại.
 func TestApplicationSubmit_EmailFollowsCitizenSetting(t *testing.T) {
 	t.Run("tắt nhận email thì không gửi", func(t *testing.T) {
 		f := newSubmitFixture(t, oneMiB)
 		f.db.Model(f.citizen).Update("email_notifications", false)
+		f.citizen.EmailNotifications = false
 		if _, err := f.submit(validFormData, validParts()); err != nil {
 			t.Fatal(err)
 		}
-		f.emails.Wait()
 		var n models.Notification
 		f.db.First(&n)
-		if len(f.mail.Sent()) != 0 || n.EmailedAt != nil {
-			t.Errorf("đã gửi %d email, emailed_at = %v; muốn không gửi", len(f.mail.Sent()), n.EmailedAt)
+		rows := outboxRows(t, f.db, events.TypeNotificationCreated)
+		if e := notificationPayload(t, rows[0]).Email; e == nil || e.Deliver || n.EmailedAt != nil {
+			t.Errorf("khối email = %+v, emailed_at = %v; muốn không gửi", e, n.EmailedAt)
 		}
 	})
-	t.Run("lỗi gửi email không làm hỏng việc nộp", func(t *testing.T) {
-		f := newSubmitFixture(t, oneMiB)
-		f.mail.Err = errors.New("SMTP không phản hồi")
-		res, err := f.submit(validFormData, validParts())
-		if err != nil {
-			t.Fatalf("lỗi gửi email làm hỏng việc nộp: %v", err)
-		}
-		f.emails.Wait()
-		var n models.Notification
-		f.db.First(&n)
-		if res.Code == "" || n.EmailedAt != nil || f.count(t, &models.Application{}) != 1 {
-			t.Errorf("code = %q, emailed_at = %v; muốn hồ sơ có, emailed_at nil", res.Code, n.EmailedAt)
-		}
-	})
-	t.Run("emailed_at ghi sau khi gửi", func(t *testing.T) {
+	t.Run("emailed_at ghi khi notification.emailed tới", func(t *testing.T) {
 		f := newSubmitFixture(t, oneMiB)
 		if _, err := f.submit(validFormData, validParts()); err != nil {
 			t.Fatal(err)
 		}
-		f.emails.Wait()
 		var n models.Notification
+		f.db.First(&n)
+		if n.EmailedAt != nil {
+			t.Fatalf("emailed_at = %v trước khi notification-service gửi", n.EmailedAt)
+		}
+		svc := services.NewNotificationEmailedService(repository.NewApplicationStore(f.db),
+			services.NewActivityLogService(repository.NewActivityLogRepository(f.db)))
+		if err := svc.Apply(context.Background(), n.ID, time.Now()); err != nil {
+			t.Fatal(err)
+		}
 		f.db.First(&n)
 		if n.EmailedAt == nil || time.Since(*n.EmailedAt) > time.Minute {
 			t.Errorf("emailed_at = %v", n.EmailedAt)

@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"crypto/ed25519"
 	"encoding/base64"
-	"log/slog"
 	"os"
 	"path/filepath"
 	"slices"
@@ -21,7 +20,6 @@ func setRequiredEnv(t *testing.T) {
 	t.Helper()
 	t.Setenv("DATABASE_URL", "postgres://from-env")
 	t.Setenv("JWT_PRIVATE_KEY", testJWTPrivateKey)
-	t.Setenv("JWT_SECRET", "")
 	t.Setenv("REDIS_URL", "redis://from-env:6379/0")
 	t.Setenv("RABBITMQ_URL", "amqp://psms:psms@localhost:5673/")
 	// COOKIE_SECURE mặc định true đòi TRUSTED_PROXIES; test kiểm riêng trường hợp trống tự đặt lại.
@@ -247,29 +245,6 @@ func TestLoad_RequiresValidJWTPrivateKey(t *testing.T) {
 	cfg, err := config.Load(missing)
 	if err != nil || len(cfg.JWTPrivateKey) != ed25519.PrivateKeySize {
 		t.Fatalf("khóa hợp lệ phải được nhận: %v", err)
-	}
-}
-
-// JWT_SECRET (HS256 cũ) bị bỏ qua nhưng có cảnh báo, và không thay được JWT_PRIVATE_KEY.
-func TestLoad_JWTSecretIsIgnoredWithWarning(t *testing.T) {
-	setRequiredEnv(t)
-	missing := filepath.Join(t.TempDir(), "missing.env")
-	var logs bytes.Buffer
-	prev := slog.Default()
-	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
-	t.Cleanup(func() { slog.SetDefault(prev) })
-
-	t.Setenv("JWT_SECRET", "test-secret-at-least-32-characters-long")
-	if _, err := config.Load(missing); err != nil {
-		t.Fatal(err)
-	}
-	if out := logs.String(); !strings.Contains(out, "JWT_SECRET") || !strings.Contains(out, "bỏ qua") || strings.Contains(out, "test-secret") {
-		t.Errorf("log = %q, muốn cảnh báo JWT_SECRET bị bỏ qua (không in giá trị)", out)
-	}
-
-	t.Setenv("JWT_PRIVATE_KEY", "")
-	if _, err := config.Load(missing); err == nil {
-		t.Error("chỉ có JWT_SECRET mà thiếu JWT_PRIVATE_KEY phải bị từ chối")
 	}
 }
 
