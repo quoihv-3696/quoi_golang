@@ -139,7 +139,7 @@ Cache-aside trên Redis ở service cho 3 endpoint công khai; response mang `X-
 
 ## Event qua RabbitMQ
 
-API ghi event vào bảng `outbox_events` cùng transaction với thay đổi dữ liệu, relay nền đẩy sang RabbitMQ (cột, retry, janitor: [database-erd.md](database-erd.md#outbox_events--transactional-outbox-migration-000014); code hợp đồng: `events/`). RabbitMQ tắt thì API vẫn chạy, event chờ trong bảng.
+API ghi event vào bảng `outbox_events` cùng transaction với thay đổi dữ liệu, relay nền đẩy sang RabbitMQ (cột, retry, janitor: [database-erd.md](database-erd-messaging.md#outbox_events--transactional-outbox-migration-000014); code hợp đồng: `events/`). RabbitMQ tắt thì API vẫn chạy, event chờ trong bảng.
 
 - Exchange `psms.events`, kiểu `topic`, bền. Routing key = `type` của event.
 - Message: `DeliveryMode` persistent, `MessageId` = `id` của event, `Type` = type, `Timestamp` = `occurred_at`, `ContentType` `application/json`; publish `mandatory` và chờ publisher confirm. Body là envelope:
@@ -162,7 +162,7 @@ Queue bền (args nil trừ khi ghi chú; khai báo ở cả bên publish lẫn 
 
 | Queue | Nhận | Ghi chú |
 |---|---|---|
-| `psms.email` | `notification.created` | notification-service gửi email |
+| `psms.email` | `notification.created`, `digest.created` | notification-service gửi email (digest tách nhánh theo type, không phát `notification.emailed`) |
 | `psms.email.retry.1m` / `.5m` / `.30m` | không bind | `x-message-ttl` 1 / 5 / 30 phút, dead-letter qua exchange mặc định `""` về `psms.email`, không consumer |
 | `psms.email.dlq` | không bind | email hết lượt thử hoặc message hỏng, header `x-park-reason`; xem / gửi lại: README mục "Email qua notification-service" |
 | `psms.api.notification-emailed` | `notification.emailed` | API consume (cả hai chế độ) |
@@ -195,6 +195,16 @@ Payload v1 (`recipients[].kind` là `citizen` hoặc `staff`):
 {"thread_id":7,"message_id":991,"sender_id":3,"kind":"application","application_id":9,"recipients":[{"kind":"staff","id":3},{"kind":"staff","id":5}]}
 ```
 
+`digest.created` (v1): digest hồ sơ tồn đọng buổi sáng cho MỘT manager (cron trong API, mỗi ngày VN một lượt: README mục "Digest hồ sơ tồn đọng"; dấu mốc `digest_runs`: [database-erd.md](database-erd.md#digest_runs--dấu-mốc-digest-hồ-sơ-tồn-đọng-migration-000016)). Vừa bền trên `psms.email` (email tới `manager.email`, ghi `email_deliveries`, retry / DLQ như email thông báo) vừa push tới `recipients` (kind `staff`). `run_date` là ngày VN `YYYY-MM-DD`; `total` đếm đủ hồ sơ tồn đọng, `items` tối đa 50 dòng (cũ nhất trước); `assignee_name` bỏ khi chưa giao; `list_url` / `items[].url` dựng từ `APP_BASE_URL`; `days_stale` = số ngày tròn từ `last_activity_at`.
+
+```json
+{"run_date":"2026-11-30","stale_days":3,"total":2,
+ "manager":{"id":4,"email":"...","full_name":"..."},"department_name":"...","list_url":"http://.../admin/applications",
+ "items":[{"application_id":7,"code":"HS-20261119-000007","service_name":"...","status":"processing","status_name":"...",
+           "assignee_name":"...","last_activity_at":"2026-11-25T03:00:00Z","days_stale":5,"url":"http://.../admin/applications/7"}],
+ "recipients":[{"kind":"staff","id":4}]}
+```
+
 ## Realtime (WebSocket)
 
 Gateway nằm trong notification-service: `GET ws://<service>:8081/ws` (cổng `PORT`). Trình duyệt nối thẳng tới đây, Next không chuyển tiếp WebSocket. Chỉ đẩy gợi ý (id), không đẩy nội dung: client nhận gợi ý rồi tải lại qua REST, nơi quyền truy cập được kiểm. Cấu hình: [README](../README.md#biến-môi-trường); phía client: [frontend.md](frontend.md#realtime-websocket).
@@ -217,6 +227,7 @@ Message từ server:
 | `auth_ok` | `expires_at` | Xác thực xong |
 | `notification.created` | `data: {notification_id, application_id}` | Công dân có thông báo mới (chỉ gửi cho công dân nhận, chỉ id: tải lại thông báo qua REST) |
 | `chat.message.created` | `data: {thread_id, message_id}` | Tin chat mới (chỉ gửi cho cán bộ nhận, chỉ id: tải tin / danh sách qua REST, nơi quyền được kiểm lại) |
+| `digest.created` | `data: {total, stale_days}` | Digest hồ sơ tồn đọng (chỉ gửi cho manager nhận, kind `staff`; danh sách hồ sơ lấy qua REST) |
 | `resync` | không | Gateway vừa nối lại RabbitMQ, có thể đã lỡ message: client invalidate dữ liệu đang hiển thị |
 
 Mã đóng:
@@ -235,7 +246,7 @@ Server ping mỗi 30 giây, không có pong trong 10 giây thì ngắt (socket m
 
 Kiểm token (`authcontract.Verifier` trong `events/authcontract`, cùng code với test hợp đồng ở backend): chữ ký EdDSA bằng khóa công khai `JWT_PUBLIC_KEY` (gateway không ký được token), có `exp`, `typ` là `citizen` hoặc `staff`; từ chối nếu jti nằm trong blacklist `auth:revoked:<jti>` hoặc `pwv` nhỏ hơn mốc thu hồi ở `auth:revoked-acct:<typ>:<id>` (cả hai do API ghi, xem [Quy ước API](#quy-ước-api)). Redis lỗi thì không kết luận được → 1011.
 
-Đường giao message: mỗi instance gateway tạo một queue push riêng (exclusive, auto-delete, `x-message-ttl` 10s, `x-max-length` 1000) bind exchange `psms.events` với `notification.created`, `chat.message.created` và `account.sessions_revoked`. Message có thể mất theo thiết kế (queue đầy / quá 10s / broker rớt): chúng chỉ là gợi ý, client tải lại sau khi (nối lại) hoặc nhận `resync`; chuông vẫn polling 60 giây làm dự phòng. Chạy nhiều instance thì mỗi instance giữ socket riêng và nhận đủ event.
+Đường giao message: mỗi instance gateway tạo một queue push riêng (exclusive, auto-delete, `x-message-ttl` 10s, `x-max-length` 1000) bind exchange `psms.events` với `notification.created`, `chat.message.created`, `digest.created` và `account.sessions_revoked`. Message có thể mất theo thiết kế (queue đầy / quá 10s / broker rớt): chúng chỉ là gợi ý, client tải lại sau khi (nối lại) hoặc nhận `resync`; chuông vẫn polling 60 giây làm dự phòng. Chạy nhiều instance thì mỗi instance giữ socket riêng và nhận đủ event.
 
 Giới hạn đã biết:
 
@@ -245,7 +256,7 @@ Giới hạn đã biết:
 
 ## Chat nội bộ
 
-Chat giữa cán bộ (mọi role), tiền tố `/api/admin`. Hai loại thread: `direct` (1-1) và `application` (mỗi hồ sơ một thread). Chỉ nhắn chữ: tin lưu vĩnh viễn, không sửa / xóa / đính kèm. Chi tiết bảng: [database-erd.md](database-erd.md#chat_threads-chat_participants-chat_messages--chat-nội-bộ-migration-000015). Giao diện: trang `/admin/messages` và panel "Trao đổi nội bộ" trong chi tiết hồ sơ (xem [frontend.md](frontend.md#chat-nội-bộ)).
+Chat giữa cán bộ (mọi role), tiền tố `/api/admin`. Hai loại thread: `direct` (1-1) và `application` (mỗi hồ sơ một thread). Chỉ nhắn chữ: tin lưu vĩnh viễn, không sửa / xóa / đính kèm. Chi tiết bảng: [database-erd.md](database-erd-messaging.md#chat_threads-chat_participants-chat_messages--chat-nội-bộ-migration-000015). Giao diện: trang `/admin/messages` và panel "Trao đổi nội bộ" trong chi tiết hồ sơ (xem [frontend.md](frontend.md#chat-nội-bộ)).
 
 | Endpoint | Mô tả | Mã trả về |
 |---|---|---|

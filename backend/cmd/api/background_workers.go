@@ -36,10 +36,11 @@ func newNotificationDelivery(cfg config.Config, db *gorm.DB, emailOutbox *servic
 	return services.NewQueueNotificationDelivery(cfg.AppBaseURL)
 }
 
-// backgroundWorkers là các việc nền của API ngoài HTTP: dọn tệp mồ côi, relay + janitor outbox, consumer
-// notification.emailed.
+// backgroundWorkers là các việc nền của API ngoài HTTP: dọn tệp mồ côi, digest hồ sơ tồn đọng, relay + janitor
+// outbox, consumer notification.emailed.
 type backgroundWorkers struct {
 	stopSweep func()
+	digest    *jobs.DigestScheduler
 	stopRelay func()
 	relayDone chan struct{}
 	emailed   *emailresult.Consumer
@@ -49,6 +50,12 @@ type backgroundWorkers struct {
 // outbox (theo dõi qua outbox_lag_seconds của /api/health). Consumer chạy ở CẢ HAI chế độ để xử lý nốt message còn lại khi
 // đổi chế độ.
 func startBackgroundWorkers(cfg config.Config, db *gorm.DB, storageRoot string) *backgroundWorkers {
+	// Dựng scheduler digest trước mọi việc nền: lỗi lịch (DIGEST_CRON đã kiểm lúc nạp cấu hình, đây chỉ là lưới an toàn)
+	// thì dừng khi chưa có worker nào chạy dở.
+	digest, err := jobs.NewDigestScheduler(db, jobs.NewDigestRunner(db, cfg.AppBaseURL, cfg.DigestStaleDays), cfg.DigestCron)
+	if err != nil {
+		log.Fatalf("cấu hình digest: %v", err)
+	}
 	sweepCtx, stopSweep := context.WithCancel(context.Background())
 	go jobs.NewStorageSweeper(db, storageRoot).Run(sweepCtx)
 
@@ -67,16 +74,22 @@ func startBackgroundWorkers(cfg config.Config, db *gorm.DB, storageRoot string) 
 		URL: cfg.RabbitMQURL, ConnName: connectionName("api-emailed"), Topology: topology, Queue: events.QueueAPIEmailed,
 	}, applier)
 	w.emailed.Start()
+
+	// Scheduler digest bắt đầu sau relay: event digest ghi vào outbox, relay đã sẵn sàng đẩy đi.
+	digest.Start()
+	w.digest = digest
 	return w
 }
 
 // stopSweeper dừng việc dọn tệp cùng lúc HTTP dừng.
 func (w *backgroundWorkers) stopSweeper() { w.stopSweep() }
 
-// stopAfterHTTP dừng relay rồi consumer (HTTP đã dừng nên không còn event mới). Relay làm xong lô đang chạy (≤ 5s publish +
+// stopAfterHTTP dừng scheduler digest (chờ lượt đang chạy ghi xong event), rồi relay, rồi consumer (HTTP đã dừng nên không
+// còn event mới). Relay làm xong lô đang chạy (≤ 5s publish +
 // DB) rồi đóng kết nối; quá relayStopTimeout (DB treo) thì thôi chờ: lô dở rollback khi đóng kết nối DB, các event đó được
 // gửi lại sau. Consumer ngừng nhận và chờ message đang xử lý ack.
 func (w *backgroundWorkers) stopAfterHTTP() {
+	w.digest.Stop()
 	w.stopRelay()
 	select {
 	case <-w.relayDone:

@@ -32,6 +32,8 @@ func (p *PushConsumer) handlePush(body []byte) {
 		err = p.revokeSessions(env.Payload)
 	case events.TypeChatMessageCreated:
 		err = p.pushChat(env.Payload)
+	case events.TypeDigestCreated:
+		err = p.pushDigest(env.Payload)
 	default:
 		slog.Debug("ws: bỏ qua event push không hỗ trợ", slog.String("type", env.Type))
 	}
@@ -96,6 +98,33 @@ func (p *PushConsumer) pushChat(payload json.RawMessage) error {
 		return err
 	}
 	for _, r := range c.Recipients {
+		if r.Kind == events.RecipientStaff {
+			p.hub.SendTo(AccountKey(string(r.Kind), r.ID), msg)
+		}
+	}
+	return nil
+}
+
+// digestData là data của message digest.created tới client: chỉ tổng số + ngưỡng ngày, danh sách hồ sơ client lấy qua REST.
+type digestData struct {
+	Total     int `json:"total"`
+	StaleDays int `json:"stale_days"`
+}
+
+// pushDigest gửi {"type":"digest.created","data":{total,stale_days}} tới socket của các người nhận là cán bộ.
+func (p *PushConsumer) pushDigest(payload json.RawMessage) error {
+	var d events.DigestCreated
+	if err := json.Unmarshal(payload, &d); err != nil {
+		return fmt.Errorf("payload digest.created: %w", err)
+	}
+	msg, err := json.Marshal(struct {
+		Type string     `json:"type"`
+		Data digestData `json:"data"`
+	}{events.TypeDigestCreated, digestData{d.Total, d.StaleDays}})
+	if err != nil {
+		return err
+	}
+	for _, r := range d.Recipients {
 		if r.Kind == events.RecipientStaff {
 			p.hub.SendTo(AccountKey(string(r.Kind), r.ID), msg)
 		}

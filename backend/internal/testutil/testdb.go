@@ -20,7 +20,7 @@ const (
 
 // dataTables là mọi bảng dữ liệu; application_statuses là bảng tra cứu nên không xóa.
 const dataTables = "citizens, staff_accounts, departments, service_categories, service_types, service_assignments, " +
-	"applications, application_documents, application_histories, notifications, activity_logs, refresh_tokens, outbox_events, chat_threads, chat_participants, chat_messages"
+	"applications, application_documents, application_histories, notifications, activity_logs, refresh_tokens, outbox_events, chat_threads, chat_participants, chat_messages, digest_runs"
 
 // DB trả về DB test đã migrate, đã xóa sạch dữ liệu và có sẵn 5 trạng thái hồ sơ.
 // Giữ advisory lock suốt test để các package test chạy song song không giẫm lên nhau.

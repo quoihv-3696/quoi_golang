@@ -15,15 +15,17 @@ const (
 	TypeNotificationEmailed = "notification.emailed"
 	// TypeChatMessageCreated: tin nhắn chat nội bộ vừa lưu (chỉ-push, không có queue bền).
 	TypeChatMessageCreated = "chat.message.created"
+	// TypeDigestCreated: digest hồ sơ tồn đọng buổi sáng cho một manager (email + push).
+	TypeDigestCreated = "digest.created"
 )
 
 // PushKeys là các type gateway WebSocket đẩy tới trình duyệt: mỗi instance gateway bind queue riêng (exclusive) với các
 // key này. Payload push chỉ mang id; nội dung lấy lại qua REST (REST kiểm quyền).
-var PushKeys = []string{TypeNotificationCreated, TypeAccountSessionsRevoked, TypeChatMessageCreated}
+var PushKeys = []string{TypeNotificationCreated, TypeAccountSessionsRevoked, TypeChatMessageCreated, TypeDigestCreated}
 
 // Queue bền (tên cố định, khai báo bởi cả bên publish lẫn bên consume với cùng args nil).
 const (
-	// QueueEmail nhận notification.created để notification-service gửi email.
+	// QueueEmail nhận notification.created và digest.created để notification-service gửi email.
 	QueueEmail = "psms.email"
 	// QueueAPIEmailed nhận notification.emailed để API ghi emailed_at / tự trả kết quả.
 	QueueAPIEmailed = "psms.api.notification-emailed"
@@ -39,7 +41,7 @@ type QueueBinding struct {
 // publish biết type nào bền (Durable). Bên publish khai báo các queue này trước khi gửi (rabbitmq.DurableTopology) nên
 // message không bao giờ bị mất vì consumer chưa chạy lần nào.
 var DurableQueues = []QueueBinding{
-	{Queue: QueueEmail, Keys: []string{TypeNotificationCreated}},
+	{Queue: QueueEmail, Keys: []string{TypeNotificationCreated, TypeDigestCreated}},
 	{Queue: QueueAPIEmailed, Keys: []string{TypeNotificationEmailed}},
 }
 

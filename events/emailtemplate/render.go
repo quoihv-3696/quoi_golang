@@ -39,6 +39,7 @@ type block struct {
 var blocks = map[string]block{
 	"notification":    mustParseBlock("notification"),
 	"account_created": mustParseBlock("account_created"),
+	"digest":          mustParseBlock("digest"),
 }
 
 func mustParseBlock(name string) block {

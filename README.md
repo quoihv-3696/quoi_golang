@@ -129,6 +129,8 @@ Backend đọc `backend/.env` (mẫu: `backend/.env.example`); frontend đọc `
 | `SUPER_ADMIN_PASSWORD` | Nên đặt | `change-me-to-a-strong-password` (chỉ là mẫu) | Mật khẩu super admin do người chạy tự đặt, nên từ 12 ký tự và không bắt đầu bằng `change-me` (nếu không app chỉ cảnh báo) |
 | `DEFAULT_USER_PASSWORD` | Không | để trống | Mật khẩu gán cho tài khoản tạo bằng import CSV; trống, yếu hoặc còn là giá trị mẫu thì import tài khoản trả 503 |
 | `SEED_DEMO` | Không | `true` trong `.env.example` | Tạo cán bộ, công dân và hồ sơ mẫu dùng chung mật khẩu `password123`; chỉ dùng dev / demo |
+| `DIGEST_CRON` | Không | `*/5 7-9 * * *` | Lịch digest hồ sơ tồn đọng gửi manager: biểu thức cron 5 trường, giờ Việt Nam; sai cú pháp thì API không khởi động. Chỉ đổi khi demo, xem [Digest hồ sơ tồn đọng](#digest-hồ-sơ-tồn-đọng) |
+| `DIGEST_STALE_DAYS` | Không | `3` | Số ngày không có thao tác thì hồ sơ `received` / `processing` bị coi là tồn đọng (1–60) |
 | `API_ORIGIN` (frontend) | Có khi `pnpm build` | `http://localhost:8080` | Địa chỉ API mà Next chuyển tiếp `/api/*` tới; được ghi vào bản build, đổi thì build lại; `pnpm dev` thiếu thì dùng `http://localhost:8080` |
 | `NEXT_PUBLIC_WS_URL` (frontend) | Không | `ws://localhost:8081/ws` | Địa chỉ WebSocket gateway mà **trình duyệt** nối thẳng tới (Next không chuyển tiếp WS). Để trống thì tắt realtime, thông báo vẫn cập nhật bằng polling. Được ghi vào bản build: đổi thì build lại |
 
@@ -259,6 +261,14 @@ FROM outbox_events WHERE published_at IS NULL ORDER BY next_attempt_at LIMIT 20;
 - Row đã publish bị xóa sau 7 ngày. Retry không giới hạn (lùi tối đa 5 phút giữa các lần): event của type bền chờ tới khi queue nhận được tạo.
 - `outbox_events.payload` của `notification.created` chứa email người nhận và họ tên (khi gửi email qua queue) tới khi janitor xóa row đã publish (7 ngày); message trên RabbitMQ cũng vậy.
 - Rollback tính năng: revert PR rồi đưa DB về version 13: `DATABASE_URL=postgres://... make migrate-goto V=13` (down 000014 = xóa bảng `outbox_events`, event chưa gửi sẽ mất).
+
+### Digest hồ sơ tồn đọng
+
+- Mỗi sáng API (cron nội bộ, mọi instance đều chạy) gửi mỗi manager một email + một toast realtime tóm tắt hồ sơ tồn đọng trong phạm vi của họ (`events.digest.created`: [docs/api.md](docs/api.md#event-qua-rabbitmq); định nghĩa tồn đọng, bảng `digest_runs`: [docs/database-erd.md](docs/database-erd.md#digest_runs--dấu-mốc-digest-hồ-sơ-tồn-đọng-migration-000016)). Cần notification-service chạy để email được gửi.
+- Khung mặc định `*/5 7-9 * * *` (giờ VN): tick mỗi 5 phút từ 07:00 đến 09:55. Mỗi ngày chỉ đúng một lượt dù nhiều instance; lượt đầu lỗi (DB chập chờn, deploy lúc 07:00) thì tick sau tự chạy bù.
+- 10:00 mà chưa có lượt nào của ngày đó thì API log ERROR `digest hồ sơ tồn đọng chưa chạy hôm nay`. Cảnh báo này là lịch cố định 10:00, chỉ đúng với khung mặc định; đổi `DIGEST_CRON` thì cảnh báo vẫn bắn lúc 10:00.
+- Chạy lại một ngày (vd. gửi lại sau sự cố): xóa dòng của ngày đó rồi đợi tick kế tiếp trong khung giờ: `DELETE FROM digest_runs WHERE run_date = '2026-11-30';`
+- Demo: đặt `DIGEST_CRON="* * * * *"` (mỗi phút) rồi khởi động lại API; ngày đã có dòng `digest_runs` thì xóa dòng đó trước.
 
 ### Email qua notification-service
 

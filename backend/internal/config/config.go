@@ -64,6 +64,10 @@ type Config struct {
 	RateLimitProfile ratelimit.Profile
 	// SeedDemo bật dữ liệu demo (tài khoản dùng chung mật khẩu mẫu). Mặc định tắt, chỉ bật ở dev / demo.
 	SeedDemo bool
+	// DigestCron (DIGEST_CRON) là lịch chạy digest hồ sơ tồn đọng (giờ VN); DigestStaleDays (DIGEST_STALE_DAYS) là số
+	// ngày không có thao tác thì hồ sơ coi là tồn đọng.
+	DigestCron      string
+	DigestStaleDays int
 }
 
 // Load đọc biến môi trường, ưu tiên giá trị đã có sẵn trong môi trường hơn file envFile.
@@ -142,6 +146,14 @@ func Load(envFile string) (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
+	digestCron, err := loadDigestCron()
+	if err != nil {
+		return Config{}, err
+	}
+	digestStaleDays, err := getIntInRange("DIGEST_STALE_DAYS", defaultDigestStaleDays, 1, maxDigestStaleDays)
+	if err != nil {
+		return Config{}, err
+	}
 	return Config{
 		Port:                getenv("PORT", defaultPort),
 		DatabaseURL:         databaseURL,
@@ -165,6 +177,8 @@ func Load(envFile string) (Config, error) {
 		TrustedProxies:      trustedProxies,
 		RateLimitProfile:    rateLimitProfile,
 		SeedDemo:            seedDemo,
+		DigestCron:          digestCron,
+		DigestStaleDays:     digestStaleDays,
 	}, nil
 }
 

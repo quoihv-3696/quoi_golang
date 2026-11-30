@@ -14,12 +14,12 @@ import (
 	"github.com/awesome-academy/quoi_golang/backend/migrations"
 )
 
-// dataTableNames là 17 bảng (12 theo docs/database-erd.md + refresh_tokens của phase auth refresh token + outbox_events của
-// transactional outbox + 3 bảng chat nội bộ; không tính bảng schema_migrations của golang-migrate).
+// dataTableNames là 18 bảng (12 theo docs/database-erd.md + refresh_tokens của phase auth refresh token + outbox_events của
+// transactional outbox + 3 bảng chat nội bộ + digest_runs của digest hồ sơ tồn đọng; không tính bảng schema_migrations của golang-migrate).
 var dataTableNames = []string{
 	"activity_logs", "application_documents", "application_histories", "application_statuses", "applications",
 	"chat_messages", "chat_participants", "chat_threads",
-	"citizens", "departments", "notifications", "outbox_events", "refresh_tokens", "service_assignments", "service_categories",
+	"citizens", "departments", "digest_runs", "notifications", "outbox_events", "refresh_tokens", "service_assignments", "service_categories",
 	"service_types", "staff_accounts",
 }
 
@@ -32,7 +32,7 @@ func TestMigrate_CreatesAllTables(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !slices.Equal(got, dataTableNames) {
-		t.Errorf("bảng = %v\nmuốn   %v (17 bảng: 12 theo docs/database-erd.md + refresh_tokens + outbox_events + 3 bảng chat)", got, dataTableNames)
+		t.Errorf("bảng = %v\nmuốn   %v (18 bảng: 12 theo docs/database-erd.md + refresh_tokens + outbox_events + 3 bảng chat + digest_runs)", got, dataTableNames)
 	}
 }
 
