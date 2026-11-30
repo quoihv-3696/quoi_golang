@@ -685,7 +685,7 @@ const docTemplate = `{
             }
         },
         "/admin/applications/{id}/chat-thread": {
-            "get": {
+            "post": {
                 "security": [
                     {
                         "BearerAuth": []

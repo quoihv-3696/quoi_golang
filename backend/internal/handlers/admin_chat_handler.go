@@ -125,7 +125,7 @@ func (h *AdminChatHandler) OpenDirect(c *echo.Context) error {
 //	@Failure		401	{object}	apperr.Response	"Chưa đăng nhập hoặc token không còn hiệu lực"
 //	@Failure		403	{object}	apperr.Response	"Tài khoản bị khóa hoặc phải đổi mật khẩu trước"
 //	@Failure		404	{object}	apperr.Response	"Không có hồ sơ này trong phạm vi xem"
-//	@Router			/admin/applications/{id}/chat-thread [get]
+//	@Router			/admin/applications/{id}/chat-thread [post]
 func (h *AdminChatHandler) OpenApplicationThread(c *echo.Context) error {
 	staff, err := currentStaff(c)
 	if err != nil {

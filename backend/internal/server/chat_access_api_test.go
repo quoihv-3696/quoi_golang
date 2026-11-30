@@ -15,11 +15,11 @@ func TestChatAPI_AccessIsNotFound(t *testing.T) {
 	a := newAdminAppAPI(t)
 	direct := a.openDirect(t, a.StaffA1, a.StaffB, http.StatusCreated)
 	a.say(t, a.StaffA1, direct, jsonBody("riêng tư"))
-	appThread := uint(a.get(t, a.StaffA1, fmt.Sprintf("%s/%d/chat-thread", adminAppsPath, a.A1.ID)).JSON["id"].(float64))
+	appThread := uint(a.openAppThread(t, a.StaffA1, fmt.Sprint(a.A1.ID)).JSON["id"].(float64))
 	a.say(t, a.StaffA1, appThread, jsonBody("về hồ sơ A1"))
 
 	// Hồ sơ A2 có thread (super admin mở) rồi bị xóa mềm.
-	deletedThread := uint(a.get(t, a.Super, fmt.Sprintf("%s/%d/chat-thread", adminAppsPath, a.A2.ID)).JSON["id"].(float64))
+	deletedThread := uint(a.openAppThread(t, a.Super, fmt.Sprint(a.A2.ID)).JSON["id"].(float64))
 	testutil.RequireOK(t, a.db.Delete(a.A2))
 
 	for _, tc := range []struct {
@@ -45,11 +45,11 @@ func TestChatAPI_AccessIsNotFound(t *testing.T) {
 			}
 		})
 	}
-	if r := a.get(t, a.StaffA2, fmt.Sprintf("%s/%d/chat-thread", adminAppsPath, a.A1.ID)); r.Status != http.StatusNotFound {
+	if r := a.openAppThread(t, a.StaffA2, fmt.Sprint(a.A1.ID)); r.Status != http.StatusNotFound {
 		t.Errorf("mở thread hồ sơ ngoài phạm vi: %d; muốn 404", r.Status)
 	}
 	for _, id := range []string{fmt.Sprint(a.A2.ID), "987654", "abc"} { // đã xóa, không có, sai định dạng
-		if r := a.get(t, a.Super, fmt.Sprintf("%s/%s/chat-thread", adminAppsPath, id)); r.Status != http.StatusNotFound {
+		if r := a.openAppThread(t, a.Super, id); r.Status != http.StatusNotFound {
 			t.Errorf("mở thread hồ sơ %s: %d; muốn 404", id, r.Status)
 		}
 	}

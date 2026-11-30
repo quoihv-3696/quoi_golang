@@ -788,11 +788,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        get?: never;
+        put?: never;
         /**
          * Mở cuộc trò chuyện của hồ sơ
          * @description Lấy hoặc tạo thread của hồ sơ (mỗi hồ sơ một thread); người mở thành participant. Hồ sơ ngoài phạm vi xem, đã xóa hoặc không có là 404.
          */
-        get: {
+        post: {
             parameters: {
                 query?: never;
                 header?: never;
@@ -851,8 +853,6 @@ export interface paths {
                 };
             };
         };
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;

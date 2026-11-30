@@ -2374,7 +2374,7 @@ paths:
       tags:
       - Admin Applications
   /admin/applications/{id}/chat-thread:
-    get:
+    post:
       description: Lấy hoặc tạo thread của hồ sơ (mỗi hồ sơ một thread); người mở
         thành participant. Hồ sơ ngoài phạm vi xem, đã xóa hoặc không có là 404.
       parameters:

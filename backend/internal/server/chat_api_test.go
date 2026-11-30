@@ -27,6 +27,12 @@ func (a adminAppAPI) openDirect(t *testing.T, who, other *models.StaffAccount, w
 	return uint(res.JSON["id"].(float64))
 }
 
+// openAppThread: POST /applications/:id/chat-thread (lấy hoặc tạo thread của hồ sơ).
+func (a adminAppAPI) openAppThread(t *testing.T, who *models.StaffAccount, applicationID string) testutil.Response {
+	t.Helper()
+	return a.send(t, http.MethodPost, who, fmt.Sprintf("%s/%s/chat-thread", adminAppsPath, applicationID), "")
+}
+
 func (a adminAppAPI) say(t *testing.T, who *models.StaffAccount, thread uint, body string) testutil.Response {
 	t.Helper()
 	return a.send(t, http.MethodPost, who, fmt.Sprintf("%s/threads/%d/messages", chatPath, thread), body)
@@ -100,14 +106,14 @@ func TestChatAPI_DirectFlowUnreadAndRead(t *testing.T) {
 
 func TestChatAPI_ApplicationThread(t *testing.T) {
 	a := newAdminAppAPI(t)
-	path := fmt.Sprintf("%s/%d/chat-thread", adminAppsPath, a.A1.ID)
-	res := a.get(t, a.StaffA1, path)
+	id := fmt.Sprint(a.A1.ID)
+	res := a.openAppThread(t, a.StaffA1, id)
 	if res.Status != http.StatusCreated || res.JSON["kind"] != "application" || res.JSON["application_code"] != a.A1.Code ||
 		res.JSON["peer"] != nil {
 		t.Fatalf("mở lần 1: %d %s", res.Status, res.Body)
 	}
 	thread := uint(res.JSON["id"].(float64))
-	if again := a.get(t, a.MgrA, path); again.Status != http.StatusOK || again.JSON["id"] != res.JSON["id"] {
+	if again := a.openAppThread(t, a.MgrA, id); again.Status != http.StatusOK || again.JSON["id"] != res.JSON["id"] {
 		t.Errorf("manager mở lại: %d %s", again.Status, again.Body)
 	}
 	if r := a.say(t, a.StaffA1, thread, jsonBody("em cần hỗ trợ")); r.Status != http.StatusCreated {
@@ -119,6 +125,22 @@ func TestChatAPI_ApplicationThread(t *testing.T) {
 	// Super admin chưa mở thì chưa là participant: không có unread dù thấy được hồ sơ.
 	if got := a.unread(t, a.Super); got != 0 {
 		t.Errorf("unread của super admin = %d; muốn 0", got)
+	}
+}
+
+// GET không còn là đường mở thread: không tạo thread, không thêm participant (405 từ router Echo).
+func TestChatAPI_ApplicationThreadGetCreatesNothing(t *testing.T) {
+	a := newAdminAppAPI(t)
+	res := a.get(t, a.StaffA1, fmt.Sprintf("%s/%d/chat-thread", adminAppsPath, a.A1.ID))
+	if res.Status != http.StatusMethodNotAllowed {
+		t.Errorf("GET chat-thread: %d %s; muốn 405", res.Status, res.Body)
+	}
+	for name, table := range map[string]any{"chat_threads": &models.ChatThread{}, "chat_participants": &models.ChatParticipant{}} {
+		var n int64
+		testutil.RequireOK(t, a.db.Model(table).Count(&n))
+		if n != 0 {
+			t.Errorf("%s có %d dòng sau GET; muốn 0", name, n)
+		}
 	}
 }
 

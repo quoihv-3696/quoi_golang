@@ -251,7 +251,7 @@ Chat giữa cán bộ (mọi role), tiền tố `/api/admin`. Hai loại thread:
 |---|---|---|
 | `GET /chat/threads` | Thread của tôi, mới nhất trước; `page`, `size` (mặc định 20, tối đa 100). Chỉ thread đã có tin; mỗi dòng có `last_message`, `unread_count`, `peer` (direct) hoặc `application_id` / `application_code` | 200; 422 phân trang sai |
 | `POST /chat/threads/direct` | Body `{staff_account_id}`: lấy hoặc tạo thread 1-1 | 201 mới tạo, 200 đã có; 400 body JSON sai; 404 cán bộ không có / khóa / xóa; 422 thiếu id hoặc trùng chính mình |
-| `GET /applications/:id/chat-thread` | Lấy hoặc tạo thread của hồ sơ | 201 / 200; 404 |
+| `POST /applications/:id/chat-thread` | Lấy hoặc tạo thread của hồ sơ (có ghi DB nên là POST, không body; GET không còn tồn tại) | 201 mới tạo, 200 đã có; 404 |
 | `GET /chat/threads/:id/messages` | `{data, has_more}`, tin mới nhất trước; `before_id` (keyset: lấy tin có id nhỏ hơn), `limit` 1..100 mặc định 50 | 200; 404; 422 tham số sai |
 | `POST /chat/threads/:id/messages` | Body `{body}`; trả tin vừa lưu | 201; 400 body JSON sai; 404; 422 nội dung sai; 429 gửi quá nhanh; 503 kho đếm rate limit lỗi |
 | `PUT /chat/threads/:id/read` | Body `{last_read_message_id}` (≥ 1) | 204; 400 body JSON sai; 404; 422 |

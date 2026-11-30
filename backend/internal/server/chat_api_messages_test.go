@@ -33,7 +33,7 @@ func TestChatAPI_MessagesKeysetPaging(t *testing.T) {
 
 func TestChatAPI_SendWritesOutboxWithRecipients(t *testing.T) {
 	a := newAdminAppAPI(t)
-	res := a.get(t, a.StaffA1, fmt.Sprintf("%s/%d/chat-thread", adminAppsPath, a.A1.ID))
+	res := a.openAppThread(t, a.StaffA1, fmt.Sprint(a.A1.ID))
 	thread := uint(res.JSON["id"].(float64))
 	sent := a.say(t, a.StaffA1, thread, jsonBody("báo quản lý"))
 	if sent.Status != http.StatusCreated {

@@ -19,8 +19,6 @@ export const CHAT_THREADS_KEY = [...CHAT_QUERY_KEY, "threads"] as const;
 export const chatMessagesKey = (threadId: number) => [...CHAT_QUERY_KEY, "messages", threadId] as const;
 export const CHAT_UNREAD_KEY = [...CHAT_QUERY_KEY, "unread-count"] as const;
 export const chatContactsKey = (q: string) => [...CHAT_QUERY_KEY, "contacts", q] as const;
-export const chatApplicationThreadKey = (applicationId: number) =>
-  [...CHAT_QUERY_KEY, "application-thread", applicationId] as const;
 // Thông tin thread vừa mở (chưa có tin nên chưa nằm trong danh sách): chỉ được ghi bằng setQueryData, không tự tải.
 export const chatThreadRefKey = (threadId: number) => [...CHAT_QUERY_KEY, "thread-ref", threadId] as const;
 
@@ -112,7 +110,7 @@ export function openDirectThread(staffAccountId: number): Promise<ChatThreadRef>
 
 export function openApplicationThread(applicationId: number): Promise<ChatThreadRef> {
   return apiRequest(
-    () => api.GET("/admin/applications/{id}/chat-thread", { params: { path: { id: applicationId } } }),
+    () => api.POST("/admin/applications/{id}/chat-thread", { params: { path: { id: applicationId } } }),
     "Chưa mở được trao đổi nội bộ.",
   );
 }

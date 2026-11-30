@@ -15,7 +15,7 @@ func registerChatRoutes(allStaff *echo.Group, deps Deps) {
 	rl, limits := deps.RateLimiter, deps.RatePolicies
 	allStaff.GET("/chat/threads", h.ListThreads)
 	allStaff.POST("/chat/threads/direct", h.OpenDirect)
-	allStaff.GET("/applications/:id/chat-thread", h.OpenApplicationThread)
+	allStaff.POST("/applications/:id/chat-thread", h.OpenApplicationThread)
 	allStaff.GET("/chat/threads/:id/messages", h.ListMessages)
 	allStaff.POST("/chat/threads/:id/messages", h.Send, RateLimit(rl, limits.ChatSend, byStaffID))
 	allStaff.PUT("/chat/threads/:id/read", h.MarkRead)
