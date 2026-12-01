@@ -22,13 +22,6 @@ func NewStaleApplicationRepository(db *gorm.DB) *StaleApplicationRepository {
 	return &StaleApplicationRepository{db: db}
 }
 
-// Transaction chạy fn với repository gắn vào transaction: fn trả lỗi thì rollback toàn bộ.
-func (r *StaleApplicationRepository) Transaction(ctx context.Context, fn func(tx *StaleApplicationRepository) error) error {
-	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		return fn(NewStaleApplicationRepository(tx))
-	})
-}
-
 // DigestManager là manager nhận digest kèm tên phòng của họ.
 type DigestManager struct {
 	ID             uint
@@ -91,8 +84,8 @@ func (r *StaleApplicationRepository) SetStatementTimeout(ctx context.Context, ti
 	return r.db.WithContext(ctx).Exec("SET LOCAL statement_timeout = '" + timeout + "'").Error
 }
 
-// ClaimRun chèn dấu mốc của runDate ("2006-01-02"); false = đã có lượt khác giữ ngày này. Gọi trong Transaction: dòng
-// chỉ tồn tại khi transaction commit, bên tranh chấp chờ trên khóa dòng tới khi bên giữ commit / rollback.
+// ClaimRun chèn dấu mốc của runDate ("2006-01-02"); false = đã có lượt khác giữ ngày này. Gọi trong transaction của
+// lượt chạy: dòng chỉ tồn tại khi transaction commit, bên tranh chấp chờ trên khóa dòng tới khi bên giữ commit / rollback.
 func (r *StaleApplicationRepository) ClaimRun(ctx context.Context, runDate string) (bool, error) {
 	res := r.db.WithContext(ctx).Exec("INSERT INTO digest_runs (run_date) VALUES (?) ON CONFLICT DO NOTHING", runDate)
 	return res.RowsAffected == 1, res.Error
