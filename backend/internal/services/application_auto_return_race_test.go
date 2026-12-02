@@ -1,72 +1,32 @@
 package services_test
 
 import (
-	"context"
 	"fmt"
 	"sync"
 	"testing"
-
-	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
-	"github.com/awesome-academy/quoi_golang/backend/internal/services"
-	"github.com/awesome-academy/quoi_golang/backend/internal/storage"
-	"github.com/awesome-academy/quoi_golang/events/mailer"
 )
 
-// gateMailer chặn Send tới khi mở cổng rồi gửi thật (FakeMailer), để test điều khiển thời điểm email "đến nơi".
-type gateMailer struct {
-	mailer.FakeMailer
-	gate    chan struct{}
-	started chan struct{}
-	once    sync.Once
-}
-
-func newGateMailer() *gateMailer {
-	return &gateMailer{gate: make(chan struct{}), started: make(chan struct{}, 16)}
-}
-
-func (g *gateMailer) Send(ctx context.Context, m mailer.Message) error {
-	g.started <- struct{}{}
-	select {
-	case <-g.gate:
-	case <-ctx.Done():
-	}
-	return g.FakeMailer.Send(ctx, m)
-}
-
-func (g *gateMailer) open() { g.once.Do(func() { close(g.gate) }) }
-
-// withGate dựng workflow service dùng emailer chặn bằng cổng thay cho FakeMailer của fixture.
-func (f *workflowFixture) withGate(t *testing.T) (*services.ApplicationWorkflowService, *services.NotificationEmailer, *gateMailer) {
+// approveAwaitingEmail duyệt hồ sơ do mgr giữ: công dân có email nên hồ sơ chờ notification.emailed (chưa tự trả).
+func (f *workflowFixture) approveAwaitingEmail(t *testing.T) {
 	t.Helper()
-	files, err := storage.NewLocal(f.dir, oneMiB)
-	if err != nil {
+	f.holdBy(t, f.mgr)
+	if _, err := f.wf.Approve(as(f.mgr), f.mgr, f.app.ID, ""); err != nil {
 		t.Fatal(err)
 	}
-	f.emails.Wait() // email "đã nhận" của lúc nộp hồ sơ đã xong
-	g := newGateMailer()
-	e := services.NewNotificationEmailer(services.NewEmailOutbox(g), testAppBaseURL, repository.NewApplicationStore(f.db), f.activity)
-	t.Cleanup(func() {
-		g.open()
-		e.Close(context.Background())
-	})
-	return services.NewApplicationWorkflowService(repository.NewApplicationStore(f.db), files, f.activity, e), e, g
+	if app := f.reload(t); app.ReturnedAt != nil {
+		t.Fatalf("hồ sơ đã trả trước khi có notification.emailed: %+v", app)
+	}
 }
 
-// Trả tay khi email còn kẹt ở SMTP: worker (sau khi mở cổng) thấy đã trả → chỉ ghi emailed_at, không history trùng.
-func TestAutoReturn_ManualReturnBeforeDeliveryMakesWorkerNoOp(t *testing.T) {
+// Trả tay khi email còn đang gửi: event notification.emailed tới sau thấy đã trả → chỉ ghi emailed_at, không history trùng.
+func TestAutoReturn_ManualReturnBeforeDeliveryMakesEmailedEventNoOp(t *testing.T) {
 	f := newWorkflowFixture(t)
-	wf, e, g := f.withGate(t)
-	f.holdBy(t, f.mgr)
-	if _, err := wf.Approve(as(f.mgr), f.mgr, f.app.ID, ""); err != nil {
-		t.Fatal(err)
-	}
-	<-g.started // worker đang kẹt trong Send
-	if _, err := wf.ReturnResult(as(f.mgr), f.mgr, f.app.ID, "Trả tay"); err != nil {
+	f.approveAwaitingEmail(t)
+	if _, err := f.wf.ReturnResult(as(f.mgr), f.mgr, f.app.ID, "Trả tay"); err != nil {
 		t.Fatal(err)
 	}
 	returnedAt := f.reload(t).ReturnedAt
-	g.open()
-	e.Wait()
+	f.deliverLastEmail(t)
 
 	hs := f.returnHistories(t)
 	ns := f.notifications(t)
@@ -79,28 +39,33 @@ func TestAutoReturn_ManualReturnBeforeDeliveryMakesWorkerNoOp(t *testing.T) {
 	}
 }
 
-// Đua: mở cổng worker và trả tay cùng lúc (-race): luôn đúng một history return_result; lỗi duy nhất cho phép là 409.
-// Mỗi lần lặp là một subtest vì testutil.DB giữ advisory lock tới hết (sub)test.
+// Đua: event notification.emailed và trả tay chạy cùng lúc (-race): luôn đúng một history return_result; lỗi duy nhất
+// cho phép là 409 của trả tay. Mỗi lần lặp là một subtest vì testutil.DB giữ advisory lock tới hết (sub)test.
 func TestAutoReturn_RaceWithManualReturnWritesOneHistory(t *testing.T) {
 	for i := range 5 {
 		t.Run(fmt.Sprintf("lan_%d", i), func(t *testing.T) {
 			f := newWorkflowFixture(t)
-			wf, e, g := f.withGate(t)
-			f.holdBy(t, f.mgr)
-			if _, err := wf.Approve(as(f.mgr), f.mgr, f.app.ID, ""); err != nil {
-				t.Fatal(err)
-			}
-			<-g.started
-			errc := make(chan error, 1)
+			f.approveAwaitingEmail(t)
+			ns := f.notifications(t)
+			last := ns[len(ns)-1]
+			var wg sync.WaitGroup
+			var manualErr, emailedErr error
+			wg.Add(2)
 			go func() {
-				_, err := wf.ReturnResult(as(f.mgr), f.mgr, f.app.ID, "Trả tay")
-				errc <- err
+				defer wg.Done()
+				_, manualErr = f.wf.ReturnResult(as(f.mgr), f.mgr, f.app.ID, "Trả tay")
 			}()
-			g.open()
-			if err := <-errc; err != nil {
-				wantAppErr(t, err, 409)
+			go func() {
+				defer wg.Done()
+				emailedErr = f.emailedService().Apply(t.Context(), last.ID, f.app.SubmittedAt)
+			}()
+			wg.Wait()
+			if emailedErr != nil {
+				t.Fatalf("notification.emailed: %v", emailedErr)
 			}
-			e.Wait()
+			if manualErr != nil {
+				wantAppErr(t, manualErr, 409)
+			}
 			if hs := f.returnHistories(t); len(hs) != 1 || f.reload(t).ReturnedAt == nil {
 				t.Fatalf("%d history return_result, muốn 1", len(hs))
 			}

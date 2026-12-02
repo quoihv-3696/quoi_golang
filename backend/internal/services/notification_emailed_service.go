@@ -9,11 +9,14 @@ import (
 	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
 )
 
+// autoReturnTimeout cho transaction tự trả kết quả (khóa dòng + 3 ghi).
+const autoReturnTimeout = 15 * time.Second
+
 // ErrEmailedTargetNotFound: thông báo (hoặc hồ sơ của nó) trong event notification.emailed không còn. Không thử lại
 // được nên consumer chỉ cảnh báo rồi ack.
 var ErrEmailedTargetNotFound = errors.New("thông báo hoặc hồ sơ không tồn tại")
 
-// NotificationEmailedService xử lý event notification.emailed (chế độ queue): notification-service đã gửi email của một
+// NotificationEmailedService xử lý event notification.emailed: notification-service đã gửi email của một
 // thông báo thì ghi emailed_at và, với thông báo kết quả, tự trả kết quả hồ sơ.
 type NotificationEmailedService struct {
 	store    *repository.ApplicationStore

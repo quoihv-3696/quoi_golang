@@ -34,14 +34,14 @@ type ApplicationWorkflowService struct {
 	// storage nil khi chưa cấu hình nơi lưu tệp: tải tài liệu phản hồi trả 503, các thao tác khác vẫn chạy.
 	storage   storage.Storage
 	activity  ActivityRecorder
-	emails    NotificationDelivery
+	emails    *EmailBlockBuilder
 	now       func() time.Time
 	txTimeout time.Duration
 }
 
 func NewApplicationWorkflowService(store *repository.ApplicationStore, files storage.Storage, activity ActivityRecorder,
-	emails NotificationDelivery) *ApplicationWorkflowService {
-	return &ApplicationWorkflowService{store: store, storage: files, activity: activity, emails: orNoDelivery(emails), now: time.Now,
+	emails *EmailBlockBuilder) *ApplicationWorkflowService {
+	return &ApplicationWorkflowService{store: store, storage: files, activity: activity, emails: emails, now: time.Now,
 		txTimeout: submitTxTimeout}
 }
 
@@ -89,17 +89,15 @@ func (s *ApplicationWorkflowService) precheck(ctx context.Context, staff *models
 
 // perform chạy một thao tác trong một transaction: khóa dòng hồ sơ FIRST, hỏi lại workflow trên dòng đã khóa (trượt =
 // có người vừa đổi hồ sơ → 409), phần riêng của thao tác (fn), một dòng history, thông báo, rồi đọc chi tiết mới ngay
-// trong transaction để sau COMMIT không còn bước nào có thể lỗi. Email và activity log chạy sau commit. Transaction
+// trong transaction để sau COMMIT không còn bước nào có thể lỗi. Activity log chạy sau commit; email đi theo event notification.created trong outbox. Transaction
 // không hủy theo client nhưng có hạn riêng (quá hạn → 503).
 func (s *ApplicationWorkflowService) perform(ctx context.Context, staff *models.StaffAccount, id uint,
 	action workflow.Action, fn step) (*dto.AdminApplicationDetailResponse, error) {
 	txCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), s.txTimeout)
 	defer cancel()
 	var (
-		res     *stepResult
-		detail  dto.AdminApplicationDetailResponse
-		notice  models.Notification
-		citizen *models.Citizen
+		res    *stepResult
+		detail dto.AdminApplicationDetailResponse
 	)
 	err := s.store.Transaction(txCtx, func(tx *repository.ApplicationStore) error {
 		app, err := tx.Applications.LockForUpdate(txCtx, id)
@@ -142,7 +140,8 @@ func (s *ApplicationWorkflowService) perform(ctx context.Context, staff *models.
 			res.markReachedCommit()
 			return nil
 		}
-		if citizen = res.citizen; citizen == nil {
+		citizen := res.citizen
+		if citizen == nil {
 			if citizen, err = tx.Citizens.FindByID(txCtx, app.CitizenID); err != nil {
 				return err
 			}
@@ -152,7 +151,7 @@ func (s *ApplicationWorkflowService) perform(ctx context.Context, staff *models.
 			note = *h.Note
 		}
 		title, body := res.notice.build(d.ServiceName, d.Code, note)
-		notice = models.Notification{CitizenID: app.CitizenID, ApplicationID: &id, Type: res.notice.typ, Title: title, Body: body}
+		notice := models.Notification{CitizenID: app.CitizenID, ApplicationID: &id, Type: res.notice.typ, Title: title, Body: body}
 		if err := tx.Submissions.CreateNotification(txCtx, &notice); err != nil {
 			return err
 		}
@@ -170,9 +169,6 @@ func (s *ApplicationWorkflowService) perform(ctx context.Context, staff *models.
 	}
 	if err != nil {
 		return nil, err
-	}
-	if res.notice != nil {
-		s.emails.SendDecisionAfterCommit(citizen, notice, staff, detail.Code)
 	}
 	s.activity.Log(ctx, res.log)
 	if res.autoLog != nil {

@@ -1,118 +1,138 @@
 # Kịch bản demo 15 phút
 
-Demo trên giao diện thật: site công dân (`http://localhost:3000`) và trang quản trị (`http://localhost:3000/admin/login`). Mỗi bước có tài khoản dùng, thao tác trên UI và endpoint Swagger dự phòng (`http://localhost:8080/docs`) để dùng khi UI trục trặc hoặc khi cần chứng minh API. Tài khoản demo: [README](../README.md#tài-khoản-demo-theo-role). Đối chiếu requirement: [requirement-traceability.md](requirement-traceability.md).
+Demo trên giao diện thật: site công dân (`http://localhost:3000`), trang quản trị (`http://localhost:3000/admin/login`) và các công cụ phía sau (Mailpit, RabbitMQ UI, `curl`, `psql`). Mỗi bước có tài khoản, thao tác, lệnh và kết quả mong đợi; endpoint Swagger (`http://localhost:8080/docs`) là đường dự phòng khi UI trục trặc. Tài khoản demo: [README](../README.md#tài-khoản-demo-theo-role). Đối chiếu requirement: [requirement-traceability.md](requirement-traceability.md).
 
-Mục lục: [Chuẩn bị](#chuẩn-bị-trước-demo) · [Dùng Swagger dự phòng](#dùng-swagger-dự-phòng) · [Kịch bản theo mốc thời gian](#kịch-bản-theo-mốc-thời-gian) · [Sau demo](#sau-demo)
+Mục lục: [Chuẩn bị](#chuẩn-bị-trước-demo) · [Dùng Swagger dự phòng](#dùng-swagger-dự-phòng) · [Kịch bản theo mốc thời gian](#kịch-bản-theo-mốc-thời-gian) · [Phụ lục quản trị](#phụ-lục-nếu-còn-thời-gian-quản-trị-import--export) · [Sau demo](#sau-demo)
 
 ## Chuẩn bị trước demo
 
-1. Chạy theo README: `make up`, `make run`, `pnpm dev` trong `frontend/`. Cần `SEED_DEMO=true` trong `backend/.env` để có cán bộ, công dân và hồ sơ mẫu (mật khẩu chung `password123`, chỉ dùng dev).
-2. Seed demo chỉ chạy khi DB chưa có phòng ban nào (kể cả đã xóa mềm). Muốn dữ liệu sạch cho buổi demo, **tạo một database mới** rồi chạy API trỏ vào đó; cách này không đụng dữ liệu đang dùng. Ví dụ: `docker compose exec postgres psql -U public_service -c 'CREATE DATABASE public_service_demo'`, sau đó `DATABASE_URL='postgres://public_service:public_service@localhost:5434/public_service_demo?sslmode=disable' make run` (biến môi trường được ưu tiên hơn `backend/.env`; đặt `SEED_DEMO=true` như trên). Chỉ khi chắc chắn bỏ được toàn bộ dữ liệu local mới dùng `docker compose down -v` (lệnh **xóa vĩnh viễn** dữ liệu postgres và redis của docker-compose); không chạy lệnh này trên DB đang dùng.
-3. Mở sẵn 4 cửa sổ trình duyệt ẩn danh (hoặc 4 profile) để giữ song song 4 phiên: công dân, staff, manager, super admin. Cookie đăng nhập của công dân và cán bộ là hai cookie khác nhau nhưng cùng origin, dùng chung một cửa sổ dễ nhầm.
-4. Chạy notification-service (`make run-notification`) trước khi demo: email thông báo do service này gửi (mặc định `EMAIL_TRANSPORT=queue`; không chạy thì email không tới Mailpit, hoặc đặt `EMAIL_TRANSPORT=memory` cho API). Service này cũng là WebSocket gateway nên `notification-service/.env` cần `JWT_PUBLIC_KEY`, `REDIS_URL` (Redis của API), `WS_ALLOWED_ORIGINS` (xem [README](../README.md#biến-môi-trường)); frontend dùng `NEXT_PUBLIC_WS_URL` (build lại nếu đổi). Mở sẵn Mailpit `http://localhost:8025` để xem email thông báo (HTML, có nút "Xem hồ sơ") và email thông tin đăng nhập khi super admin tạo tài khoản.
-5. Chuẩn bị một tệp PDF nhỏ (≤ 10 MB) để nộp, vd. `tests/hurl/fixtures/sample.pdf`.
-6. Demo đăng nhập nhiều lần mà bị 429 thì `make rl-reset` (xóa bộ đếm rate limit); `.env.example` đã đặt `RATE_LIMIT_PROFILE=relaxed` nên thường không gặp.
-7. Kiểm nhanh: `curl http://localhost:8080/api/health` trả OK; đăng nhập thử `manager.congan@dvc.local` / `password123`.
-8. Super admin: dùng `SUPER_ADMIN_EMAIL` và mật khẩu `SUPER_ADMIN_PASSWORD` bạn đã đặt trong `backend/.env`.
+Mọi lệnh `make` chạy từ thư mục gốc repo. Chạy theo [README](../README.md#chạy-local-dưới-10-phút):
+
+1. `cp backend/.env.example backend/.env` (đặt `SUPER_ADMIN_PASSWORD`, `DEFAULT_USER_PASSWORD`; giữ `SEED_DEMO=true`, `RATE_LIMIT_PROFILE=relaxed`), `make up`, `make db-create`, `make keygen`: dán dòng `JWT_PRIVATE_KEY=` vào `backend/.env`, dòng `JWT_PUBLIC_KEY=` vào `notification-service/.env` (copy từ `.env.example`). Bước keygen + cấu hình này được diễn lại ở phút 0:00 nên chụp sẵn màn hình hoặc chạy lại `make keygen` cho khóa mới khi trình bày (không dùng khóa vừa in nếu đã có khóa chạy).
+2. Seed demo chỉ chạy khi DB chưa có phòng ban nào (kể cả đã xóa mềm). Muốn dữ liệu sạch cho buổi demo, **tạo một database mới** rồi chạy API trỏ vào đó; cách này không đụng dữ liệu đang dùng: `docker compose exec postgres psql -U public_service -c 'CREATE DATABASE public_service_demo'`, rồi `DATABASE_URL='postgres://public_service:public_service@localhost:5434/public_service_demo?sslmode=disable' make run` (biến môi trường được ưu tiên hơn `backend/.env`). Các lệnh `psql` bên dưới đổi `-d public_service` thành `-d public_service_demo` nếu dùng DB này. Chỉ khi chắc chắn bỏ được toàn bộ dữ liệu local mới dùng `docker compose down -v` (lệnh **xóa vĩnh viễn** dữ liệu postgres, redis, rabbitmq của docker-compose).
+3. Ba terminal chạy sẵn: `make run` (API, cổng 8080), `make run-notification` (cổng 8081, cũng là WebSocket gateway), `cd frontend && pnpm dev` (cổng 3000). Kiểm: `curl localhost:8080/api/health` có `"outbox_lag_seconds":0`; `curl localhost:8081/health` có `"status":"ok"`.
+4. Mở sẵn 4 cửa sổ ẩn danh (hoặc 4 profile): công dân, staff `staff.congan1@dvc.local`, manager `manager.congan@dvc.local`, super admin; cùng các tab Mailpit `http://localhost:8025` và RabbitMQ UI `http://localhost:15673` (`psms` / `psms`). Staff và manager đăng nhập sẵn ở `/admin/login` và để tab đó mở suốt buổi (các bước chat, khóa tài khoản và digest dựa vào socket đang mở).
+5. Chuẩn bị tệp PDF nhỏ (≤ 10 MB), vd. `tests/hurl/fixtures/sample.pdf`.
+6. Nộp trước **hồ sơ B** để dùng ở phút 6:30: công dân demo (`001090012345` / `password123`) nộp một hồ sơ "Xác nhận thông tin về cư trú" (`CT-XACNHAN`), staff chuyển hồ sơ đó cho `manager.congan` nhưng **chưa duyệt**. Hồ sơ A (nộp trực tiếp ở phút 2:30) dùng cho phần chính.
+7. Dịch vụ xuyên suốt là `CT-XACNHAN` (Công an phường). Cán bộ phụ trách duy nhất là `staff.congan1` nên hồ sơ luôn tự giao cho người này; **không đổi cán bộ phụ trách của dịch vụ này** (`make e2e` và kịch bản dựa vào đó).
 
 ## Dùng Swagger dự phòng
 
-- Đăng nhập bằng endpoint tương ứng ở Swagger, copy trường `access_token` trong kết quả, bấm **Authorize** và nhập `Bearer <access_token>` (access token chỉ sống 15 phút: hết hạn thì đăng nhập lại). Token công dân và token cán bộ khác nhau: đổi token khi đổi vai.
+- Đăng nhập bằng endpoint tương ứng ở Swagger, copy trường `access_token`, bấm **Authorize** và nhập `Bearer <access_token>` (access token sống 15 phút: hết hạn thì đăng nhập lại). Token công dân và cán bộ khác nhau; dùng một tab Swagger cho mỗi vai.
 - Công dân: `POST /api/auth/login` (CCCD + mật khẩu). Cán bộ: `POST /api/admin/auth/login` (email + mật khẩu).
-- Khuyên dùng một tab Swagger cho mỗi vai, hoặc Authorize lại khi đổi vai.
 
 ## Kịch bản theo mốc thời gian
 
-Dịch vụ dùng xuyên suốt: **Xác nhận thông tin về cư trú** (`CT-XACNHAN`, cơ quan Công an phường). Cán bộ phụ trách duy nhất là `staff.congan1` nên hồ sơ luôn tự giao cho người này; trưởng phòng là `manager.congan`. **Không đổi cán bộ phụ trách của dịch vụ này** (E2E `make e2e` và kịch bản demo đều dựa vào việc chỉ `staff.congan1` phụ trách `CT-XACNHAN`): nếu gán thêm người, hồ sơ có thể tự giao cho người khác và các bước staff / manager sau đó sẽ khác.
+### 0:00 - 1:00 Mở đầu, khóa ký và cấu hình
 
-### 0:00 - 0:45 Mở đầu
+- Nói ngắn: Go API + Next.js + notification-service (email, WebSocket) nối với nhau qua outbox / RabbitMQ; sơ đồ ở [README](../README.md#kiến-trúc).
+- **Lệnh:** `make keygen`. **Kết quả:** in hai dòng `JWT_PRIVATE_KEY=…` và `JWT_PUBLIC_KEY=…`. Chỉ API giữ khóa riêng (ký access token EdDSA); notification-service chỉ có khóa công khai nên kiểm được token nhưng không ký được.
+- Mở `backend/.env` và `notification-service/.env` cho thấy hai khóa cùng cặp; `frontend/.env.local` có `API_ORIGIN` và `NEXT_PUBLIC_WS_URL`. Mở Swagger `/docs` một lần.
 
-- Nói ngắn: kiến trúc backend Go + Next.js, luồng hồ sơ received → processing → approved / rejected → trả kết quả ([README](../README.md#kiến-trúc), [luồng xử lý](database-erd.md#4-dữ-liệu-cấu-hình)).
-- Mở Swagger `/docs` một lần để cho thấy API có tài liệu.
+### 1:00 - 2:30 Đăng nhập hai tab: refresh token
 
-### 0:45 - 2:15 Công dân: đăng ký, xem dịch vụ
+- **Tài khoản:** công dân `001090012345` / `password123` ở `/login`.
+- **UI:** đăng nhập ở tab 1, mở tab 2 cùng cửa sổ. Mở DevTools > Network ở cả hai tab, tải lại tab 2.
+- **Kết quả mong đợi:** mỗi lần mở / tải lại tab có một `POST /api/auth/refresh` trả 200 (bootstrap bằng cookie), không bị đăng xuất; tab 1 vẫn hoạt động (hai tab dùng `navigator.locks` nên không tranh nhau xoay token). DevTools > Application: cookie `citizen_refresh` là HttpOnly, `localStorage` / `sessionStorage` không có token. Muốn thấy refresh tự động giữa chừng thì chạy API với `ACCESS_TOKEN_TTL=1m` từ đầu và chờ một phút.
+- **Swagger dự phòng:** `POST /api/auth/login`, `POST /api/auth/refresh` (cần header `X-Requested-With: psms`, thiếu thì 403).
 
-- **Tài khoản:** công dân mới đăng ký (giữ nguyên cho các bước sau). Dự phòng: `001090012345` / `password123`.
-- **UI:**
-  1. `/register`: nhập CCCD 12 số chưa dùng, mật khẩu, họ tên, ngày sinh, giới tính, địa chỉ, SĐT (`09xxxxxxxx`), email; đăng ký xong tự đăng nhập.
-  2. `/`: xem danh mục, gõ tìm "xac nhan" (không cần dấu), lọc theo nhóm.
-  3. Mở dịch vụ "Xác nhận thông tin về cư trú" (`/services/:id`): mô tả, giấy tờ cần nộp, thời hạn, lệ phí, cơ quan tiếp nhận.
-- **Swagger dự phòng:** `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/service-categories`, `GET /api/services?q=CT-XACNHAN`, `GET /api/services/{id}`.
+### 2:30 - 4:00 Công dân nộp hồ sơ A
 
-### 2:15 - 4:00 Công dân: nộp hồ sơ có tệp
+- **UI:** `/` gõ tìm "xac nhan" (không cần dấu), mở "Xác nhận thông tin về cư trú" > "Nộp hồ sơ trực tuyến" (`/services/:id/apply`): nhập "Mục đích xác nhận", chọn tệp PDF cho "Tờ khai thay đổi thông tin cư trú (CT01)", bấm "Nộp hồ sơ". Ghi lại mã `HS-YYYYMMDD-NNNNNN`.
+- **Kết quả:** chuông ở header tăng ngay (thông báo "đã được tiếp nhận"); Mailpit có email xác nhận.
+- **Swagger dự phòng:** `GET /api/services?q=CT-XACNHAN`, `POST /api/applications` (multipart: `service_type_id`, `form_data` = `{"purpose":"...","ct01_form":"file_1"}`, `file_1`; header `Idempotency-Key` là UUID).
 
-- **Tài khoản:** công dân ở bước trên.
-- **UI:** bấm "Nộp hồ sơ trực tuyến" → `/services/:id/apply`: nhập "Mục đích xác nhận", chọn tệp PDF cho "Tờ khai thay đổi thông tin cư trú (CT01)", bấm "Nộp hồ sơ". Ghi lại mã hồ sơ `HS-YYYYMMDD-NNNNNN` ở màn hình thành công. Mở Mailpit xem email xác nhận; mở `/notifications` thấy thông báo "đã được tiếp nhận".
-- **Swagger dự phòng:** `GET /api/upload-limits`, `POST /api/applications` (multipart: `service_type_id`, `form_data` = `{"purpose":"...","ct01_form":"file_1"}`, `file_1`; header `Idempotency-Key` là UUID; gửi lại cùng key trả 201 kèm `Idempotent-Replayed: true`).
-
-### 4:00 - 5:15 Staff: nhận hồ sơ, yêu cầu bổ sung
-
-- **Tài khoản:** `staff.congan1@dvc.local` / `password123`, đăng nhập ở `/admin/login`.
-- **UI:**
-  1. Sidebar mục "Hồ sơ" có badge số hồ sơ mới; `/admin/applications` tab "Đang xử lý": hồ sơ vừa nộp in đậm kèm nhãn "Mới".
-  2. Mở hồ sơ (`/admin/applications/:id`): người nộp, dữ liệu đã khai, tài liệu (tải xuống được), dòng thời gian. Badge trừ đi một vì đã mở xem.
-  3. Bấm "Yêu cầu bổ sung", nhập ghi chú (vd. "Bổ sung bản sao CCCD"), bấm "Gửi yêu cầu": trạng thái thành "Yêu cầu bổ sung".
-- **Swagger dự phòng (Bearer token cán bộ):** `GET /api/admin/applications/unseen-count`, `GET /api/admin/applications`, `GET /api/admin/applications/{id}`, `POST /api/admin/applications/{id}/request-supplement` (`{"note":"..."}`).
-
-### 5:15 - 6:15 Công dân: theo dõi và nộp bổ sung
-
-- **Tài khoản:** công dân ở bước 0:45.
-- **UI:**
-  1. Chuông ở header có số chưa đọc (khi gateway chạy, số này tăng ngay khi cán bộ xử lý hồ sơ mà không cần tải lại; tắt gateway thì chuông cập nhật bằng polling 60 giây); `/notifications` hiện thông báo "Hồ sơ HS-… cần bổ sung" (tiêu đề dạng `Hồ sơ <mã> cần bổ sung`) kèm ghi chú; bấm để đánh dấu đã đọc; Mailpit có email tương ứng. Công tắc "nhận email" bật tắt được tại đây.
-  2. Bấm mã hồ sơ → `/applications/:code`: trạng thái "Yêu cầu bổ sung", dòng thời gian (không lộ tên cán bộ).
-  3. Ở form bổ sung, chọn tệp, nhập ghi chú, bấm "Gửi bổ sung": hồ sơ về "Đang xử lý".
-- **Swagger dự phòng (token công dân):** `GET /api/me/notifications`, `PATCH /api/me/notifications/{id}/read`, `GET /api/me/applications`, `GET /api/me/applications/{code}`, `POST /api/me/applications/{code}/supplements` (multipart: `note`, `file_1`).
-
-### 6:15 - 7:00 Staff: chuyển hồ sơ cho trưởng phòng
+### 4:00 - 5:00 Staff chuyển hồ sơ cho trưởng phòng
 
 - **Tài khoản:** `staff.congan1@dvc.local`.
-- **UI:** mở lại hồ sơ, bấm "Chuyển hồ sơ", chọn người nhận "Phạm Quốc Huy (Trưởng phòng)", nhập tin nhắn nội bộ (công dân không thấy), xác nhận. Hồ sơ rời tab "Đang xử lý", sang tab "Đã xử lý" của staff (chỉ xem).
+- **UI:** `/admin/applications` tab "Đang xử lý": hồ sơ A in đậm kèm nhãn "Mới"; mở hồ sơ, bấm "Chuyển hồ sơ", chọn trưởng phòng, nhập tin nhắn nội bộ, xác nhận.
 - **Swagger dự phòng:** `GET /api/admin/applications/forward-recipients`, `POST /api/admin/applications/{id}/forward` (`{"to_staff_account_id":<id>,"message":"..."}`).
 
-### (tùy chọn, thêm 45 giây ngoài khung 15 phút) Chat nội bộ
+### 5:00 - 6:30 Manager duyệt: chuông tức thì và email HTML
 
-- **Tài khoản:** `staff.congan1@dvc.local` và `manager.congan@dvc.local` (hai cửa sổ), thêm `staff.tuphap1@dvc.local` (phòng khác). Cần notification-service đang chạy để thấy realtime.
-- **UI:**
-  1. Staff mở hồ sơ vừa xử lý, ở panel "Trao đổi nội bộ" gõ một tin rồi Enter. Manager (đang ở trang bất kỳ) thấy badge "Tin nhắn" ở sidebar tăng trong < 1 giây; vào `/admin/messages` thấy tin, mở thread thì badge về 0.
-  2. Staff Tư pháp mở trực tiếp `/admin/applications/:id` của hồ sơ đó: không có quyền xem hồ sơ nên không thấy panel chat (mở `/admin/messages?thread=<id>` của thread hồ sơ cũng chỉ ra "Bạn không còn quyền xem cuộc trò chuyện này.").
-- **Swagger dự phòng:** `GET /api/admin/applications/{id}/chat-thread`, `POST /api/admin/chat/threads/{id}/messages` (`{"body":"..."}`), `GET /api/admin/chat/unread-count` (cán bộ phòng khác nhận 404).
+- **Tài khoản:** `manager.congan@dvc.local`; để cửa sổ công dân hiện cạnh bên, đang mở trang bất kỳ.
+- **UI:** mở hồ sơ A, bấm "Duyệt", nhập ghi chú kết quả, bấm "Duyệt hồ sơ".
+- **Kết quả mong đợi:** chuông của công dân tăng gần như ngay (< 1 giây, không tải lại trang, qua WebSocket); Mailpit có email HTML kết quả với nút "Xem hồ sơ"; vài giây sau hồ sơ tự "đã trả kết quả" (nút "Trả kết quả" ẩn, dòng thời gian có "Tự động trả kết quả sau khi gửi email cho công dân"). Giải thích: duyệt ghi thông báo + event vào outbox trong cùng transaction; relay > RabbitMQ > notification-service gửi email > publish `notification.emailed` > API ghi `emailed_at` và tự trả kết quả.
+- **Swagger dự phòng:** `POST /api/admin/applications/{id}/approve` (`{"note":"..."}`), `GET /api/admin/applications/{id}`, `GET /api/me/applications/{code}`.
 
-### 7:00 - 8:30 Manager: duyệt, export hồ sơ
+### 6:30 - 8:00 Tắt rồi bật notification-service: email bù
 
-- **Tài khoản:** `manager.congan@dvc.local` / `password123`.
-- **UI:**
-  1. Sidebar có badge hồ sơ mới; mở hồ sơ. Nếu có tài liệu kết quả: bấm "Tải tài liệu phản hồi" TRƯỚC (sau khi duyệt nút này biến mất). Bấm "Duyệt", nhập ghi chú kết quả rồi bấm "Duyệt hồ sơ" trong hộp thoại: trạng thái "Đã duyệt"; công dân nhận thông báo và email.
-  2. `/admin/applications` tab "Tất cả": bấm "Export CSV" để tải tệp CSV hồ sơ; mở bằng Excel (tiếng Việt hiển thị đúng).
-- **Swagger dự phòng:** `POST /api/admin/applications/{id}/approve` (`{"note":"..."}`), `POST /api/admin/applications/{id}/forward`, `GET /api/admin/export/applications.csv?tab=all`.
-- **Lưu ý:** staff không có quyền duyệt (nút "Duyệt" không hiện cho staff; gọi API trả 403). Có thể nhắc để minh họa phân quyền.
+- **Lệnh:** Ctrl+C ở terminal `make run-notification` (dừng êm, dưới 15 giây). Manager duyệt hồ sơ B (đã chuẩn bị).
+- **Kết quả khi tắt:** duyệt vẫn 200; Mailpit chưa có email mới; chuông công dân không tức thì (socket đã rớt, chỉ còn polling 60 giây). RabbitMQ UI > Queues: `psms.email` có 1 message "Ready", API vẫn chạy (`curl localhost:8080/api/health` giữ `outbox_lag_seconds` thấp vì relay đã publish xong).
+- **Lệnh:** `make run-notification`. **Kết quả khi bật lại:** vài giây sau Mailpit nhận email của hồ sơ B, `psms.email` về 0, hồ sơ B tự "đã trả kết quả", chuông công dân cập nhật khi socket nối lại. Không mất, không gửi trùng (consumer chống trùng theo `processed_events`).
 
-### 8:30 - 9:30 Hồ sơ tự trả kết quả, công dân thấy kết quả
+### 8:00 - 9:00 Chat nội bộ realtime
 
-- **Tài khoản:** `manager.congan@dvc.local` (người duyệt, vẫn đang mở hồ sơ), sau đó công dân.
-- **UI:**
-  1. Mở Mailpit `http://localhost:8025`: email kết quả đã tới. Trong vài giây hồ sơ tự "đã trả kết quả": nút "Trả kết quả" tự ẩn, dòng thời gian có "Tự động trả kết quả sau khi gửi email cho công dân" (không cần tải lại trang). Nút "Trả kết quả" chỉ là dự phòng khi email lỗi. Tab "Đã xử lý" của người duyệt hiển thị "Đã trả kết quả".
-  2. Công dân vào `/applications/:code`: trạng thái "Đã duyệt", ghi chú kết quả, tài liệu phản hồi tải được, dòng thời gian đủ các bước.
-- **Swagger dự phòng:** `POST /api/admin/applications/{id}/documents` (multipart, trước khi duyệt), `POST /api/admin/applications/{id}/approve`, `GET /api/admin/applications/{id}`, `POST /api/admin/applications/{id}/return-result` (dự phòng, 409 nếu đã tự trả), `GET /api/me/applications/{code}`, `GET /api/me/applications/{code}/documents/{docId}`.
+- **Tài khoản:** staff và manager ở hai cửa sổ cạnh nhau.
+- **UI:** staff mở hồ sơ A > panel "Trao đổi nội bộ", gõ một tin rồi Enter. Manager (đang ở trang bất kỳ) thấy badge "Tin nhắn" ở sidebar nhảy lên 1 trong < 1 giây; vào `/admin/messages` thấy tin, mở thread thì badge về 0. Staff Tư pháp (`staff.tuphap1@dvc.local`) không thấy hồ sơ nên không thấy panel chat.
+- **Swagger dự phòng:** `POST /api/admin/applications/{id}/chat-thread`, `POST /api/admin/chat/threads/{id}/messages` (`{"body":"..."}`), `GET /api/admin/chat/unread-count` (`{"total":1}`), `PUT /api/admin/chat/threads/{id}/read` (`{"last_read_message_id":<id>}`, 204).
 
-### 9:30 - 13:30 Super admin: quản trị, nhật ký, import / export
+### 9:00 - 10:00 Khóa tài khoản cán bộ đang mở trang quản trị
 
-- **Tài khoản:** super admin (`SUPER_ADMIN_EMAIL`).
-- **UI:**
-  1. **Người dùng** (`/admin/users/citizens`, `/admin/users/staff`): tìm công dân vừa đăng ký, mở chi tiết, khóa rồi mở khóa (phiên đang đăng nhập bị đăng xuất, mở khóa buộc đăng nhập lại); tab Cán bộ lọc theo vai trò / phòng ban.
-  2. (Bỏ qua nếu thiếu giờ) **Phòng ban** (`/admin/departments`, `/admin/departments/:id`): xem Công an phường, trưởng phòng, danh sách cán bộ; mở hộp "Thêm cán bộ".
-  3. (Bỏ qua nếu thiếu giờ) **Dịch vụ** (`/admin/service-types` → nhóm → dịch vụ): xem trình chỉnh trường thu thập của "Xác nhận thông tin về cư trú" và mục cán bộ phụ trách.
-  4. **Nhật ký hoạt động** (`/admin/activity-logs`): lọc theo hành động `application.approve`, `application.forward`, `application.submit`, `auth.login`; thấy toàn bộ thao tác ở các bước trên (người thực hiện, mô tả, IP). Nút "Xóa log cũ" chỉ cho chọn ngày cách hôm nay từ 30 ngày trở lên và xóa vĩnh viễn log trước ngày đó: chỉ bấm trên DB demo, không bấm trên dữ liệu thật.
-  5. **Import / Export** (`/admin/import-export`): tab Export bấm "Export công dân" (cột `submitted_count`); tab Import chọn "Phòng ban", "Tải file mẫu", thêm một dòng mã phòng mới rồi Import (200, đã nhập 1 dòng); import lại đúng file đó để thấy báo trùng. Import tài khoản (công dân / cán bộ) cần `DEFAULT_USER_PASSWORD` mạnh trong `backend/.env`, nếu không API trả 503.
-- **Swagger dự phòng (token super admin):** `GET /api/admin/citizens`, `PATCH /api/admin/citizens/{id}/lock`, `PATCH /api/admin/citizens/{id}/unlock`, `GET /api/admin/staff-accounts`, `GET /api/admin/departments/{id}/staff`, `GET /api/admin/service-types/{id}`, `GET /api/admin/service-types/{id}/assignees`, `GET /api/admin/activity-logs`, `GET /api/admin/activity-logs/actions`, `DELETE /api/admin/activity-logs?before=YYYY-MM-DD`, `GET /api/admin/export/citizens.csv`, `GET /api/admin/import/{entity}/template`, `POST /api/admin/import/{entity}` (entity: `citizens`, `staff`, `departments`, `service-types`).
+- **Tài khoản:** super admin ở `/admin/users/staff`; staff `staff.congan1` giữ tab `/admin` đang mở, DevTools > Network > WS mở sẵn.
+- **UI:** mở `staff.congan1`, bấm "Khóa" > "Khóa tài khoản".
+- **Kết quả mong đợi:** tab staff bị đưa ra `/admin/login` trong vài giây không cần thao tác; socket đóng với mã 4003 (API ghi event `account.sessions_revoked`, gateway đóng mọi socket cũ hơn mốc thu hồi). Đăng nhập lại `staff.congan1` bị từ chối (khóa). Mở khóa lại ngay bằng nút "Mở khóa" để các bước sau còn dùng được (đăng nhập lại ở cửa sổ staff).
 
-### 13:30 - 15:00 Chốt: chạy E2E
+### 10:00 - 11:15 Rate limit đăng nhập (profile `standard`)
 
-- **Lệnh:** `make e2e` (cần `hurl`; biến `E2E_BASE` mặc định `http://localhost:8080`, `E2E_PASSWORD` mặc định `password123`; API phải chạy với `SEED_DEMO=true`).
-- **Nội dung:** `tests/hurl/demo_flow.hurl` chạy lại toàn bộ luồng bằng API qua 13 request: (1) đăng ký công dân mới, (2) đăng nhập, (3) tìm dịch vụ `CT-XACNHAN`, (4) nộp hồ sơ có tệp PDF và `Idempotency-Key` (tự giao cho `staff.congan1`), (5-6) đăng nhập `manager.congan` và `staff.congan1`, (7) staff mở hồ sơ, (8) staff chuyển cho trưởng phòng, (9) trưởng phòng duyệt, (10) chờ hồ sơ tự trả kết quả sau email (thử lại tối đa 10 giây, cần mailpit), (11) bấm trả kết quả tay bị 409, (12) công dân thấy hồ sơ đã duyệt, đã trả và có dòng tự động, (13) công dân có thông báo hồ sơ vừa duyệt. CCCD, email, SĐT sinh ngẫu nhiên nên chạy lại nhiều lần được.
-- **Lưu ý khi giải thích:** thông báo cho công dân sinh ở bước duyệt (9), không phải khi trả kết quả; trả kết quả (tự động hay tay) và tải tài liệu phản hồi không tạo thông báo (D54 ở [database-erd.md](database-erd.md)).
-- Kết luận ngắn: đối chiếu từng mục requirement ở [requirement-traceability.md](requirement-traceability.md), kèm các điểm ngoài phạm vi (eID; realtime có ở chuông thông báo và chat nội bộ, phần còn lại polling).
+- **Lệnh:** Ctrl+C API rồi `RATE_LIMIT_PROFILE=standard make run`. Rồi ở terminal khác:
+
+```bash
+for i in $(seq 1 15); do
+  curl -s -o /dev/null -w "%{http_code} " -X POST localhost:8080/api/auth/login \
+    -H 'Content-Type: application/json' \
+    -d "{\"citizen_id_number\":\"$(printf '%012d' "$i")\",\"password\":\"sai\"}"
+done; echo
+```
+
+- **Kết quả mong đợi:** khoảng 10 mã `401` đầu rồi `429` (bucket `login_ip_citizen`: 20 / phút, dồn tối đa 10). Dùng CCCD khác nhau mỗi lần để không dính giới hạn theo tài khoản. Đăng nhập đúng ngay sau đó (`001090012345`) cũng bị 429 kèm `Retry-After` vì IP đang bị chặn (GCRA hồi mỗi 3 giây một lượt).
+- **Lệnh:** `make rl-reset`. **Kết quả:** đăng nhập đúng lại thành công (200). Header `X-RateLimit-*` có ở mọi response của route này.
+
+### 11:15 - 12:00 Cache danh mục: header X-Cache
+
+- **Lệnh** (API vừa khởi động lại nên version cache đã tăng; một tab trình duyệt đang mở có thể đã nạp danh mục nên `/api/service-categories` có khi đã là HIT ngay lần đầu, vì vậy dùng trang dịch vụ với size chưa ai gọi để thấy MISS rồi HIT):
+
+```bash
+curl -si 'localhost:8080/api/services?page=1&size=20' | grep -i '^x-cache'    # lần 1: X-Cache: MISS
+curl -si 'localhost:8080/api/services?page=1&size=20' | grep -i '^x-cache'    # lần 2: X-Cache: HIT
+curl -si 'localhost:8080/api/services?page=1&size=100' | grep -i '^x-cache'   # key khác: MISS rồi HIT
+curl -si 'localhost:8080/api/services?page=1&size=7' | grep -i '^x-cache'     # size khác: luôn MISS
+docker compose exec -T redis redis-cli --scan --pattern 'cache:catalog:*'
+```
+
+- **Kết quả mong đợi:** mỗi key mới MISS rồi HIT; Redis có các key `cache:catalog:v<n>:…`. Danh sách dịch vụ chỉ cache khi `size` là mặc định hoặc tối đa (20 / 100) và `page` ≤ 10; size khác, trang sau và `q=...` luôn đọc DB. Super admin sửa một dịch vụ ở `/admin/service-types` thì lần đọc kế tiếp lại là MISS (version tăng).
+
+### 12:00 - 13:30 Digest hồ sơ tồn đọng
+
+- **Lệnh:** Ctrl+C API rồi `DIGEST_CRON="* * * * *" make run` (chạy mỗi phút). Nếu hôm nay đã có dòng `digest_runs` thì xóa để được chạy lại:
+
+```bash
+docker compose exec -T postgres psql -U public_service -d public_service \
+  -c "DELETE FROM digest_runs WHERE run_date = (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date;"
+```
+
+- **Kết quả mong đợi:** trong tối đa một phút, tab manager hiện toast "Có N hồ sơ tồn đọng quá 3 ngày" kèm nút "Xem hồ sơ", Mailpit có email digest gửi `manager.congan@dvc.local`; `SELECT * FROM digest_runs;` có đúng một dòng của hôm nay (chỉ một lượt mỗi ngày dù chạy nhiều instance). Hồ sơ mẫu của seed được tạo từ 2026-10-20 nên đã quá hạn; nếu manager không có hồ sơ `received` / `processing` nào quá hạn thì không có digest (đổi `DIGEST_STALE_DAYS=1` hoặc lùi `submitted_at` và ngày của dòng `application_histories` của một hồ sơ bằng `UPDATE`, rồi xóa dòng `digest_runs` lại).
+- Nhắc: mặc định `*/5 7-9 * * *`, cảnh báo log ERROR lúc 10:00 nếu chưa chạy ([README](../README.md#digest-hồ-sơ-tồn-đọng)). Sau demo khởi động lại API không đặt `DIGEST_CRON`.
+
+### 13:30 - 14:30 RabbitMQ: DLQ và redrive
+
+- **UI:** RabbitMQ UI > Queues > `psms.email` > "Publish message": payload `{"not":"an event"}` > Publish (message hỏng giả lập một email không gửi được).
+- **Kết quả mong đợi:** consumer đưa message vào `psms.email.dlq` ngay; `curl localhost:8081/health` có `"email_dlq_depth":1`; mở `psms.email.dlq` > "Get messages" thấy header `x-park-reason` ("message không hợp lệ: type lạ …"). Lỗi SMTP thật mới đi thang retry 1 phút / 5 phút / 30 phút (`psms.email.retry.*`) trước khi vào DLQ.
+- **Lệnh:** `make dlq-redrive`. **Kết quả:** in `đã chuyển 1 message từ DLQ về psms.email`; message hỏng bị park lại ngay vì lỗi nằm ở chính nó (với email lỗi vì SMTP đã hồi phục thì sẽ được gửi). Dọn: UI > `psms.email.dlq` > Purge Messages.
+
+### 14:30 - 15:00 Chốt: E2E và đối chiếu requirement
+
+- **Lệnh:** `make e2e` (cần `hurl`; API phải `SEED_DEMO=true` và `RATE_LIMIT_PROFILE=relaxed`, notification-service đang chạy; nên trỏ `E2E_BASE` vào API cách ly). Chạy `tests/hurl/demo_flow.hurl`: đăng ký, nộp hồ sơ, chuyển, duyệt, tự trả kết quả, refresh / logout, chat staff - manager; CCCD, email, SĐT sinh ngẫu nhiên nên chạy lại nhiều lần được.
+- Kết luận: đối chiếu từng mục requirement ở [requirement-traceability.md](requirement-traceability.md), kèm các điểm ngoài phạm vi (eID; realtime chỉ ở chuông thông báo, chat và digest, phần còn lại polling).
+
+## Phụ lục (nếu còn thời gian): quản trị, import / export
+
+- **Super admin:** `/admin/users/citizens`, `/admin/users/staff` (tìm, khóa / mở khóa), `/admin/departments`, `/admin/service-types`, `/admin/activity-logs` (lọc theo `application.approve`, `auth.login`; nút "Xóa log cũ" chỉ cho ngày cách hôm nay từ 30 ngày và xóa vĩnh viễn: chỉ bấm trên DB demo), `/admin/import-export` (Export CSV mở bằng Excel hiển thị đúng tiếng Việt; Import: "Tải file mẫu", thêm một dòng rồi Import; import tài khoản cần `DEFAULT_USER_PASSWORD` mạnh, nếu không API trả 503).
+- **Manager:** tab "Tất cả" ở `/admin/applications` > "Export CSV". Staff không có quyền duyệt (nút "Duyệt" không hiện; gọi API trả 403).
+- **Yêu cầu bổ sung:** staff bấm "Yêu cầu bổ sung" ở hồ sơ mới, công dân nộp bổ sung ở `/applications/:code`: `POST /api/admin/applications/{id}/request-supplement`, `POST /api/me/applications/{code}/supplements`.
 
 ## Sau demo
 
-- Hồ sơ, công dân và log tạo ra trong buổi demo nằm lại trong DB. Muốn lặp lại demo với dữ liệu sạch, dùng một database mới như mục [Chuẩn bị](#chuẩn-bị-trước-demo) (không xóa DB đang dùng).
+- Hồ sơ, công dân và log tạo ra trong buổi demo nằm lại trong DB. Muốn lặp lại với dữ liệu sạch, dùng một database mới như mục [Chuẩn bị](#chuẩn-bị-trước-demo) (không xóa DB đang dùng).
+- Khởi động lại API không đặt `RATE_LIMIT_PROFILE` / `DIGEST_CRON` để về cấu hình trong `backend/.env`.
 - Mật khẩu `password123` của tài khoản demo chỉ dành cho dev; không bật `SEED_DEMO` ở môi trường thật.

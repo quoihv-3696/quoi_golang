@@ -1,0 +1,23 @@
+{{define "content"}}<p style="margin:0 0 16px 0;">Có <strong>{{.Total}}</strong> hồ sơ tồn đọng quá <strong>{{.StaleDays}}</strong> ngày tại {{.DepartmentName}} tính đến ngày {{.RunDate}}.</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font-size:13px;line-height:20px;margin:0 0 16px 0;">
+<tr style="background-color:#F4F1EE;color:#7A6F6A;text-align:left;">
+<th style="padding:8px;font-weight:600;">Mã hồ sơ</th>
+<th style="padding:8px;font-weight:600;">Dịch vụ</th>
+<th style="padding:8px;font-weight:600;">Trạng thái</th>
+<th style="padding:8px;font-weight:600;">Người xử lý</th>
+<th style="padding:8px;font-weight:600;">Thao tác cuối</th>
+<th style="padding:8px;font-weight:600;text-align:right;">Tồn</th>
+</tr>
+{{range .Items}}<tr style="border-top:1px solid #E7E1DC;">
+<td style="padding:8px;"><a href="{{.URL}}" style="color:#B3262E;font-weight:600;text-decoration:none;">{{.Code}}</a></td>
+<td style="padding:8px;">{{.ServiceName}}</td>
+<td style="padding:8px;">{{.StatusName}}</td>
+<td style="padding:8px;">{{.Assignee}}</td>
+<td style="padding:8px;">{{.LastActivity}}</td>
+<td style="padding:8px;text-align:right;">{{.DaysStale}} ngày</td>
+</tr>
+{{end}}</table>
+{{if gt .More 0}}<p style="margin:0 0 16px 0;color:#7A6F6A;">và {{.More}} hồ sơ khác</p>
+{{end}}<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+<td style="background-color:#B3262E;border-radius:6px;"><a href="{{.ListURL}}" style="display:inline-block;padding:12px 24px;color:#FFFFFF;font-size:15px;font-weight:600;text-decoration:none;">Xem danh sách hồ sơ</a></td>
+</tr></table>{{end}}

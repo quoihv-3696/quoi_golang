@@ -11,35 +11,29 @@ import (
 	"github.com/awesome-academy/quoi_golang/backend/internal/dto"
 	"github.com/awesome-academy/quoi_golang/backend/internal/formschema"
 	"github.com/awesome-academy/quoi_golang/backend/internal/models"
-	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
 	"github.com/awesome-academy/quoi_golang/backend/internal/server"
 	"github.com/awesome-academy/quoi_golang/backend/internal/services"
 	"github.com/awesome-academy/quoi_golang/backend/internal/storage"
 	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
-	"github.com/awesome-academy/quoi_golang/events/mailer"
 )
 
 const submitPath = "/api/applications"
 
-// submitAPI: server có storage trên thư mục tạm, FakeMailer, công dân đã đăng nhập và dịch vụ có form "họ tên + 2 trường file".
+// submitAPI: server có storage trên thư mục tạm, công dân đã đăng nhập và dịch vụ có form "họ tên + 2 trường file".
 type submitAPI struct {
 	authServer
 	token   string
 	citizen uint
 	service *models.ServiceType
 	dir     string
-	mail    *mailer.FakeMailer
-	emails  *services.NotificationEmailer
 }
 
-// testAppBaseURL là APP_BASE_URL giả định của emailer trong test API.
+// testAppBaseURL là APP_BASE_URL giả định của bộ dựng khối email trong test API.
 const testAppBaseURL = "http://app.test:3000"
 
 func newSubmitAPI(t *testing.T, maxFileBytes int64, opts ...func(*server.Deps)) submitAPI {
 	t.Helper()
 	dir := t.TempDir()
-	fake := &mailer.FakeMailer{}
-	var emails *services.NotificationEmailer
 	s := newAuthServer(t, nil, func(d *server.Deps) {
 		files, err := storage.NewLocal(dir, maxFileBytes)
 		if err != nil {
@@ -47,14 +41,11 @@ func newSubmitAPI(t *testing.T, maxFileBytes int64, opts ...func(*server.Deps)) 
 		}
 		d.MaxUploadBytes = maxFileBytes
 		d.Storage = files
-		emails = services.NewNotificationEmailer(services.NewEmailOutbox(fake), testAppBaseURL, repository.NewApplicationStore(d.DB),
-			services.NewActivityLogService(repository.NewActivityLogRepository(d.DB)))
-		d.Emails = emails
+		d.Emails = services.NewEmailBlockBuilder(testAppBaseURL)
 		for _, opt := range opts {
 			opt(d)
 		}
 	})
-	t.Cleanup(emails.Wait) // worker email có thể ghi DB (tự trả kết quả): chờ xong trước khi đóng DB
 	token, id := s.registerAndLogin(t)
 	service := testutil.ServiceType(t, s.db, "KS", testutil.Department(t, s.db, "TP").ID)
 	fields := formschema.Normalize([]formschema.Field{
@@ -65,7 +56,7 @@ func newSubmitAPI(t *testing.T, maxFileBytes int64, opts ...func(*server.Deps)) 
 	if err := s.db.Model(service).Update("form_fields", models.MustJSON(fields)).Error; err != nil {
 		t.Fatal(err)
 	}
-	return submitAPI{authServer: s, token: token, citizen: id, service: service, dir: dir, mail: fake, emails: emails}
+	return submitAPI{authServer: s, token: token, citizen: id, service: service, dir: dir}
 }
 
 func (a submitAPI) values(formData string) map[string]string {
@@ -127,10 +118,10 @@ func TestApplicationSubmitAPI_SubmitsWithTwoFiles(t *testing.T) {
 	if n := a.storedFiles(t); n != 2 {
 		t.Errorf("có %d tệp trên đĩa, muốn 2", n)
 	}
-	a.emails.Wait()
-	sent := a.mail.Sent()
-	if len(sent) != 1 || sent[0].To[0] != "an@example.com" || !strings.Contains(sent[0].Subject, app.Code) {
-		t.Errorf("email = %+v", sent)
+	blocks := a.emailEvents(t)
+	if len(blocks) != 1 || blocks[0].Email == nil || !blocks[0].Email.Deliver || blocks[0].Email.To != "an@example.com" ||
+		!strings.Contains(blocks[0].Title, app.Code) {
+		t.Errorf("event notification.created = %+v", blocks)
 	}
 }
 

@@ -68,7 +68,7 @@ func TestNotificationCreated_EmailBlockWireFormat(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, ok := m["email"]; ok {
-		t.Fatalf("thiếu khối email phải bị bỏ (event cũ / chế độ memory): %s", raw)
+		t.Fatalf("thiếu khối email phải bị bỏ (event cũ / công dân không nhận email): %s", raw)
 	}
 }
 
@@ -99,7 +99,7 @@ func TestNotificationEmailed_WireFormat(t *testing.T) {
 // Mọi type có queue bền là bền; type chỉ-push thì không.
 func TestDurable_EmailQueues(t *testing.T) {
 	for typ, want := range map[string]bool{events.TypeNotificationCreated: true, events.TypeNotificationEmailed: true,
-		events.TypeAccountSessionsRevoked: false} {
+		events.TypeAccountSessionsRevoked: false, events.TypeDigestCreated: true, events.TypeChatMessageCreated: false} {
 		if got := events.Durable(typ); got != want {
 			t.Errorf("Durable(%s) = %v; muốn %v", typ, got, want)
 		}
@@ -130,5 +130,29 @@ func TestChatMessageCreated_WireFormat(t *testing.T) {
 	}
 	if events.Durable(events.TypeChatMessageCreated) {
 		t.Fatal("chat.message.created là type chỉ-push, không có queue bền")
+	}
+}
+
+func TestDigestCreated_WireFormat(t *testing.T) {
+	in := events.DigestCreated{RunDate: "2026-11-13", StaleDays: 3, Total: 12,
+		Manager: events.DigestManager{ID: 4, Email: "m@dvc.local", FullName: "Trần B"}, DepartmentName: "Phòng Tư pháp",
+		ListURL: "http://x/admin/applications",
+		Items: []events.DigestItem{{ApplicationID: 9, Code: "HS-1", ServiceName: "DV", Status: "processing",
+			StatusName: "Đang xử lý", LastActivityAt: time.Date(2026, 11, 8, 2, 0, 0, 0, time.UTC), DaysStale: 5,
+			URL: "http://x/admin/applications/9"}},
+		Recipients: []events.Recipient{{Kind: events.RecipientStaff, ID: 4}}}
+	raw, err := json.Marshal(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `{"run_date":"2026-11-13","stale_days":3,"total":12,"manager":{"id":4,"email":"m@dvc.local","full_name":"Trần B"},` +
+		`"department_name":"Phòng Tư pháp","list_url":"http://x/admin/applications","items":[{"application_id":9,"code":"HS-1",` +
+		`"service_name":"DV","status":"processing","status_name":"Đang xử lý","last_activity_at":"2026-11-08T02:00:00Z",` +
+		`"days_stale":5,"url":"http://x/admin/applications/9"}],"recipients":[{"kind":"staff","id":4}]}`
+	if string(raw) != want {
+		t.Fatalf("JSON %s; muốn %s", raw, want)
+	}
+	if !events.Durable(events.TypeDigestCreated) {
+		t.Fatal("digest.created phải có queue bền (psms.email)")
 	}
 }

@@ -51,9 +51,8 @@ func TestWorkflowUploadResponse_StoresDocumentsAndCitizenSeesThem(t *testing.T) 
 	if seen != 2 {
 		t.Errorf("công dân thấy %d tài liệu phản hồi; muốn 2", seen)
 	}
-	f.emails.Wait()
-	if len(f.mail.Sent()) != 1 || len(f.notifications(t)) != 1 {
-		t.Errorf("%d email, %d thông báo; muốn chỉ của lúc nộp", len(f.mail.Sent()), len(f.notifications(t)))
+	if events, ns := f.count(t, &models.OutboxEvent{}), len(f.notifications(t)); events != 1 || ns != 1 {
+		t.Errorf("%d event, %d thông báo; muốn chỉ của lúc nộp", events, ns)
 	}
 	if logs := activityLogs(t, f.db); logs[len(logs)-1].Action != models.ActionApplicationUploadResponse ||
 		strings.Contains(logs[len(logs)-1].Description, "Phiếu hẹn") {

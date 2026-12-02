@@ -4,6 +4,8 @@ export type RealtimeEventMap = {
   "notification.created": { notification_id: number; application_id: number };
   // Tin chat mới (#51): chỉ mang id, client tải nội dung qua REST (REST kiểm quyền).
   "chat.message.created": { thread_id: number; message_id: number };
+  // Digest hồ sơ tồn đọng buổi sáng (#53) tới manager: chỉ tổng số + ngưỡng ngày, danh sách xem ở trang hồ sơ.
+  "digest.created": { total: number; stale_days: number };
   // Server báo client có thể đã lỡ sự kiện (Redis mất kết nối...): tải lại dữ liệu.
   resync: undefined;
   // Cục bộ (không do server gửi): vừa xác thực lại thành công sau một lần mất kết nối.

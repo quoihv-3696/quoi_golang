@@ -26,9 +26,9 @@ type Deps struct {
 	MaxUploadBytes int64
 	// Storage lưu tệp đính kèm hồ sơ; nil thì route nộp hồ sơ trả 503 (test không cần tệp có thể bỏ trống).
 	Storage storage.Storage
-	// Emails là cách gửi email thông báo công dân (memory: gửi trong tiến trình; queue: qua notification-service); nil thì
-	// không gửi. Bên tạo giữ lại để chờ xả hàng đợi khi tắt server.
-	Emails services.NotificationDelivery
+	// Emails dựng khối email của event notification.created (notification-service gửi email thật); nil thì dùng bộ dựng
+	// với APP_BASE_URL rỗng (link tương đối, chỉ dành cho test).
+	Emails *services.EmailBlockBuilder
 	// AccountEmails gửi email thông tin đăng nhập khi super admin tạo tài khoản; nil thì không gửi.
 	AccountEmails *services.AccountEmailer
 	// JWT ký / kiểm access token (Ed25519); Blacklist giữ token đã đăng xuất (Redis). Blacklist cũng implement
@@ -44,7 +44,7 @@ type Deps struct {
 	AllowedOrigins []string
 	// LoginThrottle đếm lần đăng nhập sai (Redis) cho cả công dân và cán bộ.
 	LoginThrottle auth.LoginThrottle
-	// CookieSecure bật cờ Secure cho cookie đăng nhập admin_token / citizen_token (chạy sau HTTPS).
+	// CookieSecure bật cờ Secure cho cookie phiên citizen_refresh / admin_refresh / admin_signed_in (chạy sau HTTPS).
 	CookieSecure bool
 	// UploadGuard giới hạn tần suất / số request upload đồng thời của công dân (nộp hồ sơ, nộp bổ sung); nil = không giới hạn.
 	UploadGuard ratelimit.UploadGuard
@@ -66,6 +66,9 @@ func New(deps Deps) *echo.Echo {
 	deps.CatalogCache.Invalidate(context.Background())
 	if deps.RatePolicies == (ratelimit.PolicySet{}) {
 		deps.RatePolicies = ratelimit.Policies(ratelimit.ProfileStandard)
+	}
+	if deps.Emails == nil {
+		deps.Emails = services.NewEmailBlockBuilder("")
 	}
 	e := echo.NewWithConfig(echo.Config{
 		HTTPErrorHandler: apperr.Handler,

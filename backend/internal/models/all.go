@@ -22,5 +22,6 @@ func All() []any {
 		&ChatThread{},
 		&ChatParticipant{},
 		&ChatMessage{},
+		&DigestRun{},
 	}
 }

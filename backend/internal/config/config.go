@@ -41,11 +41,10 @@ type Config struct {
 	RefreshFamilyMaxAge time.Duration
 	// AllowedOrigins (APP_ALLOWED_ORIGINS) là các origin được gọi /refresh và /logout từ trình duyệt (chống CSRF).
 	AllowedOrigins []string
-	SMTPAddr       string
-	// EmailTransport (EMAIL_TRANSPORT) chọn nơi gửi email thông báo: queue (mặc định, notification-service) hoặc memory.
-	// Email tài khoản luôn do API gửi, nên SMTP_ADDR / MAIL_FROM vẫn dùng ở cả hai chế độ.
-	EmailTransport EmailTransport
-	MailFrom       string
+	// SMTPAddr / MailFrom (SMTP_ADDR / MAIL_FROM) chỉ phục vụ email tài khoản do API gửi; email thông báo công dân do
+	// notification-service gửi (cấu hình SMTP riêng của nó).
+	SMTPAddr string
+	MailFrom string
 	// AppBaseURL là gốc địa chỉ frontend (không có "/" cuối); email dựng link hồ sơ / đăng nhập từ đây, không từ header request.
 	AppBaseURL         string
 	StorageDir         string
@@ -54,8 +53,8 @@ type Config struct {
 	SuperAdminPassword string
 	// DefaultUserPassword là mật khẩu gán cho tài khoản tạo bằng import CSV (bắt đổi ở lần đăng nhập đầu).
 	DefaultUserPassword string
-	// CookieSecure bật cờ Secure cho cookie đăng nhập (admin_token, citizen_token). Không đặt thì bật: quên cấu hình khi
-	// deploy không được làm lộ cookie qua HTTP; chạy local bằng http thì đặt COOKIE_SECURE=false.
+	// CookieSecure bật cờ Secure cho cookie đăng nhập (citizen_refresh, admin_refresh, admin_signed_in). Không đặt thì
+	// bật: quên cấu hình khi deploy không được làm lộ cookie qua HTTP; chạy local bằng http thì đặt COOKIE_SECURE=false.
 	CookieSecure bool
 	// TrustedProxies là dải IP proxy được tin header X-Forwarded-For (vd. server Next). Rỗng = dùng IP kết nối trực tiếp;
 	// bắt buộc khi CookieSecure (xem checkTrustedProxies).
@@ -64,6 +63,10 @@ type Config struct {
 	RateLimitProfile ratelimit.Profile
 	// SeedDemo bật dữ liệu demo (tài khoản dùng chung mật khẩu mẫu). Mặc định tắt, chỉ bật ở dev / demo.
 	SeedDemo bool
+	// DigestCron (DIGEST_CRON) là lịch chạy digest hồ sơ tồn đọng (giờ VN); DigestStaleDays (DIGEST_STALE_DAYS) là số
+	// ngày không có thao tác thì hồ sơ coi là tồn đọng.
+	DigestCron      string
+	DigestStaleDays int
 }
 
 // Load đọc biến môi trường, ưu tiên giá trị đã có sẵn trong môi trường hơn file envFile.
@@ -82,10 +85,6 @@ func Load(envFile string) (Config, error) {
 		return Config{}, errors.New("thiếu REDIS_URL: đặt trong biến môi trường hoặc file .env (giá trị cho máy local xem .env.example)")
 	}
 	rabbitURL, err := loadRabbitMQURL()
-	if err != nil {
-		return Config{}, err
-	}
-	emailTransport, err := loadEmailTransport()
 	if err != nil {
 		return Config{}, err
 	}
@@ -142,6 +141,14 @@ func Load(envFile string) (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
+	digestCron, err := loadDigestCron()
+	if err != nil {
+		return Config{}, err
+	}
+	digestStaleDays, err := getIntInRange("DIGEST_STALE_DAYS", defaultDigestStaleDays, 1, maxDigestStaleDays)
+	if err != nil {
+		return Config{}, err
+	}
 	return Config{
 		Port:                getenv("PORT", defaultPort),
 		DatabaseURL:         databaseURL,
@@ -153,7 +160,6 @@ func Load(envFile string) (Config, error) {
 		RefreshFamilyMaxAge: familyAge,
 		AllowedOrigins:      allowedOrigins,
 		SMTPAddr:            getenv("SMTP_ADDR", defaultSMTPAddr),
-		EmailTransport:      emailTransport,
 		MailFrom:            getenv("MAIL_FROM", defaultMailFrom),
 		AppBaseURL:          appBaseURL,
 		StorageDir:          getenv("STORAGE_DIR", defaultStorageDir),
@@ -165,6 +171,8 @@ func Load(envFile string) (Config, error) {
 		TrustedProxies:      trustedProxies,
 		RateLimitProfile:    rateLimitProfile,
 		SeedDemo:            seedDemo,
+		DigestCron:          digestCron,
+		DigestStaleDays:     digestStaleDays,
 	}, nil
 }
 

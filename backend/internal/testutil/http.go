@@ -30,7 +30,7 @@ func WithJSON(body string) Option {
 	}
 }
 
-// WithCookie gửi cookie như trình duyệt (vd. admin_token của admin UI).
+// WithCookie gửi cookie như trình duyệt (vd. refresh token).
 func WithCookie(name, value string) Option {
 	return func(r *http.Request) *http.Request {
 		r.AddCookie(&http.Cookie{Name: name, Value: value})

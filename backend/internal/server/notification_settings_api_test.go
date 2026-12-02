@@ -64,7 +64,7 @@ func TestNotificationSettingsAPI_RoundTripAndValidation(t *testing.T) {
 	}
 }
 
-// Tắt email rồi nộp hồ sơ: thông báo "received" vẫn có trên trang nhưng không có email; bật lại thì email được gửi.
+// Tắt email rồi nộp hồ sơ: thông báo "received" vẫn có trên trang nhưng event không yêu cầu gửi email; bật lại thì event yêu cầu gửi.
 func TestNotificationSettingsAPI_EmailOffSuppressesEmailButKeepsNotification(t *testing.T) {
 	a := newSubmitAPI(t, 1<<20)
 	bearer := testutil.WithBearer(a.token)
@@ -79,9 +79,8 @@ func TestNotificationSettingsAPI_EmailOffSuppressesEmailButKeepsNotification(t *
 	if res := a.post(t, a.values(apiFormData), twoFiles()...); res.Status != http.StatusCreated {
 		t.Fatalf("nộp hồ sơ: %d %s", res.Status, res.Body)
 	}
-	a.emails.Wait()
-	if sent := a.mail.Sent(); len(sent) != 0 {
-		t.Fatalf("tắt email mà vẫn gửi %d email: %+v", len(sent), sent)
+	if blocks := a.emailEvents(t); len(blocks) != 1 || blocks[0].Email == nil || blocks[0].Email.Deliver {
+		t.Fatalf("tắt email mà event vẫn yêu cầu gửi: %+v", blocks)
 	}
 	list := testutil.Do(t, a.e, http.MethodGet, notificationsPath, bearer)
 	data, _ := list.JSON["data"].([]any)
@@ -102,8 +101,7 @@ func TestNotificationSettingsAPI_EmailOffSuppressesEmailButKeepsNotification(t *
 	if res := a.post(t, a.values(apiFormData), twoFiles()...); res.Status != http.StatusCreated {
 		t.Fatalf("nộp hồ sơ lần 2: %d %s", res.Status, res.Body)
 	}
-	a.emails.Wait()
-	if sent := a.mail.Sent(); len(sent) != 1 || sent[0].To[0] != "an@example.com" {
-		t.Errorf("bật email: %+v; muốn đúng 1 email tới an@example.com", sent)
+	if blocks := a.emailEvents(t); len(blocks) != 2 || blocks[1].Email == nil || !blocks[1].Email.Deliver || blocks[1].Email.To != "an@example.com" {
+		t.Errorf("bật email: %+v; muốn event thứ 2 deliver = true tới an@example.com", blocks)
 	}
 }

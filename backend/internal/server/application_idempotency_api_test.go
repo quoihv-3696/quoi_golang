@@ -29,7 +29,6 @@ func TestApplicationIdempotencyAPI_ReplayWithoutReadingBody(t *testing.T) {
 	if first.Status != http.StatusCreated || first.Header.Get("Idempotent-Replayed") != "" {
 		t.Fatalf("lần 1: %d %v %s", first.Status, first.Header, first.Body)
 	}
-	a.emails.Wait()
 	second := a.postKey(t, idemKey1, nil) // không có body multipart: nếu handler đọc body sẽ 400
 	if second.Status != http.StatusCreated || second.Header.Get("Idempotent-Replayed") != "true" ||
 		second.JSON["code"] != first.JSON["code"] || second.JSON["id"] != first.JSON["id"] {

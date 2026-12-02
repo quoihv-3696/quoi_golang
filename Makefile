@@ -109,9 +109,11 @@ erd:
 	npx -y -p @mermaid-js/mermaid-cli mmdc -i $$src -o docs/images/database-erd.png -s 3 -b white; \
 	status=$$?; rm -f $$src; exit $$status
 
-# E2E luồng nộp - xử lý - trả kết quả bằng Hurl (cần API đang chạy với SEED_DEMO=true). Mỗi lần chạy tự sinh công dân
-# mới (CCCD 12 số, email, SĐT 09 + 8 số) nên chạy lại được. Đổi API đích bằng E2E_BASE (mặc định http://localhost:8080),
-# mật khẩu tài khoản demo bằng E2E_PASSWORD (mặc định password123). Không nằm trong CI.
+# E2E luồng nộp - xử lý - trả kết quả - chat bằng Hurl. Cần API chạy với SEED_DEMO=true và RATE_LIMIT_PROFILE=relaxed,
+# cùng notification-service đang chạy (hồ sơ tự trả kết quả khi nhận notification.emailed; không có thì bước 10 hết hạn
+# chờ). Mỗi lần chạy tự sinh công dân mới (CCCD 12 số, email, SĐT 09 + 8 số) nên chạy lại được. Đổi API đích bằng E2E_BASE
+# (mặc định http://localhost:8080; nên trỏ API cách ly vì unread chat của manager.congan phải sạch), mật khẩu tài khoản demo
+# bằng E2E_PASSWORD (mặc định password123). Không nằm trong CI.
 # cccd và phone bọc nháy kép để Hurl không hiểu là số rồi bỏ số 0 đầu.
 e2e:
 	@command -v hurl >/dev/null 2>&1 || { echo "Chưa cài hurl. Cài bằng: brew install hurl (hoặc xem https://hurl.dev/docs/installation.html)"; exit 1; }

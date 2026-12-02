@@ -22,8 +22,8 @@ type NotificationCreated struct {
 	Note           string         `json:"note,omitempty"`
 	Application    ApplicationRef `json:"application"`
 	Recipients     []Recipient    `json:"recipients"`
-	// Email: có thì notification-service gửi email khi Deliver (API quyết định lúc tạo thông báo: chế độ queue + công dân
-	// bật nhận email + có địa chỉ). Thiếu (event cũ, chế độ memory) = không gửi.
+	// Email: có thì notification-service gửi email khi Deliver (API quyết định lúc tạo thông báo: công dân bật nhận email +
+	// có địa chỉ). Thiếu (event ghi từ trước khi có khối này) = không gửi.
 	Email *EmailDelivery `json:"email,omitempty"`
 }
 

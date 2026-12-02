@@ -24,7 +24,6 @@ func newMyAppAPI(t *testing.T) myAppAPI {
 	if res.Status != http.StatusCreated {
 		t.Fatalf("nộp hồ sơ: %d %s", res.Status, res.Body)
 	}
-	a.emails.Wait()
 	return myAppAPI{submitAPI: a, code: res.JSON["code"].(string), id: uint(res.JSON["id"].(float64))}
 }
 

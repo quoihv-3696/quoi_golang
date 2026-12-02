@@ -42,7 +42,7 @@ func newHarness(t *testing.T, failTimes int, tweak func(*email.Options)) *harnes
 		Exchange: h.exchange, Queue: h.queue, RetryDelays: testDelays, Workers: 2, MessageIDDomain: "dvc.local",
 		BackoffMin: 50 * time.Millisecond, BackoffMax: 200 * time.Millisecond,
 		DurableQueues: []events.QueueBinding{
-			{Queue: h.queue, Keys: []string{events.TypeNotificationCreated}},
+			{Queue: h.queue, Keys: []string{events.TypeNotificationCreated, events.TypeDigestCreated}},
 			{Queue: h.apiQueue, Keys: []string{events.TypeNotificationEmailed}},
 		},
 	}

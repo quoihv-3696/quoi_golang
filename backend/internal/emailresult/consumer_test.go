@@ -60,6 +60,12 @@ func newRig(t *testing.T, applier emailresult.Applier) *rig {
 	rabbittest.CleanupTopology(t, []string{ex}, []string{queue})
 	topo := rabbitmq.Topology{Exchange: ex, Queues: []rabbitmq.Queue{
 		{QueueBinding: events.QueueBinding{Queue: queue, Keys: []string{events.TypeNotificationEmailed}}}}}
+	// Khai báo topology (exchange + queue + bind) đồng bộ trước khi publish. Chỉ chờ queue tồn tại là chưa đủ: consumer
+	// khai báo queue rồi mới bind, publish rơi vào giữa hai bước thì không route được và mất (test treo tới hết hạn, gặp
+	// trên CI). Consumer khai báo lại với cùng tham số là no-op.
+	if err := topo.Declare(rabbittest.Dial(t)); err != nil {
+		t.Fatal(err)
+	}
 	c := emailresult.New(emailresult.Config{URL: rabbittest.RabbitURL(), ConnName: "test-emailresult", Topology: topo, Queue: queue,
 		MinBackoff: 20 * time.Millisecond, MaxBackoff: 100 * time.Millisecond}, applier)
 	c.Start()
@@ -68,17 +74,7 @@ func newRig(t *testing.T, applier emailresult.Applier) *rig {
 	if err != nil {
 		t.Fatal(err)
 	}
-	r := &rig{t: t, ex: ex, queue: queue, pub: pub, c: c}
-	// Chờ consumer khai báo xong exchange + queue (publish sớm hơn sẽ bị mandatory trả lại / mất).
-	waitFor(t, 10*time.Second, "topology được khai báo", func() bool {
-		ch, err := rabbittest.Dial(t).Channel()
-		if err != nil {
-			return false
-		}
-		_, err = ch.QueueDeclarePassive(queue, true, false, false, false, nil)
-		return err == nil
-	})
-	return r
+	return &rig{t: t, ex: ex, queue: queue, pub: pub, c: c}
 }
 
 func (r *rig) publish(body []byte) {

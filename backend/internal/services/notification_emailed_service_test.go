@@ -11,17 +11,40 @@ import (
 	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
 	"github.com/awesome-academy/quoi_golang/backend/internal/services"
 	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
+	"github.com/awesome-academy/quoi_golang/events"
 )
 
 func (f *workflowFixture) emailedService() *services.NotificationEmailedService {
 	return services.NewNotificationEmailedService(repository.NewApplicationStore(f.db), f.activity)
 }
 
-// decidedNotification duyệt hồ sơ ở chế độ queue (cán bộ mgr) và trả thông báo kết quả vừa tạo (chưa emailed).
+// deliverEmail mô phỏng notification-service gửi xong email của thông báo id và event notification.emailed quay về API.
+func (f *workflowFixture) deliverEmail(t *testing.T, id uint) {
+	t.Helper()
+	if err := f.emailedService().Apply(context.Background(), id, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// deliverLastEmail như deliverEmail cho thông báo mới nhất của hồ sơ.
+func (f *workflowFixture) deliverLastEmail(t *testing.T) {
+	t.Helper()
+	ns := f.notifications(t)
+	f.deliverEmail(t, ns[len(ns)-1].ID)
+}
+
+// lastEmailBlock là khối email của event notification.created mới nhất.
+func (f *workflowFixture) lastEmailBlock(t *testing.T) *events.EmailDelivery {
+	t.Helper()
+	rows := outboxRows(t, f.db, events.TypeNotificationCreated)
+	return notificationPayload(t, rows[len(rows)-1]).Email
+}
+
+// decidedNotification duyệt hồ sơ (cán bộ mgr) và trả thông báo kết quả vừa tạo (chưa emailed).
 func (f *workflowFixture) decidedNotification(t *testing.T) models.Notification {
 	t.Helper()
 	f.holdBy(t, f.mgr)
-	if _, err := f.queueWorkflow(t).Approve(as(f.mgr), f.mgr, f.app.ID, ""); err != nil {
+	if _, err := f.wf.Approve(as(f.mgr), f.mgr, f.app.ID, ""); err != nil {
 		t.Fatal(err)
 	}
 	ns := f.notifications(t)

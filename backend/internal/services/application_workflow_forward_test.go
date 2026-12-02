@@ -46,9 +46,8 @@ func TestWorkflowForward_HolderForwardsAndRecipientSeesNewApplication(t *testing
 		strings.Contains(logs[n-1].Description, "Nhờ phòng KT") {
 		t.Errorf("activity log = %+v", logs)
 	}
-	f.emails.Wait()
-	if len(f.mail.Sent()) != 1 { // chỉ email xác nhận lúc nộp; chuyển nội bộ không gửi công dân
-		t.Errorf("%d email; muốn 1", len(f.mail.Sent()))
+	if n := f.count(t, &models.OutboxEvent{}); n != 1 { // chỉ event xác nhận lúc nộp; chuyển nội bộ không báo công dân
+		t.Errorf("%d event outbox; muốn 1", n)
 	}
 }
 

@@ -37,7 +37,6 @@ func TestSubmit_SameKeySequentialReplays(t *testing.T) {
 	if replayed1 || !replayed2 || code1 != code2 {
 		t.Errorf("lần 1 %s replay=%v, lần 2 %s replay=%v", code1, replayed1, code2, replayed2)
 	}
-	f.emails.Wait()
 	if n := f.count(t, &models.Application{}); n != 1 {
 		t.Errorf("có %d hồ sơ; muốn 1", n)
 	}
@@ -59,7 +58,6 @@ func TestSubmit_DifferentKeysAndNoKeyCreateSeparateApplications(t *testing.T) {
 			t.Errorf("key %q bị coi là replay", key)
 		}
 	}
-	f.emails.Wait()
 	if n := f.count(t, &models.Application{}); n != 4 {
 		t.Errorf("có %d hồ sơ; muốn 4", n)
 	}
@@ -93,7 +91,6 @@ func TestSubmit_SameKeyRaceCreatesOneApplication(t *testing.T) {
 			t.Fatalf("vòng %d: hai mã khác nhau %v", i, codes)
 		}
 	}
-	f.emails.Wait()
 	if n := f.count(t, &models.Application{}); n != rounds {
 		t.Errorf("có %d hồ sơ; muốn %d (một hồ sơ mỗi key)", n, rounds)
 	}
@@ -117,7 +114,6 @@ func TestSubmit_SameKeyOfSoftDeletedApplicationIsConflict(t *testing.T) {
 	f := newSubmitFixture(t, oneMiB)
 	_, _, err := f.submitKey(keyA)
 	must(t, err)
-	f.emails.Wait()
 	var app models.Application
 	must(t, f.db.First(&app).Error)
 	must(t, f.db.Delete(&app).Error)
@@ -128,7 +124,6 @@ func TestSubmit_SameKeyOfSoftDeletedApplicationIsConflict(t *testing.T) {
 	_, _, err = f.submitKey(keyA)
 	assertSoftDeletedConflict(t, "Submit sau 23505", err)
 
-	f.emails.Wait()
 	if n := f.db.Unscoped().Model(&models.Application{}).Where("idempotency_key = ?", keyA).Find(&[]models.Application{}).RowsAffected; n != 1 {
 		t.Errorf("có %d hồ sơ cùng key; muốn 1", n)
 	}

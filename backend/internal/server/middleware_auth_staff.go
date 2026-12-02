@@ -11,7 +11,7 @@ import (
 	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
 )
 
-// staffSession nhận token cán bộ (typ=staff) chỉ qua header Bearer (cookie admin_token cũ không còn được nhận).
+// staffSession nhận token cán bộ (typ=staff) chỉ qua header Bearer (cookie không bao giờ được nhận).
 func staffSession(jwt *auth.JWT, blacklist auth.TokenBlacklist) echo.MiddlewareFunc {
 	return tokenSession(jwt, blacklist, auth.TokenStaff, bearerToken)
 }

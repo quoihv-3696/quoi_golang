@@ -1,0 +1,8 @@
+{{define "content"}}Có {{.Total}} hồ sơ tồn đọng quá {{.StaleDays}} ngày tại {{.DepartmentName}} tính đến ngày {{.RunDate}}.
+
+{{range .Items}}- {{.Code}} | {{.ServiceName}} | {{.StatusName}} | {{.Assignee}} | {{.LastActivity}} | {{.DaysStale}} ngày
+  {{.URL}}
+{{end}}{{if gt .More 0}}
+và {{.More}} hồ sơ khác
+{{end}}
+Xem danh sách hồ sơ: {{.ListURL}}{{end}}

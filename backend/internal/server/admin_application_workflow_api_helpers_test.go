@@ -43,7 +43,6 @@ func newWorkflowAPI(t *testing.T) workflowAPI {
 	if res.Status != http.StatusCreated {
 		t.Fatalf("nộp hồ sơ: %d %s", res.Status, res.Body)
 	}
-	s.emails.Wait()
 	a.appID, a.code = uint(res.JSON["id"].(float64)), res.JSON["code"].(string)
 	return a
 }

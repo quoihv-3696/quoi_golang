@@ -74,13 +74,12 @@ func main() {
 		log.Fatalf("cấu hình lưu trữ tệp: %v", err)
 	}
 	emailOutbox := services.NewEmailOutbox(smtp)
-	emails := newNotificationDelivery(cfg, db, emailOutbox)
 
 	e := server.New(server.Deps{
 		DB:             db,
 		MaxUploadBytes: cfg.MaxUploadBytes(),
 		Storage:        files,
-		Emails:         emails,
+		Emails:         services.NewEmailBlockBuilder(cfg.AppBaseURL),
 		AccountEmails:  services.NewAccountEmailer(emailOutbox, cfg.AppBaseURL),
 		JWT:            jwt,
 		Blacklist:      auth.NewRedisBlacklist(rdb),

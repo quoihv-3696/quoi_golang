@@ -22,7 +22,6 @@ type audience struct {
 	passwordPath  string
 	adminPath     string // gốc route super admin quản lý loại tài khoản này
 	refreshCookie string
-	legacyCookie  string
 	typ           models.ActorType
 	// setup tạo tài khoản đăng nhập được và trả id; login đăng nhập tài khoản đó.
 	setup func(t *testing.T, s authServer) uint
@@ -35,7 +34,7 @@ func citizenAudience() audience {
 	return audience{
 		name: "công dân", refreshPath: "/api/auth/refresh", logoutPath: "/api/auth/logout", mePath: "/api/me",
 		passwordPath: "/api/me/password", adminPath: "/api/admin/citizens",
-		refreshCookie: auth.CitizenRefreshCookie, legacyCookie: auth.CitizenCookie, typ: models.ActorCitizen,
+		refreshCookie: auth.CitizenRefreshCookie, typ: models.ActorCitizen,
 		setup: func(t *testing.T, s authServer) uint {
 			t.Helper()
 			if res := testutil.Do(t, s.e, http.MethodPost, "/api/auth/register", testutil.WithJSON(registerBody)); res.Status != http.StatusCreated {
@@ -58,7 +57,7 @@ func staffAudience() audience {
 	return audience{
 		name: "cán bộ", refreshPath: "/api/admin/auth/refresh", logoutPath: "/api/admin/auth/logout", mePath: "/api/admin/me",
 		passwordPath: "/api/admin/me/password", adminPath: "/api/admin/staff-accounts",
-		refreshCookie: auth.AdminRefreshCookie, legacyCookie: auth.AdminCookie, typ: models.ActorStaff,
+		refreshCookie: auth.AdminRefreshCookie, typ: models.ActorStaff,
 		setup: func(t *testing.T, s authServer) uint {
 			t.Helper()
 			return createStaff(t, s.db, "can.bo@dvc.local", models.RoleStaff, nil).ID
@@ -113,10 +112,18 @@ func (s authServer) refreshCall(t *testing.T, a audience, token string, opts ...
 	return testutil.Do(t, s.e, http.MethodPost, a.refreshPath, append(base, opts...)...)
 }
 
-// wantCookiesCleared đòi response xóa cookie refresh (MaxAge < 0).
+// accessTokenCookie là tên một cookie giữ access token: frontend không dùng, API không bao giờ nhận access token qua
+// cookie (chỉ header Bearer). Test dùng nó để kiểm cookie không xác thực được.
+const accessTokenCookie = "access_token"
+
+// wantCookiesCleared đòi response xóa cookie refresh (và marker của cán bộ): MaxAge < 0.
 func wantCookiesCleared(t *testing.T, res testutil.Response, a audience) {
 	t.Helper()
-	for _, name := range []string{a.refreshCookie, a.legacyCookie} {
+	names := []string{a.refreshCookie}
+	if a.typ == models.ActorStaff {
+		names = append(names, auth.AdminMarkerCookie)
+	}
+	for _, name := range names {
 		if c := cookieNamed(res, name); c == nil || c.MaxAge >= 0 || c.Value != "" {
 			t.Errorf("cookie %s = %+v; muốn bị xóa", name, c)
 		}

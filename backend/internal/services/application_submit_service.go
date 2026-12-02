@@ -44,14 +44,14 @@ type ApplicationSubmitService struct {
 	store     *repository.ApplicationStore
 	storage   storage.Storage
 	activity  ActivityRecorder
-	emails    NotificationDelivery
+	emails    *EmailBlockBuilder
 	now       func() time.Time
 	txTimeout time.Duration
 }
 
 func NewApplicationSubmitService(store *repository.ApplicationStore, files storage.Storage, activity ActivityRecorder,
-	emails NotificationDelivery) *ApplicationSubmitService {
-	return &ApplicationSubmitService{store: store, storage: files, activity: activity, emails: orNoDelivery(emails), now: time.Now,
+	emails *EmailBlockBuilder) *ApplicationSubmitService {
+	return &ApplicationSubmitService{store: store, storage: files, activity: activity, emails: emails, now: time.Now,
 		txTimeout: submitTxTimeout}
 }
 
@@ -101,7 +101,7 @@ func (s *ApplicationSubmitService) Submit(ctx context.Context, citizen *models.C
 	// nhưng có hạn riêng txTimeout, như ActivityLogService.Log.
 	txCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), s.txTimeout)
 	defer cancel()
-	result, notice, citizenNow, err := s.create(txCtx, citizen.ID, svc, sub, saved, idempotencyKey, &reachedCommit)
+	result, err := s.create(txCtx, citizen.ID, svc, sub, saved, idempotencyKey, &reachedCommit)
 	if idempotencyKey != "" && isIdempotencyConflict(err) {
 		return s.replayAfterConflict(ctx, citizen.ID, idempotencyKey)
 	}
@@ -117,7 +117,6 @@ func (s *ApplicationSubmitService) Submit(ctx context.Context, citizen *models.C
 
 	s.activity.Log(ctx, ActivityEntry{Action: models.ActionApplicationSubmit, EntityType: models.EntityApplication,
 		EntityID: result.ID, Description: fmt.Sprintf("Nộp hồ sơ %s (%s)", result.Code, svc.Name)})
-	s.emails.SendAfterCommit(citizenNow, notice, result.Code)
 	return result, nil
 }
 

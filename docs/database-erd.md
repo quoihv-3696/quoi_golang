@@ -1,6 +1,6 @@
 # Thiết kế cơ sở dữ liệu — Public Service Management System
 
-> v15.9 · 2026-11-29 · PostgreSQL 17 · migration SQL có version (golang-migrate, `backend/migrations`) · 17 bảng
+> v15.9 · 2026-11-29 · PostgreSQL 17 · migration SQL có version (golang-migrate, `backend/migrations`) · 18 bảng (+ 2 bảng ở DB `notification_service`)
 > v2: tách tài khoản công dân (`citizens`, đăng nhập bằng CCCD) và tài khoản cán bộ (`staff_accounts`, đăng nhập bằng email, do super admin cấp).
 > v3: chốt với mentor — trưởng phòng là tài khoản manager (`departments.leader_id`); luồng xử lý theo chuyển tiếp (forward) + bước trả kết quả.
 > v4: phòng ban xóa mềm (`departments.deleted_at`, migration 000006); mã phòng ban và trưởng phòng chỉ phải duy nhất trong các phòng chưa xóa.
@@ -24,6 +24,8 @@
 > v15.7: issue #48 (transactional outbox): migration 000014 thêm bảng `outbox_events` (mục 3, sau `refresh_tokens`) + 3 index partial; relay trong API đẩy event sang RabbitMQ. Bảng không có FK nên không vẽ trong sơ đồ mục 2 (sơ đồ vẫn 13 bảng).
 > v15.8: issue #49 (email qua notification-service): DB `notification_service` thêm bảng `email_deliveries` (migration 000002); `public_service` không đổi bảng / cột. `notifications.emailed_at` giữ nghĩa, nay có thể do event `notification.emailed` ghi; payload `notification.created` mang email người nhận (D68).
 > v15.9: issue #51 (chat nội bộ): migration 000015 thêm `chat_threads`, `chat_participants`, `chat_messages` (mục 3, sau `outbox_events`) + 4 index. Các bảng chat không vẽ trong sơ đồ mục 2 (vẫn 13 bảng ở sơ đồ). Chat không ghi activity log (D69).
+> v15.10: issue #53 (digest hồ sơ tồn đọng): migration 000016 thêm bảng `digest_runs` (dấu mốc đã chạy digest theo ngày VN, không FK; mục 3 sau `refresh_tokens`, có trong sơ đồ). Từ điển `outbox_events`, `chat_*`, `notification_service.*` chuyển sang [database-erd-messaging.md](database-erd-messaging.md) để file này dưới 800 dòng.
+> v15.11: issue #54 (dọn dẹp): gỡ đường gửi email thông báo trong tiến trình của API và các cookie access token cũ; không đổi bảng / cột / migration. `notifications.emailed_at` KHÔNG deprecated: vẫn do API ghi khi nhận `notification.emailed` (D68). Header sửa đúng 18 bảng của `public_service`.
 
 **Sơ đồ quan hệ:** [Xem trên mermaid.live](https://mermaid.live/view#pako:eNrtWVlv2zgQ_iuEn7aAk9jxZoN0sU8NFgv0QIGiBXZhgKDEkcRGIlWKSus2_e87PGRJ1mGn6KJ9WD8kNsXhMfPNN4e-LGLFYfGULEDfCpZqVmwlwQ-HkmlTgDQVeVBnZ-oLqQxLEsriWNV29CnZLjJW-eHtwosdzHGSD73FrFgOjFeNSG-nB78T6HsRAzW7EryEhhjEPcwJsbLMRcyMUNLLlFrFUFWtULMsToJUaQEzG6Za1WU1da2-FKsqkcr2ekKSOGM6BaKSw739DkcWyJjkOXAS7RrxWBjxGeT0Zas6KoSp5uwwIiUq4veGo2cdyLoBPGSidCPYmUPxBKauZuTjWmu8MfET55cYHJ9mojLehHatRKuCXBCjRpYZOwHlKq5bfTNjWJzB6do7kK_LXCGiiYaqxA3h1FP0L2E0i-8ecYa-NIvNN8s23mVt-ZFpPoU6qYxIekY89Mv-jdWEFItUbazIwTZf_G_7iUQqEByCk9fP29F7pq1nNRJUcCrrIgJN3j7HdZ89e3ZL1pek2tZr4OslMdt6tQImCf5fr9f272ojUyIzO4PxcknuMjsn-RVHnRhw1lymu2OJfvJRaU6R8rLOMZXK7fpFXRmKE2UKtJnqTFoD7iAI4wWygnG7rtWFKEqlzdg-SZ3nVLIC2kcc6cr9oSqhkdAmG4qlIDlqYbsoWA7kgSQQviiTgR69EOiCSYQwZZwjcCsUbrS0hjhiyGHu2w0xVkXraOW0ylFRRjudjSrq6Gq5aIziR65HT5cpCWjU4RO8mMi9uRsrSn9Cb8TIrb5W3VUbKzlZ2sfjdsEhYXVuiDXW2Fk8DXkXQ6yjUnMV3wHvzjWiAJxXlOYzyRliIVeIX8rM-JQ9mjxkOE7sKYxfCVL4yxmHUPx2U5PcfbnG8FJ7hIupM8QaEDB88gB1yWefc8jBNOeqVGLCSLPf11GiOdl_O0Y86qL_gTdWNaI_-GTstrkqLxC1cKpL9mA66QPDBxrPZxVq1YY4QgdkKZ7kwZ-IuhN9KwSDxtvMCNmR_On8BC9A_nAeaN2Yobt4_NzEeAPnOZfWc5j8H9K9zPL0eIRJ9ChbjcNmgI-wus2LEQaN3RzNNryboIU6xvolYOfJj2aAYU79fbRmywR7_csbmZF7q4JkHfcuC5_smapYi9JSefvEbllhfKUIRxcUjYMb3PgAnKxJJlzo2fjIYQPUT6JGn3J_b9xNq8o90fChFho85rH6cHjb2HRotWaYRUVBW3Vw4KgOrIluKz2RlCNMFCCx83g-hahivyP5UCOJG7drlJT7UNCjJ7tEqPCETKnVOeVsN3SqBCyW3r26XZIVsmDhL3Mlgzf1SfR9pWRk0-CCJgJyfpjHIBZlmnlcMjeP6CafScdSDlFRz9k_Bby6heYQZL1oTh3klmOW64J1bNrcBb_OlHlfJgD--nlbafBlx-pLcn5-PhYvA4FIb-FNCyZkznceANfmEE0tZYyaMRGS5VOXeLzP4vH-enP2N35evry9PVutEFKbMS_alzqnmOJEP_MuvjY2_NpEPp7z46ZD0OYTabceECFzQwcgqdMtJOSAQ2Zymu6JO96HsGc2Nw_r5cFoNRI2qK6DHvPeyHHHRoYCBK5K0ourtp5pLxA1GcqsYgJrVlg12GoCBk_eQ-ygjeCvenTb8QzfsZl37ljwmecaTK1l4_32Vvam5M5D3SCN-pFlm1uvEptbz1inu_7e8BWA9Ju8evviBZLoIQL2dm9zzMJnLeQTFN316xpRhLfCAtiAjHf0Dnbtup1iPPXFuGjGNuwHh-jx9s9Rt2-cqCM94cqH7NvL3fd64Y7SLptmwkZ4qAIbLRzuhORNdxCtqaSvNcrcRXv8cdiy6hU-1oeCgQY-kwgsZVwaANc-Ev5OwmEjn-_jRjjvwsVZ74IBd2J8sxwmqizbqmKulBtrfRQ28lv-G2oUiZNGOwPVN8emtk_2Aw2dMRU6Wf0MOKyHkVGUolfwHbhn2yj5JXT4bLM05MKpwOUHdPdktLfjWG3fbbZ9prDcg0siUbO0h67eD9SMVq549QTpvlgGo55K8bdvpNJZUGpV0JHY0Tw3auyp42VL1RbKWPUHjSQSFeHvzglXpzJMAEq_kXQqQOYD-gA-ARosykfVYYHfyY56Oqchseet8vle-_28d7-cMPlhOIsU300FIDZNq67HM0O7U95ns2Vhdrbd8IisCsWUpkEbQcVWGd2XU101u-nCcmMn5qA9FlNLh5Ry367ae8ykew685p53zXvunWhMAm1nNTBKauGZ4KeUd82CoqSDnsMJttCQoExGjboDuX-bdzDqXwOUOYt7b6wOZh33DuRpRtxs19XzKXKVscur39o4o9lHP2eQUySsEPnOm9TnHjem7S6d0lx0amxo-RFI2vP4DJbC5H2T7B505UHhz7qOybFW2RQ5wacSfbya9LOgmGPTtDKDLGkfYLx1MZaGxpS1QJNnojJDcl5MHVHDPUp04LVYkkVhX0AIbt89O3DYNg3S1nbxtO3J2wXdZFYb9WYnY3xou7g4olWdZvgzYXllf_ssL7zDbqeVTP6jVDPw9V_kbyIN) · [Mở bản chỉnh sửa](https://mermaid.live/edit#pako:eNrtWVlv2zgQ_iuEn7aAk9jxZoN0sU8NFgv0QIGiBXZhgKDEkcRGIlWKSus2_e87PGRJ1mGn6KJ9WD8kNsXhMfPNN4e-LGLFYfGULEDfCpZqVmwlwQ-HkmlTgDQVeVBnZ-oLqQxLEsriWNV29CnZLjJW-eHtwosdzHGSD73FrFgOjFeNSG-nB78T6HsRAzW7EryEhhjEPcwJsbLMRcyMUNLLlFrFUFWtULMsToJUaQEzG6Za1WU1da2-FKsqkcr2ekKSOGM6BaKSw739DkcWyJjkOXAS7RrxWBjxGeT0Zas6KoSp5uwwIiUq4veGo2cdyLoBPGSidCPYmUPxBKauZuTjWmu8MfET55cYHJ9mojLehHatRKuCXBCjRpYZOwHlKq5bfTNjWJzB6do7kK_LXCGiiYaqxA3h1FP0L2E0i-8ecYa-NIvNN8s23mVt-ZFpPoU6qYxIekY89Mv-jdWEFItUbazIwTZf_G_7iUQqEByCk9fP29F7pq1nNRJUcCrrIgJN3j7HdZ89e3ZL1pek2tZr4OslMdt6tQImCf5fr9f272ojUyIzO4PxcknuMjsn-RVHnRhw1lymu2OJfvJRaU6R8rLOMZXK7fpFXRmKE2UKtJnqTFoD7iAI4wWygnG7rtWFKEqlzdg-SZ3nVLIC2kcc6cr9oSqhkdAmG4qlIDlqYbsoWA7kgSQQviiTgR69EOiCSYQwZZwjcCsUbrS0hjhiyGHu2w0xVkXraOW0ylFRRjudjSrq6Gq5aIziR65HT5cpCWjU4RO8mMi9uRsrSn9Cb8TIrb5W3VUbKzlZ2sfjdsEhYXVuiDXW2Fk8DXkXQ6yjUnMV3wHvzjWiAJxXlOYzyRliIVeIX8rM-JQ9mjxkOE7sKYxfCVL4yxmHUPx2U5PcfbnG8FJ7hIupM8QaEDB88gB1yWefc8jBNOeqVGLCSLPf11GiOdl_O0Y86qL_gTdWNaI_-GTstrkqLxC1cKpL9mA66QPDBxrPZxVq1YY4QgdkKZ7kwZ-IuhN9KwSDxtvMCNmR_On8BC9A_nAeaN2Yobt4_NzEeAPnOZfWc5j8H9K9zPL0eIRJ9ChbjcNmgI-wus2LEQaN3RzNNryboIU6xvolYOfJj2aAYU79fbRmywR7_csbmZF7q4JkHfcuC5_smapYi9JSefvEbllhfKUIRxcUjYMb3PgAnKxJJlzo2fjIYQPUT6JGn3J_b9xNq8o90fChFho85rH6cHjb2HRotWaYRUVBW3Vw4KgOrIluKz2RlCNMFCCx83g-hahivyP5UCOJG7drlJT7UNCjJ7tEqPCETKnVOeVsN3SqBCyW3r26XZIVsmDhL3Mlgzf1SfR9pWRk0-CCJgJyfpjHIBZlmnlcMjeP6CafScdSDlFRz9k_Bby6heYQZL1oTh3klmOW64J1bNrcBb_OlHlfJgD--nlbafBlx-pLcn5-PhYvA4FIb-FNCyZkznceANfmEE0tZYyaMRGS5VOXeLzP4vH-enP2N35evry9PVutEFKbMS_alzqnmOJEP_MuvjY2_NpEPp7z46ZD0OYTabceECFzQwcgqdMtJOSAQ2Zymu6JO96HsGc2Nw_r5cFoNRI2qK6DHvPeyHHHRoYCBK5K0ourtp5pLxA1GcqsYgJrVlg12GoCBk_eQ-ygjeCvenTb8QzfsZl37ljwmecaTK1l4_32Vvam5M5D3SCN-pFlm1uvEptbz1inu_7e8BWA9Ju8evviBZLoIQL2dm9zzMJnLeQTFN316xpRhLfCAtiAjHf0Dnbtup1iPPXFuGjGNuwHh-jx9s9Rt2-cqCM94cqH7NvL3fd64Y7SLptmwkZ4qAIbLRzuhORNdxCtqaSvNcrcRXv8cdiy6hU-1oeCgQY-kwgsZVwaANc-Ev5OwmEjn-_jRjjvwsVZ74IBd2J8sxwmqizbqmKulBtrfRQ28lv-G2oUiZNGOwPVN8emtk_2Aw2dMRU6Wf0MOKyHkVGUolfwHbhn2yj5JXT4bLM05MKpwOUHdPdktLfjWG3fbbZ9prDcg0siUbO0h67eD9SMVq549QTpvlgGo55K8bdvpNJZUGpV0JHY0Tw3auyp42VL1RbKWPUHjSQSFeHvzglXpzJMAEq_kXQqQOYD-gA-ARosykfVYYHfyY56Oqchseet8vle-_28d7-cMPlhOIsU300FIDZNq67HM0O7U95ns2Vhdrbd8IisCsWUpkEbQcVWGd2XU101u-nCcmMn5qA9FlNLh5Ry367ae8ykew685p53zXvunWhMAm1nNTBKauGZ4KeUd82CoqSDnsMJttCQoExGjboDuX-bdzDqXwOUOYt7b6wOZh33DuRpRtxs19XzKXKVscur39o4o9lHP2eQUySsEPnOm9TnHjem7S6d0lx0amxo-RFI2vP4DJbC5H2T7B505UHhz7qOybFW2RQ5wacSfbya9LOgmGPTtDKDLGkfYLx1MZaGxpS1QJNnojJDcl5MHVHDPUp04LVYkkVhX0AIbt89O3DYNg3S1nbxtO3J2wXdZFYb9WYnY3xou7g4olWdZvgzYXllf_ssL7zDbqeVTP6jVDPw9V_kbyIN) · [Ảnh PNG](./images/database-erd.png)
 
@@ -286,6 +288,12 @@ erDiagram
         bigint replaced_by FK "token kế nhiệm"
         timestamptz revoked_at
     }
+    digest_runs {
+        date run_date PK "ngày VN đã chạy digest"
+        timestamptz started_at
+        int manager_count
+        int item_count
+    }
 ```
 
 </details>
@@ -446,7 +454,7 @@ Quy ước: mọi `id` là `bigserial` (bigint + sequence); thời gian dùng `t
 | title | varchar(255) | | |
 | body | text | | |
 | read_at | timestamptz | ✓ | null = chưa đọc |
-| emailed_at | timestamptz | ✓ | null = chưa / không gửi email; email kết quả (approved / rejected) gửi được thì cùng transaction ghi `returned_at` (D65). Chế độ `EMAIL_TRANSPORT=queue`: ghi khi API nhận `notification.emailed`, chỉ khi còn NULL (giữ mốc đầu; event trùng không đổi nó) (D68) |
+| emailed_at | timestamptz | ✓ | null = chưa / không gửi email; email kết quả (approved / rejected) gửi được thì cùng transaction ghi `returned_at` (D65). Ghi khi API nhận `notification.emailed` từ notification-service, chỉ khi còn NULL (giữ mốc đầu; event trùng không đổi nó) (D68) |
 | created_at | timestamptz | | |
 
 ### activity_logs — nhật ký hoạt động
@@ -484,102 +492,25 @@ Raw token chỉ nằm ở cookie `citizen_refresh` / `admin_refresh` của clien
 | created_ip | text | ✓ | IP lúc cấp |
 | user_agent | text | ✓ | User-Agent lúc cấp |
 
-### outbox_events — transactional outbox (migration 000014)
+### digest_runs — dấu mốc digest hồ sơ tồn đọng (migration 000016)
 
-Event ghi **cùng transaction** với thay đổi dữ liệu (rollback thì không có event); relay (`backend/internal/outbox`) đẩy sang exchange `psms.events` rồi đặt `published_at`. Không có FK (không vẽ trong sơ đồ). Định dạng message và payload: [docs/api.md](api.md#event-qua-rabbitmq).
-
-| Cột | Kiểu | Null | Ràng buộc / mô tả |
-|---|---|---|---|
-| id | uuid | | PK, default `gen_random_uuid()`; là `id` của envelope và `MessageId` của message, khóa chống trùng của consumer |
-| aggregate | text | | đối tượng gốc (`notification`, `account`); để tra cứu khi điều tra, relay không đọc |
-| aggregate_id | text | | id của đối tượng gốc (`notification`: id thông báo; `account`: `<citizen\|staff>:<id>`) |
-| type | text | | routing key trên `psms.events` (vd. `notification.created`); tập mở theo phase nên không CHECK |
-| version | int | | default 1; phiên bản schema của payload |
-| payload | jsonb | | payload của event (xem `events/*.go`) |
-| request_id | text | ✓ | `X-Request-ID` của request tạo event; NULL khi sinh ngoài request |
-| created_at | timestamptz | | default now(); thành `occurred_at` của envelope |
-| next_attempt_at | timestamptz | | default now(); relay chỉ lấy row tới hạn |
-| published_at | timestamptz | ✓ | có giá trị = đã publish (broker xác nhận) |
-| attempts | int | | default 0; số lần publish lỗi |
-| last_error | text | ✓ | lý do lần lỗi gần nhất; event chỉ-push bị trả lại ghi `unroutable: push-only` (vẫn đã publish) |
-
-Ghi chú:
-
-- Giao **at-least-once**: crash giữa publish và COMMIT thì event gửi lại, consumer chống trùng theo `id`. **Không bảo đảm thứ tự** giữa các event (lô claim bằng `FOR UPDATE SKIP LOCKED`, nhiều relay chạy song song; row lỗi lùi hạn nên event sau có thể đi trước).
-- Publish lỗi: `attempts + 1`, `next_attempt_at` lùi `min(2^attempts giây, 5 phút)` (attempts tính trước khi tăng: lỗi đầu 1s). **Không giới hạn số lần thử, chủ ý**: event của type bền (`events.DurableQueues`) chưa có queue nhận thì chờ tới khi queue được khai báo, không bỏ event. Báo động bằng `outbox_lag_seconds` ở `/api/health` và log WARN của relay khi event chờ quá 5 phút.
-- Janitor (mỗi giờ) xóa row đã publish quá 7 ngày; payload có thông tin công dân nên không giữ lâu hơn. Từ issue #49 payload `notification.created` có thêm email người nhận + họ tên (khối `email`, khi gửi email qua queue), nên tới lúc janitor xóa (và trong message RabbitMQ) đây là dữ liệu cá nhân; mật khẩu tạm của email tài khoản mới thì không bao giờ vào outbox (D68).
-- Relay đọc mỗi 500ms kể cả khi outbox rỗng (không lùi khi rảnh); chỉ lỗi publish mới lùi theo công thức trên.
-- `notification.created` ghi cùng transaction nộp hồ sơ / quyết định hồ sơ. `account.sessions_revoked` thì ghi **sau** commit của thao tác tài khoản, best-effort (lỗi ghi chỉ log, như bước ghi Redis cùng chỗ), nên event này không bảo đảm có.
-
-### chat_threads, chat_participants, chat_messages — chat nội bộ (migration 000015)
-
-Chat giữa cán bộ: thread 1-1 (`direct`) và thread theo hồ sơ (`application`, mỗi hồ sơ một thread). API: [api.md](api.md#chat-nội-bộ).
-
-**chat_threads**
+Mỗi ngày (theo giờ Việt Nam) chỉ một lượt digest gửi manager. Không FK, chỉ để chống chạy trùng giữa các instance API.
 
 | Cột | Kiểu | Null | Ràng buộc / mô tả |
 |---|---|---|---|
-| id | bigserial | | PK |
-| kind | text | | CHECK `chk_chat_threads_kind`: `direct` hoặc `application` |
-| application_id | bigint | ✓ | FK → `applications` (RESTRICT); có khi và chỉ khi `kind = application` |
-| direct_key | text | ✓ | `"<id nhỏ>:<id lớn>"` của hai cán bộ; có khi và chỉ khi `kind = direct` |
-| created_at | timestamptz | | default now() |
-| last_message_at | timestamptz | ✓ | NULL = chưa có tin: chưa hiện trong danh sách |
+| run_date | date | | PK; ngày VN của tick (`models.VietnamTime`), không phải ngày UTC |
+| started_at | timestamptz | | default now() |
+| manager_count | int | | default 0; số manager có digest (cập nhật cuối lượt) |
+| item_count | int | | default 0; tổng số hồ sơ tồn đọng của các manager đó (một hồ sơ nằm trong phạm vi nhiều manager thì đếm nhiều lần) |
 
-CHECK `chk_chat_threads_shape` ép khớp `kind` với cặp `application_id` / `direct_key`. Unique index partial `uq_chat_threads_application` (application_id) và `uq_chat_threads_direct` (direct_key): hai bên mở cùng lúc, hay mở lại, chỉ ra một thread.
+- **Claim**: `INSERT INTO digest_runs(run_date) ... ON CONFLICT DO NOTHING` **trong cùng transaction** với mọi event `digest.created` (outbox). Instance thứ hai chờ khóa dòng: bên trước commit thì bên sau thấy 0 dòng và bỏ; bên trước rollback (lỗi) thì không còn dòng, bên sau (hoặc tick sau) chạy bù.
+- `SET LOCAL statement_timeout = '30s'` trong transaction: query treo không giữ dòng claim mãi; hết hạn lúc chờ khóa = tranh chấp bình thường, tick sau thử lại.
+- Chạy lại một ngày = xóa dòng `digest_runs` của ngày đó (tick kế tiếp trong khung giờ sẽ chạy). Bảng nhỏ (một dòng mỗi ngày), chưa có janitor.
+- **Tồn đọng**: hồ sơ `received` / `processing`, chưa xóa mềm, có lần thao tác cuối `<` now − `DIGEST_STALE_DAYS`; lần thao tác cuối = `application_histories.created_at` mới nhất, chưa có thì `submitted_at` (đúng cutoff chưa tính). Người nhận: manager đang hoạt động, chưa xóa, đã thuộc một phòng; mỗi người một event `digest.created` (≤ 50 dòng + `total`) với hồ sơ trong phạm vi xem của họ (`ApplicationScope`), không có hồ sơ thì bỏ. Event: [api.md](api.md#event-qua-rabbitmq).
 
-**chat_participants** (PK `thread_id` + `staff_account_id`)
+### outbox_events, chat_*, notification_service.* — chuyển sang file riêng
 
-| Cột | Kiểu | Null | Ràng buộc / mô tả |
-|---|---|---|---|
-| thread_id | bigint | | FK → `chat_threads` (CASCADE) |
-| staff_account_id | bigint | | FK → `staff_accounts` (RESTRICT) |
-| last_read_message_id | bigint | | default 0; tin người khác có id ≤ giá trị này coi là đã đọc; chỉ tăng, không vượt id tin mới nhất của thread |
-| joined_at | timestamptz | | default now() |
-
-**chat_messages**
-
-| Cột | Kiểu | Null | Ràng buộc / mô tả |
-|---|---|---|---|
-| id | bigserial | | PK |
-| thread_id | bigint | | FK → `chat_threads` (CASCADE) |
-| sender_id | bigint | | FK → `staff_accounts` (RESTRICT) |
-| body | text | | CHECK `chk_chat_messages_body`: 1-2000 ký tự và ≤ 8000 byte (chữ nhiều byte / emoji không né được giới hạn dung lượng); service kiểm trước, CHECK là chốt cuối |
-| created_at | timestamptz | | default now() |
-
-- **Participant khác audience**: `chat_participants` chỉ giữ trạng thái đọc và danh sách nhận push, **không** cấp quyền. Quyền xem thread hồ sơ = phạm vi xem hồ sơ của cán bộ (`ApplicationAudience`, kiểm ở service mỗi request, không lưu ở DB), nên cán bộ mất quyền xem hồ sơ thì mất quyền vào thread dù còn dòng participant. Thread 1-1 chỉ cho hai người trong `direct_key`. Mở thread 1-1 chỉ thêm người mở; đối phương vào khi gửi tin đầu hoặc tự mở. Đánh dấu đã đọc tạo dòng participant nếu thiếu (đăng ký nhận push thread hồ sơ). Khi gửi tin, participants là: direct = cả hai; application = người gửi + người đang phụ trách + manager của phòng hồ sơ.
-- **Lưu vĩnh viễn, có dữ liệu cá nhân**: tin nhắn không sửa / xóa / đính kèm và không có janitor; nội dung là thông tin trao đổi giữa cán bộ, có thể chứa dữ liệu công dân do cán bộ tự gõ. Bảng cần được bảo vệ và sao lưu như `applications`; cân nhắc chính sách lưu giữ khi triển khai thật. FK tới cán bộ / hồ sơ là `RESTRICT`; hồ sơ chỉ bị xóa mềm nên thread vẫn còn, truy cập bị chặn ở kiểm quyền (hồ sơ đã xóa → 404).
-- **Ngoại lệ activity log**: chat không ghi `activity_logs` (D69): log là nhật ký thao tác, không nơi chép nội dung trao đổi; mỗi tin đã có người gửi + thời điểm trong `chat_messages`.
-- Event `chat.message.created` (outbox, push-only) ghi cùng transaction với tin; payload không chứa nội dung ([api.md](api.md#event-qua-rabbitmq)).
-### notification_service.processed_events — DB riêng của notification-service (migration 000001)
-
-Đây là **database khác** `public_service` (tạo bởi `docker/init-databases.sql` / `make db-create`; test dùng `notification_service_test`), migration riêng ở `notification-service/migrations`, không có FK sang bảng nào của API và **không nằm trong sơ đồ ERD ở mục 2** (các bảng ở trên chỉ của `public_service`). Giao event at-least-once nên consumer claim `(event_id, consumer)` bằng `INSERT ... ON CONFLICT DO NOTHING` trong transaction trước khi làm việc; claim không được = event trùng, bỏ qua.
-
-| Cột | Kiểu | Null | Ràng buộc / mô tả |
-|---|---|---|---|
-| event_id | uuid | | PK (cùng `consumer`); `id` của envelope event |
-| consumer | text | | PK (cùng `event_id`); tên consumer, cho phép nhiều consumer xử lý cùng một event |
-| processed_at | timestamptz | | default now(); index `ix_processed_events_processed_at` để dọn bản ghi cũ |
-
-### notification_service.email_deliveries — lịch sử gửi email (migration 000002)
-
-Cùng DB `notification_service`. Một dòng cho mỗi email đã gửi (`sent`) hoặc bị park vào DLQ sau khi hết lượt thử (`dead`); email đang retry giữa chừng chưa có dòng. Không lưu thân email. Message hỏng / payload không hợp lệ vào DLQ không có dòng ở đây (chỉ log + header `x-park-reason`).
-
-| Cột | Kiểu | Null | Ràng buộc / mô tả |
-|---|---|---|---|
-| id | bigserial | | PK |
-| event_id | uuid | | `id` của event `notification.created`; index `ix_email_deliveries_event` |
-| event_type | text | | type của event gốc |
-| template | text | | tên template email đã dựng |
-| to_email | text | | email người nhận (dữ liệu cá nhân) |
-| subject | text | | tiêu đề email |
-| message_id | text | | `Message-ID` đã gửi, dạng `<event-id@domain>` (domain của `MAIL_FROM`), ổn định giữa các lần gửi lại |
-| status | text | | CHECK `chk_email_deliveries_status`: `sent` hoặc `dead` |
-| attempts | int | | số lần thử SMTP |
-| last_error | text | ✓ | lỗi SMTP gần nhất; địa chỉ người nhận đã được che |
-| created_at | timestamptz | | default now() |
-
-`processed_events` dùng cho consumer `email` (claim trước khi gửi); janitor dọn bản ghi cũ hơn 30 ngày mỗi giờ (lâu hơn mọi khoảng retry, tối đa khoảng 36 phút). `email_deliveries` hiện không có janitor: bảng tăng theo số email, cân nhắc chính sách lưu giữ khi triển khai thật.
+Từ điển cột, ghi chú và quyết định của `outbox_events` (migration 000014), `chat_threads` / `chat_participants` / `chat_messages` (migration 000015) và hai bảng của DB `notification_service` (`processed_events`, `email_deliveries`) nằm ở [database-erd-messaging.md](database-erd-messaging.md).
 
 ### Xóa mềm và tham chiếu
 
@@ -778,17 +709,17 @@ Ràng buộc đặt sai loại → 422 đúng thuộc tính. Tối đa 20 trư�
 | D60 | Idempotency key (#32): header `Idempotency-Key` UUID tùy chọn (sai → 400) lưu ở `applications.idempotency_key`, unique theo (công dân, key). Precheck trước khi đọc body: key đã có → 201 trả hồ sơ cũ + `Idempotent-Replayed: true`; hai request song song cùng key thì `INSERT` thua bắt `23505` → replay; hồ sơ của key đã xóa mềm → 409. Unique index mới chỉ làm hai request cùng (công dân, key) chờ nhau, không tạo vòng chờ khóa | Cùng transaction với việc tạo hồ sơ nên không có khoảng hở giữa "đã tạo" và "đã ghi key"; precheck để replay không tốn đọc body / lưu tệp | Redis: không cùng transaction với DB, mất key thì nộp trùng; kiểm trùng theo thời gian (cùng dịch vụ trong N giây): chặn nhầm người nộp hai hồ sơ thật |
 | D61 | Giới hạn upload theo công dân (nộp hồ sơ + nộp bổ sung) trong Redis: 1 request đồng thời, 10 request / 10 phút; vượt → 429 + `Retry-After`; Redis lỗi → 503 (fail closed). Mọi request upload đều bị đếm, kể cả 422 / 413 và replay cùng key; middleware chạy trước khi đọc body | Giới hạn để chặn tốn tài nguyên, nên bỏ qua khi kho đếm lỗi là mở cửa cho đúng kiểu lạm dụng cần chặn; không đếm request lỗi thì spam tệp sai không bị chặn | Fail open khi Redis lỗi: mất giới hạn đúng lúc hệ thống yếu |
 | D62 | Dọn tệp: chỉ xóa tệp đã lưu khi chắc chắn transaction rollback trước COMMIT; COMMIT lỗi mà không rõ kết quả thì giữ tệp (xóa nhầm tệp của hồ sơ đã commit là mất dữ liệu). Job dọn tệp mồ côi chạy 6 giờ một lần, giữ advisory lock Postgres (nhiều instance chỉ một chạy), chỉ động vào tệp đúng mẫu `yyyy/mm/<32hex>.<pdf|jpg|png>` và `.upload-*` cũ hơn 24 giờ không còn được tham chiếu, tối đa 1000 tệp mỗi lượt | Tệp thừa chỉ tốn chỗ, tệp mất là mất hồ sơ nên lệch về giữ lại; mẫu đường dẫn + tuổi + trần xóa giới hạn thiệt hại nếu cấu hình sai | CLI chạy tay: không ai nhớ chạy, tệp mồ côi tích tụ |
-| D63 | (Chế độ `EMAIL_TRANSPORT=memory`; chế độ mặc định `queue` thay bằng D68) Email thông báo đi qua hàng đợi có giới hạn: 4 worker, sức chứa 256; đầy thì bỏ email và ghi WARN (thông báo trong ứng dụng vẫn còn, `emailed_at` NULL). Tắt server xả hàng đợi tối đa 15 giây | Gửi email không được giữ request hay tạo goroutine vô hạn khi SMTP chậm; email chỉ là kênh phụ | Outbox (bảng + worker bền): đúng hơn nhưng vượt phạm vi issue này |
+| D63 | (Đã gỡ ở issue #54, thay bằng D68; chỉ còn hàng đợi 4 worker cho email tài khoản mới) Email thông báo từng đi qua hàng đợi có giới hạn: 4 worker, sức chứa 256; đầy thì bỏ email và ghi WARN (thông báo trong ứng dụng vẫn còn, `emailed_at` NULL). Tắt server xả hàng đợi tối đa 15 giây | Gửi email không được giữ request hay tạo goroutine vô hạn khi SMTP chậm; email chỉ là kênh phụ | Outbox (bảng + worker bền): đúng hơn nhưng vượt phạm vi issue này |
 | D64 | Công dân tự đăng ký ghi activity log `citizen.register` (nhãn "Công dân tự đăng ký"; entity `citizen`; người thực hiện là chính công dân vừa tạo; mô tả chỉ có họ tên và CCCD đã che, không có mật khẩu), ghi sau khi `INSERT` thành công trong `CitizenAuthService.Register`; đăng ký bị từ chối (sai dữ liệu, trùng liên hệ) không có mutation nên không ghi. Mọi thao tác ghi dữ liệu đều ghi log; ngoại lệ chỉ có đánh dấu thông báo đã đọc (D43) và đánh dấu hồ sơ đã xem (D49) | Rà soát phase 19 phát hiện đăng ký là route ghi duy nhất của công dân chưa có log, trong khi công dân do admin tạo (`citizen.create`) đã có; requirement yêu cầu ghi toàn bộ hoạt động | Không ghi (tài khoản tự tạo lọt khỏi nhật ký); ghi với người thực hiện rỗng (không biết ai tạo) |
 | D65 | Email kết quả (approved / rejected) gửi thành công → worker trong một tx khóa hồ sơ, ghi `emailed_at` + `returned_at` + history `return_result` (actor = người quyết định, note tự động "Tự động trả kết quả sau khi gửi email cho công dân") + log `application.return_result` sau commit (best-effort, ngoài tx: history nằm trong tx còn log có thể mất, không atomic; D54 giữ nguyên ý này); công dân không nhận email → trả ngay trong tx quyết định (gộp vào UPDATE, D52, note "Tự động trả kết quả (công dân không nhận email)"); emailer nil → tắt tự động, chỉ trả tay; email lỗi / bị bỏ → nút tay dự phòng; tx worker lỗi (hoặc quá `autoReturnTimeout` 15s) → vẫn ghi `emailed_at` riêng, log ERROR (quá hạn `DeadlineExceeded` log WARN), không retry, hồ sơ chờ nút tay dự phòng. **D6:** quyết định là bước cuối, tài liệu phản hồi (`upload_response`) phải tải TRƯỚC khi duyệt / từ chối (chỉ khi received / processing / supplement_required); FE nhắc trong dialog duyệt / từ chối. Hệ quả: tab "đã xử lý" của người duyệt hiển thị "Đã trả kết quả" ngay sau khi hồ sơ tự trả; FE tự tải lại chi tiết 2s x 5 lần sau quyết định để nút "Trả kết quả" tự ẩn | Người dùng yêu cầu: gửi email xong là coi như trả kết quả, công dân đã nhận kết quả qua email; hồ sơ không còn kẹt ở approved / rejected | Bỏ hẳn nút trả tay (kẹt khi email lỗi); actor = system (vi phạm CHECK `chk_application_histories_actor`, cần migration); mốc = lúc xếp hàng đợi (email có thể không đi) |
 | D66 | Email HTML + email tài khoản: `mailer.Message` có thêm `HTML`; SMTP dựng `multipart/alternative` (text trước, HTML sau) bằng thư viện chuẩn (`mime/multipart` + `net/smtp`), không đổi thư viện; `Message.HTML` rỗng thì vẫn email text một phần. Package `emailtemplate` (embed.FS, parse một lần lúc khởi động): 1 layout + 2 khối `notification` (title / body lấy từ `Notification`, nút "Xem hồ sơ" → `{APP_BASE_URL}/applications/{mã}`) và `account_created`. Hàng đợi D63 tách thành `EmailOutbox` dùng chung. Admin tạo công dân / cán bộ (chỉ `Create` của super admin) → sau commit xếp email tên đăng nhập (CCCD / email) + mật khẩu tạm + link `/login` / `/admin/login`; không gửi khi tự đăng ký, import CSV, cấp lại mật khẩu (E4). Mật khẩu chỉ nằm trong thân email (RAM tới lúc gửi), log chỉ có `kind` + id. `APP_BASE_URL` kiểm lúc khởi động | Người được tạo hộ cần biết tài khoản và nơi đăng nhập; mật khẩu tạm đã bắt đổi ở lần đầu (`must_change_password`) nên giá trị của nó ngắn hạn; dùng chung outbox để SMTP chậm không giữ request và không sinh goroutine vô hạn | Đổi sang gomail.v2 / go-mail (thư viện chuẩn đã đủ gửi HTML); link đặt mật khẩu dùng một lần thay mật khẩu tạm (ngoài phạm vi, theo dõi sau); gửi cả khi cấp lại mật khẩu (E4 chốt không gửi) |
 | D67 | Refresh token xoay vòng (issue #43, bước expand): access token ký EdDSA (khóa `JWT_PRIVATE_KEY`), refresh token ngẫu nhiên lưu bảng `refresh_tokens` dạng sha256. Mỗi lần refresh xoay sang token mới (`rotated_at` + `replaced_by`); trình lại token đã xoay quá 10 giây (reuse) thu hồi cả family và ghi log `auth.token_reuse`. Trong 10 giây sau lần xoay thì coi là request song song (nhiều tab cùng refresh bằng một cookie, mentor review PR #55): 409 `refresh_superseded`, không thu hồi, không ghi log, không xóa cookie (cookie dùng chung giữa các tab, lúc đó đã là token mới); cửa sổ này không cấp token nên không mở đường replay, chỉ hoãn phát hiện reuse tối đa 10 giây. Family sống tối đa `REFRESH_FAMILY_MAX_AGE` = 30 ngày kể từ lúc đăng nhập (`family_expires_at`), mỗi token `REFRESH_TOKEN_TTL`. Xoay xong dọn dòng đã hết hạn của family; dòng đã xoay được giữ tới khi chính nó hết hạn (cookie phía client hết cùng lúc), vì dọn sớm hơn (bản đầu: sau 1 ngày) thì chủ thật nghỉ vài ngày rồi trình lại token cũ chỉ nhận 401 thường, kẻ đã xoay token đó giữ phiên tới hết family. Đăng nhập dọn dòng hết hạn của cả tài khoản. `pwv` = `password_changed_at` (µs) làm mốc thu hồi: lệch mốc thì token bị từ chối; đổi / cấp lại mật khẩu, khóa, mở khóa, xóa tài khoản thu hồi mọi dòng của tài khoản và ghi mốc vào Redis `auth:revoked-acct:<typ>:<id>` (TTL = `ACCESS_TOKEN_TTL`) để bên kiểm token không đọc DB (gateway) chặn cả access token còn hạn; API tự so `pwv` / trạng thái trong DB ở mỗi request. Index tài khoản không partial (`ix_refresh_tokens_account`, thay `ix_refresh_tokens_account_active` ở bản nháp migration) | Access token ngắn hạn cần cơ chế gia hạn không bắt đăng nhập lại; refresh dùng một lần để token bị lộ chỉ dùng được tới lần refresh kế của chủ thật, và reuse là tín hiệu bị lộ; chỉ lưu hash nên DB lộ không dùng được token; không FK vì tài khoản ở hai bảng | Không có cửa sổ (bản đầu: hai tab cùng refresh thì tab chậm hơn bị coi là reuse, mất cả phiên); ân hạn trả lại token cho request trùng (mở cửa sổ replay); 401 không thu hồi trong cửa sổ (handler xóa cookie dùng chung, mất token của tab thắng); refresh token cố định không xoay; session server-side không JWT |
-| D68 | Email thông báo gửi qua notification-service (issue #49, thay D63 khi `EMAIL_TRANSPORT=queue`, mặc định): `notification.created` mang `email{deliver,to,full_name,url}` (`deliver` = chế độ queue + công dân bật nhận email + có địa chỉ); service claim `processed_events`, gửi SMTP, retry 1m → 5m → 30m rồi DLQ (+ `email_deliveries` `dead`), thành công ghi `email_deliveries` `sent` + publish `notification.emailed` trước khi ack. API consume `notification.emailed` ở cả hai chế độ: ghi `emailed_at` chỉ khi NULL và tự trả kết quả hồ sơ (như D65, history actor = người duyệt / từ chối). Email tài khoản mới (mật khẩu tạm) luôn do API gửi trực tiếp, không qua outbox / RabbitMQ. `EMAIL_TRANSPORT=memory` giữ đường D63. `mailer` và `emailtemplate` chuyển sang module `events`. Lỗi hạ tầng (DB, broker) requeue có backoff, không tốn lượt retry; lỗi SMTP 5xx vĩnh viễn cũng đi hết thang retry (~36 phút trước DLQ) | Mật khẩu tạm không được nằm trong bảng / queue lưu 7 ngày; API không bị SMTP chậm kéo và email sống sót qua restart; consumer idempotent vì at-least-once | Đưa cả email tài khoản mới qua queue (lộ mật khẩu tạm trong outbox / broker); phân biệt 4xx / 5xx để DLQ sớm (phức tạp, SMTP dev không phân biệt rõ); gửi trong transaction (giữ khóa lâu) |
+| D68 | Email thông báo gửi qua notification-service (issue #49, thay D63; đường in-process gỡ ở issue #54): `notification.created` mang `email{deliver,to,full_name,url}` (`deliver` = công dân bật nhận email + có địa chỉ); service claim `processed_events`, gửi SMTP, retry 1m → 5m → 30m rồi DLQ (+ `email_deliveries` `dead`), thành công ghi `email_deliveries` `sent` + publish `notification.emailed` trước khi ack. API consume `notification.emailed`: ghi `emailed_at` chỉ khi NULL và tự trả kết quả hồ sơ (như D65, history actor = người duyệt / từ chối). Email tài khoản mới (mật khẩu tạm) luôn do API gửi trực tiếp, không qua outbox / RabbitMQ. `mailer` và `emailtemplate` chuyển sang module `events`. Lỗi hạ tầng (DB, broker) requeue có backoff, không tốn lượt retry; lỗi SMTP 5xx vĩnh viễn cũng đi hết thang retry (~36 phút trước DLQ) | Mật khẩu tạm không được nằm trong bảng / queue lưu 7 ngày; API không bị SMTP chậm kéo và email sống sót qua restart; consumer idempotent vì at-least-once | Đưa cả email tài khoản mới qua queue (lộ mật khẩu tạm trong outbox / broker); phân biệt 4xx / 5xx để DLQ sớm (phức tạp, SMTP dev không phân biệt rõ); gửi trong transaction (giữ khóa lâu) |
 | D69 | Chat nội bộ (issue #51): thread 1-1 (`direct_key` unique) + thread theo hồ sơ (unique `application_id`); quyền xem thread hồ sơ lấy từ phạm vi xem hồ sơ lúc gọi (không lưu), `chat_participants` chỉ giữ trạng thái đọc / nhận push; danh sách chỉ hiện thread đã có tin; tin lưu vĩnh viễn, không activity log (ngoại lệ cố ý), event `chat.message.created` push-only. | Quyền động theo hồ sơ nên không sao chép vào bảng participant (tránh lệch khi chuyển hồ sơ); nội dung chat không thuộc nhật ký thao tác |
 
 **Thay đổi schema:** tạo file mới bằng `make migrate-new NAME=...`, không sửa file đã merge. Thêm giá trị enum (vd. `HistoryAction` mới) phải kèm migration sửa CHECK tương ứng, nếu quên thì `TestSchema_EnumChecksMatchGoConstants` báo đỏ.
 
-**Ngoài DB:** refresh token nằm trong cookie HttpOnly, SameSite=Strict (`citizen_refresh`, `admin_refresh`, bảng `refresh_tokens`, D67); API đặt khi đăng nhập / đổi mật khẩu / refresh và xóa khi đăng xuất. Access token EdDSA chỉ đi qua header `Authorization: Bearer` (frontend giữ trong bộ nhớ); cookie legacy `admin_token` / `citizen_token` không còn được nhận, chỉ còn được gửi Set-Cookie hết hạn để dọn trình duyệt (phase 10 gỡ). Cờ Secure mặc định bật, chạy local bằng http đặt `COOKIE_SECURE=false`. Token đăng xuất và giới hạn thử mật khẩu lưu Redis: đăng nhập 5 lần sai trong 15 phút theo tên đăng nhập (băm sha256 trong key) + IP client → 429 tới hết 15 phút, ghi lần thử trước khi kiểm mật khẩu nên gửi song song cũng không vượt; đổi mật khẩu sai mật khẩu hiện tại 5 lần / 15 phút theo tài khoản → 429. IP client mặc định là IP kết nối trực tiếp, không tin `X-Forwarded-For` vì client tự gửi được và Next rewrites chuyển nguyên header này; chạy sau Next thì mọi người dùng chung IP của Next nên giới hạn thực chất chỉ còn theo tên đăng nhập (ai biết email / CCCD là khóa được tài khoản đó 15 phút). Triển khai thật phải đặt `TRUSTED_PROXIES` = IP của Next và để proxy ngoài cùng (nginx / LB) ghi IP thật vào `X-Forwarded-For`. Flood đăng nhập / đăng ký / refresh bị rate limit GCRA theo IP, định danh và phiên đăng nhập (family refresh token) (issue #45, xem [docs/api.md](api.md#rate-limit-route-xác-thực)); chặn flood tổng thể vẫn nên có thêm ở proxy ngoài (vd. nginx `limit_req`). Redis cũng giữ cache danh mục công khai (`cache:catalog:*`, TTL 5 phút / 60 giây, xóa khi admin sửa danh mục; xem [docs/api.md](api.md#cache-danh-mục-công-khai)): dữ liệu dẫn xuất, mất thì đọc lại từ DB. File lưu ổ đĩa (`STORAGE_DIR`), DB chỉ giữ metadata; đăng nhập eID ngoài phạm vi.
+**Ngoài DB:** refresh token nằm trong cookie HttpOnly, SameSite=Strict (`citizen_refresh`, `admin_refresh`, bảng `refresh_tokens`, D67); API đặt khi đăng nhập / đổi mật khẩu / refresh và xóa khi đăng xuất. Access token EdDSA chỉ đi qua header `Authorization: Bearer` (frontend giữ trong bộ nhớ); không có cookie chứa access token. Cờ Secure mặc định bật, chạy local bằng http đặt `COOKIE_SECURE=false`. Token đăng xuất và giới hạn thử mật khẩu lưu Redis: đăng nhập 5 lần sai trong 15 phút theo tên đăng nhập (băm sha256 trong key) + IP client → 429 tới hết 15 phút, ghi lần thử trước khi kiểm mật khẩu nên gửi song song cũng không vượt; đổi mật khẩu sai mật khẩu hiện tại 5 lần / 15 phút theo tài khoản → 429. IP client mặc định là IP kết nối trực tiếp, không tin `X-Forwarded-For` vì client tự gửi được và Next rewrites chuyển nguyên header này; chạy sau Next thì mọi người dùng chung IP của Next nên giới hạn thực chất chỉ còn theo tên đăng nhập (ai biết email / CCCD là khóa được tài khoản đó 15 phút). Triển khai thật phải đặt `TRUSTED_PROXIES` = IP của Next và để proxy ngoài cùng (nginx / LB) ghi IP thật vào `X-Forwarded-For`. Flood đăng nhập / đăng ký / refresh bị rate limit GCRA theo IP, định danh và phiên đăng nhập (family refresh token) (issue #45, xem [docs/api.md](api.md#rate-limit-route-xác-thực)); chặn flood tổng thể vẫn nên có thêm ở proxy ngoài (vd. nginx `limit_req`). Redis cũng giữ cache danh mục công khai (`cache:catalog:*`, TTL 5 phút / 60 giây, xóa khi admin sửa danh mục; xem [docs/api.md](api.md#cache-danh-mục-công-khai)): dữ liệu dẫn xuất, mất thì đọc lại từ DB. File lưu ổ đĩa (`STORAGE_DIR`), DB chỉ giữ metadata; đăng nhập eID ngoài phạm vi.
 
 ## 7. Đã xác nhận với mentor (2026-10-26)
 

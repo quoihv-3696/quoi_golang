@@ -3,7 +3,6 @@ package config
 import (
 	"crypto/ed25519"
 	"fmt"
-	"log/slog"
 	"net/url"
 	"os"
 	"strings"
@@ -13,11 +12,8 @@ import (
 )
 
 // loadJWTPrivateKey đọc JWT_PRIVATE_KEY (bắt buộc, không có giá trị mặc định: quên đặt khi deploy mà dùng khóa công khai
-// thì ai cũng giả được token). JWT_SECRET (HS256 cũ) không còn dùng: còn đặt thì cảnh báo để người vận hành dọn.
+// thì ai cũng giả được token).
 func loadJWTPrivateKey() (ed25519.PrivateKey, error) {
-	if strings.TrimSpace(os.Getenv("JWT_SECRET")) != "" {
-		slog.Warn("JWT_SECRET đã bị bỏ qua: access token ký bằng Ed25519 (JWT_PRIVATE_KEY); token HS256 cũ không còn hợp lệ")
-	}
 	key, err := auth.ParsePrivateKey(os.Getenv("JWT_PRIVATE_KEY"))
 	if err != nil {
 		return nil, fmt.Errorf("%w (giá trị cho máy local: chạy `make keygen`, xem .env.example)", err)

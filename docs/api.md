@@ -16,9 +16,9 @@ Tài liệu tham chiếu cho API của hệ thống: quy ước chung (lỗi, ph
 
 - Lỗi: `{"error":{"code","message","fields"?}}`
 - Danh sách: `{"data":[...],"meta":{"page","size","total"}}`
-- Xác thực: access token EdDSA (Ed25519; token HS256 cũ → 401) chỉ qua header `Authorization: Bearer`; cookie legacy `citizen_token` / `admin_token` không còn xác thực (đăng nhập / đăng xuất vẫn gửi Set-Cookie hết hạn để dọn trình duyệt còn sót, phase 10 gỡ). Đăng nhập (`POST /api/auth/login`, `POST /api/admin/auth/login`) và đổi mật khẩu trả `{access_token, token_type:"Bearer", expires_in, expires_at, citizen|staff}` (không còn trường `token`); hạn access token = `ACCESS_TOKEN_TTL` (mặc định 15m). Đồng thời API đặt refresh token trong cookie HttpOnly, SameSite=Strict: `citizen_refresh` (Path `/api/auth`) và `admin_refresh` (Path `/api/admin/auth`), cờ Secure theo `COOKIE_SECURE`; cán bộ có thêm cookie dấu hiệu `admin_signed_in` (Path `/`, SameSite=Lax, không phải bí mật) để frontend chặn sớm trang admin. Cờ Secure bật mặc định, máy local chạy http đặt `COOKIE_SECURE=false` (tên cũ `ADMIN_COOKIE_SECURE` vẫn được đọc khi chưa đặt biến mới). Tài khoản phải đổi mật khẩu thì mọi route khác trả 403 `password_change_required`; đăng nhập / đổi mật khẩu sai quá 5 lần trong 15 phút trả 429 `too_many_requests` kèm header `Retry-After` (giây).
+- Xác thực: access token EdDSA (Ed25519; token HS256 cũ → 401) chỉ qua header `Authorization: Bearer` (token không nằm trong cookie). Đăng nhập (`POST /api/auth/login`, `POST /api/admin/auth/login`) và đổi mật khẩu trả `{access_token, token_type:"Bearer", expires_in, expires_at, citizen|staff}` (không còn trường `token`); hạn access token = `ACCESS_TOKEN_TTL` (mặc định 15m). Đồng thời API đặt refresh token trong cookie HttpOnly, SameSite=Strict: `citizen_refresh` (Path `/api/auth`) và `admin_refresh` (Path `/api/admin/auth`), cờ Secure theo `COOKIE_SECURE`; cán bộ có thêm cookie dấu hiệu `admin_signed_in` (Path `/`, SameSite=Lax, không phải bí mật) để frontend chặn sớm trang admin. Cờ Secure bật mặc định, máy local chạy http đặt `COOKIE_SECURE=false` (tên cũ `ADMIN_COOKIE_SECURE` vẫn được đọc khi chưa đặt biến mới). Tài khoản phải đổi mật khẩu thì mọi route khác trả 403 `password_change_required`; đăng nhập / đổi mật khẩu sai quá 5 lần trong 15 phút trả 429 `too_many_requests` kèm header `Retry-After` (giây).
   - Làm mới phiên: `POST /api/auth/refresh` (công dân) và `POST /api/admin/auth/refresh` (cán bộ). Chỉ đọc cookie refresh, không có body; bắt buộc header `X-Requested-With: psms`, và nếu request có `Origin` thì phải thuộc `APP_ALLOWED_ORIGINS`. 200 `{access_token, token_type, expires_in, expires_at}` kèm cookie refresh mới. Refresh token dùng một lần, mỗi lần refresh xoay sang token mới. Trình lại token vừa bị request khác xoay trong 10 giây (vd. hai tab cùng hết hạn access token, cùng gửi một cookie) → 409 `refresh_superseded`: phiên vẫn còn, cookie không bị xóa (lúc đó cookie đã là token mới của request thắng), client thử lại `/refresh`; frontend khóa refresh chéo tab (Web Locks) để ít gặp 409 và gặp 409 thì thử lại sau 200ms. Nếu response của lần xoay trước bị mất (cookie vẫn là token cũ) thì thử lại vẫn nhận 409 tới hết 10 giây, sau đó là reuse. 401 và xóa cookie phiên khi: thiếu / sai / hết hạn / đã thu hồi, chuỗi phiên quá `REFRESH_FAMILY_MAX_AGE` (720h) tính từ lúc đăng nhập, mật khẩu đã đổi, tài khoản đã xóa. Trình lại token đã xoay quá 10 giây (reuse) thu hồi cả chuỗi phiên và ghi log `auth.token_reuse`; token đã xoay được giữ tới khi chính nó hết hạn nên người dùng nghỉ nhiều ngày rồi quay lại vẫn bị nhận ra. 403 khi CSRF không đạt (thiếu header, `Origin` lạ) hoặc `account_locked`; 503 khi lỗi hạ tầng tạm thời (DB / Redis).
-  - Đăng xuất (`POST /api/auth/logout`, `POST /api/admin/auth/logout`) luôn trả 204 kể cả khi token thiếu / sai (không còn 401; lỗi từng bước chỉ ghi log server), trừ khi thiếu header `X-Requested-With: psms` hoặc `Origin` ngoài `APP_ALLOWED_ORIGINS` (mặc định: origin của `APP_BASE_URL`) → 403. Thu hồi vẫn chạy hết dù client ngắt kết nối giữa chừng. Thu hồi chuỗi phiên của refresh token đang gửi, chặn access token (Bearer) nếu hợp lệ, rồi xóa cookie refresh, dấu hiệu `admin_signed_in` và cookie legacy.
+  - Đăng xuất (`POST /api/auth/logout`, `POST /api/admin/auth/logout`) luôn trả 204 kể cả khi token thiếu / sai (không còn 401; lỗi từng bước chỉ ghi log server), trừ khi thiếu header `X-Requested-With: psms` hoặc `Origin` ngoài `APP_ALLOWED_ORIGINS` (mặc định: origin của `APP_BASE_URL`) → 403. Thu hồi vẫn chạy hết dù client ngắt kết nối giữa chừng. Thu hồi chuỗi phiên của refresh token đang gửi, chặn access token (Bearer) nếu hợp lệ, rồi xóa cookie refresh và dấu hiệu `admin_signed_in`.
   - Đổi / cấp lại mật khẩu, khóa, mở khóa, xóa tài khoản thu hồi mọi phiên của tài khoản (access token cũ bị từ chối, refresh token bị thu hồi). Sau khi super admin khóa, refresh trả 401 vì các dòng refresh đã bị thu hồi; đăng nhập lại mới báo `account_locked`. Mốc thu hồi `pwv` (micro giây) lưu Redis ở key `auth:revoked-acct:<typ>:<id>` với TTL = `ACCESS_TOKEN_TTL`, dành cho bên kiểm token không đọc DB (gateway); bản thân API kiểm `pwv` và trạng thái tài khoản trong DB ở mỗi request.
 - Mã lỗi cần client xử lý riêng: 403 `account_locked` (tài khoản bị super admin khóa; cả hai site tự đăng xuất và báo lý do ở trang đăng nhập); 409 `stale_update` (khóa lạc quan ở mọi `PUT` có `updated_at`: `updated_at` đã cũ, tải lại bản mới rồi mới sửa, không bỏ chỉnh sửa như khi gặp lỗi khác) khác 409 `conflict` (vi phạm luật nghiệp vụ, vd. còn hồ sơ chưa trả kết quả, trùng dữ liệu). Client hủy request giữa chừng → 499 không body, log mức INFO (không phải sự cố server).
 - Giới hạn đăng nhập sai đếm theo tên đăng nhập + IP client. Sau Next mọi request đến API từ IP của Next, nên khi deploy đặt `TRUSTED_PROXIES` (IP server Next) và cho proxy ngoài cùng (nginx / LB) ghi IP thật vào `X-Forwarded-For`; không thì ai biết email cán bộ cũng khóa được tài khoản đó 15 phút. Chặn flood theo IP có rate limit riêng, xem [mục Rate limit](#rate-limit-route-xác-thực).
@@ -34,7 +34,7 @@ Tài liệu tham chiếu cho API của hệ thống: quy ước chung (lỗi, ph
   - Mỗi staff / manager thuộc tối đa 1 phòng; thêm người từ phòng khác = chuyển phòng, 409 nếu họ còn giữ hồ sơ chưa trả kết quả hoặc đang là trưởng phòng cũ. Trưởng phòng phải là manager (422), 409 nếu đang lãnh đạo phòng khác. Chi tiết: D24–D26 trong [docs/database-erd.md](database-erd.md).
 - Tài khoản công dân và cán bộ (`/api/admin/citizens`, `/api/admin/staff-accounts`, chỉ super_admin): `GET /?page&size&q&status` (cán bộ thêm `role`, `department_id`), `POST /`, `GET /:id`, `PUT /:id`, `PATCH /:id/lock`, `PATCH /:id/unlock`, `PATCH /:id/password`, `DELETE /:id`. Tìm `q` dùng index trigram (extension `pg_trgm`, migration 000009; trusted như `unaccent`).
   - Tạo: super admin nhập mật khẩu ban đầu, tài khoản phải đổi mật khẩu ở lần đăng nhập đầu. `PUT` thay toàn bộ, bắt buộc gửi lại `updated_at` (thiếu → 422, đã cũ → 409 `stale_update`); CCCD của công dân và email của cán bộ không sửa được.
-  - Email tài khoản mới: tạo xong (sau commit) backend xếp email HTML + text (`multipart/alternative`) gửi tới email của tài khoản, gồm tên đăng nhập (công dân: số CCCD; cán bộ: email), mật khẩu tạm và nút "Đăng nhập" (công dân `{APP_BASE_URL}/login`, cán bộ `{APP_BASE_URL}/admin/login`). Bỏ qua khi email tài khoản trống. Luôn do API gửi trực tiếp (không qua outbox / RabbitMQ để mật khẩu tạm không nằm trong `outbox_events` hay message), bất đồng bộ qua hàng đợi trong tiến trình (256 chỗ, 4 worker, timeout gửi 10s; đầy thì bỏ email và ghi WARN), cần `SMTP_ADDR` / `MAIL_FROM` của API ở cả hai chế độ `EMAIL_TRANSPORT`; gửi lỗi chỉ ghi log, response 201 không đổi (không có cờ "đã gửi"); dialog thông tin đăng nhập ở frontend hiện "Thông tin đăng nhập cũng được gửi tới {email}". Mật khẩu chỉ nằm trong thân email, không vào log / activity log / DB. Chỉ `POST` tạo của super admin gửi: tự đăng ký, import CSV, cấp lại mật khẩu không gửi email. Production cần SMTP có TLS / auth (hiện chỉ hỗ trợ SMTP không mã hóa kiểu Mailpit).
+  - Email tài khoản mới: tạo xong (sau commit) backend xếp email HTML + text (`multipart/alternative`) gửi tới email của tài khoản, gồm tên đăng nhập (công dân: số CCCD; cán bộ: email), mật khẩu tạm và nút "Đăng nhập" (công dân `{APP_BASE_URL}/login`, cán bộ `{APP_BASE_URL}/admin/login`). Bỏ qua khi email tài khoản trống. Luôn do API gửi trực tiếp (không qua outbox / RabbitMQ để mật khẩu tạm không nằm trong `outbox_events` hay message), bất đồng bộ qua hàng đợi trong tiến trình (256 chỗ, 4 worker, timeout gửi 10s; đầy thì bỏ email và ghi WARN), cần `SMTP_ADDR` / `MAIL_FROM` của API (notification-service có cấu hình SMTP riêng cho email thông báo); gửi lỗi chỉ ghi log, response 201 không đổi (không có cờ "đã gửi"); dialog thông tin đăng nhập ở frontend hiện "Thông tin đăng nhập cũng được gửi tới {email}". Mật khẩu chỉ nằm trong thân email, không vào log / activity log / DB. Chỉ `POST` tạo của super admin gửi: tự đăng ký, import CSV, cấp lại mật khẩu không gửi email. Production cần SMTP có TLS / auth (hiện chỉ hỗ trợ SMTP không mã hóa kiểu Mailpit).
   - Khóa: tài khoản đang đăng nhập bị 403 `account_locked` ở request kế tiếp; mở khóa thu hồi mọi phiên cấp trước đó nên người dùng phải đăng nhập lại. Cấp lại mật khẩu (`PATCH /:id/password`) bắt đổi ở lần đăng nhập sau và thu hồi mọi phiên cũ (D22, D32). Khóa / mở khóa / mật khẩu / đăng nhập không đổi `updated_at`, form sửa đang mở vẫn lưu được (D36). Xóa là xóa mềm: 409 khi còn hồ sơ chưa trả kết quả (công dân: hồ sơ của họ; cán bộ: hồ sơ đang giữ).
   - Cán bộ: staff / manager bắt buộc có phòng ban, super_admin không thuộc phòng nào (422 `department_id`); đổi phòng, đổi trưởng phòng theo luật phase 07 (D25). Xóa cán bộ cùng transaction bỏ trưởng phòng, phân công dịch vụ và `department_id`. Không tự khóa / tự cấp lại mật khẩu / tự xóa / tự đổi vai trò (422; tự đổi mật khẩu qua `PUT /api/admin/me/password`); luôn còn ít nhất một super admin đang hoạt động (khóa, xóa, hạ vai trò người cuối → 409). Chi tiết: D31–D36 trong [docs/database-erd.md](database-erd.md).
 - Nhóm dịch vụ (`/api/admin/service-categories`): `GET /` (manager + super_admin, không phân trang, xếp `sort_order` rồi tên, kèm `service_count`); `POST /`, `PUT /:id` (kèm `updated_at`; cũ → 409 `stale_update`), `DELETE /:id` chỉ super_admin. Xóa mềm, 409 khi còn dịch vụ chưa xóa (kể cả đang tắt).
@@ -93,7 +93,7 @@ Tài liệu tham chiếu cho API của hệ thống: quy ước chung (lỗi, ph
 - `GET /api/upload-limits` (công khai): `{max_file_bytes, max_files, allowed_types}`; frontend dùng thay cho giá trị cứng.
 - Tải tài liệu (công dân và cán bộ) trả `Cache-Control: private, no-store`.
 - Vận hành (D62, D63, D68):
-  - Email thông báo phụ thuộc `EMAIL_TRANSPORT`. `queue` (mặc định): API không gửi mà đặt `email{deliver,to,full_name,url}` vào event `notification.created`, notification-service gửi (retry + DLQ), thường dưới 2s sau thao tác; cần service đang chạy. `memory`: API tự gửi qua hàng đợi trong tiến trình 4 worker, sức chứa 256 (đầy thì bỏ email và ghi WARN, tắt server xả tối đa 15 giây). `emailed_at` giữ nghĩa cũ: ghi lần đầu email được SMTP nhận (chế độ `queue`: qua event `notification.emailed`).
+  - Email thông báo do notification-service gửi, API không gửi: API đặt `email{deliver,to,full_name,url}` vào event `notification.created`, service gửi (retry + DLQ), thường dưới 2s sau thao tác; cần service đang chạy, không chạy thì event chờ trong queue `psms.email`. `emailed_at` ghi lần đầu email được SMTP nhận, qua event `notification.emailed` mà API consume (chỉ khi còn NULL).
   - Job dọn tệp mồ côi chạy 6 giờ một lần (advisory lock Postgres): chỉ xóa tệp đúng mẫu `yyyy/mm/<32hex>.<pdf|jpg|png>` và `.upload-*` cũ hơn 24 giờ mà không còn được tham chiếu, tối đa 1000 tệp mỗi lượt.
   - Chỉ xóa tệp đã lưu khi chắc chắn rollback trước COMMIT; COMMIT lỗi mà không rõ kết quả thì giữ tệp để job dọn sau.
 - Frontend công dân: hết phiên giữa chừng thì hiện hộp thoại đăng nhập lại ngay tại chỗ, giữ nguyên form và tệp đã chọn.
@@ -139,7 +139,7 @@ Cache-aside trên Redis ở service cho 3 endpoint công khai; response mang `X-
 
 ## Event qua RabbitMQ
 
-API ghi event vào bảng `outbox_events` cùng transaction với thay đổi dữ liệu, relay nền đẩy sang RabbitMQ (cột, retry, janitor: [database-erd.md](database-erd.md#outbox_events--transactional-outbox-migration-000014); code hợp đồng: `events/`). RabbitMQ tắt thì API vẫn chạy, event chờ trong bảng.
+API ghi event vào bảng `outbox_events` cùng transaction với thay đổi dữ liệu, relay nền đẩy sang RabbitMQ (cột, retry, janitor: [database-erd.md](database-erd-messaging.md#outbox_events--transactional-outbox-migration-000014); code hợp đồng: `events/`). RabbitMQ tắt thì API vẫn chạy, event chờ trong bảng.
 
 - Exchange `psms.events`, kiểu `topic`, bền. Routing key = `type` của event.
 - Message: `DeliveryMode` persistent, `MessageId` = `id` của event, `Type` = type, `Timestamp` = `occurred_at`, `ContentType` `application/json`; publish `mandatory` và chờ publisher confirm. Body là envelope:
@@ -162,14 +162,14 @@ Queue bền (args nil trừ khi ghi chú; khai báo ở cả bên publish lẫn 
 
 | Queue | Nhận | Ghi chú |
 |---|---|---|
-| `psms.email` | `notification.created` | notification-service gửi email |
+| `psms.email` | `notification.created`, `digest.created` | notification-service gửi email (digest tách nhánh theo type, không phát `notification.emailed`) |
 | `psms.email.retry.1m` / `.5m` / `.30m` | không bind | `x-message-ttl` 1 / 5 / 30 phút, dead-letter qua exchange mặc định `""` về `psms.email`, không consumer |
 | `psms.email.dlq` | không bind | email hết lượt thử hoặc message hỏng, header `x-park-reason`; xem / gửi lại: README mục "Email qua notification-service" |
-| `psms.api.notification-emailed` | `notification.emailed` | API consume (cả hai chế độ) |
+| `psms.api.notification-emailed` | `notification.emailed` | API consume (ghi `emailed_at`, tự trả kết quả) |
 
 Payload v1 (`recipients[].kind` là `citizen` hoặc `staff`):
 
-`notification.created`: công dân có thông báo mới (`note` bỏ khi rỗng). `email` bỏ khi không gửi qua service (chế độ `memory`, event cũ); `deliver` = chế độ `queue` + công dân bật nhận email + có địa chỉ; `url` là link "Xem hồ sơ" dựng từ `APP_BASE_URL`. Payload (và message RabbitMQ) chứa email người nhận và họ tên tới khi row outbox bị xóa (7 ngày).
+`notification.created`: công dân có thông báo mới (`note` bỏ khi rỗng). `deliver` = công dân bật nhận email + có địa chỉ (không thì service bỏ qua, không gửi); `url` là link "Xem hồ sơ" dựng từ `APP_BASE_URL`. Payload (và message RabbitMQ) chứa email người nhận và họ tên tới khi row outbox bị xóa (7 ngày).
 
 ```json
 {"notification_id":12,"citizen_id":3,"type":"approved","title":"...","body":"...","note":"...",
@@ -195,6 +195,16 @@ Payload v1 (`recipients[].kind` là `citizen` hoặc `staff`):
 {"thread_id":7,"message_id":991,"sender_id":3,"kind":"application","application_id":9,"recipients":[{"kind":"staff","id":3},{"kind":"staff","id":5}]}
 ```
 
+`digest.created` (v1): digest hồ sơ tồn đọng buổi sáng cho MỘT manager (cron trong API, mỗi ngày VN một lượt: README mục "Digest hồ sơ tồn đọng"; dấu mốc `digest_runs`: [database-erd.md](database-erd.md#digest_runs--dấu-mốc-digest-hồ-sơ-tồn-đọng-migration-000016)). Vừa bền trên `psms.email` (email tới `manager.email`, ghi `email_deliveries`, retry / DLQ như email thông báo) vừa push tới `recipients` (kind `staff`). `run_date` là ngày VN `YYYY-MM-DD`; `total` đếm đủ hồ sơ tồn đọng, `items` tối đa 50 dòng (cũ nhất trước); `assignee_name` bỏ khi chưa giao; `list_url` / `items[].url` dựng từ `APP_BASE_URL`; `days_stale` = số ngày tròn từ `last_activity_at`.
+
+```json
+{"run_date":"2026-11-30","stale_days":3,"total":2,
+ "manager":{"id":4,"email":"...","full_name":"..."},"department_name":"...","list_url":"http://.../admin/applications",
+ "items":[{"application_id":7,"code":"HS-20261119-000007","service_name":"...","status":"processing","status_name":"...",
+           "assignee_name":"...","last_activity_at":"2026-11-25T03:00:00Z","days_stale":5,"url":"http://.../admin/applications/7"}],
+ "recipients":[{"kind":"staff","id":4}]}
+```
+
 ## Realtime (WebSocket)
 
 Gateway nằm trong notification-service: `GET ws://<service>:8081/ws` (cổng `PORT`). Trình duyệt nối thẳng tới đây, Next không chuyển tiếp WebSocket. Chỉ đẩy gợi ý (id), không đẩy nội dung: client nhận gợi ý rồi tải lại qua REST, nơi quyền truy cập được kiểm. Cấu hình: [README](../README.md#biến-môi-trường); phía client: [frontend.md](frontend.md#realtime-websocket).
@@ -217,6 +227,7 @@ Message từ server:
 | `auth_ok` | `expires_at` | Xác thực xong |
 | `notification.created` | `data: {notification_id, application_id}` | Công dân có thông báo mới (chỉ gửi cho công dân nhận, chỉ id: tải lại thông báo qua REST) |
 | `chat.message.created` | `data: {thread_id, message_id}` | Tin chat mới (chỉ gửi cho cán bộ nhận, chỉ id: tải tin / danh sách qua REST, nơi quyền được kiểm lại) |
+| `digest.created` | `data: {total, stale_days}` | Digest hồ sơ tồn đọng (chỉ gửi cho manager nhận, kind `staff`; danh sách hồ sơ lấy qua REST) |
 | `resync` | không | Gateway vừa nối lại RabbitMQ, có thể đã lỡ message: client invalidate dữ liệu đang hiển thị |
 
 Mã đóng:
@@ -235,7 +246,7 @@ Server ping mỗi 30 giây, không có pong trong 10 giây thì ngắt (socket m
 
 Kiểm token (`authcontract.Verifier` trong `events/authcontract`, cùng code với test hợp đồng ở backend): chữ ký EdDSA bằng khóa công khai `JWT_PUBLIC_KEY` (gateway không ký được token), có `exp`, `typ` là `citizen` hoặc `staff`; từ chối nếu jti nằm trong blacklist `auth:revoked:<jti>` hoặc `pwv` nhỏ hơn mốc thu hồi ở `auth:revoked-acct:<typ>:<id>` (cả hai do API ghi, xem [Quy ước API](#quy-ước-api)). Redis lỗi thì không kết luận được → 1011.
 
-Đường giao message: mỗi instance gateway tạo một queue push riêng (exclusive, auto-delete, `x-message-ttl` 10s, `x-max-length` 1000) bind exchange `psms.events` với `notification.created`, `chat.message.created` và `account.sessions_revoked`. Message có thể mất theo thiết kế (queue đầy / quá 10s / broker rớt): chúng chỉ là gợi ý, client tải lại sau khi (nối lại) hoặc nhận `resync`; chuông vẫn polling 60 giây làm dự phòng. Chạy nhiều instance thì mỗi instance giữ socket riêng và nhận đủ event.
+Đường giao message: mỗi instance gateway tạo một queue push riêng (exclusive, auto-delete, `x-message-ttl` 10s, `x-max-length` 1000) bind exchange `psms.events` với `notification.created`, `chat.message.created`, `digest.created` và `account.sessions_revoked`. Message có thể mất theo thiết kế (queue đầy / quá 10s / broker rớt): chúng chỉ là gợi ý, client tải lại sau khi (nối lại) hoặc nhận `resync`; chuông vẫn polling 60 giây làm dự phòng. Chạy nhiều instance thì mỗi instance giữ socket riêng và nhận đủ event.
 
 Giới hạn đã biết:
 
@@ -245,7 +256,7 @@ Giới hạn đã biết:
 
 ## Chat nội bộ
 
-Chat giữa cán bộ (mọi role), tiền tố `/api/admin`. Hai loại thread: `direct` (1-1) và `application` (mỗi hồ sơ một thread). Chỉ nhắn chữ: tin lưu vĩnh viễn, không sửa / xóa / đính kèm. Chi tiết bảng: [database-erd.md](database-erd.md#chat_threads-chat_participants-chat_messages--chat-nội-bộ-migration-000015). Giao diện: trang `/admin/messages` và panel "Trao đổi nội bộ" trong chi tiết hồ sơ (xem [frontend.md](frontend.md#chat-nội-bộ)).
+Chat giữa cán bộ (mọi role), tiền tố `/api/admin`. Hai loại thread: `direct` (1-1) và `application` (mỗi hồ sơ một thread). Chỉ nhắn chữ: tin lưu vĩnh viễn, không sửa / xóa / đính kèm. Chi tiết bảng: [database-erd.md](database-erd-messaging.md#chat_threads-chat_participants-chat_messages--chat-nội-bộ-migration-000015). Giao diện: trang `/admin/messages` và panel "Trao đổi nội bộ" trong chi tiết hồ sơ (xem [frontend.md](frontend.md#chat-nội-bộ)).
 
 | Endpoint | Mô tả | Mã trả về |
 |---|---|---|

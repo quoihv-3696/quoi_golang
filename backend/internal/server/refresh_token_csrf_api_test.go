@@ -112,7 +112,7 @@ func TestLogoutAPI_AlwaysNoContentButChecksOrigin(t *testing.T) {
 	}
 }
 
-// Token HS256 của bản cũ (JWT_SECRET) không còn hợp lệ ở mọi route có xác thực; token Ed25519 của khóa khác cũng vậy.
+// Token HS256 (ký bằng khóa đối xứng) không còn hợp lệ ở mọi route có xác thực; token Ed25519 của khóa khác cũng vậy.
 func TestAuthAPI_LegacyHS256AndForeignKeyTokensAreRejected(t *testing.T) {
 	for _, a := range bothAudiences() {
 		t.Run(a.name, func(t *testing.T) {
@@ -140,20 +140,20 @@ func TestAuthAPI_LegacyHS256AndForeignKeyTokensAreRejected(t *testing.T) {
 	}
 }
 
-// Cookie access cũ (admin_token / citizen_token) không còn được đặt khi đăng nhập và không còn xác thực: chỉ Bearer được nhận,
-// kể cả khi cookie chứa access token hợp lệ.
-func TestAuthAPI_LegacyAccessCookieNoLongerAuthenticates(t *testing.T) {
+// Access token không nằm trong cookie và không xác thực qua cookie: chỉ Bearer được nhận, kể cả khi cookie chứa access token
+// hợp lệ.
+func TestAuthAPI_AccessTokenInCookieNeverAuthenticates(t *testing.T) {
 	for _, a := range bothAudiences() {
 		t.Run(a.name, func(t *testing.T) {
 			s := newAuthServer(t, nil)
 			a.setup(t, s)
 			login := s.login(t, a)
 			access := login.JSON["access_token"].(string)
-			if c := cookieNamed(login, a.legacyCookie); c != nil && c.MaxAge >= 0 {
-				t.Errorf("đăng nhập không được đặt cookie cũ %s, được %+v", a.legacyCookie, c)
+			if c := cookieNamed(login, accessTokenCookie); c != nil {
+				t.Errorf("đăng nhập không được đặt cookie %s, được %+v", accessTokenCookie, c)
 			}
-			if me := testutil.Do(t, s.e, http.MethodGet, a.mePath, testutil.WithCookie(a.legacyCookie, access)); me.Status != http.StatusUnauthorized {
-				t.Errorf("chỉ có cookie cũ %s gọi %s = %d; muốn 401", a.legacyCookie, a.mePath, me.Status)
+			if me := testutil.Do(t, s.e, http.MethodGet, a.mePath, testutil.WithCookie(accessTokenCookie, access)); me.Status != http.StatusUnauthorized {
+				t.Errorf("chỉ có cookie %s gọi %s = %d; muốn 401", accessTokenCookie, a.mePath, me.Status)
 			}
 			if me := testutil.Do(t, s.e, http.MethodGet, a.mePath, testutil.WithBearer(access)); me.Status != http.StatusOK {
 				t.Errorf("Bearer gọi %s = %d %s; muốn 200", a.mePath, me.Status, me.Body)

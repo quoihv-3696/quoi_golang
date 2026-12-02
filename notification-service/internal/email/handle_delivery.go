@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"net/mail"
 	"regexp"
 	"time"
 
@@ -14,7 +13,6 @@ import (
 	amqp "github.com/rabbitmq/amqp091-go"
 
 	"github.com/awesome-academy/quoi_golang/events"
-	"github.com/awesome-academy/quoi_golang/events/emailtemplate"
 	"github.com/awesome-academy/quoi_golang/events/mailer"
 	"github.com/awesome-academy/quoi_golang/notification-service/internal/idempotency"
 )
@@ -27,14 +25,34 @@ const (
 // uuidRe: cột processed_events.event_id là uuid; id sai dạng mà đưa xuống DB sẽ lỗi mãi (requeue vô hạn) nên chặn từ đầu.
 var uuidRe = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
 
+// outgoing là một email đã dựng xong, sẵn sàng gửi: dùng chung cho mọi loại event (notification, digest).
+type outgoing struct {
+	Template string // tên template ghi vào email_deliveries
+	To       string
+	Subject  string
+	HTML     string
+	Text     string
+	// AfterSent chạy sau khi commit (nil = không có gì phải phát, vd. digest); lỗi → requeue, bản giao lại rơi vào duplicate.
+	AfterSent func(ctx context.Context, messageID string, sentAt time.Time) error
+}
+
+// job là một event đã giải mã. build chạy SAU khi claim: kiểm dữ liệu rồi dựng email, lỗi = dữ liệu hỏng (park, lỗi đã
+// mang sẵn lý do). duplicate xử lý bản trùng của event đã xử lý xong.
+type job struct {
+	env       events.Envelope
+	skip      bool // không có email để gửi: chỉ giữ claim
+	build     func() (outgoing, error)
+	duplicate func(ctx context.Context) error
+}
+
 // handle xử lý một delivery theo 6 bước của thiết kế. Trả nil = xong (worker ack); trả lỗi = LỖI HẠ TẦNG (worker ngủ
 // backoff rồi Nack requeue, không tiêu lượt retry). Message hỏng và lỗi SMTP không phải lỗi hạ tầng: đã đưa vào DLQ / retry
 // bên trong rồi trả nil.
 func (c *Consumer) handle(ctx context.Context, d amqp.Delivery) error {
 	// Bước 1: message hỏng → DLQ.
-	env, payload, err := decode(d.Body)
+	j, err := c.decode(d.Body)
 	if err != nil {
-		return c.park(ctx, d, env.ID, parkReason("message không hợp lệ: %v", err))
+		return c.park(ctx, d, j.env.ID, parkReason("message không hợp lệ: %v", err))
 	}
 	txCtx, cancel := context.WithTimeout(ctx, c.opts.TxTimeout)
 	defer cancel()
@@ -49,57 +67,49 @@ func (c *Consumer) handle(ctx context.Context, d amqp.Delivery) error {
 	}()
 
 	// Bước 2: claim. Bản trùng chặn ở đây tới khi bản đầu commit / rollback.
-	claimed, err := idempotency.Claim(txCtx, tx, env.ID, consumerName)
+	claimed, err := idempotency.Claim(txCtx, tx, j.env.ID, consumerName)
 	if err != nil {
 		if code, permanent := permanentDBError(err); permanent { // lỗi dữ liệu: requeue vô hạn không giúp được gì
-			return c.park(ctx, d, env.ID, parkReason("claim event bị DB từ chối (SQLSTATE %s)", code))
+			return c.park(ctx, d, j.env.ID, parkReason("claim event bị DB từ chối (SQLSTATE %s)", code))
 		}
 		return err
 	}
 	if !claimed {
 		_ = tx.Rollback(txCtx)
-		return c.reEmit(ctx, env, payload)
+		return j.duplicate(ctx)
 	}
 	// Bước 3: không có email để gửi → giữ claim, xong.
-	if !wantsEmail(payload) {
+	if j.skip {
 		if err := tx.Commit(txCtx); err != nil {
 			return fmt.Errorf("commit: %w", err)
 		}
 		return nil
 	}
-	return c.send(ctx, txCtx, tx, d, env, payload)
+	return c.send(ctx, txCtx, tx, d, j)
 }
 
-// send là bước 4-5: render, gửi SMTP, ghi email_deliveries trong cùng tx, commit rồi phát notification.emailed.
-func (c *Consumer) send(ctx, txCtx context.Context, tx pgx.Tx, d amqp.Delivery, env events.Envelope, p events.NotificationCreated) error {
-	to := p.Email.To
-	if err := validatePayload(p); err != nil { // trước SMTP: xem validatePayload
-		return c.park(ctx, d, env.ID, parkReason("nội dung event không hợp lệ: %v", err))
-	}
-	if _, err := mail.ParseAddress(to); err != nil {
-		return c.park(ctx, d, env.ID, parkReason("địa chỉ nhận không hợp lệ")) // không kèm địa chỉ / lỗi parse (dữ liệu cá nhân)
-	}
-	html, text, err := emailtemplate.Notification(emailtemplate.NotificationData{
-		FullName: p.Email.FullName, Title: p.Title, Body: p.Body, Code: p.Application.Code, URL: p.Email.URL,
-	})
+// send là bước 4-5: dựng email, gửi SMTP, ghi email_deliveries trong cùng tx, commit rồi phát AfterSent.
+func (c *Consumer) send(ctx, txCtx context.Context, tx pgx.Tx, d amqp.Delivery, j job) error {
+	env := j.env
+	o, err := j.build() // trước SMTP: xem validatePayload
 	if err != nil {
-		return c.park(ctx, d, env.ID, parkReason("render email lỗi: %v", err))
+		return c.park(ctx, d, env.ID, parkReason("%v", err))
 	}
 	n := retryCount(d.Headers)
 	msgID := c.messageID(env.ID)
 	sendCtx, cancel := context.WithTimeout(txCtx, c.opts.SendTimeout)
 	defer cancel()
-	sendErr := c.mailer.Send(sendCtx, mailer.Message{To: []string{to}, Subject: p.Title, Body: text, HTML: html, MessageID: msgID})
+	sendErr := c.mailer.Send(sendCtx, mailer.Message{To: []string{o.To}, Subject: o.Subject, Body: o.Text, HTML: o.HTML, MessageID: msgID})
 	if sendErr != nil {
 		_ = tx.Rollback(txCtx) // không để lại dấu processed_events: retry / redrive claim lại được
 		// SMTP server hay lặp lại địa chỉ trong phản hồi: ẩn đi trước khi lỗi vào log / last_error / x-park-reason.
-		return c.failSend(ctx, d, env, p, n, errors.New(redactAddress(sendErr.Error(), to)))
+		return c.failSend(ctx, d, env, o, n, errors.New(redactAddress(sendErr.Error(), o.To)))
 	}
 	sentAt := nowFn().Truncate(time.Microsecond) // khớp độ chính xác timestamptz của created_at
-	row := delivery{EventID: env.ID, EventType: env.Type, Template: templateName, To: to, Subject: p.Title,
+	row := delivery{EventID: env.ID, EventType: env.Type, Template: o.Template, To: o.To, Subject: o.Subject,
 		MessageID: msgID, Status: "sent", Attempts: n + 1, CreatedAt: sentAt}
 	if _, err := tx.Exec(txCtx, insertDeliverySQL, row.args()...); err != nil {
-		if code, permanent := permanentDBError(err); permanent { // lưới an toàn sau validatePayload
+		if code, permanent := permanentDBError(err); permanent { // lưới an toàn sau validate
 			_ = tx.Rollback(txCtx)
 			return c.park(ctx, d, env.ID, parkReason("ghi email_deliveries bị DB từ chối (SQLSTATE %s)", code))
 		}
@@ -109,19 +119,22 @@ func (c *Consumer) send(ctx, txCtx context.Context, tx pgx.Tx, d amqp.Delivery, 
 		// SMTP đã nhận nhưng commit hỏng: bản redeliver sẽ gửi lại (nguồn trùng đã ghi nhận trong README).
 		return fmt.Errorf("commit: %w", err)
 	}
+	if o.AfterSent == nil {
+		return nil
+	}
 	// Commit xong mà phát lỗi thì redeliver rơi vào bước 2 và phát lại: at-least-once.
-	return c.publishEmailed(ctx, env, p.NotificationID, msgID, sentAt)
+	return o.AfterSent(ctx, msgID, sentAt)
 }
 
 // failSend là bước 5: SMTP lỗi → bản sao vào retry n (n < số bậc) hoặc DLQ kèm dòng "dead".
-func (c *Consumer) failSend(ctx context.Context, d amqp.Delivery, env events.Envelope, p events.NotificationCreated, n int, sendErr error) error {
+func (c *Consumer) failSend(ctx context.Context, d amqp.Delivery, env events.Envelope, o outgoing, n int, sendErr error) error {
 	if n < len(c.opts.RetryDelays) {
 		return c.publishRetry(ctx, d, env.ID, n, sendErr)
 	}
 	if err := c.park(ctx, d, env.ID, parkReason("gửi email lỗi sau %d lần: %v", n+1, sendErr)); err != nil {
 		return err
 	}
-	row := delivery{EventID: env.ID, EventType: env.Type, Template: templateName, To: p.Email.To, Subject: p.Title,
+	row := delivery{EventID: env.ID, EventType: env.Type, Template: o.Template, To: o.To, Subject: o.Subject,
 		MessageID: c.messageID(env.ID), Status: "dead", Attempts: n + 1, LastError: truncateError(sendErr), CreatedAt: nowFn()}
 	if _, err := c.pool.Exec(ctx, insertDeliverySQL, row.args()...); err != nil {
 		// Best-effort: message đã nằm an toàn trong DLQ, chỉ thiếu dòng lịch sử.
@@ -130,44 +143,30 @@ func (c *Consumer) failSend(ctx context.Context, d amqp.Delivery, env events.Env
 	return nil
 }
 
-// reEmit xử lý bản trùng đã được xử lý xong: nếu email đã gửi thì phát lại notification.emailed (bản trước có thể đã
-// mất giữa chừng); không thì bỏ qua.
-func (c *Consumer) reEmit(ctx context.Context, env events.Envelope, p events.NotificationCreated) error {
-	if !wantsEmail(p) {
-		return nil
-	}
-	msgID, sentAt, ok, err := c.sentDelivery(ctx, env.ID)
-	if err != nil {
-		return err
-	}
-	if !ok {
-		msgID, sentAt = c.messageID(env.ID), nowFn()
-	}
-	return c.publishEmailed(ctx, env, p.NotificationID, msgID, sentAt)
-}
-
-func wantsEmail(p events.NotificationCreated) bool {
-	return p.Email != nil && p.Email.Deliver && p.Email.To != ""
-}
-
-// decode kiểm envelope (type, version, id) và payload; lỗi nào cũng là message hỏng (đưa DLQ, không retry).
-func decode(body []byte) (events.Envelope, events.NotificationCreated, error) {
+// decode kiểm envelope (type, version, id) rồi giao cho hàm dựng job của từng loại event; lỗi nào cũng là message hỏng
+// (đưa DLQ, không retry). Job trả về luôn mang env để lỗi còn có event id.
+func (c *Consumer) decode(body []byte) (job, error) {
 	var env events.Envelope
-	var p events.NotificationCreated
 	if err := json.Unmarshal(body, &env); err != nil {
-		return env, p, fmt.Errorf("JSON hỏng: %w", err)
+		return job{env: env}, fmt.Errorf("JSON hỏng: %w", err)
 	}
-	if env.Type != events.TypeNotificationCreated {
-		return env, p, fmt.Errorf("type lạ %q", env.Type)
+	var version int
+	switch env.Type {
+	case events.TypeNotificationCreated:
+		version = events.NotificationCreatedVersion
+	case events.TypeDigestCreated:
+		version = events.DigestCreatedVersion
+	default:
+		return job{env: env}, fmt.Errorf("type lạ %q", env.Type)
 	}
-	if env.Version != events.NotificationCreatedVersion {
-		return env, p, fmt.Errorf("version lạ %d", env.Version)
+	if env.Version != version {
+		return job{env: env}, fmt.Errorf("version lạ %d", env.Version)
 	}
 	if !uuidRe.MatchString(env.ID) {
-		return env, p, errors.New("id event không phải uuid")
+		return job{env: env}, errors.New("id event không phải uuid")
 	}
-	if err := json.Unmarshal(env.Payload, &p); err != nil {
-		return env, p, fmt.Errorf("payload hỏng: %w", err)
+	if env.Type == events.TypeDigestCreated {
+		return c.digestJob(env)
 	}
-	return env, p, nil
+	return c.notificationJob(env)
 }

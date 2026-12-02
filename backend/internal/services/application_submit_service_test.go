@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/awesome-academy/quoi_golang/backend/internal/models"
+	"github.com/awesome-academy/quoi_golang/events"
 )
 
 const oneMiB = 1 << 20
@@ -19,7 +20,6 @@ func TestApplicationSubmit_CreatesFullRecordSet(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f.emails.Wait()
 	if !regexp.MustCompile(`^HS-\d{8}-000001$`).MatchString(result.Code) || result.Status != models.StatusReceived ||
 		result.StatusName != "Đã tiếp nhận" || time.Since(result.SubmittedAt) > time.Minute {
 		t.Fatalf("kết quả = %+v", result)
@@ -93,13 +93,17 @@ func TestApplicationSubmit_CreatesFullRecordSet(t *testing.T) {
 	if stamp := result.SubmittedAt.In(models.VietnamTime).Format("02/01/2006 15:04"); !strings.Contains(notices[0].Body, stamp) {
 		t.Errorf("nội dung thông báo %q thiếu giờ nộp %s", notices[0].Body, stamp)
 	}
-	if notices[0].EmailedAt == nil || notices[0].ReadAt != nil {
+	// emailed_at chỉ ghi khi notification-service gửi xong và báo lại (notification.emailed).
+	if notices[0].EmailedAt != nil || notices[0].ReadAt != nil {
 		t.Errorf("emailed_at = %v, read_at = %v", notices[0].EmailedAt, notices[0].ReadAt)
 	}
-	sent := f.mail.Sent()
-	if len(sent) != 1 || len(sent[0].To) != 1 || sent[0].To[0] != "an@example.com" || sent[0].Subject != notices[0].Title ||
-		!strings.Contains(sent[0].Body, "Nguyễn Văn An") || !strings.Contains(sent[0].Body, result.Code) {
-		t.Errorf("email = %+v", sent)
+	rows := outboxRows(t, f.db, events.TypeNotificationCreated)
+	if len(rows) != 1 {
+		t.Fatalf("có %d event notification.created; muốn 1", len(rows))
+	}
+	if e := notificationPayload(t, rows[0]).Email; e == nil || !e.Deliver || e.To != "an@example.com" || e.FullName != "Nguyễn Văn An" ||
+		!strings.Contains(e.URL, result.Code) {
+		t.Errorf("khối email = %+v", e)
 	}
 
 	logs := activityLogs(t, f.db)
