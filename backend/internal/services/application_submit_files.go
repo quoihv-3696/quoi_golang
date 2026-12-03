@@ -7,9 +7,9 @@ import (
 	"io"
 	"log/slog"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/apperr"
-	"github.com/awesome-academy/quoi_golang/backend/internal/formschema"
-	"github.com/awesome-academy/quoi_golang/backend/internal/storage"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/apperr"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/formschema"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/storage"
 )
 
 // SubmitPart là một ô tệp (file_1..file_N, N = dto.MaxApplicationFiles) của form nộp hồ sơ: tên ô, tên tệp gốc và nội dung.

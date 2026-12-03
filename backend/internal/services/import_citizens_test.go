@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/auth"
-	"github.com/awesome-academy/quoi_golang/backend/internal/dto"
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/auth"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/dto"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
 )
 
 func TestImportCitizens_ValidFile(t *testing.T) {

@@ -11,8 +11,8 @@ import (
 
 	amqp "github.com/rabbitmq/amqp091-go"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/services"
-	"github.com/awesome-academy/quoi_golang/events"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/services"
+	"github.com/quoihv-3696/quoi_golang/events"
 )
 
 // session consume trên conn tới khi kết nối đóng hoặc Stop. Mở channel / consume lỗi (vd. queue chưa có) thì chờ backoff

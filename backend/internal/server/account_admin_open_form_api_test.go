@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
-	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/testutil"
 )
 
 // Form sửa đã đọc updated_at trước khi tài khoản bị khóa, mở khóa, cấp lại mật khẩu hay tự đăng nhập vẫn lưu được:

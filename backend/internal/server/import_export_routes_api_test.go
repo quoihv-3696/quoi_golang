@@ -4,8 +4,8 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
-	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/testutil"
 )
 
 // Ma trận quyền import / export. Export và import đã chạy thật; POST import không có body multipart là 400.

@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/auth"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/auth"
 )
 
 func TestNewRefreshToken_RandomAndHashMatches(t *testing.T) {

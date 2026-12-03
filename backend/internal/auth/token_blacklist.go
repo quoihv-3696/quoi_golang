@@ -6,7 +6,7 @@ import (
 
 	"github.com/redis/go-redis/v9"
 
-	"github.com/awesome-academy/quoi_golang/events/authcontract"
+	"github.com/quoihv-3696/quoi_golang/events/authcontract"
 )
 
 // TokenBlacklist giữ jti của token đã đăng xuất cho tới khi token tự hết hạn.

@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
-	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/testutil"
 )
 
 // Mật khẩu đổi sau lúc cấp (pwv lệch) → 401 và family bị thu hồi, kể cả khi không ai gọi RevokeAll.

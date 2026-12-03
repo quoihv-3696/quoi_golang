@@ -5,10 +5,10 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/auth"
-	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
-	"github.com/awesome-academy/quoi_golang/backend/internal/services"
-	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/auth"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/repository"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/services"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/testutil"
 )
 
 // sessionStack là bộ dịch vụ phiên dùng khóa Ed25519 sinh trong process (testutil.JWT) và Redis của bl.

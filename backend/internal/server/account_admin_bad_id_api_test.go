@@ -4,8 +4,8 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
-	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/testutil"
 )
 
 // {id} không phải số nguyên dương là 404 như mọi route khác, ở cả hai nhóm handler (công dân, cán bộ).

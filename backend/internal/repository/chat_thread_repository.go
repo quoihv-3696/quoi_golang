@@ -6,7 +6,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
 )
 
 // ChatRepository đọc / ghi chat_threads, chat_participants, chat_messages (migration 000015) và danh bạ chat. Không tự

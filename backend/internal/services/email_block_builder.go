@@ -1,8 +1,8 @@
 package services
 
 import (
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
-	"github.com/awesome-academy/quoi_golang/events"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/events"
 )
 
 // EmailBlockBuilder dựng khối email của event notification.created. API không gửi email thông báo công dân: khối này

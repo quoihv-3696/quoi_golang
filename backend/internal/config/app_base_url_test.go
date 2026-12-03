@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/config"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/config"
 )
 
 func TestLoad_AppBaseURL(t *testing.T) {

@@ -4,9 +4,9 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
-	"github.com/awesome-academy/quoi_golang/backend/internal/server"
-	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/server"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/testutil"
 )
 
 // outbox_lag_seconds là tuổi event chờ publish lâu nhất: 0 khi outbox rỗng / đã publish hết, tăng khi relay không đẩy được.

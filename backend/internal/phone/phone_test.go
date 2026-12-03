@@ -3,7 +3,7 @@ package phone_test
 import (
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/phone"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/phone"
 )
 
 // Một số chỉ có một dạng lưu: viết kiểu nào cũng ra cùng chuỗi, nếu không unique index không nhận ra trùng

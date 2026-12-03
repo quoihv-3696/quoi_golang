@@ -7,10 +7,10 @@ import (
 	"net/mail"
 	"strings"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/apperr"
-	"github.com/awesome-academy/quoi_golang/backend/internal/dto"
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
-	"github.com/awesome-academy/quoi_golang/backend/internal/phone"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/apperr"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/dto"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/phone"
 )
 
 // Giới hạn theo cột của bảng staff_accounts.

@@ -6,9 +6,9 @@ import (
 
 	"github.com/coder/websocket"
 
-	"github.com/awesome-academy/quoi_golang/events"
-	"github.com/awesome-academy/quoi_golang/events/authcontract"
-	"github.com/awesome-academy/quoi_golang/events/rabbitmq/rabbittest"
+	"github.com/quoihv-3696/quoi_golang/events"
+	"github.com/quoihv-3696/quoi_golang/events/authcontract"
+	"github.com/quoihv-3696/quoi_golang/events/rabbitmq/rabbittest"
 )
 
 // digest.created tới đúng cán bộ trong recipients (mọi tab), chỉ mang total + stale_days (không lộ danh sách hồ sơ /

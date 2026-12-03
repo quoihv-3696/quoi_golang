@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/config"
-	"github.com/awesome-academy/quoi_golang/backend/internal/ratelimit"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/config"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/ratelimit"
 )
 
 // Sau Next mọi request đến từ IP của Next: triển khai thật (COOKIE_SECURE=true, kể cả không đặt) mà quên TRUSTED_PROXIES

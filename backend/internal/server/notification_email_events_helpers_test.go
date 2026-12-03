@@ -6,11 +6,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
-	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
-	"github.com/awesome-academy/quoi_golang/backend/internal/services"
-	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
-	"github.com/awesome-academy/quoi_golang/events"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/repository"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/services"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/testutil"
+	"github.com/quoihv-3696/quoi_golang/events"
 )
 
 // emailEvents là payload của mọi event notification.created đã ghi vào outbox, theo thứ tự ghi. API không gửi email

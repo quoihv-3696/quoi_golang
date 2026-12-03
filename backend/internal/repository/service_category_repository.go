@@ -8,7 +8,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
 )
 
 // ServiceCategoryRepository đọc / ghi bảng service_categories. GORM tự bỏ qua nhóm đã xóa mềm.

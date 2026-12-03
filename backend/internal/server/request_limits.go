@@ -10,8 +10,8 @@ import (
 
 	"github.com/labstack/echo/v5"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/apperr"
-	"github.com/awesome-academy/quoi_golang/backend/internal/dto"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/apperr"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/dto"
 )
 
 const (

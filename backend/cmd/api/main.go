@@ -14,15 +14,15 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/auth"
-	"github.com/awesome-academy/quoi_golang/backend/internal/cache"
-	"github.com/awesome-academy/quoi_golang/backend/internal/config"
-	"github.com/awesome-academy/quoi_golang/backend/internal/database"
-	"github.com/awesome-academy/quoi_golang/backend/internal/ratelimit"
-	"github.com/awesome-academy/quoi_golang/backend/internal/server"
-	"github.com/awesome-academy/quoi_golang/backend/internal/services"
-	"github.com/awesome-academy/quoi_golang/backend/internal/storage"
-	"github.com/awesome-academy/quoi_golang/events/mailer"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/auth"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/cache"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/config"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/database"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/ratelimit"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/server"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/services"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/storage"
+	"github.com/quoihv-3696/quoi_golang/events/mailer"
 )
 
 // @title						Public Service Management System API

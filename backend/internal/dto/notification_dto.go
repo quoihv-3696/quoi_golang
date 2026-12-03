@@ -3,7 +3,7 @@ package dto
 import (
 	"time"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/pagination"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/pagination"
 )
 
 // NotificationResponse là một thông báo của công dân. application_code lấy cả hồ sơ đã xóa mềm (lịch sử thông báo vẫn

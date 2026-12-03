@@ -5,8 +5,8 @@ import (
 
 	"github.com/labstack/echo/v5"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/dto"
-	"github.com/awesome-academy/quoi_golang/backend/internal/storage"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/dto"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/storage"
 )
 
 // UploadLimitsHandler công bố giới hạn tệp đính kèm để client không phải ghi cứng.

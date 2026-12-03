@@ -4,10 +4,10 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/dto"
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
-	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
-	"github.com/awesome-academy/quoi_golang/backend/internal/workflow"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/dto"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/repository"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/workflow"
 )
 
 func person(id *uint, name *string) *dto.PersonRef {

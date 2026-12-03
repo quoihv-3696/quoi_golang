@@ -11,8 +11,8 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
-	"github.com/awesome-academy/quoi_golang/events"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/repository"
+	"github.com/quoihv-3696/quoi_golang/events"
 )
 
 const (

@@ -3,7 +3,7 @@ package ratelimit_test
 import (
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/ratelimit"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/ratelimit"
 )
 
 // IPv6 đếm theo /64: đổi địa chỉ trong cùng dải không né được giới hạn; IPv4-mapped gộp với IPv4.

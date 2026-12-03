@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
-	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/testutil"
 )
 
 // Mọi route quản lý công dân / cán bộ chỉ super admin: staff / manager 403, công dân và chưa đăng nhập 401, tài khoản

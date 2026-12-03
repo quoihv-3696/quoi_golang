@@ -12,12 +12,12 @@ import (
 	"github.com/redis/go-redis/v9"
 	"gorm.io/gorm"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/apperr"
-	"github.com/awesome-academy/quoi_golang/backend/internal/auth"
-	"github.com/awesome-academy/quoi_golang/backend/internal/dto"
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
-	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
-	"github.com/awesome-academy/quoi_golang/backend/internal/services"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/apperr"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/auth"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/dto"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/repository"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/services"
 )
 
 type staffFixture struct {

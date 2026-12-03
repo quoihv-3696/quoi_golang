@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
-	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/testutil"
 )
 
 // Ngoài phạm vi, người thứ ba và hồ sơ xóa mềm đều 404 cho mở / đọc / gửi / đánh dấu đọc.

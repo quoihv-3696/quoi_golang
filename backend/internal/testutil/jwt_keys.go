@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/auth"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/auth"
 )
 
 var (

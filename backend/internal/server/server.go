@@ -10,14 +10,14 @@ import (
 	"github.com/labstack/echo/v5/middleware"
 	"gorm.io/gorm"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/apperr"
-	"github.com/awesome-academy/quoi_golang/backend/internal/auth"
-	"github.com/awesome-academy/quoi_golang/backend/internal/cache"
-	"github.com/awesome-academy/quoi_golang/backend/internal/handlers"
-	"github.com/awesome-academy/quoi_golang/backend/internal/ratelimit"
-	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
-	"github.com/awesome-academy/quoi_golang/backend/internal/services"
-	"github.com/awesome-academy/quoi_golang/backend/internal/storage"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/apperr"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/auth"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/cache"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/handlers"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/ratelimit"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/repository"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/services"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/storage"
 )
 
 type Deps struct {

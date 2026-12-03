@@ -3,9 +3,9 @@ package services
 import (
 	"log/slog"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
-	"github.com/awesome-academy/quoi_golang/events/emailtemplate"
-	"github.com/awesome-academy/quoi_golang/events/mailer"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/events/emailtemplate"
+	"github.com/quoihv-3696/quoi_golang/events/mailer"
 )
 
 // AccountEmailer gửi email thông tin đăng nhập (tên đăng nhập, mật khẩu tạm, link đăng nhập) khi super admin tạo

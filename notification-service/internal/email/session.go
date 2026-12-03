@@ -8,7 +8,7 @@ import (
 
 	amqp "github.com/rabbitmq/amqp091-go"
 
-	"github.com/awesome-academy/quoi_golang/events/rabbitmq"
+	"github.com/quoihv-3696/quoi_golang/events/rabbitmq"
 )
 
 // session sống cùng một kết nối: khai báo topology (thử lại tới khi được), rồi chạy Workers worker tới khi kết nối đóng

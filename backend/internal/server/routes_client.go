@@ -3,9 +3,9 @@ package server
 import (
 	"github.com/labstack/echo/v5"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/handlers"
-	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
-	"github.com/awesome-academy/quoi_golang/backend/internal/services"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/handlers"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/repository"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/services"
 )
 
 // registerClientRoutes đăng ký API cho công dân: /api/auth/* (đăng ký, đăng nhập, đăng xuất), /api/me/* và danh mục

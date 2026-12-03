@@ -11,8 +11,8 @@ import (
 
 	"github.com/coder/websocket"
 
-	"github.com/awesome-academy/quoi_golang/events/authcontract"
-	"github.com/awesome-academy/quoi_golang/notification-service/internal/realtime"
+	"github.com/quoihv-3696/quoi_golang/events/authcontract"
+	"github.com/quoihv-3696/quoi_golang/notification-service/internal/realtime"
 )
 
 func TestGateway_AuthOKThenCountReturnsToZero(t *testing.T) {

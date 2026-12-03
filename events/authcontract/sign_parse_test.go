@@ -12,7 +12,7 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 
-	"github.com/awesome-academy/quoi_golang/events/authcontract"
+	"github.com/quoihv-3696/quoi_golang/events/authcontract"
 )
 
 func newKey(t *testing.T) ed25519.PrivateKey {

@@ -3,8 +3,8 @@ package dto
 import (
 	"time"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
-	"github.com/awesome-academy/quoi_golang/backend/internal/pagination"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/pagination"
 )
 
 // UpdateCitizenRequest là dữ liệu sửa công dân (không có CCCD, mật khẩu, trạng thái khóa). PUT thay toàn bộ.

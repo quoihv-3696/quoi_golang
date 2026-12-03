@@ -3,7 +3,7 @@ package dto
 import (
 	"time"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/pagination"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/pagination"
 )
 
 // MyApplicationListResponse là một trang hồ sơ của công dân, mới nộp trước; mỗi dòng như hồ sơ gần đây ở trang hồ sơ.

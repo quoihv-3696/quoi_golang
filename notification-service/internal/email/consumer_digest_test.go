@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/awesome-academy/quoi_golang/events"
-	"github.com/awesome-academy/quoi_golang/events/rabbitmq"
-	"github.com/awesome-academy/quoi_golang/notification-service/internal/ids"
+	"github.com/quoihv-3696/quoi_golang/events"
+	"github.com/quoihv-3696/quoi_golang/events/rabbitmq"
+	"github.com/quoihv-3696/quoi_golang/notification-service/internal/ids"
 )
 
 // digest là payload mẫu hợp lệ cho manager tại to.

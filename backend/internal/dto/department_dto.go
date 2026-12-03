@@ -3,8 +3,8 @@ package dto
 import (
 	"time"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/pagination"
-	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/pagination"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/repository"
 )
 
 // DepartmentRequest là dữ liệu tạo / sửa phòng ban. PUT thay toàn bộ: leader_id null = bỏ trưởng phòng.

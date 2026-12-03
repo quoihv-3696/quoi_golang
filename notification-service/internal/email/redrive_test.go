@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/awesome-academy/quoi_golang/events/rabbitmq"
-	"github.com/awesome-academy/quoi_golang/events/rabbitmq/rabbittest"
-	"github.com/awesome-academy/quoi_golang/notification-service/internal/email"
+	"github.com/quoihv-3696/quoi_golang/events/rabbitmq"
+	"github.com/quoihv-3696/quoi_golang/events/rabbitmq/rabbittest"
+	"github.com/quoihv-3696/quoi_golang/notification-service/internal/email"
 )
 
 // depth là số message sẵn sàng trong queue (khai báo passive, không lấy message ra).

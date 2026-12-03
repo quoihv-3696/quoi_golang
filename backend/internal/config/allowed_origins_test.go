@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/config"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/config"
 )
 
 // Trình duyệt gửi "Origin: https://x" (không kèm cổng mặc định) nên origin cấu hình phải được chuẩn hóa về đúng dạng đó,

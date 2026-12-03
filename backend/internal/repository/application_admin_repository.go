@@ -5,7 +5,7 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
 )
 
 // AdminApplicationDetail là chi tiết hồ sơ phía cán bộ: ApplicationDetail cộng người nộp, người đang giữ và tên mọi

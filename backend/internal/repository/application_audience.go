@@ -3,7 +3,7 @@ package repository
 import (
 	"context"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
 )
 
 // ApplicationAudience là chiều ngược của ApplicationScope: id mọi cán bộ (chưa xóa) có quyền xem hồ sơ appID. Hồ sơ đã

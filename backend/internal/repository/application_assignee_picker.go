@@ -7,7 +7,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
 )
 
 // PickAssignee chọn cán bộ nhận hồ sơ mới của dịch vụ và giữ khóa chia sẻ trên dòng cán bộ đó tới hết transaction (khóa

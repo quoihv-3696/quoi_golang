@@ -9,7 +9,7 @@ import (
 	"github.com/labstack/echo/v5"
 	"github.com/labstack/echo/v5/middleware"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/auth"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/auth"
 )
 
 // X-Request-ID không hợp lệ (byte không phải UTF-8, quá dài, ký tự lạ) bị thay bằng id tự sinh ở cả response header lẫn

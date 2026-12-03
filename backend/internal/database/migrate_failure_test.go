@@ -7,9 +7,9 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/database"
-	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
-	"github.com/awesome-academy/quoi_golang/backend/migrations"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/database"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/testutil"
+	"github.com/quoihv-3696/quoi_golang/backend/migrations"
 )
 
 // Migration mới vi phạm dữ liệu cũ (vd. thêm CHECK) phải dừng với lỗi nêu tên ràng buộc, và các lần chạy sau

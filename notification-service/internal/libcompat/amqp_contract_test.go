@@ -10,7 +10,7 @@ import (
 
 	amqp "github.com/rabbitmq/amqp091-go"
 
-	"github.com/awesome-academy/quoi_golang/events/rabbitmq/rabbittest"
+	"github.com/quoihv-3696/quoi_golang/events/rabbitmq/rabbittest"
 )
 
 // Mục 2–5 của hợp đồng (xem websocket_contract_test.go): amqp091-go v1.16.0 với RabbitMQ 4.

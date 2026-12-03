@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/pagination"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/pagination"
 )
 
 // CatalogNamespace là namespace Redis của cache danh mục công khai (key cache:catalog:v<n>:…, version cache:catalog:ver).

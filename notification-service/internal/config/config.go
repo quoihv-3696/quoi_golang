@@ -14,9 +14,9 @@ import (
 	"github.com/joho/godotenv"
 	amqp "github.com/rabbitmq/amqp091-go"
 
-	"github.com/awesome-academy/quoi_golang/events/authcontract"
-	"github.com/awesome-academy/quoi_golang/events/mailer"
-	"github.com/awesome-academy/quoi_golang/notification-service/internal/realtime"
+	"github.com/quoihv-3696/quoi_golang/events/authcontract"
+	"github.com/quoihv-3696/quoi_golang/events/mailer"
+	"github.com/quoihv-3696/quoi_golang/notification-service/internal/realtime"
 )
 
 const (

@@ -9,12 +9,12 @@ import (
 
 	amqp "github.com/rabbitmq/amqp091-go"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
-	"github.com/awesome-academy/quoi_golang/backend/internal/outbox"
-	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
-	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
-	"github.com/awesome-academy/quoi_golang/events"
-	"github.com/awesome-academy/quoi_golang/events/rabbitmq/rabbittest"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/outbox"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/repository"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/testutil"
+	"github.com/quoihv-3696/quoi_golang/events"
+	"github.com/quoihv-3696/quoi_golang/events/rabbitmq/rabbittest"
 )
 
 // Event được giao lên exchange với routing key = type, MessageId = id, persistent, body là envelope; row thành published.

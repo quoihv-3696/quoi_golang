@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/awesome-academy/quoi_golang/notification-service/internal/database"
+	"github.com/quoihv-3696/quoi_golang/notification-service/internal/database"
 )
 
 const defaultTestDatabaseURL = "postgres://public_service:public_service@localhost:5434/notification_service_test?sslmode=disable"

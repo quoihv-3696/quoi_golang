@@ -8,8 +8,8 @@ import (
 	"github.com/coder/websocket"
 	"github.com/go-redis/redis_rate/v10"
 
-	"github.com/awesome-academy/quoi_golang/events/authcontract"
-	"github.com/awesome-academy/quoi_golang/notification-service/internal/realtime"
+	"github.com/quoihv-3696/quoi_golang/events/authcontract"
+	"github.com/quoihv-3696/quoi_golang/notification-service/internal/realtime"
 )
 
 // Origin sai bị 403 ngay lúc upgrade (trước Accept), kể cả cùng host khác cổng và thiếu Origin; origin khớp đủ thì qua.

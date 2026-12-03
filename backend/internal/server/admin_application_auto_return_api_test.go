@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
-	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/testutil"
 )
 
 // Email kết quả gửi xong (notification.emailed) → hồ sơ tự trả: công dân thấy returned_at, chi tiết của cán bộ không còn action, nút tay 409.

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"unicode/utf8"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/apperr"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/apperr"
 )
 
 // Kiểm chuỗi người nhập dùng chung cho nhóm dịch vụ và dịch vụ: trả lý do lỗi tiếng Việt, rỗng = hợp lệ.

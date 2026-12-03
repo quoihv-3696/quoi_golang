@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/events/emailtemplate"
+	"github.com/quoihv-3696/quoi_golang/events/emailtemplate"
 )
 
 const appURL = "http://localhost:3000/applications/HS-20261113-000001"

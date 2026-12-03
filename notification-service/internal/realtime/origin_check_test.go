@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/notification-service/internal/realtime"
+	"github.com/quoihv-3696/quoi_golang/notification-service/internal/realtime"
 )
 
 func TestParseAllowedOrigins_Valid(t *testing.T) {

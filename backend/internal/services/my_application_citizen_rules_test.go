@@ -3,8 +3,8 @@ package services_test
 import (
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
-	"github.com/awesome-academy/quoi_golang/backend/internal/services"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/services"
 )
 
 // Ghi chú chỉ giữ ở mốc gửi công dân (D46) hoặc do công dân viết; nộp, chuyển xử lý nội bộ và thao tác chưa biết

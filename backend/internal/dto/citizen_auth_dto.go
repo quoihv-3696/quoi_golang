@@ -4,7 +4,7 @@ package dto
 import (
 	"time"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
 )
 
 // DateLayout là định dạng ngày (ngày sinh...) trong API.

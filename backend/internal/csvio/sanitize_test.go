@@ -3,7 +3,7 @@ package csvio_test
 import (
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/csvio"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/csvio"
 )
 
 func TestSanitize(t *testing.T) {

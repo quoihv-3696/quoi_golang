@@ -5,7 +5,7 @@ import (
 
 	"github.com/labstack/echo/v5"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/services"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/services"
 )
 
 // AdminExportHandler xuất CSV: hồ sơ theo phạm vi của cán bộ (manager / super admin), và bốn danh mục chỉ super admin.

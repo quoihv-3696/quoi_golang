@@ -3,8 +3,8 @@ package dto
 import (
 	"time"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/pagination"
-	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/pagination"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/repository"
 )
 
 // CreateStaffAccountRequest là dữ liệu tạo cán bộ. department_id bắt buộc với staff / manager, phải null với super_admin.

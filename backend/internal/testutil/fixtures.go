@@ -8,7 +8,7 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
 )
 
 // Dữ liệu mẫu dùng chung cho test repository / service / API (phòng ban, cán bộ, dịch vụ, hồ sơ).

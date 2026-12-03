@@ -10,7 +10,7 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 
-	"github.com/awesome-academy/quoi_golang/events/authcontract"
+	"github.com/quoihv-3696/quoi_golang/events/authcontract"
 )
 
 // TokenType, Claims và cách ký / kiểm access token định nghĩa một lần ở events/authcontract (gateway WebSocket kiểm cùng

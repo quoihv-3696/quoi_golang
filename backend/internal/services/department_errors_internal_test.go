@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/apperr"
-	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/apperr"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/repository"
 )
 
 // Unique index chặn request chen vào giữa lúc kiểm mã / trưởng phòng và lúc ghi: phải ra 409, không phải 500.

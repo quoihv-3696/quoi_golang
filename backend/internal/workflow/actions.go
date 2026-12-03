@@ -7,7 +7,7 @@ import (
 	"errors"
 	"slices"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
 )
 
 // Action là một thao tác trên hồ sơ; giá trị trùng models.HistoryAction để ghi thẳng vào lịch sử.

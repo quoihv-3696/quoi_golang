@@ -8,7 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgconn"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/repository"
 )
 
 // Đếm lệch dưới số dòng (hồ sơ vào phạm vi giữa hai câu truy vấn) → Total chặn dưới bằng số dòng, consumer không coi là

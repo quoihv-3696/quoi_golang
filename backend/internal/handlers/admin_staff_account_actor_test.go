@@ -8,8 +8,8 @@ import (
 
 	"github.com/labstack/echo/v5"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/apperr"
-	"github.com/awesome-academy/quoi_golang/backend/internal/handlers"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/apperr"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/handlers"
 )
 
 // Handler cần người thao tác (tự khóa / xóa / đổi vai trò / cấp lại mật khẩu) mà middleware chưa đặt cán bộ vào context thì 401, không

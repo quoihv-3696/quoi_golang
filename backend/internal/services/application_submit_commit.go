@@ -7,7 +7,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgconn"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/storage"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/storage"
 )
 
 // idempotencyIndex là unique index (citizen_id, idempotency_key) của bảng applications.

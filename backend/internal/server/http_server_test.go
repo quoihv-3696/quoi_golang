@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/server"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/server"
 )
 
 // Echo đặt ReadTimeout 30s mặc định; server phải bỏ hạn chung đó (upload lớn cần lâu) nhưng giữ hạn đọc header.

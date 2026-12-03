@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/auth"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/auth"
 )
 
 // loadJWTPrivateKey đọc JWT_PRIVATE_KEY (bắt buộc, không có giá trị mặc định: quên đặt khi deploy mà dùng khóa công khai

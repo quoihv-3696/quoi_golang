@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/awesome-academy/quoi_golang/events"
+	"github.com/quoihv-3696/quoi_golang/events"
 )
 
 // Tên trường JSON là hợp đồng giữa các service (API ghi, notification-service đọc): đổi tên là phá consumer đang chạy.

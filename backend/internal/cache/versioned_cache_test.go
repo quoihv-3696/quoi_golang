@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/cache"
-	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/cache"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/testutil"
 )
 
 type item struct {

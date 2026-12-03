@@ -1,9 +1,9 @@
-module github.com/awesome-academy/quoi_golang/notification-service
+module github.com/quoihv-3696/quoi_golang/notification-service
 
 go 1.27.1
 
 require (
-	github.com/awesome-academy/quoi_golang/events v0.0.0-00010101000000-000000000000
+	github.com/quoihv-3696/quoi_golang/events v0.0.0-00010101000000-000000000000
 	github.com/coder/websocket v1.8.15
 	github.com/go-redis/redis_rate/v10 v10.0.1
 	github.com/golang-jwt/jwt/v5 v5.3.1
@@ -28,4 +28,4 @@ require (
 	golang.org/x/time v0.15.0 // indirect
 )
 
-replace github.com/awesome-academy/quoi_golang/events => ../events
+replace github.com/quoihv-3696/quoi_golang/events => ../events

@@ -3,7 +3,7 @@ package dto
 import (
 	"time"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/pagination"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/pagination"
 )
 
 // PersonRef là một người (cán bộ hoặc công dân) kèm họ tên để hiển thị.

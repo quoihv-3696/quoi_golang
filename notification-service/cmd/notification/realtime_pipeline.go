@@ -6,10 +6,10 @@ import (
 	"github.com/coder/websocket"
 	"github.com/redis/go-redis/v9"
 
-	"github.com/awesome-academy/quoi_golang/events/authcontract"
-	"github.com/awesome-academy/quoi_golang/events/rabbitmq"
-	"github.com/awesome-academy/quoi_golang/notification-service/internal/config"
-	"github.com/awesome-academy/quoi_golang/notification-service/internal/realtime"
+	"github.com/quoihv-3696/quoi_golang/events/authcontract"
+	"github.com/quoihv-3696/quoi_golang/events/rabbitmq"
+	"github.com/quoihv-3696/quoi_golang/notification-service/internal/config"
+	"github.com/quoihv-3696/quoi_golang/notification-service/internal/realtime"
 )
 
 // hubCloseWait là thời gian chờ các socket gửi xong khung đóng 1001 khi tắt.

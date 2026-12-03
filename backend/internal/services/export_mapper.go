@@ -5,9 +5,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/csvio"
-	"github.com/awesome-academy/quoi_golang/backend/internal/dto"
-	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/csvio"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/dto"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/repository"
 )
 
 // Định dạng ô: ngày YYYY-MM-DD, mốc thời gian YYYY-MM-DD HH:MM theo giờ Việt Nam, bool true / false, enum giữ mã.

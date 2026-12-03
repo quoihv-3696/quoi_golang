@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/formschema"
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
-	"github.com/awesome-academy/quoi_golang/backend/internal/pagination"
-	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/formschema"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/pagination"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/repository"
 )
 
 // DTO công khai của danh mục dịch vụ: chỉ thông tin công dân cần, không lộ cột nội bộ (trạng thái bật, phân công...).

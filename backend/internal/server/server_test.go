@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/apperr"
-	"github.com/awesome-academy/quoi_golang/backend/internal/server"
-	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/apperr"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/server"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/testutil"
 )
 
 func TestServer_HealthAndDocs(t *testing.T) {

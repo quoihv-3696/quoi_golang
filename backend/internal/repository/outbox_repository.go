@@ -7,7 +7,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
 )
 
 // retryAtSQL là hạn thử lại sau một lần publish lỗi: now() + min(2^attempts giây, 5 phút), attempts là số lần lỗi TRƯỚC

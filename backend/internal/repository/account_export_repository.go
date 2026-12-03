@@ -6,7 +6,7 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
 )
 
 // ExportBatchSize là số dòng mỗi lần đọc khi export: đủ lớn để ít truy vấn, đủ nhỏ để không giữ nhiều RAM.

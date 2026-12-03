@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
-	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/testutil"
 )
 
 // Nộp bổ sung chỉ ghi dòng hồ sơ một lần trong transaction (D52): không phải chờ thao tác admin đang khóa FOR UPDATE

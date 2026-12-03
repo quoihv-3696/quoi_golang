@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/config"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/config"
 )
 
 func TestLoad_DigestDefaults(t *testing.T) {

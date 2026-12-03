@@ -5,7 +5,7 @@ import (
 
 	"gorm.io/gorm"
 
-	m "github.com/awesome-academy/quoi_golang/backend/internal/models"
+	m "github.com/quoihv-3696/quoi_golang/backend/internal/models"
 )
 
 // demoActivityLog là một dòng nhật ký cũ; staff / citizen chọn người thực hiện (rỗng / -1 = không có, vd. đăng nhập sai).

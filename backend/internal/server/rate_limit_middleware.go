@@ -10,10 +10,10 @@ import (
 
 	"github.com/labstack/echo/v5"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/apperr"
-	"github.com/awesome-academy/quoi_golang/backend/internal/auth"
-	"github.com/awesome-academy/quoi_golang/backend/internal/handlers"
-	"github.com/awesome-academy/quoi_golang/backend/internal/ratelimit"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/apperr"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/auth"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/handlers"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/ratelimit"
 )
 
 // rateResultKey giữ kết quả chặt nhất trong các bucket request đã đi qua (middleware và bucket định danh trong handler)

@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/ratelimit"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/ratelimit"
 )
 
 func allPolicies(s ratelimit.PolicySet) []ratelimit.Policy {

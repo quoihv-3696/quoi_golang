@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
-	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/testutil"
 )
 
 // sameJSON so sánh hai chuỗi JSON theo nội dung, vì jsonb tự chuẩn hóa khoảng trắng và thứ tự khóa.

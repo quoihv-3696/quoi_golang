@@ -6,8 +6,8 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
-	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/repository"
 )
 
 // emailedInput là đầu vào của lõi "email thông báo đã gửi xong" của NotificationEmailedService.

@@ -6,8 +6,8 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/database"
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/database"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
 )
 
 // ApplicationSubmissionRepository ghi các bản ghi tạo ra khi công dân nộp hồ sơ.

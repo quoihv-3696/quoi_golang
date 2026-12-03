@@ -8,9 +8,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/awesome-academy/quoi_golang/notification-service/internal/idempotency"
-	"github.com/awesome-academy/quoi_golang/notification-service/internal/ids"
-	"github.com/awesome-academy/quoi_golang/notification-service/internal/testutil"
+	"github.com/quoihv-3696/quoi_golang/notification-service/internal/idempotency"
+	"github.com/quoihv-3696/quoi_golang/notification-service/internal/ids"
+	"github.com/quoihv-3696/quoi_golang/notification-service/internal/testutil"
 )
 
 func begin(t *testing.T, pool *pgxpool.Pool) pgx.Tx {

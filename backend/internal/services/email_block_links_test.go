@@ -4,7 +4,7 @@ import (
 	"net/url"
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/events"
+	"github.com/quoihv-3696/quoi_golang/events"
 )
 
 // testAppBaseURL là APP_BASE_URL giả định của mọi test dựng EmailBlockBuilder.

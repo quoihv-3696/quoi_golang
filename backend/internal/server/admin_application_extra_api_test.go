@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
-	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/testutil"
 )
 
 // Tệp của tài liệu mất khỏi kho: 404, body chỉ là lỗi chung, không lộ nội dung hay đường dẫn lưu trữ.

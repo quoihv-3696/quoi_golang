@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/auth"
-	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
-	"github.com/awesome-academy/quoi_golang/events/authcontract"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/auth"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/testutil"
+	"github.com/quoihv-3696/quoi_golang/events/authcontract"
 )
 
 // Hợp đồng với gateway WebSocket (notification-service): token do API ký, blacklist / mốc thu hồi do API ghi vào Redis

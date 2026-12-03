@@ -12,9 +12,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	amqp "github.com/rabbitmq/amqp091-go"
 
-	"github.com/awesome-academy/quoi_golang/events"
-	"github.com/awesome-academy/quoi_golang/events/mailer"
-	"github.com/awesome-academy/quoi_golang/notification-service/internal/idempotency"
+	"github.com/quoihv-3696/quoi_golang/events"
+	"github.com/quoihv-3696/quoi_golang/events/mailer"
+	"github.com/quoihv-3696/quoi_golang/notification-service/internal/idempotency"
 )
 
 const (

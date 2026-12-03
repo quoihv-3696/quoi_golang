@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/awesome-academy/quoi_golang/events/mailer"
+	"github.com/quoihv-3696/quoi_golang/events/mailer"
 )
 
 // Giới hạn gửi email: SMTP chậm không giữ worker mãi; hàng đợi và số worker cố định để một đợt email lớn không sinh

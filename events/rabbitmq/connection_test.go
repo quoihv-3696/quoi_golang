@@ -8,8 +8,8 @@ import (
 
 	amqp "github.com/rabbitmq/amqp091-go"
 
-	"github.com/awesome-academy/quoi_golang/events/rabbitmq"
-	"github.com/awesome-academy/quoi_golang/events/rabbitmq/rabbittest"
+	"github.com/quoihv-3696/quoi_golang/events/rabbitmq"
+	"github.com/quoihv-3696/quoi_golang/events/rabbitmq/rabbittest"
 )
 
 // run chạy Conn tới khi test xong; trả channel nhận kết nối mỗi lần hook OnConnect chạy và channel đóng khi Run trả về.

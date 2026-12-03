@@ -11,9 +11,9 @@ import (
 
 	"github.com/go-redis/redis_rate/v10"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/cache"
-	"github.com/awesome-academy/quoi_golang/backend/internal/ratelimit"
-	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/cache"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/ratelimit"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/testutil"
 )
 
 // testPolicy là bucket 10 / phút dồn tối đa 3 với tên ngẫu nhiên: chạy lặp không đụng bucket của lần trước.

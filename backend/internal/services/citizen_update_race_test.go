@@ -3,8 +3,8 @@ package services_test
 import (
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/dto"
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/dto"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
 )
 
 // Người khác lấy SĐT mới sau lúc kiểm trùng nhưng trước lúc lưu: lần kiểm không thấy (transaction kia chưa commit),

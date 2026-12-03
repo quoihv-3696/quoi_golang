@@ -6,7 +6,7 @@ import (
 
 	amqp "github.com/rabbitmq/amqp091-go"
 
-	"github.com/awesome-academy/quoi_golang/events/rabbitmq"
+	"github.com/quoihv-3696/quoi_golang/events/rabbitmq"
 )
 
 // RedriveDLQ chuyển các message đang có trong DLQ của emailQueue về emailQueue (xóa x-retry, x-park-reason để chạy lại từ

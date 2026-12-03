@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
 )
 
 // UpdateStatusFields đổi trạng thái hồ sơ id từ from sang to (from == to: giữ trạng thái) cùng các cột kèm theo

@@ -6,9 +6,9 @@ import (
 
 	"github.com/coder/websocket"
 
-	"github.com/awesome-academy/quoi_golang/events"
-	"github.com/awesome-academy/quoi_golang/events/authcontract"
-	"github.com/awesome-academy/quoi_golang/events/rabbitmq/rabbittest"
+	"github.com/quoihv-3696/quoi_golang/events"
+	"github.com/quoihv-3696/quoi_golang/events/authcontract"
+	"github.com/quoihv-3696/quoi_golang/events/rabbitmq/rabbittest"
 )
 
 // chat.message.created tới đúng các cán bộ trong recipients (mọi tab), chỉ mang thread_id + message_id; cán bộ khác và

@@ -9,7 +9,7 @@ import (
 
 	"github.com/coder/websocket"
 
-	"github.com/awesome-academy/quoi_golang/events/authcontract"
+	"github.com/quoihv-3696/quoi_golang/events/authcontract"
 )
 
 type authMessage struct {

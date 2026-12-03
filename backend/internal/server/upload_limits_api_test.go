@@ -6,9 +6,9 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/dto"
-	"github.com/awesome-academy/quoi_golang/backend/internal/storage"
-	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/dto"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/storage"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/testutil"
 )
 
 // Route công khai: không gửi token vẫn 200, giá trị lấy từ cấu hình thật.

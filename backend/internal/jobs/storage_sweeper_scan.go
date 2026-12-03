@@ -9,8 +9,8 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
-	"github.com/awesome-academy/quoi_golang/backend/internal/storage"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/repository"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/storage"
 )
 
 // generatedPath khớp đúng tên tệp storage.Save sinh ra: yyyy/mm/<32 hex><.pdf|.jpg|.png> hoặc tệp tạm yyyy/mm/.upload-*.

@@ -6,7 +6,7 @@ import (
 
 	"github.com/redis/go-redis/v9"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/ratelimit"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/ratelimit"
 )
 
 // RateLimiter là rate limiter GCRA trên Redis test thật, nhưng tên mọi bucket có tiền tố ngẫu nhiên của riêng test (như

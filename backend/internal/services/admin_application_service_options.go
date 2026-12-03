@@ -3,7 +3,7 @@ package services
 import (
 	"context"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/dto"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/dto"
 )
 
 // ServiceOptions trả mọi dịch vụ cho bộ lọc "dịch vụ" của danh sách hồ sơ, cho mọi role cán bộ (API quản lý dịch vụ

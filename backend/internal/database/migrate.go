@@ -11,7 +11,7 @@ import (
 	"github.com/golang-migrate/migrate/v4/source/iofs"
 	_ "github.com/jackc/pgx/v5/stdlib" // driver "pgx" cho database/sql
 
-	"github.com/awesome-academy/quoi_golang/backend/migrations"
+	"github.com/quoihv-3696/quoi_golang/backend/migrations"
 )
 
 // ApplicationCodeSequence cấp số thứ tự cho mã hồ sơ, an toàn khi nhiều người nộp cùng lúc (tạo trong migration 000001).

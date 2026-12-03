@@ -17,9 +17,9 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/redis/go-redis/v9"
 
-	"github.com/awesome-academy/quoi_golang/events/authcontract"
-	"github.com/awesome-academy/quoi_golang/notification-service/internal/realtime"
-	"github.com/awesome-academy/quoi_golang/notification-service/internal/server"
+	"github.com/quoihv-3696/quoi_golang/events/authcontract"
+	"github.com/quoihv-3696/quoi_golang/notification-service/internal/realtime"
+	"github.com/quoihv-3696/quoi_golang/notification-service/internal/server"
 )
 
 const (

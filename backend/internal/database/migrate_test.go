@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/database"
-	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
-	"github.com/awesome-academy/quoi_golang/backend/migrations"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/database"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/testutil"
+	"github.com/quoihv-3696/quoi_golang/backend/migrations"
 )
 
 // dataTableNames là 18 bảng (12 theo docs/database-erd.md + refresh_tokens của phase auth refresh token + outbox_events của

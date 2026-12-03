@@ -3,7 +3,7 @@ package repository
 import (
 	"gorm.io/gorm"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
 )
 
 // ScopeActor là cán bộ mà phạm vi hồ sơ được tính cho (vai trò và phòng ban đọc lại từ DB ở request này).

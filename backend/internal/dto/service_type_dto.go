@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/formschema"
-	"github.com/awesome-academy/quoi_golang/backend/internal/pagination"
-	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/formschema"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/pagination"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/repository"
 )
 
 // ServiceTypeRequest là dữ liệu tạo / sửa dịch vụ. PUT thay toàn bộ, kể cả form_fields.

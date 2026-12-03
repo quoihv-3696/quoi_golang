@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/config"
-	"github.com/awesome-academy/quoi_golang/backend/internal/ratelimit"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/config"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/ratelimit"
 )
 
 // setRequiredEnv đặt các biến bắt buộc để test tập trung vào phần cấu hình đang kiểm.

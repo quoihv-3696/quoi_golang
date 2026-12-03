@@ -8,7 +8,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
 )
 
 // RefreshTokenRepository đọc / ghi bảng refresh_tokens. Mọi thao tác xoay token chạy trong một Transaction.

@@ -4,9 +4,9 @@ import (
 	"net/url"
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/dto"
-	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
-	"github.com/awesome-academy/quoi_golang/events"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/dto"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/testutil"
+	"github.com/quoihv-3696/quoi_golang/events"
 )
 
 // Khối email của payload notification.created: deliver = true CHỈ khi công dân bật email và có địa chỉ; các trường hợp

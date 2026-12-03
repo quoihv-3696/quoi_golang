@@ -6,8 +6,8 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/server"
-	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/server"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/testutil"
 )
 
 // viaNext là kết nối từ server Next trên cùng máy (rewrite /api/* của Next đến API từ 127.0.0.1).

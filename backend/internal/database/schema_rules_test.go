@@ -3,7 +3,7 @@ package database_test
 import (
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
 )
 
 // count đếm dòng theo điều kiện, dùng để chứng minh tham chiếu còn / mất sau một thao tác.

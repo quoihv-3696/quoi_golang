@@ -10,13 +10,13 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	amqp "github.com/rabbitmq/amqp091-go"
 
-	"github.com/awesome-academy/quoi_golang/events"
-	"github.com/awesome-academy/quoi_golang/events/rabbitmq"
-	"github.com/awesome-academy/quoi_golang/events/rabbitmq/rabbittest"
-	"github.com/awesome-academy/quoi_golang/notification-service/internal/database"
-	"github.com/awesome-academy/quoi_golang/notification-service/internal/email"
-	"github.com/awesome-academy/quoi_golang/notification-service/internal/ids"
-	"github.com/awesome-academy/quoi_golang/notification-service/internal/testutil"
+	"github.com/quoihv-3696/quoi_golang/events"
+	"github.com/quoihv-3696/quoi_golang/events/rabbitmq"
+	"github.com/quoihv-3696/quoi_golang/events/rabbitmq/rabbittest"
+	"github.com/quoihv-3696/quoi_golang/notification-service/internal/database"
+	"github.com/quoihv-3696/quoi_golang/notification-service/internal/email"
+	"github.com/quoihv-3696/quoi_golang/notification-service/internal/ids"
+	"github.com/quoihv-3696/quoi_golang/notification-service/internal/testutil"
 )
 
 func TestConsumer_RetriesThenSendsOnThirdAttempt(t *testing.T) {

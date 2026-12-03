@@ -13,7 +13,7 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 
-	"github.com/awesome-academy/quoi_golang/events/authcontract"
+	"github.com/quoihv-3696/quoi_golang/events/authcontract"
 )
 
 // fakeStore là kho thu hồi trong bộ nhớ; err khác nil thì mọi lần đọc trả lỗi (giả Redis sập).

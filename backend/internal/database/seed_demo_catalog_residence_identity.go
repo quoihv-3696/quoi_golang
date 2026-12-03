@@ -1,6 +1,6 @@
 package database
 
-import "github.com/awesome-academy/quoi_golang/backend/internal/formschema"
+import "github.com/quoihv-3696/quoi_golang/backend/internal/formschema"
 
 // Nhóm cư trú (Công an phường) và căn cước (Công an tỉnh, chưa có cán bộ phụ trách).
 var demoResidenceIdentityServices = []demoService{

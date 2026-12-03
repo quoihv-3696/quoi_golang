@@ -8,7 +8,7 @@ import (
 	"github.com/labstack/echo/v5"
 	"github.com/labstack/echo/v5/middleware"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/auth"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/auth"
 )
 
 // clientIPContext đưa request id (do middleware.RequestID đặt lên response header) vào ctx để service ghi vào outbox.

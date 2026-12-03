@@ -5,8 +5,8 @@ import (
 
 	"github.com/labstack/echo/v5"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/dto"
-	"github.com/awesome-academy/quoi_golang/backend/internal/services"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/dto"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/services"
 )
 
 // AdminApplicationWorkflowHandler là các thao tác xử lý hồ sơ của cán bộ: chuyển, yêu cầu bổ sung, từ chối, duyệt, trả

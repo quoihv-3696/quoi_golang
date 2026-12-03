@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/repository"
 )
 
 // autoReturnTimeout cho transaction tự trả kết quả (khóa dòng + 3 ghi).

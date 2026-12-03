@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/awesome-academy/quoi_golang/events"
-	"github.com/awesome-academy/quoi_golang/notification-service/internal/email"
-	"github.com/awesome-academy/quoi_golang/notification-service/internal/ids"
+	"github.com/quoihv-3696/quoi_golang/events"
+	"github.com/quoihv-3696/quoi_golang/notification-service/internal/email"
+	"github.com/quoihv-3696/quoi_golang/notification-service/internal/ids"
 )
 
 func decodeEmailed(t *testing.T, body []byte) (events.Envelope, events.NotificationEmailed) {

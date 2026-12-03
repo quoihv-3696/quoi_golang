@@ -5,7 +5,7 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
 )
 
 // importBatchSize là số dòng mỗi câu INSERT khi import: 5000 dòng × ~15 cột vẫn dưới giới hạn 65535 tham số của pgx.

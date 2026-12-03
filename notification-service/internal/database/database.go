@@ -15,7 +15,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	_ "github.com/jackc/pgx/v5/stdlib" // driver "pgx" cho database/sql (golang-migrate)
 
-	"github.com/awesome-academy/quoi_golang/notification-service/migrations"
+	"github.com/quoihv-3696/quoi_golang/notification-service/migrations"
 )
 
 // openTimeout là hạn ping lần đầu: Postgres chưa chạy thì báo lỗi ngay khi khởi động.

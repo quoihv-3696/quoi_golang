@@ -6,7 +6,7 @@ import (
 
 	amqp "github.com/rabbitmq/amqp091-go"
 
-	"github.com/awesome-academy/quoi_golang/events"
+	"github.com/quoihv-3696/quoi_golang/events"
 )
 
 // DefaultEmailRetryDelays là thang chờ giữa các lần gửi lại email lỗi: SMTP chết thường kéo dài cả phút nên giãn dần.

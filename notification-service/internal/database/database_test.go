@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/notification-service/internal/database"
-	"github.com/awesome-academy/quoi_golang/notification-service/internal/testutil"
+	"github.com/quoihv-3696/quoi_golang/notification-service/internal/database"
+	"github.com/quoihv-3696/quoi_golang/notification-service/internal/testutil"
 )
 
 func uuid(t *testing.T) string {

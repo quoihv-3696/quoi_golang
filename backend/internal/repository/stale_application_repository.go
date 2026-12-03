@@ -6,7 +6,7 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
 )
 
 // lastActivitySQL là lần thao tác cuối của hồ sơ: dòng lịch sử mới nhất, chưa có thì lúc nộp.

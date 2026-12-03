@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
-	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/testutil"
 )
 
 // Luồng demo phase 16: staff phòng A chuyển staff phòng B → chuyển trưởng phòng B → trưởng phòng duyệt → chuyển lại staff B

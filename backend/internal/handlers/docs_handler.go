@@ -5,7 +5,7 @@ import (
 
 	"github.com/labstack/echo/v5"
 
-	"github.com/awesome-academy/quoi_golang/backend/docs"
+	"github.com/quoihv-3696/quoi_golang/backend/docs"
 )
 
 // SwaggerUI trả trang Swagger UI; trang này đọc spec từ /docs/swagger.json.

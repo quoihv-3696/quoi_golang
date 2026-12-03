@@ -3,8 +3,8 @@ package services_test
 import (
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/pagination"
-	"github.com/awesome-academy/quoi_golang/backend/internal/services"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/pagination"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/services"
 )
 
 // Chỉ cache trang 1..10 với size mặc định (20) hoặc tối đa (100); tổ hợp khác đọc DB để số key có trần.

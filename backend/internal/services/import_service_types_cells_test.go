@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/dto"
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/dto"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
 )
 
 // Ô số trống đọc là 0 rồi validator quyết: thời hạn xử lý trống bị báo như giá trị 0 (không phải "không phải số"),

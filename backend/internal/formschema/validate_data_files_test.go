@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/formschema"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/formschema"
 )
 
 func TestValidateData_Files(t *testing.T) {

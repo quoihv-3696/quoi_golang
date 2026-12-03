@@ -4,7 +4,7 @@ import (
 	"context"
 	"strings"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
 )
 
 // ChatContactRow là cán bộ có thể nhắn tin kèm tên phòng ban (nil khi chưa thuộc phòng nào).

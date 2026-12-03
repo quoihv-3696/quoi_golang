@@ -15,11 +15,11 @@ import (
 
 	"github.com/labstack/echo/v5"
 
-	"github.com/awesome-academy/quoi_golang/events/rabbitmq"
-	"github.com/awesome-academy/quoi_golang/notification-service/internal/config"
-	"github.com/awesome-academy/quoi_golang/notification-service/internal/database"
-	"github.com/awesome-academy/quoi_golang/notification-service/internal/idempotency"
-	"github.com/awesome-academy/quoi_golang/notification-service/internal/server"
+	"github.com/quoihv-3696/quoi_golang/events/rabbitmq"
+	"github.com/quoihv-3696/quoi_golang/notification-service/internal/config"
+	"github.com/quoihv-3696/quoi_golang/notification-service/internal/database"
+	"github.com/quoihv-3696/quoi_golang/notification-service/internal/idempotency"
+	"github.com/quoihv-3696/quoi_golang/notification-service/internal/server"
 )
 
 const (

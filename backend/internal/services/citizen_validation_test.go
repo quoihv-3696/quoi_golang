@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/dto"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/dto"
 )
 
 // Ngày sinh so theo ngày ở giờ Việt Nam: 01:00 sáng 28/10 (UTC+7) vẫn là 27/10 theo UTC,

@@ -6,7 +6,7 @@ import (
 
 	"github.com/redis/go-redis/v9"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/cache"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/cache"
 )
 
 // VersionedCache dựng cache trên Redis test với namespace riêng của test (test:<hex>:<name>): chạy lặp / song song không

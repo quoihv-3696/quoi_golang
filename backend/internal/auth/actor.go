@@ -3,7 +3,7 @@ package auth
 import (
 	"github.com/labstack/echo/v5"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
 )
 
 // Actor là tài khoản đang thao tác trong request, do middleware xác thực đặt vào context.

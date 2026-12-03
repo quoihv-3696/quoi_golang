@@ -4,8 +4,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
-	"github.com/awesome-academy/quoi_golang/backend/internal/workflow"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/workflow"
 )
 
 // AllowedActions phải đúng là các thao tác mà Can cho qua, theo thứ tự cố định, với mọi người × trạng thái.

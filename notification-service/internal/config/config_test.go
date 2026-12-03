@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/notification-service/internal/config"
+	"github.com/quoihv-3696/quoi_golang/notification-service/internal/config"
 )
 
 const (

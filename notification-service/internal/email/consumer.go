@@ -13,9 +13,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	amqp "github.com/rabbitmq/amqp091-go"
 
-	"github.com/awesome-academy/quoi_golang/events"
-	"github.com/awesome-academy/quoi_golang/events/mailer"
-	"github.com/awesome-academy/quoi_golang/events/rabbitmq"
+	"github.com/quoihv-3696/quoi_golang/events"
+	"github.com/quoihv-3696/quoi_golang/events/mailer"
+	"github.com/quoihv-3696/quoi_golang/events/rabbitmq"
 )
 
 // Options là cấu hình consumer. Mọi trường trừ MessageIDDomain có mặc định cho production; test đặt tên exchange / queue

@@ -5,9 +5,9 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/auth"
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
-	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/auth"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/repository"
 )
 
 // AccountSessionRevoker là chỗ DUY NHẤT thu hồi mọi phiên của một tài khoản (đổi / cấp lại mật khẩu, khóa, mở khóa, xóa).

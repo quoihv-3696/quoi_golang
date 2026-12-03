@@ -3,11 +3,11 @@ package server
 import (
 	"github.com/labstack/echo/v5"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/handlers"
-	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
-	"github.com/awesome-academy/quoi_golang/backend/internal/services"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/handlers"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/repository"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/services"
 
-	m "github.com/awesome-academy/quoi_golang/backend/internal/models"
+	m "github.com/quoihv-3696/quoi_golang/backend/internal/models"
 )
 
 // registerAdminRoutes đăng ký API cho cán bộ dưới /api/admin. Ma trận quyền theo module nằm ở đây (phase 05);

@@ -7,8 +7,8 @@ import (
 	"io/fs"
 	"log/slog"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
-	"github.com/awesome-academy/quoi_golang/backend/internal/storage"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/repository"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/storage"
 )
 
 // reportMissing duyệt ngược application_documents theo keyset và ghi WARN dòng trỏ tới tệp không còn; không sửa DB.

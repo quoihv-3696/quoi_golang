@@ -3,7 +3,7 @@ package handlers
 import (
 	"net/http"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/apperr"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/apperr"
 )
 
 // maxSupplementNoteBytes chặn ghi chú quá lớn trước khi service đếm ký tự: 2000 ký tự UTF-8 tối đa 8000 byte, chừa chỗ

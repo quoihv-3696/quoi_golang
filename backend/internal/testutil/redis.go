@@ -7,7 +7,7 @@ import (
 
 	"github.com/redis/go-redis/v9"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/cache"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/cache"
 )
 
 // defaultTestRedisURL dùng DB 15 của Redis trong docker-compose để không đụng dữ liệu dev (DB 0).

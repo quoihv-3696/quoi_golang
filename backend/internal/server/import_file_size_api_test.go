@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/dto"
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/dto"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
 )
 
 // Tệp vượt MaxImportBytes đúng 1 byte nhưng cả body còn nằm trong giới hạn của route: middleware cho qua, handler từ

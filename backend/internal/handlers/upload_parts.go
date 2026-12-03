@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/dto"
-	"github.com/awesome-academy/quoi_golang/backend/internal/services"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/dto"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/services"
 )
 
 // uploadedParts là các ô tệp file_1..file_N của một form multipart (nộp hồ sơ, nộp bổ sung) đã mở sẵn để service lưu.

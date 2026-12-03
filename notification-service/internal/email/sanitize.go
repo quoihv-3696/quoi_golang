@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgconn"
 
-	"github.com/awesome-academy/quoi_golang/events"
+	"github.com/quoihv-3696/quoi_golang/events"
 )
 
 // validatePayload kiểm các trường sẽ đi vào email và email_deliveries: NUL / UTF-8 hỏng không lưu được vào cột text của

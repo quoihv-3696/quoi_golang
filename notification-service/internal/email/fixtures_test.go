@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/awesome-academy/quoi_golang/events"
-	"github.com/awesome-academy/quoi_golang/events/mailer"
+	"github.com/quoihv-3696/quoi_golang/events"
+	"github.com/quoihv-3696/quoi_golang/events/mailer"
 )
 
 // scriptedMailer ghi lại email gửi OK và lỗi liên tiếp failTimes lần đầu (failForever = lỗi mãi tới khi Heal).

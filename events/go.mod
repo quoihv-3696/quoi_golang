@@ -1,4 +1,4 @@
-module github.com/awesome-academy/quoi_golang/events
+module github.com/quoihv-3696/quoi_golang/events
 
 go 1.27.1
 

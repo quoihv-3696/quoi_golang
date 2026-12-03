@@ -4,7 +4,7 @@ import (
 	"regexp"
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/notification-service/internal/ids"
+	"github.com/quoihv-3696/quoi_golang/notification-service/internal/ids"
 )
 
 func TestNewUUID_FormatAndUniqueness(t *testing.T) {

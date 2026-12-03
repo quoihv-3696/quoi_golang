@@ -3,7 +3,7 @@ package handlers
 import (
 	"github.com/labstack/echo/v5"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/services"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/services"
 )
 
 // SubjectLimiter kiểm một bucket rate limit theo subject chỉ có sau khi đọc body hoặc tra DB, nên không đặt ở middleware

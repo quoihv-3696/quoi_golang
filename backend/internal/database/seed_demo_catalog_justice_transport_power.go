@@ -1,6 +1,6 @@
 package database
 
-import "github.com/awesome-academy/quoi_golang/backend/internal/formschema"
+import "github.com/quoihv-3696/quoi_golang/backend/internal/formschema"
 
 // Nhóm tư pháp - hộ tịch (Sở Tư pháp chưa có cán bộ, Phòng Tư pháp - Hộ tịch), giao thông - xuất nhập cảnh và điện
 // lực (phòng DL chưa có trưởng phòng).

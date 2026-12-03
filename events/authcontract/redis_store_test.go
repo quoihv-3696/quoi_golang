@@ -9,7 +9,7 @@ import (
 
 	"github.com/redis/go-redis/v9"
 
-	"github.com/awesome-academy/quoi_golang/events/authcontract"
+	"github.com/quoihv-3696/quoi_golang/events/authcontract"
 )
 
 // testRedis nối Redis test (TEST_REDIS_URL, mặc định DB 14 của docker-compose: dev dùng 0, test backend dùng 15).

@@ -3,8 +3,8 @@ package services
 import (
 	"time"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/dto"
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/dto"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
 )
 
 // vietnamTime là giờ Việt Nam (UTC+7). Ngày người dùng nhập (YYYY-MM-DD) để lọc / xóa được hiểu theo múi giờ này, nên

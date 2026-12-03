@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
 )
 
 // Khóa công dân trong lúc một transaction khác đang khóa đúng người đó (giữ khóa dòng rồi commit): Lock phải chờ khóa

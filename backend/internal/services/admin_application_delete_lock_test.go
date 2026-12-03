@@ -6,7 +6,7 @@ import (
 
 	"gorm.io/gorm/clause"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
 )
 
 // Xóa chờ khóa dòng hồ sơ rồi mới kiểm returned_at: thao tác khác đang giữ khóa mở lại hồ sơ (returned_at = NULL) và

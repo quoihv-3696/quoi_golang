@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
 )
 
 // DepartmentExportRow là một phòng ban kèm trưởng phòng và số cán bộ chưa xóa.

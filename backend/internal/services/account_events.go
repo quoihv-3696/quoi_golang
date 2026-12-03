@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/auth"
-	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
-	"github.com/awesome-academy/quoi_golang/events"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/auth"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/repository"
+	"github.com/quoihv-3696/quoi_golang/events"
 )
 
 // addSessionsRevoked ghi event account.sessions_revoked; cutoff là giá trị đã ghi (hoặc sẽ ghi) lên Redis.

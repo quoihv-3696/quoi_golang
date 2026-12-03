@@ -3,7 +3,7 @@ package services
 import (
 	"strings"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/auth"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/auth"
 )
 
 // placeholderPasswordPrefix là tiền tố giá trị mẫu của .env.example ("change-me-…").

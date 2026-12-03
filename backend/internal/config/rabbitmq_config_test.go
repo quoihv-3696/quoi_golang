@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/config"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/config"
 )
 
 // Thiếu hoặc sai cú pháp RABBITMQ_URL thì dừng lúc khởi động (relay chỉ log rồi thử lại mãi); lỗi không lộ mật khẩu.

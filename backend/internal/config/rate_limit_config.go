@@ -7,7 +7,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/ratelimit"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/ratelimit"
 )
 
 // loadRateLimitProfile đọc RATE_LIMIT_PROFILE: standard (mặc định) hoặc relaxed (giới hạn ×100 cho dev / e2e). relaxed

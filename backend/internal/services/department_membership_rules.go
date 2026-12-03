@@ -5,9 +5,9 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/apperr"
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
-	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/apperr"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/repository"
 )
 
 // Các bước chuyển cán bộ giữa phòng ban, dùng chung cho thêm thành viên, gỡ thành viên và đặt trưởng phòng. Mọi hàm

@@ -3,8 +3,8 @@ package services
 import (
 	"context"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
-	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/repository"
 )
 
 // noticeSpec là thông báo gửi công dân kèm thao tác; nội dung dựng bằng template phase 13 từ tên dịch vụ, mã hồ sơ và

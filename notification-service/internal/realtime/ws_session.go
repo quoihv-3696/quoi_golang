@@ -9,7 +9,7 @@ import (
 
 	"github.com/coder/websocket"
 
-	"github.com/awesome-academy/quoi_golang/events/authcontract"
+	"github.com/quoihv-3696/quoi_golang/events/authcontract"
 )
 
 // session chạy phiên đã xác thực của một socket tới khi nó đóng: gửi auth_ok, đăng ký Hub, rồi vòng ghi (message từ Hub,

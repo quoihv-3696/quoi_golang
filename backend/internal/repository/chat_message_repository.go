@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
 )
 
 // ChatMessageRow là một tin nhắn kèm họ tên người gửi (kể cả người gửi đã xóa mềm).

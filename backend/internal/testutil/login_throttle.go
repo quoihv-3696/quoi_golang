@@ -9,7 +9,7 @@ import (
 
 	"github.com/redis/go-redis/v9"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/auth"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/auth"
 )
 
 // LoginThrottle là bộ đếm đăng nhập sai trên Redis test thật, nhưng mọi key có tiền tố ngẫu nhiên của riêng test:

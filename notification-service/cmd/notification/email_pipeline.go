@@ -3,11 +3,11 @@ package main
 import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/awesome-academy/quoi_golang/events/mailer"
-	"github.com/awesome-academy/quoi_golang/events/rabbitmq"
-	"github.com/awesome-academy/quoi_golang/notification-service/internal/config"
-	"github.com/awesome-academy/quoi_golang/notification-service/internal/database"
-	"github.com/awesome-academy/quoi_golang/notification-service/internal/email"
+	"github.com/quoihv-3696/quoi_golang/events/mailer"
+	"github.com/quoihv-3696/quoi_golang/events/rabbitmq"
+	"github.com/quoihv-3696/quoi_golang/notification-service/internal/config"
+	"github.com/quoihv-3696/quoi_golang/notification-service/internal/database"
+	"github.com/quoihv-3696/quoi_golang/notification-service/internal/email"
 )
 
 // emailPipeline gom các phần của đường gửi email: consumer (kèm publisher confirm của nó) gắn vào broker.

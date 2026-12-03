@@ -8,8 +8,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/notification-service/internal/server"
-	"github.com/awesome-academy/quoi_golang/notification-service/internal/testutil"
+	"github.com/quoihv-3696/quoi_golang/notification-service/internal/server"
+	"github.com/quoihv-3696/quoi_golang/notification-service/internal/testutil"
 )
 
 type fakeDB struct{ err error }

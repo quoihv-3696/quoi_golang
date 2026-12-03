@@ -1,9 +1,9 @@
-module github.com/awesome-academy/quoi_golang/backend
+module github.com/quoihv-3696/quoi_golang/backend
 
 go 1.27.1
 
 require (
-	github.com/awesome-academy/quoi_golang/events v0.0.0-00010101000000-000000000000
+	github.com/quoihv-3696/quoi_golang/events v0.0.0-00010101000000-000000000000
 	github.com/go-redis/redis_rate/v10 v10.0.1
 	github.com/golang-jwt/jwt/v5 v5.3.1
 	github.com/golang-migrate/migrate/v4 v4.20.1
@@ -48,4 +48,4 @@ require (
 	gopkg.in/yaml.v2 v2.4.0 // indirect
 )
 
-replace github.com/awesome-academy/quoi_golang/events => ../events
+replace github.com/quoihv-3696/quoi_golang/events => ../events

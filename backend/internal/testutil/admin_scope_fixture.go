@@ -6,7 +6,7 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/models"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/models"
 )
 
 // AdminScope là một tổ chức nhỏ cho test phạm vi hồ sơ phía cán bộ: phòng A (quản lý + 2 cán bộ), phòng B (1 cán bộ),

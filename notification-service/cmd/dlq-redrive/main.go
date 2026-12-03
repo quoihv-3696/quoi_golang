@@ -13,9 +13,9 @@ import (
 
 	amqp "github.com/rabbitmq/amqp091-go"
 
-	"github.com/awesome-academy/quoi_golang/events"
-	"github.com/awesome-academy/quoi_golang/notification-service/internal/config"
-	"github.com/awesome-academy/quoi_golang/notification-service/internal/email"
+	"github.com/quoihv-3696/quoi_golang/events"
+	"github.com/quoihv-3696/quoi_golang/notification-service/internal/config"
+	"github.com/quoihv-3696/quoi_golang/notification-service/internal/email"
 )
 
 const dialTimeout = 5 * time.Second

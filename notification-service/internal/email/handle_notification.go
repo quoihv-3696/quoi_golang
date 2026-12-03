@@ -7,8 +7,8 @@ import (
 	"net/mail"
 	"time"
 
-	"github.com/awesome-academy/quoi_golang/events"
-	"github.com/awesome-academy/quoi_golang/events/emailtemplate"
+	"github.com/quoihv-3696/quoi_golang/events"
+	"github.com/quoihv-3696/quoi_golang/events/emailtemplate"
 )
 
 // notificationJob dựng job cho notification.created: email gửi tới người nhận, xong phát notification.emailed.

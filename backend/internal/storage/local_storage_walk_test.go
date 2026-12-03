@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/storage"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/storage"
 )
 
 func TestWalkListsFilesIncludingTemp(t *testing.T) {

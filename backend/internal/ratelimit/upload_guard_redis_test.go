@@ -9,8 +9,8 @@ import (
 
 	"github.com/redis/go-redis/v9"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/ratelimit"
-	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/ratelimit"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/testutil"
 )
 
 // testRedis mở Redis test ở DB 13 (không đụng DB 0 của dev); id công dân ngẫu nhiên nên các test không đụng nhau.

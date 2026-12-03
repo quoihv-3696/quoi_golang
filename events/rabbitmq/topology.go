@@ -7,7 +7,7 @@ import (
 
 	amqp "github.com/rabbitmq/amqp091-go"
 
-	"github.com/awesome-academy/quoi_golang/events"
+	"github.com/quoihv-3696/quoi_golang/events"
 )
 
 // Queue là một queue bền của service: tên, routing key nhận từ exchange (events.QueueBinding) và args (vd. DLX, TTL).

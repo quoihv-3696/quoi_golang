@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
-	"github.com/awesome-academy/quoi_golang/backend/internal/services"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/repository"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/services"
 )
 
 // D5: transaction xử lý notification.emailed lỗi (COMMIT hỏng) → Apply trả lỗi để consumer thử lại, không ghi gì dở

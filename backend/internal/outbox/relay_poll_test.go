@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/testutil"
-	"github.com/awesome-academy/quoi_golang/events/rabbitmq/rabbittest"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/testutil"
+	"github.com/quoihv-3696/quoi_golang/events/rabbitmq/rabbittest"
 )
 
 // Outbox rỗng một lúc lâu rồi mới có event: relay vẫn đọc mỗi ~0,5s (không giãn nhịp khi rỗng) nên event được publish

@@ -6,7 +6,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/apperr"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/apperr"
 )
 
 // Giới hạn nội dung tin nhắn, trùng CHECK chk_chat_messages_body và frontend (NOTE_MAX trong text-length.ts).

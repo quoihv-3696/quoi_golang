@@ -3,7 +3,7 @@ package dto
 import (
 	"time"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/repository"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/repository"
 )
 
 // ServiceCategoryRequest là dữ liệu tạo / sửa nhóm dịch vụ. sort_order nhỏ hiển thị trước.

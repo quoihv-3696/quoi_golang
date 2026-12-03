@@ -5,7 +5,7 @@ import (
 
 	"gorm.io/gorm"
 
-	m "github.com/awesome-academy/quoi_golang/backend/internal/models"
+	m "github.com/quoihv-3696/quoi_golang/backend/internal/models"
 )
 
 // demoOrganization giữ các bản ghi demo đã tạo, tra theo mã / khóa ngắn để seed dịch vụ và hồ sơ.

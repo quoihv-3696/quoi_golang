@@ -12,7 +12,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/phone"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/phone"
 )
 
 // Giới hạn mặc định khi trường không khai báo max_length, và độ dài tối đa của email (cột varchar(255) của tài khoản).

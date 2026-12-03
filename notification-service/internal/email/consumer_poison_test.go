@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/awesome-academy/quoi_golang/events/mailer"
-	"github.com/awesome-academy/quoi_golang/events/rabbitmq"
-	"github.com/awesome-academy/quoi_golang/notification-service/internal/ids"
+	"github.com/quoihv-3696/quoi_golang/events/mailer"
+	"github.com/quoihv-3696/quoi_golang/events/rabbitmq"
+	"github.com/quoihv-3696/quoi_golang/notification-service/internal/ids"
 )
 
 // parkedReason chờ message trong DLQ và trả x-park-reason.

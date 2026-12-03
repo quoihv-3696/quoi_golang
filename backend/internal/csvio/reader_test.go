@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/awesome-academy/quoi_golang/backend/internal/csvio"
+	"github.com/quoihv-3696/quoi_golang/backend/internal/csvio"
 )
 
 var cols = []string{"code", "name"}
