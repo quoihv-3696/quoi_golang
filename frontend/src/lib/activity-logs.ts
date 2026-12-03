@@ -20,9 +20,16 @@ const dateTimeFormat = new Intl.DateTimeFormat("vi-VN", {
   timeStyle: "medium",
 });
 
+const vietnamDayFormat = new Intl.DateTimeFormat("en-CA", { timeZone: VIETNAM_TIME_ZONE });
+
 // vietnamDate là ngày YYYY-MM-DD theo giờ Việt Nam, lệch offsetDays ngày so với hôm nay.
 export function vietnamDate(offsetDays = 0): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: VIETNAM_TIME_ZONE }).format(Date.now() + offsetDays * DAY_MS);
+  return vietnamDayFormat.format(Date.now() + offsetDays * DAY_MS);
+}
+
+// vietnamDayOf là ngày YYYY-MM-DD theo giờ Việt Nam của một thời điểm ISO.
+export function vietnamDayOf(iso: string): string {
+  return vietnamDayFormat.format(new Date(iso));
 }
 
 // dd/MM/yyyy HH:mm theo giờ Việt Nam (không có giây), vd. ngày nộp hồ sơ.

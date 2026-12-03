@@ -58,6 +58,7 @@ Cache tin nhắn (`src/lib/chat-message-cache.ts`): tin của thread là infinit
 - Sidebar "Tin nhắn": badge tổng tin chưa đọc, ẩn khi 0, hiện "9+" từ 10 trở lên; realtime cập nhật ngay, poll 60s chỉ là dự phòng (lỗi thì ẩn badge).
 - Realtime: xem `use-admin-realtime-sync` ở mục trên. Nội dung tin luôn tải qua REST, sự kiện chỉ là gợi ý.
 - Hiển thị tin là văn bản thuần: `whitespace-pre-wrap`, không render HTML / markdown.
+- Gom cụm kiểu ứng dụng nhắn tin (`src/lib/chat-message-grouping.ts`): tin liên tiếp của cùng người gửi, mỗi tin cách tin trước ≤ 30 giây, dính sát thành một cụm (tên người gửi chỉ hiện ở đầu cụm của người khác, bo góc liền khối). Không in giờ trên từng tin (rê chuột lên tin để xem giờ đầy đủ); gạch ngang ghi ngày ("Hôm nay", "Hôm qua", `dd/MM/yyyy`, giờ Việt Nam) đặt trước tin đầu danh sách và tin đầu tiên của mỗi ngày mới, gạch ngày luôn cắt cụm.
 
 ## Theme / màu sắc
 

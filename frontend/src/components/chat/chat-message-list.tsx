@@ -1,10 +1,11 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
+import { Fragment, useLayoutEffect, useMemo, useRef } from "react";
 
-import { ChatMessageItem } from "@/components/chat/chat-message-item";
+import { ChatDayDivider, ChatMessageItem } from "@/components/chat/chat-message-item";
 import { Button } from "@/components/ui/button";
 import type { ChatMessage } from "@/lib/admin-chat";
+import { groupChatMessages } from "@/lib/chat-message-grouping";
 
 const NEAR_EDGE_PX = 80;
 
@@ -32,6 +33,7 @@ export function ChatMessageList({
 }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const prev = useRef({ thread: 0, firstId: 0, lastId: 0, height: 0 });
+  const rows = useMemo(() => groupChatMessages(messages), [messages]);
 
   useLayoutEffect(() => {
     const el = box.current;
@@ -74,9 +76,13 @@ export function ChatMessageList({
           {loadingOlder ? "Đang tải…" : olderError ? "Thử lại" : "Tải tin cũ hơn"}
         </Button>
       )}
-      <ul className="mt-auto flex flex-col gap-3">
-        {messages.map((m) => (
-          <ChatMessageItem key={m.id} message={m} mine={m.sender_id === currentUserId} />
+      {/* [&>li:first-child]:mt-0: phần tử đầu (gạch ngày hoặc tin) không cần khoảng cách phía trên. */}
+      <ul className="mt-auto flex flex-col [&>li:first-child]:mt-0">
+        {rows.map((row) => (
+          <Fragment key={row.message.id}>
+            {row.dayLabel && <ChatDayDivider label={row.dayLabel} />}
+            <ChatMessageItem row={row} mine={row.message.sender_id === currentUserId} />
+          </Fragment>
         ))}
       </ul>
     </div>
