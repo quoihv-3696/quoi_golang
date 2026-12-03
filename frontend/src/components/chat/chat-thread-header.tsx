@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { skipToken, useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 
@@ -13,7 +13,9 @@ import { ADMIN_MESSAGES, adminApplicationPath } from "@/lib/admin-paths";
 // từ danh sách; thread vừa mở chưa có tin thì lấy từ bản đã lưu khi mở.
 export function ChatThreadHeader({ threadId }: { threadId: number }) {
   const list = useChatThreads();
-  const saved = useQuery<ChatThreadRef>({ queryKey: chatThreadRefKey(threadId), enabled: false, staleTime: Infinity });
+  // Chỉ đọc cache (giá trị do setQueryData ghi lúc mở thread), không bao giờ fetch: skipToken thay cho enabled: false vì
+  // useQuery thiếu queryFn bị React Query báo lỗi console ở dev mỗi lần render.
+  const saved = useQuery<ChatThreadRef>({ queryKey: chatThreadRefKey(threadId), queryFn: skipToken });
   const thread = list.data?.pages.flatMap((p) => p.threads).find((t) => t.id === threadId) ?? saved.data;
   const appId = thread?.kind === "application" ? thread.application_id : null;
 
